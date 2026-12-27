@@ -1,4 +1,4 @@
-# Known issues (v0.2.0-beta)
+# Known issues (v0.2.1-beta)
 
 What you may notice, mod by mod. Every mod in [MODS.md](MODS.md) works for normal play; these are the gaps we know of.
 

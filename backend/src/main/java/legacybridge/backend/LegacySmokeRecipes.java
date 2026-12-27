@@ -102,18 +102,22 @@ final class LegacySmokeRecipes {
                 }
                 if (generator && tool && treetap) break;
             }
-            // bars: a new drill shows its (empty) charge, a fully charged one a full bar, the used cutter its wear
+            // bars, by the mod's own methods: IC2's manager keeps the charge as damage, so an empty drill shows an empty bar, a half full one half, a full one none (1.12.2); the used cutter its wear
             var drillItem = BuiltInRegistries.ITEM.getValue(net.minecraft.resources.Identifier.fromNamespaceAndPath("ic2", "drill"));
             var drill = new ItemStack(drillItem);
             var ld = LegacyStacks.toLegacy(drill);
             Class<?> ei = Class.forName("ic2.api.item.ElectricItem", true, ((LegacyBridgeItem) drillItem).legacy().getClass().getClassLoader());
             Object manager = ei.getField("manager").get(null);
-            manager.getClass().getMethod("charge", legacybridge.v1122.net.minecraft.item.ItemStack.class, double.class, int.class, boolean.class, boolean.class)
-                    .invoke(manager, ld, 1.0E9, Integer.MAX_VALUE, true, false);
+            var charge = manager.getClass().getMethod("charge", legacybridge.v1122.net.minecraft.item.ItemStack.class, double.class, int.class, boolean.class, boolean.class);
+            charge.invoke(manager, ld, 1.0, Integer.MAX_VALUE, true, false);
+            drill = LegacyStacks.toModern(ld);
+            charge.invoke(manager, ld, 15000.0, Integer.MAX_VALUE, true, false);
+            var half = LegacyStacks.toModern(ld);
+            charge.invoke(manager, ld, 1.0E9, Integer.MAX_VALUE, true, false);
             var charged = LegacyStacks.toModern(ld);
             var cutter = LegacyContent.stack(BuiltInRegistries.ITEM.getValue(net.minecraft.resources.Identifier.fromNamespaceAndPath("ic2", "cutter")), 1);
-            RESULT.put("bars", "new drill " + bar(drill) + ", charged drill " + bar(charged) + ", used cutter " + bar(cutter));
-            boolean bars = drill.isBarVisible() && drill.getBarWidth() == 0 && charged.getBarWidth() == 13 && cutter.isBarVisible();
+            RESULT.put("bars", "empty drill " + bar(drill) + ", half " + bar(half) + ", charged drill " + bar(charged) + ", used cutter " + bar(cutter));
+            boolean bars = drill.isBarVisible() && drill.getBarWidth() == 0 && half.getBarWidth() > 4 && half.getBarWidth() < 9 && !charged.isBarVisible() && cutter.isBarVisible();
             // NBT variants: cable kinds are told apart (names), tin plate + cutter -> tin cable, cable + rubber -> insulated
             var cableItem = BuiltInRegistries.ITEM.getValue(net.minecraft.resources.Identifier.fromNamespaceAndPath("ic2", "cable"));
             var subs = LegacyContent.subItems(((LegacyBridgeItem) cableItem).legacy()).stream().map(LegacyStacks::toModern).toList();

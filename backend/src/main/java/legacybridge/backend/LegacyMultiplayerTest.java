@@ -611,7 +611,7 @@ final class LegacyMultiplayerTest {
             if (at(270) && REPORT.containsKey("tableClick")) {
                 var s = mc.gui.screen();
                 REPORT.put("tableWindow", s instanceof LegacyScreen ls ? ls.legacyGuiName() : String.valueOf(s));
-                if (s instanceof LegacyScreen ls && ls.legacyGui() != null) REPORT.put("tableKnowledge", ls.knowledgeCheck()); // before typing: the typed "xe" filters the list
+                if (s instanceof LegacyScreen ls && ls.legacyGui() != null) REPORT.put("tableKnowledge", LegacyMpProjectE.knowledgeCheck(ls)); // before typing: the typed "xe" filters the list
                 if (s instanceof LegacyScreen ls && ls.legacyGui() != null) REPORT.put("tableTyping", ls.typingCheck("textBoxFilter"));
                 shot(mc);
                 if (mc.player.containerMenu != mc.player.inventoryMenu) mc.player.closeContainer();

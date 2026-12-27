@@ -1,5 +1,10 @@
 # Changelog
 
+## v0.2.1-beta (2026-12-27)
+- **Tinkers' Construct:** corner stairs and joined glass were pink and black. They now draw as in 1.12.2.
+- **IndustrialCraft 2:** the charge bar follows the mod's own rule, so a fully charged tool shows none.
+- **Future mods:** changing `final` fields, charge bars and wrapped recipes no longer need a fix per mod.
+
 ## v0.2.0-beta (2026-12-27)
 The first public version, under its new name: Legacy Mods Compat (was Legacy Bridge). The internal mod ID stays `legacybridge`, so worlds and settings carry over. Start with [INSTALL](docs/release/INSTALL.md); what to expect is in [KNOWN_ISSUES](docs/release/KNOWN_ISSUES.md).
 

@@ -23,22 +23,24 @@ This repository contains **only our own code**, under [GPL-3.0](LICENSE). You su
 
 | Mod | Version |
 |---|---|
-| IndustrialCraft 2 Experimental | 2.8.222 |
-| Gravitation Suite | 3.1.1 |
-| IC2 Classic + Gravitation Suite Classic (own install) | 1.5.15 / 1.0.8.5 |
-| CompactSolars | 5.0.18 |
-| Energy Converters | 1.3.7.30 |
-| Iridium Source | 2.0.1 |
-| BuildCraft (9 modules) | 8.0.0 |
-| ProjectE + ProjectEX | PE1.4.1 / 1.2.0.40 |
-| EnderStorage + CodeChickenLib | 2.4.6.137 / 3.2.3.358 |
-| Tinkers' Construct + Mantle | 2.13.0.183 / 1.3.3.55 |
-| Chickens + Roost | 6.0.4 / 2.0.10 |
-| Thaumcraft 6 + Baubles | 6.1.BETA26 / 1.5.2 |
-| UniDict + WanionLib | 3.0.10 / 2.91 |
-| Portal Gun + iChunUtil | 7.1.0 / 7.2.2 |
-| The Aether | 1.5.4.1 |
-| Mo' Creatures + CustomMobSpawner | 12.0.5 / 3.11.5 |
+| [IndustrialCraft 2 Experimental](https://www.curseforge.com/minecraft/mc-mods/industrial-craft) | 2.8.222 |
+| [Gravitation Suite](https://www.curseforge.com/minecraft/mc-mods/gravitation-suite) | 3.1.1 |
+| [IC2 Classic](https://modrinth.com/mod/ic2classic) + [Gravitation Suite Classic](https://www.curseforge.com/minecraft/mc-mods/gravisuit-classic) (own install) | 1.5.15 / 1.0.8.5 |
+| [CompactSolars](https://www.curseforge.com/minecraft/mc-mods/compact-solars) | 5.0.18 |
+| [Energy Converters](https://www.curseforge.com/minecraft/mc-mods/energy-converters) | 1.3.7.30 |
+| [Iridium Source](https://www.curseforge.com/minecraft/mc-mods/iridium-source) | 2.0.1 |
+| [BuildCraft](https://modrinth.com/mod/buildcraft) (9 modules) | 8.0.0 |
+| [ProjectE](https://www.curseforge.com/minecraft/mc-mods/projecte) + [ProjectEX](https://www.curseforge.com/minecraft/mc-mods/projectex) | PE1.4.1 / 1.2.0.40 |
+| [EnderStorage](https://modrinth.com/mod/ender-storage) + [CodeChickenLib](https://modrinth.com/mod/codechicken-lib) | 2.4.6.137 / 3.2.3.358 |
+| [Tinkers' Construct](https://modrinth.com/mod/tinkers-construct) + [Mantle](https://modrinth.com/mod/mantle) | 2.13.0.183 / 1.3.3.55 |
+| [Chickens](https://www.curseforge.com/minecraft/mc-mods/chickens) + [Roost](https://www.curseforge.com/minecraft/mc-mods/roost) | 6.0.4 / 2.0.10 |
+| [Thaumcraft 6](https://www.curseforge.com/minecraft/mc-mods/thaumcraft) + [Baubles](https://www.curseforge.com/minecraft/mc-mods/baubles) | 6.1.BETA26 / 1.5.2 |
+| [UniDict](https://modrinth.com/mod/unidict) + [WanionLib](https://modrinth.com/mod/wanionlib) | 3.0.10 / 2.91 |
+| [Portal Gun](https://www.curseforge.com/minecraft/mc-mods/portal-gun) + [iChunUtil](https://www.curseforge.com/minecraft/mc-mods/ichunutil) | 7.1.0 / 7.2.2 |
+| [The Aether](https://modrinth.com/mod/aether) | 1.5.4.1 |
+| [Mo' Creatures](https://www.curseforge.com/minecraft/mc-mods/mo-creatures) + [CustomMobSpawner](https://www.curseforge.com/minecraft/mc-mods/custom-mob-spawner) | 12.0.5 / 3.11.5 |
+
+The names link to each mod's own page. For the exact files to download, use the [mod list](docs/release/MODS.md).
 
 Other 1.12.2 mods may load but are untested, and most need some work from us first. Ask for one with the [mod request form](https://github.com/LegacyModsMC/legacy-mods-compat/issues/new?template=mod-request.yml).
 

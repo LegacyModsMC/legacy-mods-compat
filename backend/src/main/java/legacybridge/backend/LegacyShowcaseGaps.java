@@ -22,6 +22,30 @@ final class LegacyShowcaseGaps {
     private static BlockPos at;
     private static final boolean DRILL = "drill".equals(System.getProperty("legacybridge.showcaseGaps"));
     private static int drilled;
+    private static final boolean LOOKS = "looks".equals(System.getProperty("legacybridge.showcaseGaps"));
+
+    /** -PshowcaseGaps=looks SHOTS=1: blocks drawn by their neighbours: a Tinkers' stair square facing in, one facing out, a glass wall. */
+    private static void looks(Minecraft mc, int t, java.util.function.BiConsumer<Integer, java.util.function.Consumer<ServerPlayer>> on) {
+        on.accept(260, sp -> {
+            var l = sp.level();
+            for (BlockPos p : BlockPos.betweenClosed(at.offset(-6, 0, -10), at.offset(6, 5, 4))) l.setBlock(p, Blocks.AIR.defaultBlockState(), 3);
+            for (int x = -1; x <= 1; x++) for (int z = -1; z <= 1; z++) {
+                if (x == 0 && z == 0) continue;
+                int in = z > 0 ? 3 : z < 0 ? 2 : x < 0 ? 0 : 1; // 1.12.2's stair metadata: east, west, south, north
+                l.setBlock(at.offset(x - 3, 0, z - 3), meta("firewood_stairs", in), 3);
+                l.setBlock(at.offset(x + 3, 0, z - 3), meta("dried_clay_stairs", in ^ 1), 3);
+            }
+            for (int x = -1; x <= 1; x++) for (int y = 0; y <= 2; y++) l.setBlock(at.offset(x, y, -7), meta("clear_glass", 0), 3);
+            sp.getInventory().clearContent();
+            sp.setGameMode(net.minecraft.world.level.GameType.SPECTATOR);
+            sp.connection.teleport(at.getX() + 0.5, at.getY() + 2.5, at.getZ() + 2.5, 180F, 30F);
+        });
+        if (t == 380) Screenshot.grab(mc, false);
+    }
+    private static net.minecraft.world.level.block.state.BlockState meta(String name, int meta) {
+        var b = (LegacyBridgeBlock) BuiltInRegistries.BLOCK.getValue(Identifier.fromNamespaceAndPath("tconstruct", name));
+        return b.defaultBlockState().setValue(b.meta(), meta);
+    }
 
     private static ItemStack drill() {
         try { return LegacySmokeGraviSuite.withMode(LegacySmokeGraviSuite.charged("advanceddrill", 100000), "saveDrillMode", "DrillMode", "BIG_HOLES"); }
@@ -57,6 +81,7 @@ final class LegacyShowcaseGaps {
             if (hammer != null) sp.getInventory().setItem(0, hammer);
             sp.connection.teleport(at.getX() + 0.5, at.getY(), at.getZ() + 0.5, 180F, 0F);
         });
+        if (LOOKS) { looks(mc, t, on); return; }
         if (t == 320) Screenshot.grab(mc, false); // 1: outline around all nine
         if (t >= 330 && t <= 360) { // hold the left button: the client only mines with a grabbed mouse
             if (t == 330) try {

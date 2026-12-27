@@ -99,6 +99,15 @@ final class LegacySmokePortalGun {
                 }
                 if (teleported == null && tick < 90) chicken.field_70159_w = -0.3; // pushed west into the wall portal until it comes out
             }
+            if (tick == 110 && chicken != null) {
+                double dx = chicken.field_70165_t - floor.getX();
+                RESULT.put("chicken", "from x " + String.format("%.1f", chickenStartX - floor.getX()) + " to x " + String.format("%.1f", dx) + ", y " + String.format("%.1f", chicken.field_70163_u - floor.getY()));
+                RESULT.put("trace", "x/motionX/portal time, s = in its scan, per tick:" + trace);
+                RESULT.put("teleported", String.valueOf(teleported));
+                if (teleported == null) failed.add("teleport");
+                chicken.func_70106_y(); // its turn is over: wandering on, it pushed the cow back through the portal once
+                chicken = null;
+            }
             if (tick >= FIRST && tick < FIRST + EACH * TRAVELLERS.length && failed.stream().noneMatch(f -> f.equals("paired") || f.equals("portals"))) travel((tick - FIRST) / EACH, (tick - FIRST) % EACH);
         } catch (Throwable t) { fail("tick" + tick, t); }
     }
@@ -187,13 +196,6 @@ final class LegacySmokePortalGun {
 
     static void finish() {
         if (level == null) return;
-        if (chicken != null) {
-            double dx = chicken.field_70165_t - floor.getX();
-            RESULT.put("chicken", "from x " + String.format("%.1f", chickenStartX - floor.getX()) + " to x " + String.format("%.1f", dx) + ", y " + String.format("%.1f", chicken.field_70163_u - floor.getY()));
-            RESULT.put("trace", "x/motionX/portal time, s = in its scan, per tick:" + trace);
-            RESULT.put("teleported", String.valueOf(teleported));
-            if (teleported == null) failed.add("teleport");
-        }
         for (var e : level.getEntitiesOfClass(LegacyBridgeEntity.class, new net.minecraft.world.phys.AABB(floor).inflate(GAP + 4))) e.discard(); // the world is kept: no leftover chickens or projectiles next run
         level.setChunkForced(BASE.getX() >> 4, BASE.getZ() >> 4, false);
         RESULT.put("status", failed.isEmpty() ? "ok" : "failed: " + failed);

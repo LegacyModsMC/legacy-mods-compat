@@ -298,6 +298,7 @@ final class LegacyModelFixes {
         int colon = m.indexOf(':');
         String ns = colon < 0 ? "minecraft" : m.substring(0, colon), path = colon < 0 ? m : m.substring(colon + 1);
         path = path.startsWith("block/") || path.startsWith("item/") ? path : "block/" + path; // 1.12.2: relative to models/block/
+        path = path.toLowerCase(Locale.ROOT); // as 1.12.2 read every name (Tinkers' glass asks for "connected_3_T1")
         if (ns.equals("minecraft")) path = RENAMED.getOrDefault(path, path);
         return ns + ":" + path;
     }
@@ -515,6 +516,26 @@ final class LegacyModelFixes {
         }
         return true;
     }
+
+    /** Drawn by its actual state's look: LegacyClientAssets writes those looks' models, registerStandalone bakes them. */
+    static boolean drawsLook(LegacyBridgeBlock b) { return b instanceof LegacyBridgeEntityBlock || drawsActualState(b); }
+
+    /**
+     * A block without a tile entity whose 1.12.2 look depends on its surroundings: its code overrides getActualState
+     * (BuildCraft's frame joins its neighbours; fences, walls). Its look is worked out when its chunk is drawn.
+     */
+    static boolean drawsActualState(LegacyBridgeBlock b) {
+        return ACTUAL_STATE.computeIfAbsent(b, k -> {
+            // a block its mod gave a state mapper (IC2 Classic's ores and casings, drawn by models it baked in code)
+            if (legacybridge.v1122.net.minecraftforge.client.model.ModelLoader.legacyBridgeStateMappers().containsKey(k.legacy())) return true;
+            try {
+                return k.legacy().getClass().getMethod("func_176221_a", legacybridge.v1122.net.minecraft.block.state.IBlockState.class,
+                        legacybridge.v1122.net.minecraft.world.IBlockAccess.class, legacybridge.v1122.net.minecraft.util.math.BlockPos.class).getDeclaringClass()
+                        != legacybridge.v1122.net.minecraft.block.Block.class;
+            } catch (NoSuchMethodException e) { return false; }
+        });
+    }
+    private static final java.util.Map<LegacyBridgeBlock, Boolean> ACTUAL_STATE = new java.util.concurrent.ConcurrentHashMap<>();
 
     /**
      * The look of a 1.12.2 state, "model|x|y" (e.g. "ic2:block/generator/electric/generator_active|90|0"): the mod's

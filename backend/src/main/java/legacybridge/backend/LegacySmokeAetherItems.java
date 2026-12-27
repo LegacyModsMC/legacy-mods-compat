@@ -187,8 +187,8 @@ final class LegacySmokeAetherItems {
         a = dig(state("zanite_ore", 0), item("holystone_pickaxe"));
         check("zaniteOreDrop", count(a, "zanite_gemstone") >= 1, a);
         var shards = 0;
-        for (int i = 0; i < 80; i++) shards += count(dig(state("holystone", 1), item("holystone_pickaxe")), "ambrosium_shard");
-        check("holystoneToolShards", shards > 0 && shards < 30, shards + " from 80 blocks (1.12.2: 6 in 100)");
+        for (int i = 0; i < 400; i++) shards += count(dig(state("holystone", 1), item("holystone_pickaxe")), "ambrosium_shard");
+        check("holystoneToolShards", shards >= 5 && shards <= 50, shards + " from 400 blocks (1.12.2: 6 in 100)");
         var stone = state("holystone", 1);
         var fresh = item("zanite_pickaxe");
         var worn = item("zanite_pickaxe", 230);

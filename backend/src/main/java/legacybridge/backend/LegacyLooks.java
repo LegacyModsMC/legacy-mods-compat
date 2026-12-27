@@ -30,7 +30,7 @@ final class LegacyLooks {
     static void registerStandalone(ModelEvent.RegisterStandalone e) {
         KEYS.clear();
         for (var block : LegacyRegistration.blocks().values()) {
-            if (!(block instanceof LegacyBridgeBlock b) || !(b instanceof LegacyBridgeEntityBlock || drawsActualState(b))) continue;
+            if (!(block instanceof LegacyBridgeBlock b) || !LegacyModelFixes.drawsLook(b)) continue;
             for (Object s : b.legacy().func_176194_O().func_177619_a()) {
                 String look;
                 try { look = LegacyModelFixes.lookOf(b.legacy(), (legacybridge.v1122.net.minecraft.block.state.IBlockState) s); } catch (RuntimeException ex) { continue; }
@@ -49,7 +49,7 @@ final class LegacyLooks {
     }
 
     private static Quadrant quadrant(String degrees) {
-        return switch (Integer.parseInt(degrees) % 360) { case 90 -> Quadrant.R90; case 180 -> Quadrant.R180; case 270 -> Quadrant.R270; default -> Quadrant.R0; };
+        return switch (Math.floorMod(Integer.parseInt(degrees), 360)) { case 90 -> Quadrant.R90; case 180 -> Quadrant.R180; case 270 -> Quadrant.R270; default -> Quadrant.R0; };
     }
 
     static void bakingCompleted(ModelEvent.BakingCompleted e) {
@@ -267,23 +267,6 @@ final class LegacyLooks {
         @Override public int materialFlags() { return 0; }
     }
 
-    /**
-     * A block without a tile entity whose 1.12.2 look depends on its surroundings: its code overrides getActualState
-     * (BuildCraft's frame joins its neighbours; fences, walls). Its look is worked out when its chunk is drawn.
-     */
-    static boolean drawsActualState(LegacyBridgeBlock b) {
-        return ACTUAL_STATE.computeIfAbsent(b, k -> {
-            // a block its mod gave a state mapper (IC2 Classic's ores and casings, drawn by models it baked in code)
-            if (legacybridge.v1122.net.minecraftforge.client.model.ModelLoader.legacyBridgeStateMappers().containsKey(k.legacy())) return true;
-            try {
-                return k.legacy().getClass().getMethod("func_176221_a", legacybridge.v1122.net.minecraft.block.state.IBlockState.class,
-                        legacybridge.v1122.net.minecraft.world.IBlockAccess.class, legacybridge.v1122.net.minecraft.util.math.BlockPos.class).getDeclaringClass()
-                        != legacybridge.v1122.net.minecraft.block.Block.class;
-            } catch (NoSuchMethodException e) { return false; }
-        });
-    }
-    private static final Map<LegacyBridgeBlock, Boolean> ACTUAL_STATE = new java.util.concurrent.ConcurrentHashMap<>();
-
     /** The look of a block without a tile entity, from its actual state in the client's legacy world. */
     private static String lookAt(LegacyBridgeBlock b, BlockState state, BlockPos pos) {
         var level = net.minecraft.client.Minecraft.getInstance().level;
@@ -309,7 +292,7 @@ final class LegacyLooks {
                     if (m == null) continue;
                     boolean placeholder = isMissing(m.particleMaterial()); // a code-drawn block's stand-in (pink/black)
                     if (placeholder) m = new ParticleFix(m, b, s); // i121: break particles were pink/black
-                    if (b instanceof LegacyBridgeEntityBlock || drawsActualState(b)) m = new LookModel(m, placeholder);
+                    if (LegacyModelFixes.drawsLook(b)) m = new LookModel(m, placeholder);
                     models.put(s, m);
                 }
     }

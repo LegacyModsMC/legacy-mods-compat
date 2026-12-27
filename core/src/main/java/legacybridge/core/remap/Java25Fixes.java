@@ -1,7 +1,6 @@
 package legacybridge.core.remap;
 
 import org.objectweb.asm.Opcodes;
-import org.objectweb.asm.Type;
 import org.objectweb.asm.tree.*;
 
 /**
@@ -23,6 +22,12 @@ final class Java25Fixes {
                         && (call.name.equals("getResource") || call.name.equals("getResourceAsStream")) && call.desc.startsWith("(Ljava/lang/String;)")) {
                     call.setOpcode(Opcodes.INVOKESTATIC);
                     call.desc = "(L" + call.owner + ";" + call.desc.substring(1);
+                    call.owner = "legacybridge/facade/Compat";
+                }
+                // mods unlock final fields through Field's own "modifiers" field (hidden since JDK 12): the facade answers with one that takes it and does nothing
+                else if (insn instanceof MethodInsnNode call && call.getOpcode() == Opcodes.INVOKEVIRTUAL && call.owner.equals("java/lang/Class") && call.name.equals("getDeclaredField")) {
+                    call.setOpcode(Opcodes.INVOKESTATIC);
+                    call.desc = "(Ljava/lang/Class;" + call.desc.substring(1);
                     call.owner = "legacybridge/facade/Compat";
                 }
                 // authlib's UUIDTypeAdapter lost its static helpers (ProjectEX's sharing book); UndashedUuid is their replacement
@@ -52,42 +57,15 @@ final class Java25Fixes {
                         call.desc = "(Lcom/mojang/authlib/GameProfile;)Z";
                     }
                 }
-        // Forge's EnumHelper.addEnum appends to an enum's values array (javac's $VALUES, Eclipse's ENUM$VALUES), a
-        // static final field; Java 25 can't write a final field, so legacy enums get it non-final (the facade appends).
-        if ((node.access & Opcodes.ACC_ENUM) != 0)
+        // 1.12.2 code writes static final fields by reflection, which Java 25 refuses: Forge's EnumHelper (an enum's values array) and @ObjectHolder,
+        // GraviSuite (IC2's list of keys), any mod that unlocks another's. So they lose FINAL, but for constants (inlined by javac), enum constants,
+        // interfaces (must be final) and @Config classes, where Forge takes only what isn't final as a setting.
+        // shortcut: instance fields need nothing (reflection may write them); static finals of the facade itself stay locked, open one there if a mod needs it.
+        boolean holderClass = has(node.visibleAnnotations, HOLDERS), config = has(node.visibleAnnotations, CONFIG);
+        if ((node.access & Opcodes.ACC_INTERFACE) == 0)
             for (FieldNode f : node.fields)
-                if ((f.access & Opcodes.ACC_STATIC) != 0 && (f.access & Opcodes.ACC_SYNTHETIC) != 0 && f.desc.equals("[L" + node.name + ";")) f.access &= ~Opcodes.ACC_FINAL;
-        // Forge's @ObjectHolder fills `public static final Item X = null` (BuildCraft's BCItems) through Unsafe; Java 25 can't
-        // write a final field, so a holder class's static fields (or a field's own @ObjectHolder) lose FINAL (the facade injects).
-        boolean holderClass = holder(node.visibleAnnotations);
-        for (FieldNode f : node.fields)
-            if ((f.access & Opcodes.ACC_STATIC) != 0 && f.value == null && (holderClass || holder(f.visibleAnnotations))) f.access &= ~Opcodes.ACC_FINAL;
+                if ((f.access & Opcodes.ACC_STATIC) != 0 && (f.access & Opcodes.ACC_ENUM) == 0 && f.value == null && (!config || holderClass || has(f.visibleAnnotations, HOLDERS))) f.access &= ~Opcodes.ACC_FINAL;
         switch (node.name) {
-            // K1: GraviSuite appends its keys to IC2's Keyboard.Key.keys, a static final array, by
-            // clearing FINAL through Field.modifiers (gone since JDK 12). Make the field non-final instead...
-            case "ic2/core/util/Keyboard$Key" -> {
-                for (FieldNode f : node.fields)
-                    if (f.name.equals("keys") && (f.access & Opcodes.ACC_STATIC) != 0) f.access &= ~Opcodes.ACC_FINAL;
-            }
-            // ...and have getKeysField() just return that field (IC2's ReflectionUtil makes it accessible).
-            case "com/chocohead/gravisuite/GraviKeys$GraviKey" -> {
-                for (MethodNode m : node.methods)
-                    if (m.name.equals("getKeysField") && m.desc.equals("()Ljava/lang/reflect/Field;")) returnKeysField(m);
-            }
-            // CodeChickenLib's removeFinal clears FINAL through Field.modifiers (gone since JDK 12) before reading or writing a
-            // field; reads (all it is used for) need no such thing. shortcut: writing a static final field still fails; upgrade if a mod needs that.
-            case "codechicken/lib/reflect/ReflectionManager" -> {
-                for (MethodNode m : node.methods)
-                    if (m.name.equals("removeFinal") && m.desc.equals("(Ljava/lang/reflect/Field;)V")) {
-                        InsnList i = new InsnList();
-                        i.add(new InsnNode(Opcodes.RETURN));
-                        m.instructions = i;
-                        m.tryCatchBlocks.clear();
-                        if (m.localVariables != null) m.localVariables.clear();
-                        m.maxStack = 0;
-                        m.maxLocals = 1;
-                    }
-            }
             // iChunUtil world portals (Portal Gun) find travellers with getEntitiesWithinAABB, which shows 1.12.2 mods no
             // vanilla mob or working dropped item. Only the portal asks the facade for those too (with itself: the facade
             // needs its face), and tells it when something was moved.
@@ -132,26 +110,11 @@ final class Java25Fixes {
         }
     }
 
-    private static boolean holder(java.util.List<AnnotationNode> annotations) {
-        if (annotations != null) for (var a : annotations) if (a.desc.endsWith("net/minecraftforge/fml/common/registry/GameRegistry$ObjectHolder;") || a.desc.endsWith("net/minecraftforge/common/capabilities/CapabilityInject;")) return true; // @CapabilityInject fields are filled the same way (ProjectE's final ones)
-        return false;
-    }
+    private static final String[] HOLDERS = {"net/minecraftforge/fml/common/registry/GameRegistry$ObjectHolder;", "net/minecraftforge/common/capabilities/CapabilityInject;"};
+    private static final String[] CONFIG = {"net/minecraftforge/common/config/Config;"};
 
-    private static void returnKeysField(MethodNode m) {
-        InsnList i = new InsnList();
-        i.add(new LdcInsnNode(Type.getObjectType("ic2/core/util/Keyboard$Key")));
-        i.add(new InsnNode(Opcodes.ICONST_1));
-        i.add(new TypeInsnNode(Opcodes.ANEWARRAY, "java/lang/String"));
-        i.add(new InsnNode(Opcodes.DUP));
-        i.add(new InsnNode(Opcodes.ICONST_0));
-        i.add(new LdcInsnNode("keys"));
-        i.add(new InsnNode(Opcodes.AASTORE));
-        i.add(new MethodInsnNode(Opcodes.INVOKESTATIC, "ic2/core/util/ReflectionUtil", "getField", "(Ljava/lang/Class;[Ljava/lang/String;)Ljava/lang/reflect/Field;", false));
-        i.add(new InsnNode(Opcodes.ARETURN));
-        m.instructions = i;
-        m.tryCatchBlocks.clear();
-        if (m.localVariables != null) m.localVariables.clear();
-        m.maxStack = 5; // class, array, array, index, "keys"
-        m.maxLocals = 0;
+    private static boolean has(java.util.List<AnnotationNode> annotations, String[] names) {
+        if (annotations != null) for (var a : annotations) for (String n : names) if (a.desc.endsWith(n)) return true;
+        return false;
     }
 }

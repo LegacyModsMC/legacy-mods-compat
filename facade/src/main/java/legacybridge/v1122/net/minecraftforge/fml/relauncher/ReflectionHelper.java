@@ -15,7 +15,7 @@ public class ReflectionHelper {
     /** getPrivateValue by the first field name that exists. */
     public static java.lang.Object getPrivateValue(java.lang.Class p0, java.lang.Object p1, java.lang.String[] p2) {
         for (String n : p2) {
-            try { java.lang.reflect.Field f = p0.getDeclaredField(n); f.setAccessible(true); return f.get(p1); } catch (ReflectiveOperationException e) { /* try the next name */ }
+            try { java.lang.reflect.Field f = legacybridge.facade.Compat.getDeclaredField(p0, n); f.setAccessible(true); return f.get(p1); } catch (ReflectiveOperationException e) { /* try the next name */ }
         }
         throw new RuntimeException("getPrivateValue: no field " + java.util.Arrays.toString(p2) + " in " + p0.getName());
     }
@@ -40,7 +40,7 @@ public class ReflectionHelper {
     // ---- added by tools/stubgen --merge
     public static java.lang.reflect.Field findField(java.lang.Class p0, java.lang.String[] p1) {
         for (String n : p1) {
-            try { java.lang.reflect.Field f = p0.getDeclaredField(n); f.setAccessible(true); return f; } catch (NoSuchFieldException e) { /* try the next name */ }
+            try { java.lang.reflect.Field f = legacybridge.facade.Compat.getDeclaredField(p0, n); f.setAccessible(true); return f; } catch (NoSuchFieldException e) { /* try the next name */ }
         }
         throw new UnableToFindFieldException(p1, new Exception("no field in " + p0.getName()));
     }

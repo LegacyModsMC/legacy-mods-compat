@@ -170,9 +170,9 @@ final class LegacyClientAssets {
         filter.add("block", hidden);
         mcmeta.add("filter", filter);
         write(dir.resolve("pack.mcmeta"), mcmeta);
-        // tile-entity blocks' looks are worked out now, so the models their Forge blockstates' textures make exist on disk
+        // the looks are worked out now, so the models their Forge blockstates' textures make exist on disk
         for (var block : LegacyRegistration.blocks().values()) {
-            if (!(block instanceof LegacyBridgeEntityBlock b)) continue;
+            if (!(block instanceof LegacyBridgeBlock b) || !LegacyModelFixes.drawsLook(b)) continue;
             for (Object st : b.legacy().func_176194_O().func_177619_a())
                 try { LegacyModelFixes.lookOf(b.legacy(), (legacybridge.v1122.net.minecraft.block.state.IBlockState) st); } catch (RuntimeException ignored) { }
         }
@@ -189,12 +189,6 @@ final class LegacyClientAssets {
         }
         if (net.neoforged.fml.loading.FMLEnvironment.getDist() == net.neoforged.api.distmarker.Dist.CLIENT) { effectIcons(dir); legacyWidgets(dir); blueWater(dir); jpgTextures(dir); } // reads vanilla's client resources
         int lowered = LegacyModelFixes.lowerCaseTextures(dir, LegacyContent.jarEntries().keySet());
-        // shortcut: Roost by name; label more here only if another mod's own loader needs a stand-in. Roost draws its chicken through its own ICustomModelLoader (LegacyLooks custom look, extended state from the tile entity); this box JSON is only the stand-in the modern model manager loads for the state
-        if (LegacyContent.hasEntry("assets/roost/models/block/roost_box.json") && !LegacyContent.hasEntry("assets/roost/models/block/roost.json")) {
-            JsonObject alias = new JsonObject();
-            alias.addProperty("parent", "roost:block/roost_box");
-            write(dir.resolve("assets/roost/models/block/roost.json"), alias);
-        }
         Files.writeString(dir.resolve("variants.tsv"), report, StandardCharsets.UTF_8); // what was matched, for diagnosing missing models
         LegacyBridgeMod.LOG.info("legacy client assets: {} items with models, {} without, {} variants with the mod's registered model, {} models with upper-case textures fixed, in {} ({} ms)", items, missing, registeredUsed, lowered, dir, (System.nanoTime() - started) / 1_000_000);
     }

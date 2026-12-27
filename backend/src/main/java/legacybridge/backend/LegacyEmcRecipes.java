@@ -110,12 +110,14 @@ final class LegacyEmcRecipes {
         return out;
     }
 
-    /** shortcut: GraviSuite's own quantum chestplate recipe hides its inputs in a field; add others here if a mod does the same. */
+    /** A recipe that lists no inputs but hands out another recipe's very result wraps that one (GraviSuite's quantum chestplate): the wrapped one lists them. */
     private static IRecipe unwrap(IRecipe r) throws ReflectiveOperationException {
-        if (!r.getClass().getName().equals("com.chocohead.gravisuite.Recipes$1")) return r;
-        var f = r.getClass().getDeclaredField("replacement");
-        f.setAccessible(true);
-        return (IRecipe) f.get(r);
+        if (r.func_192400_c().isEmpty()) for (var f : r.getClass().getDeclaredFields()) {
+            if (!IRecipe.class.isAssignableFrom(f.getType()) || java.lang.reflect.Modifier.isStatic(f.getModifiers())) continue;
+            f.setAccessible(true);
+            if (f.get(r) instanceof IRecipe inner && inner.func_77571_b() == r.func_77571_b()) return inner;
+        }
+        return r;
     }
 
     private static void add(List<Conversion> all, ItemStack out, List<Map.Entry<List<ItemStack>, Integer>> in) {

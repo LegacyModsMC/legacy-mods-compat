@@ -91,10 +91,10 @@ final class LegacySmokeMobs {
             if (m.modern.isRemoved()) { gone.add(m.name); continue; }
             if (m.moved < 0.3) still.add(m.name);
             reload(m);
-            double high = m.modern.getY() + 3; // as /tp does
+            double high = m.modern.getY() + 25; // as /tp does; far, for a manticore flies 1.9 blocks in a tick by itself
             m.modern.teleportTo(m.modern.getX(), high, m.modern.getZ());
             m.modern.tick();
-            if (Math.abs(m.modern.getY() - high) > 1.5) snappedBack.add(m.name);
+            if (Math.abs(m.modern.getY() - high) > 5) snappedBack.add(m.name + " " + (m.modern.getY() - high));
             if (m.modern.isRemoved()) { gone.add(m.name); continue; }
             try {
                 float before = m.legacy.func_110143_aJ();

@@ -4,6 +4,14 @@ package legacybridge.facade;
 public final class Compat {
     private Compat() {}
 
+    /** Stands in for {@code Field.modifiers}. Static, so {@code setInt(anyField, ...)} is accepted and changes nothing: the fields are writable already (Java25Fixes). */
+    public static int modifiers;
+
+    /** Class.getDeclaredField, where a mod may ask for {@code Field}'s own "modifiers". */
+    public static java.lang.reflect.Field getDeclaredField(Class<?> c, String name) throws NoSuchFieldException {
+        return (c == java.lang.reflect.Field.class && name.equals("modifiers") ? Compat.class : c).getDeclaredField(name);
+    }
+
     // ---- a mod's own files by name: the modern mod loader fails on names URLs don't allow (a space: IC2's
     // "sounds/Machines/Electro Furnace/..."), where 1.12.2's class loader just found them
 

@@ -242,43 +242,6 @@ final class LegacyScreen extends AbstractContainerScreen<LegacyMenu> {
         } catch (ReflectiveOperationException | RuntimeException ex) { return "FAIL " + ex; }
     }
 
-    /**
-     * Test aid (ProjectE's transmutation window): the learned-items list the client built (diamond must be in it), then the page buttons clicked with
-     * mouse events: next must raise the window's search page and previous lower it.
-     */
-    String knowledgeCheck() {
-        try {
-            var inv = LegacySmokeMachines.slot(gui, "inv");
-            var known = (java.util.List<?>) LegacySmokeMachines.slot(inv, "knowledge");
-            boolean diamond = known.stream().anyMatch(o -> o.toString().contains("diamond"));
-            var out = new StringBuilder("knowledge " + known.size() + (diamond ? " with diamond" : " WITHOUT diamond"));
-            var provider = LegacySmokeMachines.slot(inv, "provider"); // the client's synced ProjectE data: empty here means the sync never arrived
-            var api = Class.forName("moze_intel.projecte.api.capabilities.IKnowledgeProvider", true, provider.getClass().getClassLoader()); // the impl class is private
-            out.append(" (client data: ").append(((java.util.List<?>) api.getMethod("getKnowledge").invoke(provider)).size()).append(" known, emc ").append(api.getMethod("getEmc").invoke(provider));
-            var dia = LegacyStacks.toLegacy(new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.DIAMOND));
-            var emcHelper = Class.forName("moze_intel.projecte.utils.EMCHelper", true, api.getClassLoader());
-            out.append(", client diamond emc ").append(emcHelper.getMethod("getEmcValue", legacybridge.v1122.net.minecraft.item.ItemStack.class).invoke(null, dia));
-            out.append(", client emc map ").append(((java.util.Map<?, ?>) Class.forName("moze_intel.projecte.emc.EMCMapper", true, api.getClassLoader()).getField("emc").get(null)).size())
-               .append(", client diamond id ").append(legacybridge.v1122.net.minecraft.item.Item.func_150891_b(dia.func_77973_b()));
-            var tag = dia.func_77955_b(new legacybridge.v1122.net.minecraft.nbt.NBTTagCompound());
-            out.append(", nbt ").append(tag).append(" -> ").append(new legacybridge.v1122.net.minecraft.item.ItemStack(tag)).append(")");
-            int page0 = (Integer) LegacySmokeMachines.slot(inv, "searchpage");
-            int after = page0;
-            for (String label : new String[] {">", "<"}) {
-                for (Object o : ((java.util.List<?>) gui.field_146292_n)) {
-                    var b = (legacybridge.v1122.net.minecraft.client.gui.GuiButton) o;
-                    if (!label.equals(b.field_146126_j)) continue;
-                    mouseClicked(new net.minecraft.client.input.MouseButtonEvent(b.field_146128_h + b.field_146120_f / 2.0, b.field_146129_i + b.field_146121_g / 2.0, new net.minecraft.client.input.MouseButtonInfo(com.mojang.blaze3d.platform.InputConstants.MOUSE_BUTTON_LEFT, 0)), false);
-                    int now = (Integer) LegacySmokeMachines.slot(inv, "searchpage");
-                    out.append("; ").append(label).append(" page ").append(after).append("->").append(now);
-                    after = now;
-                }
-            }
-            boolean paged = out.indexOf("> page " + page0 + "->" + (page0 + 1)) >= 0 && after == page0;
-            return (diamond && paged ? "ok " : "FAIL ") + out;
-        } catch (ReflectiveOperationException | RuntimeException ex) { return "FAIL " + ex; }
-    }
-
     /** A window property from the server (1.12.2's SPacketWindowProperty): the open legacy window's container updates its progress bar. */
     static void windowProperty(int property, int value) {
         if (Minecraft.getInstance().gui.screen() instanceof LegacyScreen s && s.legacyContainer != null) s.legacyContainer.func_75137_b(property, value);

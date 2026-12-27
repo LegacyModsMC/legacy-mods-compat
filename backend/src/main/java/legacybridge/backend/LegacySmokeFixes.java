@@ -330,11 +330,9 @@ final class LegacySmokeFixes {
         if (!LegacyMenus.player(p).func_184614_ca().func_190926_b()) bad.add("an emptied hand still holds " + LegacyMenus.player(p).func_184614_ca());
         var drill = BuiltInRegistries.ITEM.getOptional(Identifier.fromNamespaceAndPath("ic2", "drill")).filter(i -> i instanceof LegacyBridgeItem).orElse(null);
         if (drill != null) {
-            var stack = new ItemStack(drill);
+            var stack = LegacyContent.stack(drill, 26); // IC2 keeps the charge as damage too: 26 of 27 is empty
             int empty = stack.getBarWidth();
-            var tag = new net.minecraft.nbt.CompoundTag();
-            tag.putDouble("charge", 15000);
-            stack.set(net.minecraft.core.component.DataComponents.CUSTOM_DATA, net.minecraft.world.item.component.CustomData.of(tag));
+            stack.applyComponents(LegacyContent.stack(drill, 9).getComponentsPatch());
             if (stack.getBarWidth() <= empty) bad.add("drill's bar " + empty + " empty, " + stack.getBarWidth() + " charged");
             long from = System.nanoTime();
             for (int i = 0; i < 10_000; i++) stack.getBarWidth();

@@ -4,7 +4,6 @@ import org.junit.jupiter.api.Test;
 import org.objectweb.asm.ClassReader;
 import org.objectweb.asm.Opcodes;
 import org.objectweb.asm.tree.ClassNode;
-import org.objectweb.asm.tree.LdcInsnNode;
 
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -48,13 +47,32 @@ class Java25FixesTest {
     }
 
     @Test
-    void graviSuiteNoLongerTouchesFieldModifiers() throws Exception {
-        ClassNode gk = relocated("Gravitation Suite-3.1.1.jar", "com/chocohead/gravisuite/GraviKeys$GraviKey.class");
-        var m = gk.methods.stream().filter(x -> x.name.equals("getKeysField")).findFirst().orElseThrow();
-        boolean mentionsModifiers = false;
-        for (var insn : m.instructions) if (insn instanceof LdcInsnNode l && "modifiers".equals(l.cst)) mentionsModifiers = true;
-        assertFalse(mentionsModifiers);
-        assertTrue(m.tryCatchBlocks.isEmpty());
+    void onlyWritableStaticsLoseFinal() {
+        int sf = Opcodes.ACC_STATIC | Opcodes.ACC_FINAL;
+        for (String kind : new String[] {"class", "interface", "config"}) {
+            ClassNode n = new ClassNode();
+            n.name = "some/LegacyClass";
+            if (kind.equals("interface")) n.access = Opcodes.ACC_INTERFACE;
+            if (kind.equals("config")) n.visibleAnnotations = java.util.List.of(new org.objectweb.asm.tree.AnnotationNode("Llegacybridge/v1122/net/minecraftforge/common/config/Config;"));
+            n.fields.add(new org.objectweb.asm.tree.FieldNode(sf, "list", "Ljava/util/List;", null, null));
+            n.fields.add(new org.objectweb.asm.tree.FieldNode(sf, "constant", "I", null, 5));
+            n.fields.add(new org.objectweb.asm.tree.FieldNode(sf | Opcodes.ACC_ENUM, "ONE", "Lsome/LegacyClass;", null, null));
+            n.fields.add(new org.objectweb.asm.tree.FieldNode(Opcodes.ACC_FINAL, "own", "I", null, null));
+            Java25Fixes.apply(n);
+            var open = n.fields.stream().filter(f -> (f.access & Opcodes.ACC_FINAL) == 0).map(f -> f.name).toList();
+            assertEquals(kind.equals("class") ? java.util.List.of("list") : java.util.List.of(), open, kind);
+        }
+    }
+
+    @Test
+    void fieldLookupsGoThroughTheFacade() throws Exception { // CodeChickenLib and IC2 (for GraviSuite) unlock final fields with Field's hidden "modifiers"
+        for (String[] c : new String[][] {{"CodeChickenLib-1.12.2-3.2.3.358-universal.jar", "codechicken/lib/reflect/ReflectionManager.class"}, {"industrialcraft-2-2.8.222-ex112.jar", "ic2/core/util/ReflectionUtil.class"}}) {
+            int viaFacade = 0;
+            for (var m : relocated(c[0], c[1]).methods)
+                for (var i : m.instructions)
+                    if (i instanceof org.objectweb.asm.tree.MethodInsnNode call && call.name.equals("getDeclaredField")) { assertEquals("legacybridge/facade/Compat", call.owner); viaFacade++; }
+            assertTrue(viaFacade > 0, c[1]);
+        }
     }
 
     @Test

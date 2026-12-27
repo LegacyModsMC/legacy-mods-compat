@@ -122,10 +122,6 @@ final class LegacyMachines {
         var l = LegacyStacks.toLegacy(stack);
         if (l == null) return null;
         try {
-            // IC2 electric items (IElectricItem): the bar is the charge, read straight from the item
-            // shortcut: IC2's method and NBT key by name; other mods' energy items use the damage bar until bridged the same way
-            double charge = chargeFraction(item, l);
-            if (charge >= 0) return new double[]{1 - charge, java.awt.Color.HSBtoRGB((float) charge / 3.0F, 1.0F, 1.0F) & 0xFFFFFF};
             if (!item.showDurabilityBar(l)) return null;
             double used = Math.max(0, Math.min(1, item.getDurabilityForDisplay(l)));
             return new double[]{used, item.getRGBDurabilityForDisplay(l)};

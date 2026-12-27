@@ -80,6 +80,8 @@ checks["loopingSound"] = "ok" if c.get("loopPlaying") is True and c.get("loopAft
 failed = {m: {p: r for p, r in st.items() if r != "ok"} for m, st in (c.get("legacyMods") or {}).items()} # a mod that loads on the server only
 failed = {m: r for m, r in failed.items() if r}
 checks["clientModsLoad"] = "ok" if c.get("legacyMods") and not failed else f"{str(failed)[:400]}"
+unmade = sum("Missing block model: legacybridge:" in line for line in open(sys.argv[3].replace("mp-server", "mp-client"), errors="replace")) # a look the bridge names but didn't write, or whose own model has a bad name
+checks["modelsMade"] = "ok" if not unmade else f"{unmade} generated block models missing (corner stairs, joined glass): see mp-client.log"
 checks["drillSound"] = "ok" if any("Tools/Drill/Drill" in f for f in c.get("soundsPlayed") or []) else f"drill {c.get('drillStart')}..{c.get('drillLast')} played={c.get('soundsPlayed')}"
 checks["placeSound"] = "ok" if all(c.get("placeSounds_"+n) == ["minecraft:block.stone.place"] for n in ("stone","relay_mk1","collector_mk1")) else f"stone={c.get('placeSounds_stone')} relay={c.get('placeSounds_relay_mk1')} collector={c.get('placeSounds_collector_mk1')}"
 if s.get("drillModeBefore") is not None: # GraviSuite loaded
