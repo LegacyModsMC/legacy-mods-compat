@@ -1,0 +1,298 @@
+# Classification rules for legacy API references.  TAB-separated:
+#   pattern <TAB> category <TAB> area <TAB> note
+# pattern forms (most specific wins):
+#   pkg/prefix/        package prefix (shortest weight)
+#   pkg/Class          exact class (and its nested classes)
+#   pkg/Class#name     member; name may be SRG (func_/field_) or MCP name; owner "*" = any owner
+# categories:
+#   trivial   - passes straight through: JDK or a library still shipped with the same API
+#   mappable  - a modern equivalent exists; a thin facade/rename is enough
+#   hard      - an equivalent exists but semantics differ a lot (needs real emulation logic)
+#   none      - no modern equivalent; must be re-implemented from scratch, stubbed, or special-cased
+# These are judgement calls made in Phase 0 against NeoForge/MC 26.x; revise with evidence.
+
+# ---------------------------------------------------------------- JDK & libraries
+java/	trivial	jdk
+javax/	trivial	jdk
+sun/misc/Unsafe	hard	jdk	Unsafe is restricted on modern JDKs
+com/google/gson/	trivial	library	Gson still shipped
+com/google/common/	trivial	library	Guava still shipped (21 -> 33: a few removed APIs possible)
+com/google/common/base/Objects	mappable	library	toStringHelper removed in later Guava
+org/apache/logging/log4j/	trivial	library	log4j still on the classpath
+org/apache/commons/lang3/	trivial	library
+org/apache/commons/io/	trivial	library
+org/apache/commons/lang/	none	library	commons-lang 2 no longer shipped; bundle or remap to lang3
+it/unimi/dsi/fastutil/	trivial	library
+io/netty/buffer/	trivial	library
+io/netty/	mappable	networking	netty channel/handler APIs used by legacy networking
+com/mojang/authlib/	trivial	library
+com/mojang/	mappable	library
+org/lwjgl/opengl/	none	rendering	Fixed-function / direct GL calls; modern MC renders via its own pipeline (core profile)
+org/lwjgl/input/	hard	input	LWJGL2 Keyboard/Mouse -> GLFW (keycodes differ)
+org/lwjgl/	hard	rendering	LWJGL2 -> LWJGL3
+paulscode/	none	sound	Old SoundSystem library, gone
+org/objectweb/asm/	none	coremod	Bytecode manipulation of game classes
+org/spongepowered/	none	coremod	Mixin
+net/minecraft/launchwrapper/	none	coremod	LaunchWrapper no longer exists
+mezz/jei/	none	optional-integration	JEI 1.12 API: optional integration, stub/disable
+org/xml/	trivial	jdk	java.xml module
+org/w3c/	trivial	jdk	java.xml module
+mcp/	trivial	library	MCP nullability annotations (no runtime effect)
+gnu/trove/	mappable	library	Trove4j shipped with 1.12.2 but not with modern MC: we must bundle it (LGPL) as our own dependency
+buildcraft/	none	optional-integration	BuildCraft API: optional integration, stub/disable
+
+# ---------------------------------------------------------------- Minecraft: core data
+net/minecraft/util/math/	mappable	math
+net/minecraft/util/EnumFacing	mappable	math	-> Direction
+net/minecraft/util/ResourceLocation	mappable	registry	-> ResourceLocation/Identifier
+net/minecraft/util/text/	mappable	text	-> Component
+net/minecraft/util/text/translation/I18n	mappable	text	server-side translation (deprecated even in 1.12)
+net/minecraft/util/	mappable	util
+net/minecraft/util/SoundEvent	mappable	sound
+net/minecraft/util/SoundCategory	mappable	sound
+net/minecraft/util/datafix/	hard	util	DataFixer -> DFU codecs
+net/minecraft/util/registry/	mappable	registry
+net/minecraft/nbt/	mappable	nbt
+net/minecraft/init/	mappable	registry	Vanilla Blocks/Items constants; flattened ids need meta-aware lookup
+net/minecraft/crash/	mappable	util
+net/minecraft/profiler/	mappable	util
+net/minecraft/stats/	mappable	util
+net/minecraft/scoreboard/	mappable	util
+net/minecraft/potion/	mappable	effects	-> MobEffect
+net/minecraft/enchantment/	hard	items	Enchantments are data-driven registries since 1.21
+net/minecraft/creativetab/	mappable	registry	-> CreativeModeTab via registry + contents event
+net/minecraft/dispenser/	mappable	world
+net/minecraft/advancements/	hard	util	data-driven
+net/minecraft/command/	hard	commands	-> Brigadier
+net/minecraft/server/	mappable	world
+net/minecraft/server/MinecraftServer	mappable	world
+
+# ---------------------------------------------------------------- blocks / flattening
+net/minecraft/block/	mappable	blocks
+net/minecraft/block/material/	mappable	blocks	Material removed in 1.20; emulate as constant table -> block properties
+net/minecraft/block/state/	hard	flattening	IBlockState/BlockStateContainer over synthetic modern states
+net/minecraft/block/properties/	hard	flattening	Properties must map onto modern Property + meta table
+net/minecraft/block/Block#getMetaFromState	hard	flattening
+net/minecraft/block/Block#getStateFromMeta	hard	flattening
+net/minecraft/block/Block#damageDropped	hard	flattening
+net/minecraft/block/Block#getSubBlocks	hard	flattening
+net/minecraft/block/Block#createBlockState	hard	flattening
+net/minecraft/block/Block#getActualState	hard	flattening
+net/minecraft/block/Block#getExtendedState	hard	rendering
+net/minecraft/block/Block#setDefaultState	hard	flattening
+net/minecraft/block/Block#getBlockState	hard	flattening
+net/minecraft/block/Block#getStateId	hard	flattening
+net/minecraft/block/Block#getStateById	hard	flattening
+net/minecraft/block/Block#getIdFromBlock	none	flattening	numeric block ids
+net/minecraft/block/Block#getBlockById	none	flattening	numeric block ids
+net/minecraft/block/Block#getRenderType	hard	rendering
+net/minecraft/block/Block#getRenderLayer	hard	rendering
+net/minecraft/block/Block#getBlockLayer	hard	rendering
+net/minecraft/block/Block#canRenderInLayer	hard	rendering
+net/minecraft/block/Block#shouldSideBeRendered	hard	rendering
+net/minecraft/block/Block#randomDisplayTick	mappable	rendering
+net/minecraft/block/Block#getPickBlock	hard	flattening
+net/minecraft/block/Block#getDrops	hard	flattening	loot tables are data-driven
+net/minecraft/block/Block#getItemDropped	hard	flattening
+net/minecraft/block/Block#quantityDropped	hard	flattening
+net/minecraft/block/Block#dropBlockAsItemWithChance	hard	flattening
+net/minecraft/block/Block#setHarvestLevel	hard	tags	harvest levels -> tool tags
+net/minecraft/block/Block#getHarvestTool	hard	tags
+net/minecraft/block/Block#getHarvestLevel	hard	tags
+
+# ---------------------------------------------------------------- items
+net/minecraft/item/	mappable	items
+net/minecraft/item/ItemStack#getItemDamage	hard	data-components	damage vs. meta split after flattening
+net/minecraft/item/ItemStack#getMetadata	hard	flattening
+net/minecraft/item/ItemStack#setItemDamage	hard	data-components
+net/minecraft/item/ItemStack#getHasSubtypes	hard	flattening
+net/minecraft/item/ItemStack#getTagCompound	hard	data-components	NBT -> data components
+net/minecraft/item/ItemStack#setTagCompound	hard	data-components
+net/minecraft/item/ItemStack#hasTagCompound	hard	data-components
+net/minecraft/item/ItemStack#getSubCompound	hard	data-components
+net/minecraft/item/ItemStack#getOrCreateSubCompound	hard	data-components
+net/minecraft/item/ItemStack#writeToNBT	hard	data-components
+net/minecraft/item/ItemStack#serializeNBT	hard	data-components
+net/minecraft/item/ItemStack#getMaxDamage	hard	data-components
+net/minecraft/item/ItemStack#isItemDamaged	hard	data-components
+net/minecraft/item/ItemStack#isItemStackDamageable	hard	data-components
+net/minecraft/item/ItemStack#getItemStackLimit	mappable	items
+net/minecraft/item/Item#getSubItems	hard	flattening
+net/minecraft/item/Item#setHasSubtypes	hard	flattening
+net/minecraft/item/Item#getHasSubtypes	hard	flattening
+net/minecraft/item/Item#getMetadata	hard	flattening
+net/minecraft/item/Item#getDamage	hard	data-components
+net/minecraft/item/Item#setDamage	hard	data-components
+net/minecraft/item/Item#setMaxDamage	hard	data-components
+net/minecraft/item/Item#getMaxDamage	hard	data-components
+net/minecraft/item/Item#getItemById	none	flattening	numeric item ids
+net/minecraft/item/Item#getIdFromItem	none	flattening	numeric item ids
+net/minecraft/item/Item#getNBTShareTag	hard	data-components
+net/minecraft/item/Item#readNBTShareTag	hard	data-components
+net/minecraft/item/Item#initCapabilities	hard	capabilities
+net/minecraft/item/Item#getArmorTexture	hard	rendering
+net/minecraft/item/Item#getArmorModel	hard	rendering
+net/minecraft/item/ItemArmor	hard	items	armour materials are data-driven / equipment assets since 1.21
+net/minecraft/item/crafting/	hard	recipes	Recipes are data-driven; runtime registration needs a recipe source
+net/minecraft/item/crafting/FurnaceRecipes	hard	recipes
+
+# ---------------------------------------------------------------- block entities
+net/minecraft/tileentity/	hard	blockentity	TileEntity -> BlockEntity + ticker; constructor needs pos/state
+net/minecraft/tileentity/TileEntity#readFromNBT	hard	blockentity	-> loadAdditional(ValueInput)
+net/minecraft/tileentity/TileEntity#writeToNBT	hard	blockentity	-> saveAdditional(ValueOutput)
+net/minecraft/tileentity/TileEntity#getUpdatePacket	hard	networking
+net/minecraft/tileentity/TileEntity#onDataPacket	hard	networking
+net/minecraft/tileentity/TileEntity#getUpdateTag	hard	networking
+net/minecraft/tileentity/TileEntity#getWorld	mappable	blockentity
+net/minecraft/tileentity/TileEntity#getPos	mappable	blockentity
+net/minecraft/tileentity/TileEntity#markDirty	mappable	blockentity
+net/minecraft/tileentity/TileEntity#isInvalid	mappable	blockentity
+net/minecraft/tileentity/TileEntity#hasWorld	mappable	blockentity
+net/minecraft/util/ITickable	hard	blockentity	-> BlockEntityTicker
+
+# ---------------------------------------------------------------- world
+net/minecraft/world/	mappable	world	World -> Level
+net/minecraft/world/gen/	hard	worldgen	Worldgen is data-driven (features/placed features/biome modifiers)
+net/minecraft/world/biome/	hard	worldgen
+net/minecraft/world/chunk/	hard	world
+net/minecraft/world/storage/	hard	world	WorldSavedData -> SavedData with codecs
+net/minecraft/world/storage/loot/	hard	flattening	loot tables data-driven
+net/minecraft/world/World#getBlockState	mappable	world
+net/minecraft/world/World#setBlockState	mappable	world
+net/minecraft/world/World#getTileEntity	mappable	world
+net/minecraft/world/World#isRemote	mappable	world
+net/minecraft/world/World#getChunkFromBlockCoords	hard	world
+net/minecraft/world/World#getTotalWorldTime	mappable	world
+net/minecraft/world/World#provider	hard	world	WorldProvider -> DimensionType/dimension keys
+net/minecraft/world/WorldProvider	hard	world
+
+# ---------------------------------------------------------------- entities
+net/minecraft/entity/	mappable	entities
+net/minecraft/entity/ai/	hard	entities
+net/minecraft/entity/ai/attributes/	mappable	entities
+net/minecraft/entity/player/	mappable	entities
+net/minecraft/entity/player/EntityPlayer#openGui	hard	gui
+net/minecraft/entity/player/EntityPlayer#inventory	mappable	entities
+net/minecraft/entity/player/InventoryPlayer	mappable	entities
+net/minecraft/entity/player/EntityPlayerMP	mappable	entities
+net/minecraft/entity/player/EntityPlayerMP#connection	hard	networking
+net/minecraft/pathfinding/	hard	entities
+net/minecraft/village/	hard	entities
+
+# ---------------------------------------------------------------- GUI / containers
+net/minecraft/inventory/	hard	gui	Container -> AbstractContainerMenu; IInventory -> Container (name clash!)
+net/minecraft/inventory/Slot	mappable	gui
+net/minecraft/inventory/IInventory	hard	gui
+net/minecraft/inventory/InventoryHelper	mappable	gui
+net/minecraft/inventory/EntityEquipmentSlot	mappable	items	-> EquipmentSlot
+net/minecraft/inventory/ItemStackHelper	mappable	nbt
+net/minecraft/client/gui/	hard	gui	GuiScreen -> Screen; widgets/rendering reworked (GuiGraphics)
+net/minecraft/client/gui/inventory/	hard	gui	GuiContainer -> AbstractContainerScreen
+net/minecraft/client/gui/FontRenderer	hard	gui	-> Font + GuiGraphics
+net/minecraft/client/gui/ScaledResolution	mappable	gui
+net/minecraft/client/gui/GuiButton	hard	gui
+
+# ---------------------------------------------------------------- client / rendering / input / sound
+net/minecraft/client/	mappable	client
+net/minecraft/client/Minecraft	mappable	client
+net/minecraft/client/renderer/	hard	rendering
+net/minecraft/client/renderer/GlStateManager	none	rendering	GL state machine; 26.x renders via RenderPipelines / GpuDevice
+net/minecraft/client/renderer/OpenGlHelper	none	rendering
+net/minecraft/client/renderer/Tessellator	hard	rendering	-> buffer/MultiBufferSource; immediate mode gone
+net/minecraft/client/renderer/BufferBuilder	hard	rendering
+net/minecraft/client/renderer/vertex/	hard	rendering
+net/minecraft/client/renderer/RenderHelper	none	rendering	lighting state helpers
+net/minecraft/client/renderer/texture/	hard	rendering	TextureMap/atlas stitching reworked
+net/minecraft/client/renderer/block/model/	hard	rendering	IBakedModel -> BlockStateModel/quads
+net/minecraft/client/renderer/block/statemap/	hard	rendering	state mappers -> blockstate json generation
+net/minecraft/client/renderer/tileentity/	hard	rendering	TESR -> BlockEntityRenderer (render-state split in 1.21.9+)
+net/minecraft/client/renderer/entity/	hard	rendering
+net/minecraft/client/renderer/color/	mappable	rendering	block/item colours
+net/minecraft/client/renderer/RenderItem	hard	rendering
+net/minecraft/client/renderer/ItemMeshDefinition	hard	rendering	item model definitions are data-driven since 1.21.4
+net/minecraft/client/model/	hard	rendering	ModelBiped etc. -> layer definitions
+net/minecraft/client/settings/KeyBinding	mappable	input	-> KeyMapping
+net/minecraft/client/settings/GameSettings	mappable	client	-> Options
+net/minecraft/client/audio/	hard	sound
+net/minecraft/client/resources/	mappable	client
+net/minecraft/client/resources/I18n	mappable	text
+net/minecraft/client/resources/IResourceManager	hard	client
+net/minecraft/client/particle/	hard	rendering
+net/minecraft/client/multiplayer/	mappable	client
+net/minecraft/client/entity/	mappable	client
+net/minecraft/client/util/ITooltipFlag	mappable	items
+
+# ---------------------------------------------------------------- networking
+net/minecraft/network/	hard	networking	Packet<T> types; vanilla packets reworked
+net/minecraft/network/PacketBuffer	mappable	networking	-> FriendlyByteBuf
+net/minecraft/network/NetHandlerPlayServer	hard	networking
+net/minecraft/network/play/	hard	networking
+
+# ---------------------------------------------------------------- Forge / FML
+*#hasCapability	hard	capabilities	ICapabilityProvider methods: modern caps are registered, not queried via overrides
+*#getCapability	hard	capabilities	
+*#func_190901_a	mappable	gui	
+net/minecraftforge/fml/client/config/	hard	config	Forge config GUI framework; replace with our own simple screen or drop
+net/minecraftforge/fml/common/	mappable	lifecycle
+net/minecraftforge/fml/common/Mod	mappable	lifecycle
+net/minecraftforge/fml/common/event/	mappable	lifecycle	FMLPreInit/Init/PostInit -> emulated on NeoForge lifecycle
+net/minecraftforge/fml/common/eventhandler/	mappable	events	Forge EventBus -> NeoForge IEventBus (different annotation + priorities)
+net/minecraftforge/fml/common/gameevent/	mappable	events	TickEvent etc. split into Pre/Post classes
+net/minecraftforge/fml/common/network/	hard	networking	SimpleNetworkWrapper/FMLEventChannel -> CustomPacketPayload
+net/minecraftforge/fml/common/network/IGuiHandler	hard	gui	-> MenuType + openMenu
+net/minecraftforge/fml/common/network/ByteBufUtils	mappable	networking
+net/minecraftforge/fml/common/network/simpleimpl/	hard	networking
+net/minecraftforge/fml/common/registry/	mappable	registry
+net/minecraftforge/fml/common/registry/GameRegistry	mappable	registry
+net/minecraftforge/fml/common/registry/EntityRegistry	mappable	entities
+net/minecraftforge/fml/common/registry/VillagerRegistry	hard	entities
+net/minecraftforge/fml/common/IWorldGenerator	hard	worldgen	-> features/biome modifiers
+net/minecraftforge/fml/common/Loader	mappable	lifecycle	-> ModList
+net/minecraftforge/fml/common/FMLCommonHandler	mappable	lifecycle
+net/minecraftforge/fml/common/Optional	mappable	lifecycle	@Optional.Interface/Method: strip at load time
+net/minecraftforge/fml/common/ModContainer	mappable	lifecycle
+net/minecraftforge/fml/common/ProgressManager	mappable	lifecycle
+net/minecraftforge/fml/relauncher/	mappable	lifecycle	Side/SideOnly -> Dist/OnlyIn
+net/minecraftforge/fml/relauncher/ReflectionHelper	hard	reflection	reflection by SRG name; must translate names
+net/minecraftforge/fml/common/ObfuscationReflectionHelper	hard	reflection	reflection by SRG name; must translate names
+net/minecraftforge/fml/relauncher/IFMLLoadingPlugin	none	coremod
+net/minecraftforge/fml/client/	hard	client
+net/minecraftforge/fml/client/registry/ClientRegistry	mappable	client
+net/minecraftforge/fml/client/registry/RenderingRegistry	mappable	rendering
+net/minecraftforge/fml/client/IModGuiFactory	hard	config
+net/minecraftforge/fml/client/FMLClientHandler	mappable	client
+net/minecraftforge/registries/	mappable	registry
+net/minecraftforge/event/	mappable	events
+net/minecraftforge/event/RegistryEvent	mappable	registry	RegistryEvent.Register -> RegisterEvent
+net/minecraftforge/event/terraingen/	hard	worldgen
+net/minecraftforge/event/AttachCapabilitiesEvent	hard	capabilities	attach capabilities -> data attachments / RegisterCapabilitiesEvent
+net/minecraftforge/common/	mappable	util
+net/minecraftforge/common/MinecraftForge	mappable	events
+net/minecraftforge/common/capabilities/	hard	capabilities	Capability<T>/ICapabilityProvider -> BlockCapability/ItemCapability registration
+net/minecraftforge/common/config/	mappable	config	Configuration/.cfg -> emulate in our own code
+net/minecraftforge/common/util/	mappable	util
+net/minecraftforge/common/util/EnumHelper	none	util	runtime enum extension; needs special-casing
+net/minecraftforge/common/util/FakePlayer	mappable	entities
+net/minecraftforge/common/property/	hard	rendering	unlisted properties / extended block states
+net/minecraftforge/common/ForgeChunkManager	hard	world	-> TicketController
+net/minecraftforge/common/ISpecialArmor	hard	items	removed; emulate via damage events
+net/minecraftforge/common/IRarity	mappable	items
+net/minecraftforge/oredict/	hard	tags	OreDictionary (runtime, mutable) -> tags (data, reload-time)
+net/minecraftforge/oredict/ShapedOreRecipe	hard	recipes
+net/minecraftforge/oredict/ShapelessOreRecipe	hard	recipes
+net/minecraftforge/fluids/	hard	fluids	FluidRegistry/Fluid -> FluidType + registry; FluidStack semantics changed
+net/minecraftforge/items/	mappable	capabilities	IItemHandler; NeoForge is moving to the transfer/ResourceHandler API
+net/minecraftforge/energy/	mappable	capabilities
+net/minecraftforge/client/	hard	rendering
+net/minecraftforge/client/event/	mappable	client
+net/minecraftforge/client/event/ModelRegistryEvent	hard	rendering
+net/minecraftforge/client/event/TextureStitchEvent	hard	rendering
+net/minecraftforge/client/event/RenderGameOverlayEvent	hard	rendering	-> GUI layers
+net/minecraftforge/client/event/DrawBlockHighlightEvent	hard	rendering
+net/minecraftforge/client/event/RenderPlayerEvent	hard	rendering
+net/minecraftforge/client/event/RenderWorldLastEvent	hard	rendering	-> RenderLevelStageEvent
+net/minecraftforge/client/event/GuiOpenEvent	mappable	gui
+net/minecraftforge/client/model/	hard	rendering	ModelLoader/IModel/obj -> modern model loaders
+net/minecraftforge/client/model/ModelLoader	hard	rendering	setCustomModelResourceLocation -> data-driven item models
+net/minecraftforge/client/IItemRenderer	none	rendering
+net/minecraftforge/server/	mappable	world

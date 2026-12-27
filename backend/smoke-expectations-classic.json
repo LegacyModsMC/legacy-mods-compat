@@ -1,0 +1,26 @@
+{
+  "_comment": "Classic set (D21, -PlegacyDir=legacy-classic): IC2 Classic + Gravisuit Classic. Steps each mod must pass; never remove one to make the test pass.",
+  "stepsOk": {
+    "ic2": [
+      "construct",
+      "preInit",
+      "init",
+      "postInit"
+    ],
+    "gravisuit": [
+      "construct",
+      "preInit",
+      "init",
+      "postInit"
+    ],
+    "compactsolars": [
+      "construct",
+      "preInit",
+      "registries",
+      "bridgeBlocks",
+      "bridgeItems",
+      "init",
+      "placeBlock"
+    ]
+  }
+}

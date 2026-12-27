@@ -1,0 +1,514 @@
+package legacybridge.backend;
+
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.resources.Identifier;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.level.block.Blocks;
+
+import java.util.LinkedHashMap;
+import java.util.Map;
+
+/**
+ * Fixes from the play test of 5 Dec 2026, each with an assertion: pick block of IC2 ores gives the right variant (Jade named them basalt),
+ * and 1.12 harvest tool + level (Iridium Source platina ore needs an iron pickaxe, IC2 copper a stone one, a block with no level drops by hand).
+ */
+final class LegacySmokeFixes {
+    private LegacySmokeFixes() {}
+
+    static final Map<String, String> RESULT = new LinkedHashMap<>();
+    private static final BlockPos BASE = new BlockPos(1024, 0, 1024);
+
+    static void finish(ServerLevel level) {
+        try {
+            var fake = net.neoforged.neoforge.common.util.FakePlayerFactory.getMinecraft(level);
+            fake.setGameMode(net.minecraft.world.level.GameType.SURVIVAL);
+            BlockPos origin = BASE.offset(0, level.getMaxY() - 6, 0);
+            for (var e : level.getEntitiesOfClass(net.minecraft.world.entity.Entity.class, new net.minecraft.world.phys.AABB(origin).inflate(24), e -> !(e instanceof net.minecraft.world.entity.player.Player))) e.discard(); // the world is kept: an earlier run cut short leaves its mobs
+            for (var p : BlockPos.betweenClosed(origin.offset(-2, -1, -2), origin.offset(8, 4, 6))) level.setBlock(p, Blocks.AIR.defaultBlockState(), 3);
+            for (var p : BlockPos.betweenClosed(origin.offset(-2, -1, -2), origin.offset(8, -1, 6))) level.setBlock(p, Blocks.STONE.defaultBlockState(), 3);
+            fake.snapTo(origin.getX() + 0.5, origin.getY(), origin.getZ() + 3.5, 0F, 0F);
+            var pos = origin.offset(0, 0, 0);
+            pickBlock(level, pos);
+            pickMachines(level, pos);
+            var res = block("ic2", "resource");
+            var platina = block("iridiumsource", "ore_overworld");
+            if (platina != null) {
+                RESULT.put("platinaWood", drops(level, fake, pos, platina, 0, Items.WOODEN_PICKAXE) == 0 ? "ok" : "FAIL drops with a wooden pickaxe");
+                RESULT.put("platinaHand", drops(level, fake, pos, platina, 0, null) == 0 ? "ok" : "FAIL drops by hand");
+                RESULT.put("platinaStone", drops(level, fake, pos, platina, 0, Items.STONE_PICKAXE) == 0 ? "ok" : "FAIL drops with a stone pickaxe (needs iron)");
+                RESULT.put("platinaIron", drops(level, fake, pos, platina, 0, Items.IRON_PICKAXE) > 0 ? "ok" : "FAIL no drop with an iron pickaxe" + why(platina, 0, Items.IRON_PICKAXE));
+            }
+            if (res != null) {
+                RESULT.put("copperWood", drops(level, fake, pos, res, 1, Items.WOODEN_PICKAXE) == 0 ? "ok" : "FAIL drops with a wooden pickaxe");
+                RESULT.put("copperStone", drops(level, fake, pos, res, 1, Items.STONE_PICKAXE) > 0 ? "ok" : "FAIL no drop with a stone pickaxe" + why(res, 1, Items.STONE_PICKAXE));
+            }
+            noLevel(level, fake, pos);
+            craftingStation(level);
+            generatorBattery(level);
+            livePlayer(level);
+            newerItems(level, pos);
+            playerStats(level, pos);
+            nothingLost(level, pos);
+            serverApi(level, pos);
+            packRescan(level.getServer());
+            slotFollowsNbt();
+            blockReads(level, pos);
+            farChunk(level, pos);
+            chunkProvider(level);
+            dungeonChest(level, pos);
+            cauldron(level, pos);
+            remembered(level);
+            LegacySmokeCombat.run(level, pos, RESULT);
+        } catch (Throwable t) {
+            RESULT.put("error", t.toString());
+            LegacyBridgeMod.LOG.error("SMOKE fixes failed", t);
+        }
+        RESULT.put("status", RESULT.containsKey("error") || RESULT.values().stream().anyMatch(v -> v.startsWith("FAIL")) ? "failed" : "ok");
+    }
+
+    /** setWaterLevel (Thaumcraft's water jug and robes, ProjectE's Evertide amulet) on the game's own cauldron, which today is two blocks. */
+    private static void cauldron(ServerLevel level, BlockPos pos) {
+        level.setBlock(pos, Blocks.CAULDRON.defaultBlockState(), 3);
+        var world = LegacyWorlds.get(level);
+        var at = new legacybridge.v1122.net.minecraft.util.math.BlockPos(pos.getX(), pos.getY(), pos.getZ());
+        var block = (legacybridge.v1122.net.minecraft.block.BlockCauldron) legacybridge.v1122.net.minecraft.init.Blocks.field_150383_bp;
+        block.func_176590_a(world, at, world.func_180495_p(at), 3);
+        var full = level.getBlockState(pos);
+        Object read = world.func_180495_p(at).func_177229_b(legacybridge.v1122.net.minecraft.block.BlockCauldron.field_176591_a);
+        block.func_176590_a(world, at, world.func_180495_p(at), 0);
+        boolean ok = full.is(Blocks.WATER_CAULDRON) && full.getValue(net.minecraft.world.level.block.LayeredCauldronBlock.LEVEL) == 3 && Integer.valueOf(3).equals(read) && level.getBlockState(pos).is(Blocks.CAULDRON);
+        RESULT.put("cauldron", ok ? "ok" : "FAIL filled " + full + ", read back " + read + ", emptied " + level.getBlockState(pos));
+        level.setBlock(pos, Blocks.AIR.defaultBlockState(), 3);
+    }
+
+    /** A chest a mod's generator fills from 1.12.2's simple dungeon table (Thaumcraft's mounds, spider greatwoods) has loot in it. */
+    private static void dungeonChest(ServerLevel level, BlockPos pos) {
+        level.setBlock(pos, Blocks.CHEST.defaultBlockState(), 3);
+        var chest = (net.minecraft.world.level.block.entity.ChestBlockEntity) level.getBlockEntity(pos);
+        new LegacyModernChest(level, chest).func_189404_a(legacybridge.v1122.net.minecraft.world.storage.loot.LootTableList.field_186422_d, 26L);
+        RESULT.put("dungeonChest", !chest.isEmpty() ? "ok" : "FAIL no loot in it");
+        chest.clearContent();
+        level.setBlock(pos, Blocks.AIR.defaultBlockState(), 3);
+    }
+
+    /** An item 1.12.2 never had, lying on the ground or in a chest, is "empty" to a mod (null stopped BuildCraft's quarry for good) and stays where it is. */
+    private static void newerItems(ServerLevel level, BlockPos pos) {
+        var item = new net.minecraft.world.entity.item.ItemEntity(level, pos.getX() + 0.5, pos.getY(), pos.getZ() + 0.5, new ItemStack(Items.COBBLED_DEEPSLATE, 5));
+        var seen = LegacyItemEntityView.of(LegacyWorlds.get(level), item); // null: not there at all
+        level.setBlock(pos, Blocks.CHEST.defaultBlockState(), 3);
+        var chest = (net.minecraft.world.level.block.entity.ChestBlockEntity) level.getBlockEntity(pos);
+        chest.setItem(0, new ItemStack(Items.COBBLED_DEEPSLATE, 5));
+        chest.setItem(1, new ItemStack(Items.COBBLESTONE, 5));
+        var h = (legacybridge.v1122.net.minecraftforge.items.IItemHandler) LegacyWorlds.get(level).func_175625_s(new legacybridge.v1122.net.minecraft.util.math.BlockPos(pos.getX(), pos.getY(), pos.getZ()))
+                .getCapability(legacybridge.v1122.net.minecraftforge.items.CapabilityItemHandler.ITEM_HANDLER_CAPABILITY, null);
+        var in = h.getStackInSlot(0);
+        var out = h.extractItem(0, 5, false);
+        var old = h.extractItem(1, 2, false);
+        boolean ok = seen == null && in != null && in.func_190926_b() && out != null && out.func_190926_b() && chest.getItem(0).getCount() == 5 && old.func_190916_E() == 2 && chest.getItem(1).getCount() == 3;
+        RESULT.put("newerItems", ok ? "ok" : "FAIL dropped " + seen + ", in chest " + in + ", taken " + out + ", left " + chest.getItem(0) + "; cobblestone taken " + old + ", left " + chest.getItem(1));
+        chest.clearContent();
+        level.setBlock(pos, Blocks.AIR.defaultBlockState(), 3);
+    }
+
+    /** Experience both ways (Thaumcraft's focal manipulator takes levels, ProjectE's Mind Stone writes the fields), hunger, difficulty and entity ids. */
+    private static void playerStats(ServerLevel level, BlockPos pos) {
+        var p = new net.neoforged.neoforge.common.util.FakePlayer(level, new com.mojang.authlib.GameProfile(new java.util.UUID(0x1e9ac4b1L, 0), "[LegacyBridgeXp]"));
+        p.setExperienceLevels(10);
+        var lp = LegacyMenus.player(p);
+        var bad = new java.util.ArrayList<String>();
+        if (lp.field_71068_ca != 10) bad.add("level 10 seen as " + lp.field_71068_ca);
+        lp.func_82242_a(-3);
+        if (p.experienceLevel != 7 || lp.field_71068_ca != 7) bad.add("3 levels taken from 10: real " + p.experienceLevel + ", legacy " + lp.field_71068_ca);
+        lp.func_71023_q(lp.func_71050_bK()); // exactly one level's worth
+        if (p.experienceLevel != 8 || lp.field_71068_ca != 8) bad.add("a level's points given at 7: real " + p.experienceLevel + ", legacy " + lp.field_71068_ca);
+        lp.field_71068_ca = 2; lp.field_71067_cb = 20; lp.field_71106_cc = 0.5F;
+        LegacyMenus.player(p);
+        if (p.experienceLevel != 2 || p.totalExperience != 20 || p.experienceProgress != 0.5F) bad.add("fields written 2/20/0.5: real " + p.experienceLevel + "/" + p.totalExperience + "/" + p.experienceProgress);
+        lp.field_71068_ca = 5; lp.field_71106_cc = 0; lp.field_71067_cb = LegacyMenus.points(5, 0); // a mod gives points...
+        int want = LegacyMenus.points(2, 0.5F) + 10 + LegacyMenus.points(5, 0) - LegacyMenus.points(2, 0.5F);
+        p.giveExperiencePoints(10); // ...and an orb comes in before the next copy
+        LegacyMenus.player(p);
+        if (LegacyMenus.points(p.experienceLevel, p.experienceProgress) != want) bad.add("orb beside a mod's change: " + LegacyMenus.points(p.experienceLevel, p.experienceProgress) + " points, not " + want);
+        p.getAbilities().invulnerable = false;
+        p.getFoodData().setSaturation(0);
+        p.getFoodData().setFoodLevel(20);
+        lp.func_71020_j(4.5F); // more than 4 costs one food point at the next food tick
+        p.getFoodData().tick(p);
+        if (level.getDifficulty() != net.minecraft.world.Difficulty.PEACEFUL && p.getFoodData().getFoodLevel() != 19) bad.add("food after exhaustion 4.5: " + p.getFoodData().getFoodLevel());
+        var world = LegacyWorlds.get(level);
+        if (world.func_175659_aa().ordinal() != level.getDifficulty().getId()) bad.add("difficulty " + world.func_175659_aa() + ", real " + level.getDifficulty());
+        var here = world.func_175649_E(new legacybridge.v1122.net.minecraft.util.math.BlockPos(pos.getX(), pos.getY(), pos.getZ())).func_180170_c();
+        if (here != level.getCurrentDifficultyAt(pos).getSpecialMultiplier()) bad.add("local difficulty " + here);
+        var box = new legacybridge.v1122.net.minecraft.util.math.AxisAlignedBB(pos.getX(), pos.getY(), pos.getZ(), pos.getX() + 1, pos.getY() + 1, pos.getZ() + 1);
+        boolean dry = world.func_72953_d(box);
+        level.setBlock(pos, Blocks.WATER.defaultBlockState(), 2);
+        if (dry || !world.func_72953_d(box) || !world.func_72875_a(box, legacybridge.v1122.net.minecraft.block.material.Material.field_151586_h)) bad.add("liquid check: air " + dry + ", water " + world.func_72953_d(box));
+        level.setBlock(pos, Blocks.AIR.defaultBlockState(), 2);
+        var e = NeoForgeWorldAccess.LAST_SPAWNED;
+        if (e != null && !e.getUUID().equals(e.legacy().func_110124_au())) bad.add("entity id " + e.legacy().func_110124_au() + ", real " + e.getUUID());
+        RESULT.put("playerStats", bad.isEmpty() ? "ok" + (e == null ? " (no legacy entity yet)" : "") : "FAIL " + bad);
+    }
+
+    /** Modern data survives a trip through legacy code (it was wiped: a filled shulker box came out of a legacy chest empty), and a stack on the ground is live. */
+    private static void nothingLost(ServerLevel level, BlockPos pos) {
+        var bad = new java.util.ArrayList<String>();
+        var enchantments = level.registryAccess().lookupOrThrow(net.minecraft.core.registries.Registries.ENCHANTMENT);
+        var shulker = new ItemStack(BuiltInRegistries.ITEM.getValue(Identifier.withDefaultNamespace("white_shulker_box")));
+        shulker.set(net.minecraft.core.component.DataComponents.CONTAINER, net.minecraft.world.item.component.ItemContainerContents.fromItems(java.util.List.of(new ItemStack(Items.DIAMOND, 7), new ItemStack(Items.COBBLED_DEEPSLATE, 3))));
+        var potion = net.minecraft.world.item.alchemy.PotionContents.createItemStack(Items.POTION, net.minecraft.world.item.alchemy.Potions.SWIFTNESS);
+        var sword = new ItemStack(Items.DIAMOND_SWORD);
+        sword.set(net.minecraft.core.component.DataComponents.CUSTOM_NAME, net.minecraft.network.chat.Component.literal("Test"));
+        sword.setDamageValue(5);
+        sword.enchant(enchantments.getOrThrow(net.minecraft.world.item.enchantment.Enchantments.SHARPNESS), 3);
+        sword.enchant(enchantments.getOrThrow(net.minecraft.world.item.enchantment.Enchantments.WIND_BURST), 1);
+        var book = new ItemStack(Items.ENCHANTED_BOOK);
+        var stored = new net.minecraft.world.item.enchantment.ItemEnchantments.Mutable(net.minecraft.world.item.enchantment.ItemEnchantments.EMPTY);
+        stored.set(enchantments.getOrThrow(net.minecraft.world.item.enchantment.Enchantments.MENDING), 1);
+        book.set(net.minecraft.core.component.DataComponents.STORED_ENCHANTMENTS, stored.toImmutable());
+        for (var s : new ItemStack[] {shulker, potion, sword, book, new ItemStack(Items.STONE, 12)}) {
+            var l = LegacyStacks.toLegacy(s);
+            var saved = l == null ? null : new legacybridge.v1122.net.minecraft.item.ItemStack(l.func_77955_b(new legacybridge.v1122.net.minecraft.nbt.NBTTagCompound())); // as a chest saves it
+            var back = LegacyStacks.toModern(saved);
+            if (!ItemStack.matches(s, back)) bad.add(s + " came back as " + back + " " + back.getComponentsPatch() + ", was " + s.getComponentsPatch());
+        }
+        var ore = new net.minecraft.world.entity.item.ItemEntity(level, pos.getX() + 0.5, pos.getY(), pos.getZ() + 0.5, new ItemStack(Items.IRON_ORE, 64));
+        var view = LegacyItemEntityView.of(LegacyWorlds.get(level), ore);
+        view.func_92059_d().func_190918_g(9); // shrink, no setItem: Tinkers' smeltery
+        LegacyItemEntityView.commitAll();
+        if (ore.getItem().getCount() != 55) bad.add("9 of 64 ore taken, left " + ore.getItem().getCount());
+        view.func_92059_d();
+        ore.getItem().shrink(5); // a player took some meanwhile: not undone
+        LegacyItemEntityView.commitAll();
+        if (ore.getItem().getCount() != 50) bad.add("50 ore expected, left " + ore.getItem().getCount());
+        RESULT.put("nothingLost", bad.isEmpty() ? "ok" : "FAIL " + bad);
+    }
+
+    /** What mods ask of the server that used to do nothing: experience orbs, give-backs into the real inventory, time, weather, building checks, absorption, bone meal. */
+    private static void serverApi(ServerLevel level, BlockPos pos) {
+        var bad = new java.util.ArrayList<String>();
+        var world = LegacyWorlds.get(level);
+        var at = new legacybridge.v1122.net.minecraft.util.math.BlockPos(pos.getX(), pos.getY(), pos.getZ());
+        var near = new net.minecraft.world.phys.AABB(pos).inflate(2);
+        level.setBlock(pos, Blocks.AIR.defaultBlockState(), 2);
+
+        legacybridge.v1122.net.minecraft.init.Blocks.field_150348_b.func_180637_b(world, at, 12);
+        var orbs = level.getEntitiesOfClass(net.minecraft.world.entity.ExperienceOrb.class, near);
+        int xp = 0;
+        for (var o : orbs) { xp += o.getValue(); o.discard(); } // orbs of one size merge, so at least this much is there
+        if (orbs.isEmpty() || xp < 7) bad.add("12 points dropped as " + orbs.size() + " orbs worth " + xp);
+
+        var p = new net.neoforged.neoforge.common.util.FakePlayer(level, new com.mojang.authlib.GameProfile(new java.util.UUID(0x1e9ac4b2L, 0), "[LegacyBridgeApi]"));
+        p.snapTo(pos.getX() + 0.5, pos.getY(), pos.getZ() + 0.5, 0F, 0F);
+        var lp = LegacyMenus.player(p);
+        var grid = new legacybridge.v1122.net.minecraft.inventory.InventoryBasic("", false, 2);
+        grid.func_70299_a(1, new legacybridge.v1122.net.minecraft.item.ItemStack(legacybridge.v1122.net.minecraft.init.Items.field_151045_i, 3));
+        lp.field_71071_by.func_191975_a(world, grid.func_70304_b(1));
+        if (p.getInventory().countItem(Items.DIAMOND) != 3) bad.add("3 diamonds given back, the player has " + p.getInventory().countItem(Items.DIAMOND));
+
+        lp.func_110149_m(6F);
+        if (p.getAbsorptionAmount() != 6F || lp.func_110139_bj() != 6F) bad.add("absorption 6: real " + p.getAbsorptionAmount() + ", legacy " + lp.func_110139_bj());
+        lp.func_110149_m(0F);
+        if (p.getAbsorptionAmount() != 0F) bad.add("absorption 0: real " + p.getAbsorptionAmount());
+
+        long time = level.getDefaultClockTime();
+        world.func_72877_b(18000);
+        if (level.getDefaultClockTime() != 18000 || world.func_175657_ab() != 11) bad.add("midnight: clock " + level.getDefaultClockTime() + ", sky darkness " + world.func_175657_ab());
+        world.func_72877_b(time);
+        var weather = level.getWeatherData();
+        boolean rain = weather.isRaining();
+        world.func_72912_H().func_76084_b(!rain);
+        if (weather.isRaining() == rain) bad.add("setRaining did nothing");
+        weather.setRaining(rain);
+
+        var box = new legacybridge.v1122.net.minecraft.util.math.AxisAlignedBB(at);
+        boolean free = world.func_72855_b(box);
+        var cow = new net.minecraft.world.entity.animal.cow.Cow(net.minecraft.world.entity.EntityTypes.COW, level);
+        cow.snapTo(pos.getX() + 0.5, pos.getY(), pos.getZ() + 0.5, 0F, 0F);
+        level.addFreshEntity(cow);
+        if (!free || world.func_72855_b(box)) bad.add("room to build: empty " + free + ", with a cow " + world.func_72855_b(box));
+        cow.discard();
+
+        level.setBlock(pos.below(), Blocks.FARMLAND.defaultBlockState(), 2);
+        level.setBlock(pos, Blocks.WHEAT.defaultBlockState(), 2);
+        var meal = new legacybridge.v1122.net.minecraft.item.ItemStack(legacybridge.v1122.net.minecraft.init.Items.field_151100_aR, 2, 15);
+        boolean grew = legacybridge.v1122.net.minecraft.item.ItemDye.applyBonemeal(meal, world, at, lp, legacybridge.v1122.net.minecraft.util.EnumHand.MAIN_HAND);
+        if (!grew || meal.func_190916_E() != 1 || level.getBlockState(pos).equals(Blocks.WHEAT.defaultBlockState())) bad.add("bone meal on wheat: " + grew + ", left " + meal + ", " + level.getBlockState(pos));
+        level.setBlock(pos, Blocks.AIR.defaultBlockState(), 2);
+        level.setBlock(pos.below(), Blocks.STONE.defaultBlockState(), 2);
+        RESULT.put("serverApi", bad.isEmpty() ? "ok" : "FAIL " + bad);
+    }
+
+    /** After a death or rejoin a legacy player must lead to the live modern player, not the removed one (several pairs: the map's order is random). */
+    private static void livePlayer(ServerLevel level) {
+        int wrong = 0;
+        var keep = new java.util.ArrayList<Object>(); // the old ones must not be collected before the check
+        for (int i = 0; i < 16; i++) {
+            var profile = new com.mojang.authlib.GameProfile(new java.util.UUID(0x1e9ac4b0L, i), "[LegacyBridgeLive]");
+            var old = new net.neoforged.neoforge.common.util.FakePlayer(level, profile);
+            LegacyMenus.player(old);
+            old.setRemoved(net.minecraft.world.entity.Entity.RemovalReason.KILLED);
+            var live = new net.neoforged.neoforge.common.util.FakePlayer(level, profile);
+            live.setId(old.getId()); // as a respawn does: to a map the two are equal
+            LegacyMenus.player(live);
+            keep.add(old); keep.add(live);
+            if (LegacyMenus.modern(profile.id()) != live) wrong++;
+        }
+        RESULT.put("livePlayer", wrong == 0 ? "ok" : "FAIL " + wrong + " of " + keep.size() / 2 + " lead to the removed player");
+    }
+
+    private static LegacyBridgeBlock block(String ns, String path) {
+        return BuiltInRegistries.BLOCK.getOptional(Identifier.fromNamespaceAndPath(ns, path)).filter(b -> b instanceof LegacyBridgeBlock).map(b -> (LegacyBridgeBlock) b).orElse(null);
+    }
+
+    /** An open window shows a tool charging: only its NBT changes, in the same stack. */
+    private static void slotFollowsNbt() {
+        var inv = new legacybridge.v1122.net.minecraft.inventory.InventoryBasic("smoke", false, 1);
+        var stack = new legacybridge.v1122.net.minecraft.item.ItemStack(legacybridge.v1122.net.minecraft.init.Items.field_151055_y);
+        inv.func_70299_a(0, stack);
+        var slot = new LegacySlot(new legacybridge.v1122.net.minecraft.inventory.Slot(inv, 0, 0, 0));
+        var before = slot.getItem();
+        boolean steady = slot.getItem() == before;
+        var tag = new legacybridge.v1122.net.minecraft.nbt.NBTTagCompound();
+        tag.func_74780_a("charge", 1);
+        stack.func_77982_d(tag);
+        var first = LegacyStacks.toLegacy(slot.getItem()).func_77978_p();
+        tag.func_74780_a("charge", 2);
+        var second = LegacyStacks.toLegacy(slot.getItem()).func_77978_p();
+        RESULT.put("slotFollowsNbt", steady && first != null && first.func_74769_h("charge") == 1 && second != null && second.func_74769_h("charge") == 2 ? "ok" : "FAIL steady " + steady + ", then " + first + ", then " + second);
+    }
+
+    /** Reading a vanilla block: every state's remembered answer is the one worked out afresh, the one-read way is the three-read way, and how long each takes. */
+    private static void blockReads(ServerLevel level, BlockPos pos) {
+        var bad = new java.util.ArrayList<String>();
+        int states = 0;
+        long fresh = 0;
+        for (var block : BuiltInRegistries.BLOCK) {
+            if (block instanceof LegacyBridgeBlock) continue;
+            for (var state : block.getStateDefinition().getPossibleStates()) {
+                long from = System.nanoTime();
+                var now = NeoForgeWorldAccess.Vanilla.of(state);
+                fresh += System.nanoTime() - from;
+                states++;
+                if (!now.equals(NeoForgeWorldAccess.vanilla(state)) && bad.size() < 5) bad.add(state + ": " + NeoForgeWorldAccess.vanilla(state) + ", afresh " + now);
+            }
+        }
+        var access = new NeoForgeWorldAccess(level);
+        var ore = block("ic2", "resource");
+        int x = pos.getX(), y = pos.getY(), z = pos.getZ();
+        for (var state : new net.minecraft.world.level.block.state.BlockState[] {Blocks.AIR.defaultBlockState(), Blocks.TUFF.defaultBlockState(), Blocks.BIRCH_LOG.defaultBlockState(), Blocks.BARRIER.defaultBlockState(),
+                Blocks.DISPENSER.defaultBlockState().setValue(net.minecraft.world.level.block.DispenserBlock.FACING, net.minecraft.core.Direction.WEST), ore == null ? Blocks.STONE.defaultBlockState() : ore.defaultBlockState().setValue(ore.meta(), 2)}) {
+            level.setBlock(pos, state, 2);
+            var three = access.isAir(x, y, z) ? legacybridge.v1122.net.minecraft.init.Blocks.field_150350_a.func_176223_P()
+                    : legacybridge.facade.backend.Backend.WorldAccess.stateFrom(access.block(x, y, z), access.meta(x, y, z));
+            if (!three.equals(access.blockState(x, y, z))) bad.add(state + " reads " + access.blockState(x, y, z) + ", by block and metadata " + three);
+        }
+        level.setBlock(pos, Blocks.TUFF.defaultBlockState(), 2);
+        long from = System.nanoTime();
+        for (int i = 0; i < 100_000; i++) access.blockState(x, y, z);
+        long read = (System.nanoTime() - from) / 100_000;
+        level.setBlock(pos, Blocks.AIR.defaultBlockState(), 2);
+        RESULT.put("blockReads", bad.isEmpty() ? "ok (" + states + " states; afresh " + fresh / states + " ns, a whole read " + read + " ns)" : "FAIL " + bad);
+    }
+
+    /** What is remembered of a held stack and of an item's bar changes with the stack, whichever side changed it. */
+    private static void remembered(ServerLevel level) {
+        var bad = new java.util.ArrayList<String>();
+        var p = new net.neoforged.neoforge.common.util.FakePlayer(level, new com.mojang.authlib.GameProfile(new java.util.UUID(0x1e9ac4b2L, 0), "[LegacyBridgeWorn]"));
+        var pick = new ItemStack(Items.IRON_PICKAXE);
+        p.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, pick);
+        var first = LegacyMenus.player(p).func_184614_ca();
+        if (LegacyMenus.player(p).func_184614_ca() != first) bad.add("an unchanged held stack was copied again");
+        pick.setDamageValue(7); // the real one, in place
+        var second = LegacyMenus.player(p).func_184614_ca();
+        if (second.func_77952_i() != 7) bad.add("real damage 7 seen as " + second.func_77952_i());
+        second.func_77964_b(9); // the legacy one, by code whose changes don't count
+        if (LegacyMenus.player(p).func_184614_ca().func_77952_i() != 7) bad.add("a stray legacy change stayed");
+        p.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, ItemStack.EMPTY);
+        if (!LegacyMenus.player(p).func_184614_ca().func_190926_b()) bad.add("an emptied hand still holds " + LegacyMenus.player(p).func_184614_ca());
+        var drill = BuiltInRegistries.ITEM.getOptional(Identifier.fromNamespaceAndPath("ic2", "drill")).filter(i -> i instanceof LegacyBridgeItem).orElse(null);
+        if (drill != null) {
+            var stack = new ItemStack(drill);
+            int empty = stack.getBarWidth();
+            var tag = new net.minecraft.nbt.CompoundTag();
+            tag.putDouble("charge", 15000);
+            stack.set(net.minecraft.core.component.DataComponents.CUSTOM_DATA, net.minecraft.world.item.component.CustomData.of(tag));
+            if (stack.getBarWidth() <= empty) bad.add("drill's bar " + empty + " empty, " + stack.getBarWidth() + " charged");
+            long from = System.nanoTime();
+            for (int i = 0; i < 10_000; i++) stack.getBarWidth();
+            LegacyBridgeMod.LOG.info("SMOKE a remembered bar takes {} ns", (System.nanoTime() - from) / 10_000);
+        }
+        RESULT.put("remembered", bad.isEmpty() ? "ok" : "FAIL " + bad);
+    }
+
+    /** getLoadedChunk says when a chunk isn't there; provideChunk always gives it (a BuildCraft heat exchanger at a chunk's edge stopped for good). */
+    private static void chunkProvider(ServerLevel level) {
+        var provider = ((legacybridge.v1122.net.minecraft.world.WorldServer) LegacyWorlds.get(level)).func_72863_F();
+        int far = 90_000, here = BASE.getX() >> 4;
+        boolean ok = provider.func_186026_b(far, far) == null && provider.func_186025_d(far, far) != null && !level.hasChunk(far, far) && provider.func_186026_b(here, here) != null
+                && provider.field_73244_f.get(((long) far << 32) | far) == null && provider.field_73244_f.get(((long) here << 32) | here) != null;
+        RESULT.put("chunkProvider", ok ? "ok" : "FAIL an unloaded chunk: getLoadedChunk " + provider.func_186026_b(far, far) + ", provideChunk " + provider.func_186025_d(far, far) + "; a loaded one: " + provider.func_186026_b(here, here));
+    }
+
+    /** Marking a far chunk as changed doesn't load it (a server froze making hundreds for Thaumcraft's aura); a mod chest with no loot table stays empty. */
+    private static void farChunk(ServerLevel level, BlockPos pos) {
+        var far = new legacybridge.v1122.net.minecraft.util.math.BlockPos(-20_000_000, 64, -20_000_000 + (int) (System.currentTimeMillis() / 1000 % 1_000_000) * 16);
+        LegacyWorlds.get(level).func_175646_b(far, null);
+        level.setBlock(pos, Blocks.CHEST.defaultBlockState(), 3);
+        new LegacyModernChest(level, (net.minecraft.world.level.block.entity.ChestBlockEntity) level.getBlockEntity(pos)).func_189404_a(null, 1L);
+        level.setBlock(pos, Blocks.AIR.defaultBlockState(), 3);
+        RESULT.put("farChunk", LegacyWorlds.get(level).func_175667_e(far) || level.getChunkSource().hasChunk(far.func_177958_n() >> 4, far.func_177952_p() >> 4) ? "FAIL loaded by marking it" : "ok");
+    }
+
+    /** A pack rescan (/reload, opening a world) keeps the generated data, and makes it again once a mod changed the recipes. */
+    @SuppressWarnings("unchecked")
+    private static void packRescan(net.minecraft.server.MinecraftServer server) throws java.io.IOException {
+        var marker = net.neoforged.fml.loading.FMLPaths.GAMEDIR.get().resolve("legacybridge").resolve("generated-data").resolve("smoke-marker");
+        var smelting = (Map<Object, Object>) legacybridge.v1122.net.minecraft.item.crafting.FurnaceRecipes.func_77602_a().func_77599_b();
+        var added = new legacybridge.v1122.net.minecraft.item.ItemStack(legacybridge.v1122.net.minecraft.init.Items.field_151055_y); // a stick
+        java.nio.file.Files.writeString(marker, "");
+        long from = System.nanoTime();
+        server.getPackRepository().reload();
+        long ms = (System.nanoTime() - from) / 1_000_000;
+        boolean kept = java.nio.file.Files.exists(marker);
+        smelting.put(added, new legacybridge.v1122.net.minecraft.item.ItemStack(legacybridge.v1122.net.minecraft.init.Items.field_151044_h));
+        server.getPackRepository().reload();
+        boolean remade = !java.nio.file.Files.exists(marker);
+        smelting.remove(added);
+        server.getPackRepository().reload();
+        RESULT.put("packRescan", kept && remade ? "ok (" + ms + " ms)" : "FAIL kept " + kept + ", made again after a recipe change " + remade);
+    }
+
+    /** Pick block of every variant of ic2:resource that is a block state: the item must be the same meta (ores), never meta 0 for a non-zero state. */
+    private static void pickBlock(ServerLevel level, BlockPos pos) {
+        var res = block("ic2", "resource");
+        if (res == null) { RESULT.put("pickBlock", "skipped (no ic2:resource)"); return; }
+        StringBuilder sb = new StringBuilder();
+        boolean bad = false;
+        for (int m = 0; m <= res.maxMeta() && m < 16; m++) {
+            level.setBlock(pos, res.defaultBlockState().setValue(res.meta(), m), 3);
+            ItemStack got = level.getBlockState(pos).getCloneItemStack(level, pos, false);
+            int gotMeta = got.isEmpty() ? -1 : LegacyContent.metaOf(got);
+            sb.append(m).append("->").append(got.isEmpty() ? "empty" : gotMeta + " " + got.getHoverName().getString()).append("; ");
+            if (m >= 1 && m <= 4 && gotMeta != m) bad = true; // copper, lead, tin, uranium ore
+        }
+        RESULT.put("pickBlock", (bad ? "FAIL " : "") + sb);
+    }
+
+    /** Pick block of an IC2 machine (ic2:te): the item must exist and be named (Jade showed them as "Invalid" before getCloneItemStack was bridged). */
+    private static void pickMachines(ServerLevel level, BlockPos pos) {
+        var te = block("ic2", "te");
+        if (te == null) { RESULT.put("pickMachines", "skipped (no ic2:te)"); return; }
+        StringBuilder sb = new StringBuilder();
+        boolean bad = false;
+        for (int m = 0; m <= te.maxMeta() && m < 64; m++) {
+            level.setBlock(pos, te.defaultBlockState().setValue(te.meta(), m), 3);
+            ItemStack got = level.getBlockState(pos).getCloneItemStack(level, pos, false);
+            int gotMeta = got.isEmpty() ? -1 : LegacyContent.metaOf(got);
+            String name = got.isEmpty() ? "empty" : got.getHoverName().getString();
+            if (got.isEmpty() || gotMeta != m) bad = true; // pick-block must give the variant it was asked for, never meta 0
+            sb.append(m).append("->").append(gotMeta).append(" ").append(name).append("; ");
+        }
+        RESULT.put("pickMachines", (bad ? "FAIL " : "") + sb);
+    }
+
+    /** What the 1.12 harvest rule sees for this block and pickaxe (for a failing check's message). */
+    private static String why(LegacyBridgeBlock block, int meta, net.minecraft.world.item.Item pick) {
+        try {
+            var st = block.legacy().func_176203_a(meta);
+            var held = LegacyStacks.toLegacy(new ItemStack(pick));
+            return " [rule tool " + block.legacy().getHarvestTool(st) + " level " + block.legacy().getHarvestLevel(st) + ", held " + (held == null ? null : held.func_77973_b().getClass().getSimpleName() + " level " + held.func_77973_b().getHarvestLevel(held, "pickaxe", null, st)) + "]";
+        } catch (RuntimeException e) { return " [why failed " + e + "]"; }
+    }
+
+    private static int drops(ServerLevel level, net.minecraft.server.level.ServerPlayer fake, BlockPos pos, LegacyBridgeBlock block, int meta, net.minecraft.world.item.Item pick) {
+        level.setBlock(pos, block.defaultBlockState().setValue(block.meta(), meta), 3);
+        fake.getInventory().clearContent();
+        fake.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, pick == null ? ItemStack.EMPTY : new ItemStack(pick));
+        var box = new net.minecraft.world.phys.AABB(pos).inflate(3);
+        for (var e : level.getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class, box)) e.discard();
+        fake.gameMode.destroyBlock(pos);
+        int n = 0;
+        for (var e : level.getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class, box)) { n += e.getItem().getCount(); e.discard(); }
+        return n;
+    }
+
+    /** A plain bridged block 1.12.2 let you break by hand (no harvest tool set, a material that needs no tool): still drops with an empty hand. */
+    private static void noLevel(ServerLevel level, net.minecraft.server.level.ServerPlayer fake, BlockPos pos) {
+        for (var b : BuiltInRegistries.BLOCK) {
+            if (!(b instanceof LegacyBridgeBlock lb) || b instanceof LegacyBridgeEntityBlock || BuiltInRegistries.BLOCK.getKey(b).getNamespace().equals("minecraft")) continue;
+            try {
+                var st = lb.legacy().func_176223_P();
+                if (lb.legacy().legacyBridgeHasHarvestRule(st) || !lb.legacy().func_149688_o(st).func_76229_l()) continue;
+                int n = drops(level, fake, pos, lb, 0, null);
+                if (n == 0) continue; // drops nothing by design (glass...)
+                RESULT.put("noHarvestLevelByHand", "ok " + BuiltInRegistries.BLOCK.getKey(b) + " dropped " + n);
+                return;
+            } catch (RuntimeException ignored) { }
+        }
+        RESULT.put("noHarvestLevelByHand", "FAIL no candidate block");
+    }
+
+    /**
+     * Tinkers' Crafting Station recipe (shapeless, ore "workbench"): a vanilla crafting table in the grid crafts tconstruct:tooltables meta 0 and the
+     * table is used up (nothing remains in the grid: no dupe), and the JEI display of that recipe has a real output and takes a crafting table.
+     */
+    private static void craftingStation(ServerLevel level) {
+        var tables = BuiltInRegistries.ITEM.getOptional(Identifier.fromNamespaceAndPath("tconstruct", "tooltables")).orElse(null);
+        if (tables == null) { RESULT.put("craftingStation", "skipped (no tconstruct)"); return; }
+        var table = new ItemStack(Items.CRAFTING_TABLE);
+        var input = net.minecraft.world.item.crafting.CraftingInput.of(1, 1, java.util.List.of(table));
+        var found = level.getServer().getRecipeManager().getRecipeFor(net.minecraft.world.item.crafting.RecipeType.CRAFTING, input, level);
+        if (found.isEmpty()) { RESULT.put("craftingStation", "FAIL no recipe takes a crafting table alone"); return; }
+        var out = found.get().value().assemble(input);
+        var left = found.get().value().getRemainingItems(input).stream().filter(x -> !x.isEmpty()).map(LegacySmokeRecipes::stackName).toList();
+        boolean good = out.is(tables) && LegacyContent.metaOf(out) == 0 && left.isEmpty();
+        var displays = LegacyJeiRecipes.crafting().stream().filter(h -> h.value().matches(input, level)).toList();
+        var shown = displays.stream().map(h -> h.value().assemble(input)).filter(r -> r.is(tables) && LegacyContent.metaOf(r) == 0).count();
+        RESULT.put("craftingStation", (good && shown > 0 ? "" : "FAIL ") + "crafting table -> " + LegacySmokeRecipes.stackName(out) + " (" + found.get().id().identifier() + "), left in grid " + left + ", JEI displays with a tooltables:0 output " + shown);
+    }
+
+    /**
+     * IC2 generator recipes (battery + machine block + furnace) must craft with the battery empty, half full and full: a player's battery
+     * is never the creative-tab stack the recipe was first tried with (play test of 5 Dec 2026: output stayed empty).
+     */
+    private static void generatorBattery(ServerLevel level) {
+        try {
+            StringBuilder sb = new StringBuilder();
+            boolean bad = false;
+            for (Object r : legacybridge.v1122.net.minecraftforge.fml.common.registry.ForgeRegistries.RECIPES.getValues()) {
+                var rec = (legacybridge.v1122.net.minecraft.item.crafting.IRecipe) r;
+                var out = LegacyStacks.toModern(rec.func_77571_b());
+                if (!r.getClass().getName().endsWith("AdvRecipe") || out.isEmpty() || !LegacySmokeRecipes.stackName(out).startsWith("ic2:te@3x")) continue;
+                var base = LegacySmokeRecipes.shapedItems((Object[]) LegacySmokeRecipes.field(r, "input"), ((int[]) LegacySmokeRecipes.field(r, "masks"))[0], false);
+                for (double frac : new double[] {0, 0.5, 1}) {
+                    var items = new java.util.ArrayList<>(base);
+                    boolean any = false;
+                    for (int i = 0; i < items.size(); i++) {
+                        var it = items.get(i);
+                        if (it.isEmpty() || !BuiltInRegistries.ITEM.getKey(it.getItem()).getPath().contains("battery")) continue;
+                        var l = LegacyStacks.toLegacy(it);
+                        Class<?> ei = Class.forName("ic2.api.item.ElectricItem", true, l.func_77973_b().getClass().getClassLoader());
+                        Object manager = ei.getField("manager").get(null);
+                        double max = (Double) manager.getClass().getMethod("getMaxCharge", legacybridge.v1122.net.minecraft.item.ItemStack.class).invoke(manager, l);
+                        if (frac > 0) manager.getClass().getMethod("charge", legacybridge.v1122.net.minecraft.item.ItemStack.class, double.class, int.class, boolean.class, boolean.class)
+                                .invoke(manager, l, max * frac, Integer.MAX_VALUE, true, false);
+                        items.set(i, LegacyStacks.toModern(l));
+                        any = true;
+                    }
+                    if (!any) continue;
+                    var input = net.minecraft.world.item.crafting.CraftingInput.of(3, 3, items);
+                    var found = level.getServer().getRecipeManager().getRecipeFor(net.minecraft.world.item.crafting.RecipeType.CRAFTING, input, level);
+                    String got = found.isEmpty() ? "NO RECIPE" : LegacySmokeRecipes.stackName(found.get().value().assemble(input));
+                    if (!got.startsWith("ic2:te@3x")) bad = true;
+                    sb.append("charge ").append(frac).append(" ").append(items.stream().map(LegacySmokeRecipes::stackName).toList()).append(" -> ").append(got).append("; ");
+                }
+            }
+            RESULT.put("generatorBattery", (bad || sb.length() == 0 ? "FAIL " : "") + sb);
+        } catch (ReflectiveOperationException | RuntimeException e) {
+            RESULT.put("generatorBattery", "FAIL " + e + " at " + java.util.Arrays.stream(e.getStackTrace()).limit(20).map(StackTraceElement::toString).toList());
+        }
+    }
+}

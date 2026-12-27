@@ -1,0 +1,43 @@
+name: Bug report
+description: Something a bridged 1.12.2 mod does wrong, or a crash
+labels: [bug]
+body:
+  - type: input
+    id: version
+    attributes:
+      label: Legacy Mods Compat version
+      description: As shown in the game's mod list (e.g. 0.2.0+2026-12-18.abc1234)
+    validations:
+      required: true
+  - type: input
+    id: mod
+    attributes:
+      label: Which 1.12.2 mod (and its version)?
+      placeholder: "IC2 2.8.222, or General if it affects every mod"
+    validations:
+      required: true
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened, and what did you expect?
+      description: What the original mod does in 1.12.2, if you know.
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      placeholder: "1. Place ...\n2. Right-click ..."
+    validations:
+      required: true
+  - type: dropdown
+    id: side
+    attributes:
+      label: Where
+      options: [Single player, Multiplayer (dedicated server), Both, Not sure]
+  - type: textarea
+    id: log
+    attributes:
+      label: Crash report or latest.log
+      description: Attach the file or paste the relevant part. Please remove anything private (usernames, paths) first.
+      render: text

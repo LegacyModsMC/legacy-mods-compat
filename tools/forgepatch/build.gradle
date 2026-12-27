@@ -1,0 +1,12 @@
+plugins { id 'application' }
+java { toolchain { languageVersion = JavaLanguageVersion.of(25) } }
+repositories { mavenCentral() }
+dependencies {
+    implementation 'org.ow2.asm:asm:9.8'
+    implementation 'org.ow2.asm:asm-commons:9.8'
+    implementation 'org.apache.commons:commons-compress:1.27.1'
+    implementation 'org.tukaani:xz:1.10'
+}
+application { mainClass = 'legacybridge.forgepatch.ForgePatch' }
+// ./gradlew :tools:forgepatch:run  -> .cache/mc-1.12.2-forge-patched.jar (analysis only, never shipped)
+tasks.named('run', JavaExec) { workingDir = rootProject.projectDir; args '.cache' }

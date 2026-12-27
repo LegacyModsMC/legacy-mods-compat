@@ -1,0 +1,83 @@
+{
+  "_comment": "Steps each legacy mod must pass in ./gradlew :backend:smokeTest. Add steps as they start working; never remove one to make the test pass.",
+  "stepsOk": {
+    "gravisuite": [
+      "construct"
+    ],
+    "compactsolars": [
+      "construct",
+      "preInit",
+      "registries",
+      "bridgeBlocks",
+      "bridgeItems",
+      "init",
+      "placeBlock"
+    ],
+    "ic2": [
+      "construct"
+    ],
+    "thaumcraft": [
+      "construct",
+      "preInit",
+      "registries",
+      "bridgeBlocks",
+      "bridgeItems",
+      "init",
+      "postInit",
+      "loadComplete",
+      "serverStarting"
+    ],
+    "baubles": [
+      "construct",
+      "preInit",
+      "registries",
+      "bridgeItems",
+      "init",
+      "postInit",
+      "loadComplete",
+      "serverStarting"
+    ],
+    "chickens": [
+      "construct",
+      "preInit",
+      "registries",
+      "bridgeBlocks",
+      "bridgeItems",
+      "init",
+      "postInit",
+      "loadComplete",
+      "serverStarting"
+    ],
+    "roost": [
+      "construct",
+      "preInit",
+      "registries",
+      "bridgeBlocks",
+      "bridgeItems",
+      "init",
+      "postInit",
+      "loadComplete",
+      "serverStarting"
+    ],
+    "mocreatures": [
+      "construct",
+      "preInit",
+      "registries",
+      "bridgeBlocks",
+      "bridgeItems",
+      "init",
+      "postInit",
+      "loadComplete",
+      "serverStarting"
+    ],
+    "customspawner": [
+      "construct",
+      "preInit",
+      "registries",
+      "init",
+      "postInit",
+      "loadComplete",
+      "serverStarting"
+    ]
+  }
+}

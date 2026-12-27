@@ -1,0 +1,221 @@
+plugins {
+    id 'java-library'
+    id 'net.neoforged.moddev' version '2.0.148'
+}
+
+evaluationDependsOn(":facade")
+
+// Tier 3: the ONLY module that touches Minecraft / NeoForge (version backend for 26.3).
+version = mod_version
+java.toolchain.languageVersion = JavaLanguageVersion.of(25)
+repositories {
+    mavenCentral()
+    maven { url = 'https://maven.blamejared.com' } // JEI's API (optional: recipes show in JEI when it's installed)
+}
+
+neoForge {
+    version = project.neo_version
+    addModdingDependenciesTo(sourceSets.test) // LegacyBiomePlacementTest uses the game's climate classes
+    runs {
+        // Headless boot used as an automated smoke test: starts a dedicated server, writes
+        // run-smoke/legacybridge-smoke.txt once the server is up, then stops. (./gradlew :backend:runSmokeServer)
+        smokeServer {
+            server()
+            programArgument '--nogui'
+            // the Classic set must not touch the main set's smoke world (ic2:* blocks of the two mods differ)
+            if (project.findProperty('legacyDir')?.toString()?.contains('classic')) { programArgument '--universe'; programArgument 'classic-universe' }
+            gameDirectory = project.file('run-smoke')
+            systemProperty 'legacybridge.smokeTest', 'true'
+            systemProperty 'legacybridge.smokeSections', project.findProperty('sections') ?: '' // some sections only, while working on a fix
+            systemProperty 'legacybridge.modsDir', rootProject.projectDir.absolutePath
+            logLevel = org.slf4j.event.Level.INFO
+        }
+        client {
+            client()
+            gameDirectory = project.file('run-client')
+            systemProperty 'legacybridge.modsDir', rootProject.projectDir.absolutePath
+        }
+        // Dev aid: straight into saves/showcase with a ring of every bridged block around spawn (LegacyShowcase).
+        clientShowcase {
+            client()
+            gameDirectory = project.file('run-client')
+            systemProperty 'legacybridge.modsDir', rootProject.projectDir.absolutePath
+            systemProperty 'legacybridge.showcase', project.findProperty('showcase') ?: 'true' // false: the same world as a player has it, no test code
+            systemProperty 'legacybridge.showcaseWindow', project.findProperty('showcaseWindow') ?: 'false'
+            systemProperty 'legacybridge.showcaseBc', project.findProperty('showcaseBc') ?: 'false'
+            systemProperty 'legacybridge.showcaseRow', project.findProperty('showcaseRow') ?: '' // block ids for showcaseBc's row, comma-separated (default: the first 12 BuildCraft blocks)
+            systemProperty 'legacybridge.showcaseMarkers', project.findProperty('showcaseMarkers') ?: 'false'
+            systemProperty 'legacybridge.showcaseOpen', project.findProperty('showcaseOpen') ?: 'false'
+            systemProperty 'legacybridge.showcaseFill', project.findProperty('showcaseFill') ?: 'false'
+            systemProperty 'legacybridge.showcasePipes', project.findProperty('showcasePipes') ?: 'false'
+            systemProperty 'legacybridge.showcaseHud', project.findProperty('showcaseHud') ?: 'false'
+            systemProperty 'legacybridge.showcaseQuarry', project.findProperty('showcaseQuarry') ?: 'false'
+            systemProperty 'legacybridge.showcaseCamera', project.findProperty('showcaseCamera') ?: ''
+            systemProperty 'legacybridge.showcaseJei', project.findProperty('showcaseJei') ?: 'false'
+            systemProperty 'legacybridge.showcaseJeiFluids', project.findProperty('showcaseJeiFluids') ?: 'fluid_canner'
+            systemProperty 'legacybridge.showcaseTree', project.findProperty('showcaseTree') ?: 'false'
+            systemProperty 'legacybridge.showcaseBoat', project.findProperty('showcaseBoat') ?: 'false'
+            systemProperty 'legacybridge.showcaseHold', project.findProperty('showcaseHold') ?: '' // item ids held in the first-person hand, one shot each
+            systemProperty 'legacybridge.showcaseItnt', project.findProperty('showcaseItnt') ?: 'false'
+            systemProperty 'legacybridge.showcaseEnder', project.findProperty('showcaseEnder') ?: 'false'
+            systemProperty 'legacybridge.showcaseTinkers', project.findProperty('showcaseTinkers') ?: 'false'
+            systemProperty 'legacybridge.showcaseChickens', project.findProperty('showcaseChickens') ?: 'false'
+            systemProperty 'legacybridge.showcaseBiome', project.findProperty('showcaseBiome') ?: '' // a biome id: located, flown to, two shots
+            systemProperty 'legacybridge.showcaseGaps', project.findProperty('showcaseGaps') ?: 'false' // LegacyShowcaseGaps, SHOTS=12 WAIT=200
+            systemProperty 'legacybridge.showcaseAether', project.findProperty('showcaseAether') ?: 'false' // LegacyShowcaseAether, SHOTS=20 WAIT=200
+            systemProperty 'legacybridge.showcaseCompare', project.findProperty('showcaseCompare') ?: 'false' // LegacyShowcaseCompare, SHOTS=10
+            systemProperty 'legacybridge.showcaseMobs', project.findProperty('showcaseMobs') ?: '' // a mod id: every mob of it, eight to a picture
+            systemProperty 'legacybridge.showcaseMob', project.findProperty('showcaseMob') ?: 'false'
+            systemProperty 'legacybridge.showcaseTab', project.findProperty('showcaseTab') ?: 'ic2' // creative tab shot at tick 300 (legacybridge:<mod namespace>)
+            systemProperty 'legacybridge.looks', project.findProperty('looks') ?: 'true' // D20: blocks drawn as their 1.12.2 actual state
+            programArguments.addAll '--quickPlaySingleplayer', 'showcase'
+        }
+        // Multiplayer test (tools/scripts/multiplayer.sh): a dedicated server in run-mp and a real client that joins it (LegacyMultiplayerTest)
+        mpServer {
+            server()
+            programArgument '--nogui'
+            if (project.findProperty('legacyDir')?.toString()?.contains('classic')) { programArgument '--universe'; programArgument 'classic-universe' }
+            gameDirectory = project.file('run-mp')
+            systemProperty 'legacybridge.mpTest', 'true'
+            systemProperty 'legacybridge.mpParts', project.findProperty('parts') ?: '' // some parts only, while working on a fix
+            systemProperty 'legacybridge.modsDir', rootProject.projectDir.absolutePath
+            logLevel = org.slf4j.event.Level.INFO
+        }
+        clientMp {
+            client()
+            gameDirectory = project.file('run-client')
+            systemProperty 'legacybridge.modsDir', rootProject.projectDir.absolutePath
+            systemProperty 'legacybridge.mpTest', 'true'
+            systemProperty 'legacybridge.mpParts', project.findProperty('parts') ?: '' // some parts only, while working on a fix
+            programArguments.addAll '--quickPlayMultiplayer', 'localhost:' + (project.findProperty('mpPort') ?: '25599')
+        }
+        configureEach { systemProperty 'forge.logging.markers', 'REGISTRIES' }
+    }
+    mods {
+        // Tier 2 facade classes live inside this mod so legacy code (game layer) can link against them.
+        "${mod_id}" {
+            sourceSet(sourceSets.main)
+            sourceSet(project(':facade').sourceSets.main)
+        }
+    }
+}
+
+configurations { trove; vecmath }
+configurations {
+    localRuntime
+    runtimeClasspath.extendsFrom localRuntime
+}
+
+dependencies {
+    implementation project(':facade')
+    compileOnly 'mezz.jei:jei-26.3-neoforge-api:31.17.0.108'
+    localRuntime 'mezz.jei:jei-26.3-neoforge:31.17.0.108' // dev runs only, to check recipes in JEI (not shipped)
+    // -PextraMods=<dir>: extra modern mod jars (Sodium, Jade, ...) on dev runs only, to test hidden alongside them
+    if (project.hasProperty('extraMods')) localRuntime fileTree(dir: project.property('extraMods'), include: '*.jar', exclude: 'jei-*')
+    // Trove4j 3.0.3 (LGPL-2.1): 1.12.2 Minecraft shipped it, modern Minecraft doesn't, IC2 needs it
+    // (KNOWN_ISSUES K7, DECISIONS D4 amendment). Shipped unchanged and NOT relocated.
+    trove 'net.sf.trove4j:trove4j:3.0.3'
+    vecmath 'javax.vecmath:vecmath:1.5.2' // 1.12.2 shipped it; BuildCraft uses it, modern Minecraft doesn't ship it (D14)
+}
+
+// Trove's classes go into this mod (like the facade), so legacy mods can see the gnu.trove packages.
+def unpackTrove = tasks.register('unpackTrove', Sync) {
+    from({ configurations.trove.collect { zipTree(it) } }) {
+        include 'gnu/**'
+        include 'META-INF/LICENSE*'
+        eachFile { if (it.path.startsWith('META-INF/')) it.path = 'META-INF/trove4j/' + it.name }
+    }
+    from({ configurations.vecmath.collect { zipTree(it) } }) {
+        include 'javax/vecmath/**'
+        include 'META-INF/LICENSE*', 'META-INF/COPYRIGHT*'
+        eachFile { if (it.path.startsWith('META-INF/')) it.path = 'META-INF/vecmath/' + it.name }
+    }
+    into layout.buildDirectory.dir('generated/trove')
+}
+sourceSets.main.resources.srcDir(unpackTrove)
+
+// Our licence, the credits and the bundled libraries' licences (Trove LGPL-2.1, vecmath GPLv2+CPE) ship inside the jar.
+tasks.named('jar') { into('META-INF/licenses') { from rootProject.file('licenses'); from rootProject.files('LICENSE', 'CREDITS.md') } }
+
+// Before a smoke or client run: put the loader (FML early-service jar) into run-smoke/mods and
+// run-client/mods, plus SYMLINKS to the user's original 1.12.2 jars (never copies; LICENSING.md / hard
+// constraint 1). -PexcludeLegacy=buildcraft,... leaves out jars whose name contains one of those words.
+// -PlegacyDir=legacy-classic runs the IC2 Classic set instead (it clashes with IC2 Experimental, D21).
+def prepareSmokeMods = tasks.register('prepareSmokeMods') {
+    dependsOn ':backend-loader:jar'
+    def modsDirs = [project.file('run-smoke/mods'), project.file('run-client/mods'), project.file('run-mp/mods')]
+    def loaderJar = project(':backend-loader').tasks.named('jar').flatMap { it.archiveFile }
+    def legacyDir = rootProject.file(project.findProperty('legacyDir') ?: '.')
+    def exclude = (project.findProperty('excludeLegacy') ?: '').toString().tokenize(',')
+    doLast {
+        modsDirs.each { modsDir ->
+            modsDir.mkdirs()
+            modsDir.listFiles().each { it.delete() }
+            java.nio.file.Files.copy(loaderJar.get().asFile.toPath(), new File(modsDir, 'legacybridge-loader.jar').toPath())
+            legacyDir.listFiles().findAll { jar -> jar.name.endsWith('.jar') && !exclude.any { jar.name.contains(it) } }.each { jar ->
+                java.nio.file.Files.createSymbolicLink(new File(modsDir, jar.name).toPath(), jar.toPath())
+            }
+        }
+    }
+}
+tasks.matching { it.name in ['runSmokeServer', 'runClient', 'runClientShowcase', 'runMpServer', 'runClientMp'] }.configureEach { dependsOn prepareSmokeMods }
+
+// Build id shown in the game's mod list (tells which build a tester has): date + commit, "+dirty" for uncommitted changes.
+def gitOut = { String... cmd -> try { def p = (['git'] + cmd.toList()).execute([], rootDir); p.waitFor(); p.text.trim() } catch (e) { '' } }
+def buildId = new Date().format('yyyy-MM-dd') + ' ' + (gitOut('rev-parse', '--short', 'HEAD') ?: 'nogit') + (gitOut('status', '--porcelain', '-uno') ? '+dirty' : '')
+var generateModMetadata = tasks.register("generateModMetadata", ProcessResources) {
+    var props = [build_id: buildId, minecraft_version: minecraft_version, minecraft_version_range: minecraft_version_range,
+                 neo_version: neo_version, mod_id: mod_id, mod_name: mod_name, mod_license: mod_license, mod_version: mod_version]
+    inputs.properties props
+    expand props
+    from "src/main/templates"
+    into "build/generated/sources/modMetadata"
+}
+sourceSets.main.resources.srcDir generateModMetadata
+neoForge.ideSyncTask generateModMetadata
+tasks.withType(JavaCompile).configureEach { options.encoding = 'UTF-8' }
+
+// Automated in-game check: boot the smoke server, then verify the report against
+// backend/smoke-expectations.json. Expectations only ever grow (never weaken them to pass).
+tasks.register('smokeTest') {
+    group = 'verification'
+    dependsOn 'runSmokeServer'
+    def reportFile = project.file('run-smoke/legacybridge-smoke.json')
+    def expectFile = project.file(project.findProperty('legacyDir')?.toString()?.contains('classic') ? 'smoke-expectations-classic.json' : 'smoke-expectations.json')
+    doLast {
+        if (!reportFile.exists()) throw new GradleException("smoke report missing: server did not start")
+        def report = new groovy.json.JsonSlurper().parse(reportFile)
+        def expect = new groovy.json.JsonSlurper().parse(expectFile)
+        def problems = []
+        if (!report.serverStarted) problems << 'server did not reach started state'
+        expect.stepsOk.each { modId, steps ->
+            steps.each { step ->
+                def got = report.legacyMods[modId]?.get(step)
+                if (got != 'ok') problems << "${modId} ${step}: expected ok, got ${got ?: 'not attempted'}"
+            }
+        }
+        println "Smoke report: legacy mods ${report.legacyMods}"
+        println "Smoke report: ${report.stubHits.size()} distinct unimplemented legacy APIs hit"
+        if (problems) throw new GradleException("smokeTest failed:\n  " + problems.join("\n  "))
+        println "smokeTest passed (${expect.stepsOk.collect { k, v -> "$k: $v" }.join(', ')})"
+    }
+}
+
+// The facade (Tier 2) runs inside this mod: the dev runs add its source set, the release jar must contain it too.
+tasks.named('jar', Jar) {
+    from(project(':facade').sourceSets.main.output)
+    // test and screenshot code: the dev runs load it from the source set, players don't need it
+    exclude 'legacybridge/backend/LegacySmoke*', 'legacybridge/backend/LegacyMp*', 'legacybridge/backend/LegacyMultiplayerTest*', 'legacybridge/backend/LegacyShowcase*'
+    archiveBaseName = 'legacy-mods-compat'
+}
+
+dependencies {
+    testImplementation platform('org.junit:junit-bom:5.12.2')
+    testImplementation 'org.junit.jupiter:junit-jupiter'
+    testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
+    testRuntimeOnly 'com.google.code.gson:gson:2.13.1' // Minecraft supplies it at runtime
+}
+tasks.named('test', Test) {
+    useJUnitPlatform()
+    systemProperty 'legacybridge.modsDir', rootProject.projectDir.absolutePath // real-jar tests read the user's jars in place (never copied into the repo)
+}

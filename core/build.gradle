@@ -1,0 +1,30 @@
+plugins {
+    id 'java-library'
+}
+
+java {
+    toolchain { languageVersion = JavaLanguageVersion.of(25) }
+}
+
+repositories { mavenCentral() }
+
+dependencies {
+    // ASM is what NeoForge itself ships for bytecode work; keep in step with it (see DECISIONS.md D4).
+    api 'org.ow2.asm:asm:9.8'
+    api 'org.ow2.asm:asm-commons:9.8'
+    api 'org.ow2.asm:asm-tree:9.8'
+    // Gson ships with Minecraft, so this adds nothing at runtime.
+    implementation 'com.google.code.gson:gson:2.13.1'
+    testImplementation 'org.ow2.asm:asm-util:9.8'
+    testImplementation 'org.ow2.asm:asm-tree:9.8'
+    testImplementation platform('org.junit:junit-bom:5.12.2')
+    testImplementation 'org.junit.jupiter:junit-jupiter'
+    testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
+}
+
+tasks.named('test', Test) {
+    useJUnitPlatform()
+    // The real-jar integration test reads the user's mod jars from the project root (never copied).
+    systemProperty 'legacybridge.modsDir', rootProject.projectDir.absolutePath
+    testLogging { events 'passed', 'skipped', 'failed'; showStandardStreams = true; exceptionFormat = 'full' }
+}

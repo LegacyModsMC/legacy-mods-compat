@@ -1,0 +1,17 @@
+// Hand-written to LWJGL 2's org.lwjgl.util.glu.GLUtessellatorCallback (Thaumcraft's bundled GLE implements it).
+package legacybridge.v1122.org.lwjgl.util.glu;
+
+public interface GLUtessellatorCallback {
+    void begin(int type);
+    void beginData(int type, Object polygonData);
+    void edgeFlag(boolean boundaryEdge);
+    void edgeFlagData(boolean boundaryEdge, Object polygonData);
+    void vertex(Object vertexData);
+    void vertexData(Object vertexData, Object polygonData);
+    void end();
+    void endData(Object polygonData);
+    void combine(double[] coords, Object[] data, float[] weight, Object[] outData);
+    void combineData(double[] coords, Object[] data, float[] weight, Object[] outData, Object polygonData);
+    void error(int errnum);
+    void errorData(int errnum, Object polygonData);
+}

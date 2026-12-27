@@ -1,0 +1,30 @@
+plugins {
+    id 'java-library'
+    id 'net.neoforged.moddev' version '2.0.148'
+}
+
+// Tier 3 (loader half): FML-12-specific plug-in that claims 1.12.2 jars and relocates their classes
+// in memory as they load (DECISIONS D6). Ships as an FML "early service" jar (mods/ folder).
+// Version-independent logic lives in :core and is bundled into this jar.
+java.toolchain.languageVersion = JavaLanguageVersion.of(25)
+repositories { mavenCentral() }
+neoForge { version = rootProject.project(':backend').neo_version }
+
+configurations { bundled }
+dependencies {
+    implementation project(':core')
+    bundled project(':core')
+    bundled 'com.google.code.gson:gson:2.13.1'
+}
+
+// The jar carries :core and Gson; ASM is provided by FML itself.
+tasks.named('jar', Jar) {
+    archiveBaseName = 'legacy-mods-compat-loader'
+    into('META-INF/licenses') { from rootProject.files('LICENSE', 'licenses/gson-Apache-2.0.txt') }
+    dependsOn configurations.bundled   // rebuild :core first (a stale core jar caused NoSuchMethodError)
+    inputs.files configurations.bundled
+    from({ configurations.bundled.filter { it.name.startsWith('core') || it.name.startsWith('gson') }.collect { zipTree(it) } }) {
+        exclude 'META-INF/MANIFEST.MF', 'META-INF/*.SF', 'META-INF/*.DSA', 'META-INF/*.RSA', 'module-info.class', 'META-INF/versions/**'
+    }
+    duplicatesStrategy = DuplicatesStrategy.EXCLUDE
+}

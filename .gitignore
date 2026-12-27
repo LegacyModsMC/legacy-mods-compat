@@ -1,0 +1,23 @@
+# NEVER commit third-party mod jars or any extracted/derived copies of their code.
+*.jar
+!gradle/wrapper/gradle-wrapper.jar
+mods/
+# Local caches of Mojang/Forge/MCP files used for analysis only (not redistributable by us)
+.cache/
+# Generated analyser output that names individual call sites in mod code
+out/
+build/
+.gradle/
+*.class
+
+# NeoForge dev run directories
+backend/run-*/
+/logs/
+/release/
+.claude/worktrees/
+__pycache__/
+backend/logs/
+
+# Screenshots show other mods' textures: keep them local, never in git (pre-public cleanup, 17 Dec)
+reports/**/*.png
+reports/**/*.jpg

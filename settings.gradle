@@ -1,0 +1,18 @@
+plugins {
+    // Auto-downloads the JDK 25 toolchain into Gradle's cache if the machine lacks one (no sudo needed).
+    id 'org.gradle.toolchains.foojay-resolver-convention' version '1.0.0'
+}
+
+rootProject.name = 'legacy-mods-compat'
+
+// Tier separation is enforced by module dependencies:
+//   core     - Tier 1 logic that needs no Minecraft (relocation, metadata parsing, flattening tables)
+//   facade    - Tier 2: the legacy 1.12.2 API surface; may NOT depend on modern Minecraft
+//   backend  - Tier 3: the only module that touches NeoForge / Minecraft 26.3
+include 'core'
+include 'facade'
+include 'tools:stubgen'
+include 'tools:forgepatch'
+include 'tools:vanilladump'
+include 'backend'
+include 'backend-loader'

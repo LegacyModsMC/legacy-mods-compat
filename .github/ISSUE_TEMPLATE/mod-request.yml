@@ -1,0 +1,18 @@
+name: Mod request
+description: Ask for another 1.12.2 mod to be supported
+labels: [mod request]
+body:
+  - type: input
+    id: mod
+    attributes:
+      label: Mod name, version and download page
+    validations:
+      required: true
+  - type: textarea
+    id: why
+    attributes:
+      label: What do you use it for?
+      description: Which features matter most to you, and which mods it works with.
+  - type: markdown
+    attributes:
+      value: Please don't attach the mod's jar; a link to its official page is enough.

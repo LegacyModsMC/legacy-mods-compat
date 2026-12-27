@@ -1,0 +1,60 @@
+plugins { id 'java-library' }
+
+// Tier 2: the legacy 1.12.2 API surface presented to old mod bytecode.
+// Deliberately has NO dependency on Minecraft/NeoForge: it reaches the game only through
+// the backend interface (Tier 3 implements it). Gradle enforces this boundary.
+java { toolchain { languageVersion = JavaLanguageVersion.of(25) } }
+repositories { mavenCentral() }
+
+dependencies {
+    // Libraries that legacy code expects and that modern Minecraft still ships (compile-only here).
+    compileOnly 'com.google.guava:guava:33.4.8-jre'
+    compileOnly 'com.google.code.gson:gson:2.13.1'
+    compileOnly 'org.apache.logging.log4j:log4j-api:2.24.3'
+    compileOnly 'org.apache.commons:commons-lang3:3.17.0'
+    compileOnly 'io.netty:netty-buffer:4.2.2.Final'
+    compileOnly 'io.netty:netty-transport:4.2.2.Final'
+    compileOnly 'io.netty:netty-codec-base:4.2.2.Final'
+    compileOnly 'com.mojang:authlib:10.0.77'
+    compileOnly 'org.ow2.asm:asm-commons:9.8' // FMLDeobfuscatingRemapper extends Remapper (NeoForge ships it)
+    compileOnly 'it.unimi.dsi:fastutil:8.5.15'
+    compileOnly 'javax.vecmath:vecmath:1.5.2' // 1.12.2 shipped it; Forge's TRSRTransformation uses it (bundled at runtime by backend, D14)
+
+    // Linkage test: relocate the real jars (core) and resolve against facade + the same libraries at runtime.
+    testImplementation project(':core')
+    testImplementation 'org.ow2.asm:asm-tree:9.8'
+    testImplementation 'org.ow2.asm:asm-commons:9.8'
+    testImplementation 'io.netty:netty-buffer:4.2.2.Final' // PacketBufferTest
+    testImplementation 'io.netty:netty-transport:4.2.2.Final' // FMLRawChannelTest
+    testImplementation 'io.netty:netty-codec-base:4.2.2.Final'
+    testImplementation 'com.google.guava:guava:33.4.8-jre'
+    testRuntimeOnly 'com.google.code.gson:gson:2.13.1'
+    testRuntimeOnly 'org.apache.logging.log4j:log4j-api:2.24.3'
+    testRuntimeOnly 'org.apache.commons:commons-lang3:3.17.0'
+    testRuntimeOnly 'commons-io:commons-io:2.19.0'
+    testRuntimeOnly 'io.netty:netty-buffer:4.2.2.Final'
+    testRuntimeOnly 'io.netty:netty-transport:4.2.2.Final'
+    testRuntimeOnly 'com.mojang:authlib:10.0.77'
+    testRuntimeOnly 'it.unimi.dsi:fastutil:8.5.15'
+    // Modern runtime pieces legacy code reaches without relocation: LWJGL3 core (e.g. org.lwjgl.BufferUtils)
+    // and Trove4j, which Legacy Mods Compat bundles because modern MC no longer ships it.
+    testRuntimeOnly 'org.lwjgl:lwjgl:3.3.6'
+    testRuntimeOnly 'net.sf.trove4j:trove4j:3.0.3'
+    testImplementation 'javax.vecmath:vecmath:1.5.2'
+    testImplementation platform('org.junit:junit-bom:5.12.2')
+    testImplementation 'org.junit.jupiter:junit-jupiter'
+    testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
+}
+repositories { maven { url = 'https://libraries.minecraft.net' } }
+
+tasks.withType(JavaCompile).configureEach {
+    options.compilerArgs += ['-Xmaxerrs', '100000']
+}
+tasks.named('test', Test) {
+    useJUnitPlatform()
+    systemProperty 'legacybridge.modsDir', rootProject.projectDir.absolutePath
+    systemProperty 'legacybridge.linkageLines', (project.findProperty('linkageLines') ?: '15').toString()
+    systemProperty 'legacybridge.cacheDir', rootProject.file('.cache').absolutePath
+    maxHeapSize = '2g'
+    testLogging { events 'passed', 'skipped', 'failed'; showStandardStreams = true; exceptionFormat = 'full' }
+}

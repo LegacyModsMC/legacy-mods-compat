@@ -1,0 +1,19 @@
+plugins { id 'application' }
+
+java { toolchain { languageVersion = JavaLanguageVersion.of(25) } }
+repositories { mavenCentral() }
+
+dependencies {
+    implementation project(':core')
+    implementation 'org.ow2.asm:asm:9.8'
+    implementation 'org.ow2.asm:asm-commons:9.8'
+    implementation 'org.ow2.asm:asm-tree:9.8'
+}
+
+application { mainClass = 'legacybridge.stubgen.StubGen' }
+
+// ./gradlew :tools:stubgen:run   - writes NEW facade stub files only; never overwrites existing ones.
+tasks.named('run', JavaExec) {
+    workingDir = rootProject.projectDir
+    args '--cache', '.cache', '--surface', 'reports/phase0/api-surface.tsv', '--out', 'facade/src/main/java'
+}
