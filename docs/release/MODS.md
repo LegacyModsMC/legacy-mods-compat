@@ -1,6 +1,6 @@
-# Mods for Legacy Mods Compat v0.2.1-beta
+# Mods and versions
 
-Use these exact versions only. We do not hand out the mod jars: download each from its own page below. Who made them: [CREDITS](../../CREDITS.md). What doesn't work yet: [KNOWN_ISSUES.md](KNOWN_ISSUES.md).
+Use these exact versions: each link opens the page of the file we test with. See also [who made them](../../CREDITS.md) and [what doesn't work yet](KNOWN_ISSUES.md).
 
 | Mod | Jar file name | Version | Needs | Download |
 |---|---|---|---|---|
@@ -30,8 +30,5 @@ Use these exact versions only. We do not hand out the mod jars: download each fr
 | Mo' Creatures | `DrZharks_MoCreatures_Mod-12.0.5.jar` | 12.0.5 | CustomMobSpawner | [CurseForge](https://www.curseforge.com/minecraft/mc-mods/mo-creatures/files/2628698) |
 | CustomMobSpawner | `CustomMobSpawner-3.11.5.jar` | 3.11.5 | | [CurseForge](https://www.curseforge.com/minecraft/mc-mods/custom-mob-spawner/files/2859433) |
 
-Each link opens the page of the exact file we test with (checked by checksum, 27 Dec 2026). Where a mod is on both sites, either will do.
-
 ## Two separate installs
-
-**IC2 Classic and Gravitation Suite Classic cannot share an install with IC2 Experimental or Gravitation Suite.** They are different versions of the same mods and clash. Make a second game instance (or a second server) for the Classic pair, with `IC2Classic-1.12.2-1.5.15.jar`, `gravisuit-1.0.8.5.jar`, CompactSolars, Iridium Source and our two jars. That set is the one we test: the other mods are only tested with IC2 Experimental.
+**IC2 Classic and Gravitation Suite Classic can't share an install with IC2 Experimental or Gravitation Suite.** Make a second game instance or server for them. We test that one with CompactSolars and Iridium Source only.

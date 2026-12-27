@@ -30,8 +30,23 @@ Run only one Gradle/smoke/multiplayer job at a time: they share the run director
 4. Bug reports and mod requests: use the issue templates.
 
 ## Where things are
-- `core/`: relocates mod classes and patches Java 25 removals.
-- `facade/`: the rebuilt 1.12.2 Minecraft/Forge API.
-- `backend/`: the NeoForge mod that bridges blocks, items, windows, rendering, networking.
-- `backend-loader/`: finds and constructs the legacy mods.
-- `docs/release/KNOWN_ISSUES.md`: open gaps. In the code, a `shortcut:` comment marks a known limit; "(K24)" or "(D20)" in a comment is a number from our private notes.
+- `core/`: rewrites the mods' references to Minecraft and Forge, and patches what Java 25 removed
+- `facade/`: the rebuilt 1.12.2 Minecraft/Forge API
+- `backend/`: the NeoForge mod that connects blocks, items, windows, recipes, mobs and JEI to the modern game
+- `backend-loader/`: finds the 1.12.2 jars and starts their mods
+- `tools/analyser/`: static analyser of the mods' API use; `tools/stubgen/`: writes facade stubs from it (`--merge` extends existing files); `tools/forgepatch/`, `tools/vanilladump/`: reference data
+- `tools/scripts/`: `smoke.sh`, `multiplayer.sh`, `showcase.sh`; `jar_guard.py` (pre-commit: no mod jars), `tsv_guard.py`
+- `reports/phase0/`: generated analysis of the first mods' API use (SRG names only), the input of `stubgen`
+- `docs/release/`: the player docs; `docs/research/`: how NeoForge's loader finds mods
+- `.cache/`, `out/` (git-ignored): 1.12.2 reference jars and mappings; full analyser detail
+
+In the code the project is called the bridge (mod ID `legacybridge`), and a `shortcut:` comment marks a known limit.
+
+## Re-running the analysis (for a new mod)
+```
+java tools/analyser/src/legacybridge/analyser/Analyser.java --mods . --cache .cache \
+     --rules tools/analyser/rules.tsv --out out/analysis --report reports/<name>
+./gradlew :tools:stubgen:run --args="--cache .cache --surface reports/<name>/api-surface.tsv --out facade/src/main/java --merge facade/build/classes/java/main"
+```
+`.cache/` needs `mc-1.12.2-client.jar` and `mc-1.12.2-server.jar` (Mojang's version manifest), `forge-universal.jar` (Forge 1.12.2-14.23.5.2860), `config/joined.tsrg` (`mcp_config-1.12.2.zip`), `mcp/{methods,fields}.csv` (`mcp_stable-39-1.12.zip`), `lwjgl-2.9.4.jar` and `soundsystem-20120107.jar` (libraries.minecraft.net), then `./gradlew :tools:forgepatch:run`.
+After a merge, check that no generated stub hides real code in a supertype before running the smoke test.

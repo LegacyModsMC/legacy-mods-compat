@@ -7,7 +7,7 @@ Our best reading of public sources (last checked 26 December 2026), not legal ad
 ## What we ship
 Two jars with our own code, plus three libraries under their own licences ([CREDITS.md](CREDITS.md) has their texts and sources; the texts are inside the jars too).
 
-We do **not** ship, host or link directly to the files of any 1.12.2 mod, nor any code, textures, sounds or texts from one. Players download the original jars from the authors' own pages.
+We do **not** ship or host any 1.12.2 mod, nor any code, textures, sounds or texts from one. Our links go to the mods' own pages, where players download the original jars.
 
 ## What happens to a mod jar
 Legacy Mods Compat reads the player's own copy and adapts it **in memory** while the game loads. The jar isn't changed and no adapted copy is written to disk. [Sinytra Connector](https://github.com/Sinytra/Connector) works in the same way for Fabric mods.

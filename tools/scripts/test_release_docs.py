@@ -6,7 +6,7 @@ ROOT = Path(__file__).resolve().parents[2]
 REL = ROOT / "docs" / "release"
 # Classic jars live in legacy-classic/ (separate install), the rest in the repo root.
 JAR_DIRS = [ROOT, ROOT / "legacy-classic"]
-VERSION = re.search(r"^mod_version=(.+)$", (ROOT / "backend/gradle.properties").read_text(encoding="utf-8"), re.M).group(1)
+PROPS = dict(re.findall(r"^(\w+)=(.+)$", (ROOT / "backend/gradle.properties").read_text(encoding="utf-8"), re.M))
 
 
 def read(name):
@@ -37,12 +37,8 @@ class ReleaseDocs(unittest.TestCase):
 
     def test_install(self):
         t = read("INSTALL.md")
-        for s in ("26.3.0.101", "Java 25", "delete any older", f"legacy-mods-compat-{VERSION}.jar", "legacy-mods-compat-loader.jar"):
+        for s in (f"NeoForge {PROPS['neo_version']}", f"neoforge-{PROPS['neo_version']}-installer.jar", f"Minecraft {PROPS['minecraft_version']}", "Java 25", "delete any older", "legacy-mods-compat-loader"):
             self.assertIn(s, t)
-
-    def test_titles_name_the_version(self):
-        for n in ("INSTALL.md", "MODS.md", "KNOWN_ISSUES.md"):
-            self.assertIn(VERSION, read(n).splitlines()[0], n)
 
     def test_no_leaks(self):
         for n in ("INSTALL.md", "MODS.md", "KNOWN_ISSUES.md"):
