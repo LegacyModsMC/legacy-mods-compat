@@ -18,7 +18,7 @@ class MapStorageTest {
 
     @Test
     void keepsDataAndDirtyFlagWithoutAFolder() {
-        MapStorage memory = new MapStorage(null);
+        MapStorage memory = new MapStorage((java.nio.file.Path) null);
         assertNull(memory.func_75742_a(Counter.class, "wires"));
         Counter c = new Counter("wires");
         memory.func_75745_a("wires", c);

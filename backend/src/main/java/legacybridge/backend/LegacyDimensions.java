@@ -7,12 +7,15 @@ import com.mojang.serialization.MapCodec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import java.io.IOException;
 import java.nio.file.Path;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.Executor;
+import java.util.stream.StreamSupport;
 import java.util.stream.Stream;
 import legacybridge.facade.world.BridgedWorld;
 import legacybridge.v1122.net.minecraft.world.DimensionType;
@@ -24,6 +27,13 @@ import net.minecraft.core.registries.codec.RegistryCodecs;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.Identifier;
 import net.minecraft.resources.ResourceKey;
+import net.minecraft.server.MinecraftServer;
+import net.minecraft.world.level.dimension.LevelStem;
+import net.minecraft.world.level.storage.DerivedLevelData;
+import net.minecraft.world.level.storage.LevelResource;
+import net.minecraft.world.level.storage.LevelStorageSource;
+import net.neoforged.neoforge.common.NeoForge;
+import net.neoforged.neoforge.event.level.LevelEvent;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.WorldGenRegion;
 import net.minecraft.world.level.Level;
@@ -58,10 +68,18 @@ final class LegacyDimensions {
         return ResourceKey.create(Registries.DIMENSION, Identifier.fromNamespaceAndPath("legacybridge", t.func_186065_b().toLowerCase(Locale.ROOT).replaceAll("[^a-z0-9/._-]", "_")));
     }
 
+    /** The dimensions the data pack declares (registered before the server started): the game makes their levels itself. */
+    private static final Set<Integer> PACKED = ConcurrentHashMap.newKeySet();
+
+    /** A dimension's level key: the packed ones by their type's name, one registered while playing by that and its number (many can share a type). */
+    static ResourceKey<Level> keyOf(int id, DimensionType t) {
+        return PACKED.contains(id) ? keyOf(t) : ResourceKey.create(Registries.DIMENSION, keyOf(t).identifier().withSuffix("/" + id));
+    }
+
     /** The legacy id of a mod dimension's level; null for any other level. */
     static @Nullable Integer idOf(ResourceKey<Level> key) {
         if (!key.identifier().getNamespace().equals("legacybridge")) return null;
-        for (var e : DimensionManager.legacyBridgeModDimensions().entrySet()) if (keyOf(e.getValue()).equals(key)) return e.getKey();
+        for (var e : DimensionManager.legacyBridgeModDimensions().entrySet()) if (keyOf(e.getKey(), e.getValue()).equals(key)) return e.getKey();
         return null;
     }
 
@@ -74,7 +92,159 @@ final class LegacyDimensions {
     static @Nullable ServerLevel level(int id) {
         var server = ServerLifecycleHooks.getCurrentServer();
         var type = DimensionManager.legacyBridgeModDimensions().get(id);
-        return server == null || type == null ? null : server.getLevel(keyOf(type));
+        return server == null || type == null ? null : server.getLevel(keyOf(id, type));
+    }
+
+    /** The server's levels. One of a mod dimension that isn't loaded is made when asked for, whoever asks: a book, a player who logged out there, a command. */
+    private static final class Levels extends LinkedHashMap<ResourceKey<Level>, ServerLevel> {
+        private final MinecraftServer server;
+
+        Levels(MinecraftServer server, Map<ResourceKey<Level>, ServerLevel> levels) { super(levels); this.server = server; }
+
+        @Override public ServerLevel get(Object key) {
+            var level = super.get(key);
+            if (level != null || !(key instanceof ResourceKey<?> k) || !k.isFor(Registries.DIMENSION) || !server.isSameThread() || !server.isRunning()) return level;
+            @SuppressWarnings("unchecked") Integer id = idOf((ResourceKey<Level>) k);
+            return id == null ? null : create(server, id);
+        }
+    }
+
+    /** The server has started: mod dimensions are loaded when asked for from now on. Each is loaded once now, as 1.12.2 did, for the chunks mods keep loaded in it. */
+    static void started(MinecraftServer server) {
+        FOLDERS.clear(); // another world's
+        try {
+            setLevels(server, new Levels(server, levels(server)));
+        } catch (ReflectiveOperationException e) {
+            LegacyBridgeMod.LOG.error("legacy dimensions: the server's levels can't be reached, none can be made while it runs", e);
+            return;
+        }
+        for (int id : DimensionManager.legacyBridgeModDimensions().keySet()) {
+            var level = level(id);
+            if (level != null && empty(level)) unload(level);
+        }
+        listWorlds(server);
+    }
+
+    /** Levels that had a chunk loaded. */
+    static final Set<ServerLevel> USED = java.util.Collections.newSetFromMap(new com.google.common.collect.MapMaker().weakKeys().makeMap());
+
+    /** 1.12.2 unloaded a dimension once nothing was loaded in it any more (one never used stays: Mystcraft keeps an empty one to measure). Asked every 5 seconds. */
+    static void unloadEmpty(MinecraftServer server) {
+        for (var level : List.copyOf(USED)) {
+            if (level.getServer() != server || idOf(level.dimension()) == null || level.getChunkSource().getLoadedChunksCount() > 0) continue;
+            level.getChunkSource().tick(() -> true, false); // a busy server never finds the time to finish this level's last small jobs
+            if (!empty(level)) continue;
+            USED.remove(level);
+            unload(level);
+        }
+    }
+
+    /** A dimension made while playing with no player, no chunk and nothing asking for one. shortcut: the data pack's own (the Aether) stay loaded, the game makes those once */
+    private static boolean empty(ServerLevel level) {
+        Integer id = idOf(level.dimension());
+        return id != null && !PACKED.contains(id) && !DimensionManager.getProviderType(id).shouldLoadSpawn() && level.players().isEmpty() && !level.getChunkSource().chunkMap.hasWork();
+    }
+
+    /** The 1.12.2 save folder of each dimension unloaded in this session: a mod deletes it to use the number again (Mystcraft's recycled Ages). */
+    private static final Map<ResourceKey<Level>, Path> FOLDERS = new java.util.HashMap<>();
+
+    private static void unload(ServerLevel level) {
+        var server = level.getServer();
+        var key = level.dimension();
+        var world = LegacyWorlds.get(level);
+        try {
+            level.save(null, true, false);
+            var name = world.field_73011_w.getSaveFolder();
+            if (name != null) FOLDERS.put(key, java.nio.file.Files.createDirectories(server.getWorldPath(LevelResource.ROOT).resolve(name)));
+            level.close();
+            try {
+                NeoForge.EVENT_BUS.post(new LevelEvent.Unload(level)); // as the stopping server: after closing
+                legacybridge.v1122.net.minecraft.world.storage.MapStorage.close(world.getPerWorldStorage());
+            } finally { // a closed level must not tick again
+                var levels = new Levels(server, levels(server));
+                levels.remove(key);
+                setLevels(server, levels);
+            }
+            listWorlds(server);
+            LegacyBridgeMod.LOG.info("legacy dimension {} unloaded: nobody there", key.identifier());
+        } catch (IOException | ReflectiveOperationException | RuntimeException | LinkageError e) {
+            LegacyBridgeMod.LOG.error("legacy dimension {} could not be unloaded", key.identifier(), e);
+        }
+    }
+
+    /** A mod deleted the dimension's 1.12.2 folder to start it afresh: what the game saved for it is put aside, or the new one would have the old land. */
+    private static void startAfresh(MinecraftServer server, ResourceKey<Level> key) throws IOException, ReflectiveOperationException {
+        var folder = FOLDERS.remove(key);
+        if (folder == null || java.nio.file.Files.exists(folder)) return;
+        var old = ((LevelStorageSource.LevelStorageAccess) field("storageSource").get(server)).getDimensionPath(key);
+        for (var saved : List.of(old, NeoForgeWorldAccess.legacyDataDir(server, key)))
+            if (java.nio.file.Files.exists(saved)) java.nio.file.Files.move(saved, saved.resolveSibling(saved.getFileName() + ".old-" + System.currentTimeMillis()));
+        LegacyBridgeMod.LOG.info("legacy dimension {}: its mod uses the number again, the old land is kept beside it as .old", key.identifier());
+    }
+
+    /** Levels being made: the mod's provider may ask for its own world while it is built. */
+    private static final Set<Integer> MAKING = new java.util.HashSet<>();
+
+    /**
+     * The level of a dimension a mod registered while the server runs (1.12.2's ages): made as the server makes its own at startup,
+     * from the dimension type the data pack already declares, so a client needs nothing new. The mod registers them again after a
+     * restart, and their chunks are still in the world folder.
+     */
+    private static @Nullable ServerLevel create(MinecraftServer server, int id) {
+        var type = DimensionManager.legacyBridgeModDimensions().get(id);
+        if (type == null || PACKED.contains(id) || !MAKING.add(id)) return null;
+        var key = keyOf(id, type);
+        try {
+            startAfresh(server, key);
+            var registries = server.registryAccess();
+            var types = registries.lookupOrThrow(Registries.DIMENSION_TYPE);
+            // shortcut: a type a mod registers only while playing (Mystcraft's profiling one) is not in the data pack: the overworld's sky and height
+            var dimensionType = types.get(ResourceKey.create(Registries.DIMENSION_TYPE, keyOf(type).identifier())).orElseGet(() -> types.getOrThrow(net.minecraft.world.level.dimension.BuiltinDimensionTypes.OVERWORLD));
+            var biomes = HolderSet.direct(List.copyOf(registries.lookupOrThrow(Registries.BIOME).listElements().toList())); // the mod's provider may pick any
+            var stem = new LevelStem(dimensionType, new Generator(new Biomes(id, biomes), id));
+            var data = server.getWorldData();
+            var level = new ServerLevel(server, (Executor) field("executor").get(server), (LevelStorageSource.LevelStorageAccess) field("storageSource").get(server),
+                    new DerivedLevelData(data, data.overworldData()), key, stem, data.isDebugWorld(),
+                    BiomeManager.obfuscateSeed(server.getWorldGenSettings().options().seed()), List.of(), false);
+            // a new map, not a put: this can run inside the server's own loop over the levels (a player using a book)
+            var levels = new Levels(server, levels(server));
+            levels.put(key, level);
+            setLevels(server, levels);
+            level.getWorldBorder().setAbsoluteMaxSize(server.getAbsoluteMaxWorldSize());
+            server.getPlayerList().addWorldborderListener(level);
+            NeoForge.EVENT_BUS.post(new LevelEvent.Load(level));
+            var tickets = level.getDataStorage().get(net.minecraft.world.level.TicketStorage.TYPE); // chunks kept loaded, as the server does for its own levels
+            if (tickets != null) {
+                tickets.activateAllDeactivatedTickets();
+                net.neoforged.neoforge.common.world.chunk.ForcedChunkManager.activateAllDeactivatedTickets(level, tickets);
+            }
+            listWorlds(server);
+            LegacyBridgeMod.LOG.info("legacy dimension {} ({}) made while the server runs", id, key.identifier());
+            return level;
+        } catch (IOException | ReflectiveOperationException | RuntimeException | LinkageError e) {
+            LegacyBridgeMod.LOG.error("legacy dimension {} ({}): the level could not be made", id, key.identifier(), e);
+            return null;
+        } finally {
+            MAKING.remove(id);
+        }
+    }
+
+    @SuppressWarnings("unchecked") private static Map<ResourceKey<Level>, ServerLevel> levels(MinecraftServer server) throws ReflectiveOperationException {
+        return (Map<ResourceKey<Level>, ServerLevel>) field("levels").get(server);
+    }
+
+    private static void setLevels(MinecraftServer server, Levels levels) throws ReflectiveOperationException { field("levels").set(server, levels); }
+
+    private static java.lang.reflect.Field field(String name) throws NoSuchFieldException {
+        var f = MinecraftServer.class.getDeclaredField(name);
+        f.setAccessible(true);
+        return f;
+    }
+
+    /** 1.12.2's MinecraftServer.worlds (the Aether's sun altar sets the time on each). */
+    static void listWorlds(MinecraftServer server) {
+        BridgedWorld.server().field_71305_c = StreamSupport.stream(server.getAllLevels().spliterator(), false)
+                .map(l -> (legacybridge.v1122.net.minecraft.world.WorldServer) LegacyWorlds.get(l)).toArray(legacybridge.v1122.net.minecraft.world.WorldServer[]::new);
     }
 
     static void register(RegisterEvent event) {
@@ -85,29 +255,16 @@ final class LegacyDimensions {
     /** Writes a dimension type and a dimension per mod dimension; returns what was written, for the pack's version. */
     static String write(Path dir) throws IOException {
         StringBuilder all = new StringBuilder();
+        PACKED.clear();
+        Set<DimensionType> typed = new java.util.HashSet<>();
         for (var e : DimensionManager.legacyBridgeModDimensions().entrySet()) {
             var key = keyOf(e.getValue()).identifier();
             JsonArray modBiomes = new JsonArray();
             biomesFor(e.getValue()).forEach(modBiomes::add);
             if (modBiomes.isEmpty()) { LegacyBridgeMod.LOG.warn("legacy dimension {} ({}): no mod biome to give it, skipped", e.getKey(), key); continue; }
-            JsonObject type = new JsonObject();
-            type.addProperty("has_skylight", true);
-            type.addProperty("has_ceiling", false);
-            type.addProperty("has_ender_dragon_fight", false);
-            type.addProperty("coordinate_scale", 1.0);
-            type.addProperty("min_y", 0);      // 1.12.2's world: y 0-255, so the mod's heights map 1:1
-            type.addProperty("height", 256);
-            type.addProperty("logical_height", 256);
-            type.addProperty("infiniburn", "#minecraft:infiniburn_overworld");
-            type.addProperty("ambient_light", 0.0F);
-            sky(dir, key, e.getValue(), type);
-            type.addProperty("monster_spawn_block_light_limit", 0);
-            JsonObject light = new JsonObject();
-            light.addProperty("type", "minecraft:uniform");
-            light.addProperty("min_inclusive", 0);
-            light.addProperty("max_inclusive", 7);
-            type.add("monster_spawn_light_level", light);
-            LegacyClientAssets.write(dir.resolve("data/legacybridge/dimension_type/" + key.getPath() + ".json"), type);
+            JsonObject type = writeType(dir, key, e.getValue());
+            typed.add(e.getValue());
+            PACKED.add(e.getKey());
 
             JsonObject biomes = new JsonObject();
             biomes.addProperty("type", "legacybridge:legacy");
@@ -124,7 +281,35 @@ final class LegacyDimensions {
             all.append(key).append(type).append(stem);
             LegacyBridgeMod.LOG.info("legacy dimension {} ({}) written as {}", e.getKey(), e.getValue().func_186065_b(), key);
         }
+        // a type a mod registered with no dimension yet: its dimensions come while playing, and the type has to be there already
+        for (DimensionType t : DimensionType.values()) {
+            if (t.legacyBridgeProviderClass() == null || typed.contains(t)) continue;
+            var key = keyOf(t).identifier();
+            all.append(key).append(writeType(dir, key, t));
+        }
         return all.toString();
+    }
+
+    private static JsonObject writeType(Path dir, Identifier key, DimensionType mod) throws IOException {
+        JsonObject type = new JsonObject();
+        type.addProperty("has_skylight", true);
+        type.addProperty("has_ceiling", false);
+        type.addProperty("has_ender_dragon_fight", false);
+        type.addProperty("coordinate_scale", 1.0);
+        type.addProperty("min_y", 0);      // 1.12.2's world: y 0-255, so the mod's heights map 1:1
+        type.addProperty("height", 256);
+        type.addProperty("logical_height", 256);
+        type.addProperty("infiniburn", "#minecraft:infiniburn_overworld");
+        type.addProperty("ambient_light", 0.0F);
+        sky(dir, key, mod, type);
+        type.addProperty("monster_spawn_block_light_limit", 0);
+        JsonObject light = new JsonObject();
+        light.addProperty("type", "minecraft:uniform");
+        light.addProperty("min_inclusive", 0);
+        light.addProperty("max_inclusive", 7);
+        type.add("monster_spawn_light_level", light);
+        LegacyClientAssets.write(dir.resolve("data/legacybridge/dimension_type/" + key.getPath() + ".json"), type);
+        return type;
     }
 
     /**
@@ -142,11 +327,11 @@ final class LegacyDimensions {
             var make = mod.legacyBridgeProviderClass().getDeclaredConstructor();
             make.setAccessible(true);
             var provider = (legacybridge.v1122.net.minecraft.world.WorldProvider) make.newInstance();
-            if (overrides(provider, "func_76562_b", float.class, float.class)) {
+            if (overrides(provider, "func_76562_b")) {
                 var c = provider.func_76562_b(0F, 1F);
                 if (c != null) attributes.addProperty("minecraft:visual/fog_color", "#%02x%02x%02x".formatted(channel(c.field_72450_a), channel(c.field_72448_b), channel(c.field_72449_c)));
             }
-            if (!provider.func_76561_g()) { // isSkyColored: no sky of its own, so no sun, moon or stars, just the fog all round
+            if (!provider.func_76561_g() && !overrides(provider, "getSkyRenderer")) { // isSkyColored: no sky of its own, so no sun, moon or stars, just the fog all round
                 type.addProperty("skybox", "none");
                 attributes.add("minecraft:visual/sky_color", attributes.get("minecraft:visual/fog_color"));
             }
@@ -180,8 +365,8 @@ final class LegacyDimensions {
 
     private static int channel(double v) { return Math.clamp((int) (v * 255), 0, 255); }
 
-    private static boolean overrides(Object provider, String method, Class<?>... args) throws NoSuchMethodException {
-        return provider.getClass().getMethod(method, args).getDeclaringClass() != legacybridge.v1122.net.minecraft.world.WorldProvider.class;
+    private static boolean overrides(Object provider, String method) {
+        return legacybridge.facade.Overrides.has(provider.getClass(), legacybridge.v1122.net.minecraft.world.WorldProvider.class, method);
     }
 
     /** 1.12.2's celestial angle for each tick of a day. */
@@ -217,8 +402,11 @@ final class LegacyDimensions {
         if (clock == null) return;
         try {
             provider.func_186059_r();
+            // shortcut: dimensions made while playing share their type's one sky clock, set by whichever has players (two at once make it jump)
+            Integer id = idOf(level.dimension());
+            if (!PACKED.contains(id) && level.players().isEmpty()) return;
             long shared = level.getOverworldClockTime(); // 1.12.2's dimensions all read the overworld's time
-            boolean own = overrides(provider, "func_76563_a", long.class, float.class);
+            boolean own = overrides(provider, "func_76563_a");
             float angle = own ? provider.func_76563_a(shared, 0F) : 0F;
             var manager = level.getServer().clockManager();
             var now = manager.getInstance(clock);
@@ -230,7 +418,7 @@ final class LegacyDimensions {
             off = Math.min(off, 24000 - off);
             if (now.isPaused() != still) manager.setPaused(clock, still);
             if (still ? off != 0 : off > 20) manager.setTotalTicks(clock, shared - Math.floorMod(shared, 24000L) + wanted);
-        } catch (ReflectiveOperationException | RuntimeException | LinkageError x) {
+        } catch (RuntimeException | LinkageError x) {
             if (CLOCKS.putIfAbsent(level, new long[] {-1, 0}) == null) LegacyBridgeMod.LOG.error("legacy dimension {}: the mod's sky tick failed", level.dimension().identifier(), x);
         }
     }
@@ -285,7 +473,7 @@ final class LegacyDimensions {
         private final int dimension;
         private final HolderSet<Biome> biomes;
         private final Map<String, Holder<Biome>> byId = new ConcurrentHashMap<>();
-        // shortcut: unbounded per quart-column cache; cleared at 1M entries. Replace with a proper LRU if memory shows up.
+        // shortcut: emptied when full (64x64 chunks), not oldest first; use an LRU if exploring far shows up in a profile.
         private final Map<Long, Holder<Biome>> cache = new ConcurrentHashMap<>();
         private volatile boolean failedOnce;
 
@@ -300,7 +488,7 @@ final class LegacyDimensions {
         @Override public BiomeResolver createResolver(Climate.Sampler sampler) { return this::biome; }
 
         private Holder<Biome> biome(int qx, int qy, int qz) {
-            long k = ((long) qx << 32) ^ (qz & 0xFFFFFFFFL);
+            long k = it.unimi.dsi.fastutil.HashCommon.mix(((long) qx << 32) ^ (qz & 0xFFFFFFFFL)); // mixed: Long's own hash puts whole diagonals in one bucket
             var hit = cache.get(k);
             if (hit != null) return hit;
             Holder<Biome> h = biomes.get(0);
@@ -313,7 +501,7 @@ final class LegacyDimensions {
                     catch (RuntimeException | LinkageError e) { if (!failedOnce) { failedOnce = true; LegacyBridgeMod.LOG.error("legacy dimension {}: biome provider failed (logged once; the first biome is used)", dimension, e); } }
                 }
                 if (b != null && b.getRegistryName() != null) h = byId.getOrDefault(b.getRegistryName().toString(), h);
-                if (cache.size() > 1_000_000) cache.clear();
+                if (cache.size() >= 65_536) cache.clear();
                 cache.put(k, h);
             }
             return h;
@@ -336,6 +524,20 @@ final class LegacyDimensions {
 
         @Override protected MapCodec<? extends ChunkGenerator> codec() { return CODEC; }
 
+        /** No structures of the game's own: 1.12.2 mod dimensions had only what the mod generates (and placing 128 strongholds asks the mod for 28,800 chunks of biomes). */
+        @Override public net.minecraft.world.level.chunk.ChunkGeneratorStructureState createState(net.minecraft.core.HolderLookup<net.minecraft.world.level.levelgen.structure.StructureSet> sets, RandomState randomState, long seed) {
+            return net.minecraft.world.level.chunk.ChunkGeneratorStructureState.createForFlat(randomState, seed, getOrigin(randomState), biomeSource, Stream.empty());
+        }
+
+        /** The task queue the server thread runs while it waits for a chunk (private in ServerChunkCache). */
+        private static java.util.concurrent.Executor chunkTasks(ServerLevel level) {
+            try {
+                var f = net.minecraft.server.level.ServerChunkCache.class.getDeclaredField("mainThreadProcessor");
+                f.setAccessible(true);
+                return (java.util.concurrent.Executor) f.get(level.getChunkSource());
+            } catch (ReflectiveOperationException e) { throw new IllegalStateException(e); }
+        }
+
         @Override
         public CompletableFuture<ChunkAccess> buildTerrain(ChunkAccess chunk, Blender blender, RandomState randomState, StructureManager structureManager,
                 BiomeManager biomeManager, @Nullable WorldGenRegion carverBiomeRegion, Set<Holder<Biome>> possibleBiomes) {
@@ -344,13 +546,12 @@ final class LegacyDimensions {
             if (gen == null) return CompletableFuture.completedFuture(chunk);
             var pos = chunk.getPos();
             legacybridge.v1122.net.minecraft.world.chunk.ChunkPrimer primer;
-            synchronized (gen) { // 1.12.2 generators share noise buffers and their Random
-                try {
-                    primer = gen.func_185932_a(pos.x(), pos.z()).legacyBridgePrimer();
-                } catch (RuntimeException | LinkageError e) {
-                    LegacyBridgeMod.LOG.error("legacy dimension {}: the mod's chunk generator failed at chunk {},{}", dimension, pos.x(), pos.z(), e);
-                    return CompletableFuture.completedFuture(chunk);
-                }
+            try { // 1.12.2 generators share noise buffers and their Random
+                primer = legacybridge.facade.world.GeneratorRuns.offThread(w.legacyBridgeGeneratorLock, chunkTasks(level(dimension)),
+                        () -> gen.func_185932_a(pos.x(), pos.z()).legacyBridgePrimer());
+            } catch (java.util.concurrent.CompletionException e) {
+                LegacyBridgeMod.LOG.error("legacy dimension {}: the mod's chunk generator failed at chunk {},{}", dimension, pos.x(), pos.z(), e.getCause());
+                return CompletableFuture.completedFuture(chunk);
             }
             if (primer == null) return CompletableFuture.completedFuture(chunk);
             var air = legacybridge.v1122.net.minecraft.init.Blocks.field_150350_a;

@@ -4,7 +4,7 @@ package legacybridge.v1122.net.minecraft.block;
 
 @SuppressWarnings({"all", "unchecked", "rawtypes"})
 public class BlockPlanks extends legacybridge.v1122.net.minecraft.block.Block {
-    protected BlockPlanks() {}
+    public BlockPlanks() {}
 
     public enum EnumType implements legacybridge.v1122.net.minecraft.util.IStringSerializable {
         OAK, SPRUCE, BIRCH, JUNGLE, ACACIA, DARK_OAK;

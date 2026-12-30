@@ -18,4 +18,11 @@ public abstract class Biomes {
     public static legacybridge.v1122.net.minecraft.world.biome.Biome field_76778_j;
     // ---- added by tools/stubgen --merge
     public static legacybridge.v1122.net.minecraft.world.biome.Biome field_180279_ad;
+    // ---- added by tools/stubgen --merge
+    public static legacybridge.v1122.net.minecraft.world.biome.Biome field_76768_g;
+    public static legacybridge.v1122.net.minecraft.world.biome.Biome field_76779_k;
+    public static legacybridge.v1122.net.minecraft.world.biome.Biome field_76785_t;
+    public static legacybridge.v1122.net.minecraft.world.biome.Biome field_76784_u;
+    public static legacybridge.v1122.net.minecraft.world.biome.Biome field_76792_x;
+    public static legacybridge.v1122.net.minecraft.world.biome.Biome field_150588_X;
 }

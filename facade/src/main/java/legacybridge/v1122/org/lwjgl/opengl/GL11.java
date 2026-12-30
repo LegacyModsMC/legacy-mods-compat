@@ -4,9 +4,7 @@ package legacybridge.v1122.org.lwjgl.opengl;
 
 @SuppressWarnings({"all", "unchecked", "rawtypes"})
 public class GL11 {
-    public static void glClear(int p0) {
-        legacybridge.facade.Stub.hit("GL11.glClear(I)V");
-    }
+    public static void glClear(int p0) { legacybridge.facade.client.LegacyWorldRender.clear(p0); }
     public static void glBegin(int p0) { legacybridge.facade.client.LegacyRender.immediateBegin(p0); }
     public static void glEnd() { legacybridge.facade.client.LegacyRender.immediateEnd(); }
     public static void glColor4f(float p0, float p1, float p2, float p3) { legacybridge.v1122.net.minecraft.client.renderer.GlStateManager.func_179131_c(p0, p1, p2, p3); }
@@ -25,13 +23,9 @@ public class GL11 {
         return cap == 0x0C11 ? scissorOn : legacybridge.facade.client.LegacyRender.capability(cap);
     }
     public static void glLoadIdentity() { legacybridge.facade.client.LegacyWorldRender.loadIdentity(); }
-    public static void glLineWidth(float p0) {
-        legacybridge.facade.Stub.hit("GL11.glLineWidth(F)V");
-    }
+    public static void glLineWidth(float p0) { legacybridge.facade.client.LegacyWorldRender.lineWidth = p0; }
     public static void glMatrixMode(int p0) { legacybridge.facade.client.LegacyWorldRender.matrixMode(p0); }
-    public static void glOrtho(double p0, double p1, double p2, double p3, double p4, double p5) {
-        legacybridge.facade.Stub.hit("GL11.glOrtho(DDDDDD)V");
-    }
+    public static void glOrtho(double p0, double p1, double p2, double p3, double p4, double p5) { legacybridge.facade.client.LegacyWorldRender.ortho(p0, p1, p2, p3, p4, p5); }
     public static void glNormal3f(float p0, float p1, float p2) {
         legacybridge.facade.Stub.hit("GL11.glNormal3f(FFF)V");
     }
@@ -50,11 +44,17 @@ public class GL11 {
      */
     public static void glTexImage2D(int target, int level, int internalFormat, int width, int height, int border, int format, int type, java.nio.IntBuffer pixels) {
         if (level != 0 || pixels == null) return;
+        legacybridge.facade.client.LegacyRender.upload(width, height, argb(width, height, format, type, pixels));
+    }
+    public static void glTexSubImage2D(int target, int level, int x, int y, int width, int height, int format, int type, java.nio.IntBuffer pixels) {
+        if (level == 0 && pixels != null) legacybridge.facade.client.LegacyRender.updateRegion(x, y, width, height, argb(width, height, format, type, pixels));
+    }
+    private static int[] argb(int width, int height, int format, int type, java.nio.IntBuffer pixels) {
         int[] px = new int[Math.min(pixels.remaining(), width * height)];
         pixels.duplicate().get(px);
         if (format == 0x1908 && type == 0x1401) // GL_RGBA, GL_UNSIGNED_BYTE: bytes R G B A, read little-endian as ABGR
             for (int i = 0; i < px.length; i++) { int c = px[i]; px[i] = (c & 0xFF00FF00) | (c & 0xFF) << 16 | (c >> 16 & 0xFF); }
-        legacybridge.facade.client.LegacyRender.upload(width, height, px);
+        return px;
     }
     /** shortcut: ignored; textures keep today's nearest filtering and clamping. Pass through if a mod's texture needs linear filtering or wrapping. */
     public static void glTexParameterf(int target, int name, float value) {}
@@ -62,12 +62,8 @@ public class GL11 {
     public static void glTexParameteri(int target, int name, int value) {}
     protected GL11() {}
     // ---- added by tools/stubgen --merge
-    public static void glCallList(int p0) {
-        legacybridge.facade.Stub.hit("GL11.glCallList(I)V");
-    }
-    public static void glDeleteLists(int p0, int p1) {
-        legacybridge.facade.Stub.hit("GL11.glDeleteLists(II)V");
-    }
+    public static void glCallList(int p0) { legacybridge.facade.client.LegacyWorldRender.callList(p0); }
+    public static void glDeleteLists(int p0, int p1) { legacybridge.facade.client.LegacyWorldRender.deleteLists(p0, p1); }
     public static void glColorMask(boolean p0, boolean p1, boolean p2, boolean p3) {
         legacybridge.facade.Stub.hit("GL11.glColorMask(ZZZZ)V");
     }
@@ -81,10 +77,7 @@ public class GL11 {
     public static void glDepthMask(boolean p0) {
         legacybridge.facade.Stub.hit("GL11.glDepthMask(Z)V");
     }
-    public static int glGenLists(int p0) {
-        legacybridge.facade.Stub.hit("GL11.glGenLists(I)I");
-        return 0;
-    }
+    public static int glGenLists(int p0) { return legacybridge.facade.client.LegacyWorldRender.genLists(p0); }
     public static int glGetTexLevelParameteri(int p0, int p1, int p2) {
         legacybridge.facade.Stub.hit("GL11.glGetTexLevelParameteri(III)I");
         return 0;
@@ -95,12 +88,8 @@ public class GL11 {
     public static void glPixelStorei(int p0, int p1) {
         legacybridge.facade.Stub.hit("GL11.glPixelStorei(II)V");
     }
-    public static void glNewList(int p0, int p1) {
-        legacybridge.facade.Stub.hit("GL11.glNewList(II)V");
-    }
-    public static void glEndList() {
-        legacybridge.facade.Stub.hit("GL11.glEndList()V");
-    }
+    public static void glNewList(int p0, int p1) { legacybridge.facade.client.LegacyWorldRender.newList(p0, p1); }
+    public static void glEndList() { legacybridge.facade.client.LegacyWorldRender.endList(); }
     public static void glScaled(double p0, double p1, double p2) { legacybridge.v1122.net.minecraft.client.renderer.GlStateManager.func_179139_a(p0, p1, p2); }
     public static void glReadPixels(int p0, int p1, int p2, int p3, int p4, int p5, java.nio.ByteBuffer p6) {
         legacybridge.facade.Stub.hit("GL11.glReadPixels(IIIIIILjava/nio/ByteBuffer;)V");
@@ -126,7 +115,7 @@ public class GL11 {
     public static void glRotated(double p0, double p1, double p2, double p3) { legacybridge.v1122.net.minecraft.client.renderer.GlStateManager.func_179114_b((float) p0, (float) p1, (float) p2, (float) p3); }
     // ---- added by tools/stubgen --merge
     public static void glBindTexture(int p0, int p1) {
-        legacybridge.facade.Stub.hit("GL11.glBindTexture(II)V");
+        if (p0 == 0x0DE1) legacybridge.facade.client.LegacyRender.bindGl(p1); // GL_TEXTURE_2D
     }
     public static void glShadeModel(int p0) {
         legacybridge.facade.Stub.hit("GL11.glShadeModel(I)V");
@@ -141,9 +130,7 @@ public class GL11 {
     public static void glFinish() {
         legacybridge.facade.Stub.hit("GL11.glFinish()V");
     }
-    public static void glViewport(int p0, int p1, int p2, int p3) {
-        legacybridge.facade.Stub.hit("GL11.glViewport(IIII)V");
-    }
+    public static void glViewport(int p0, int p1, int p2, int p3) { legacybridge.facade.client.LegacyWorldRender.viewport(p0, p1, p2, p3); }
     // ---- added by tools/stubgen --merge
     public static void glBlendFunc(int p0, int p1) {
         legacybridge.facade.client.LegacyRender.additive = p1 == 1;
@@ -197,8 +184,7 @@ public class GL11 {
         legacybridge.facade.Stub.hit("GL11.glGetInteger(ILjava/nio/IntBuffer;)V");
     }
     public static int glGenTextures() {
-        legacybridge.facade.Stub.hit("GL11.glGenTextures()I");
-        return 0;
+        return legacybridge.facade.client.LegacyRender.genTexture();
     }
     public static void glHint(int p0, int p1) {
         legacybridge.facade.Stub.hit("GL11.glHint(II)V");
@@ -225,6 +211,54 @@ public class GL11 {
         legacybridge.facade.Stub.hit("GL11.glTexCoordPointer(IILjava/nio/FloatBuffer;)V");
     }
     public static void glTexCoord2f(float p0, float p1) {
-        legacybridge.facade.Stub.hit("GL11.glTexCoord2f(FF)V");
+        legacybridge.facade.client.LegacyRender.immediateTex(p0, p1);
     }
+    // ---- added by tools/stubgen --merge
+    public static void glClearColor(float p0, float p1, float p2, float p3) {
+        legacybridge.facade.Stub.hit("GL11.glClearColor(FFFF)V");
+    }
+    public static void glColorPointer(int p0, int p1, int p2, long p3) {
+        legacybridge.facade.Stub.hit("GL11.glColorPointer(IIIJ)V");
+    }
+    /** no error */
+    public static int glGetError() { return 0; }
+    /** glIsEnabled by another name */
+    public static boolean glGetBoolean(int p0) { return legacybridge.facade.client.LegacyRender.capability(p0); }
+    public static void glGetFloat(int p0, java.nio.FloatBuffer p1) {
+        legacybridge.facade.Stub.hit("GL11.glGetFloat(ILjava/nio/FloatBuffer;)V");
+    }
+    public static void glLineStipple(int p0, short p1) {
+        legacybridge.facade.Stub.hit("GL11.glLineStipple(IS)V");
+    }
+    public static void glPolygonMode(int p0, int p1) {
+        legacybridge.facade.Stub.hit("GL11.glPolygonMode(II)V");
+    }
+    public static void glPointSize(float p0) {
+        legacybridge.facade.Stub.hit("GL11.glPointSize(F)V");
+    }
+    public static void glNormalPointer(int p0, int p1, long p2) {
+        legacybridge.facade.Stub.hit("GL11.glNormalPointer(IIJ)V");
+    }
+    public static void glMultMatrix(java.nio.FloatBuffer p0) { var d = java.nio.DoubleBuffer.allocate(16); for (int i = 0; i < 16; i++) d.put(i, p0.get(p0.position() + i)); legacybridge.facade.client.LegacyWorldRender.multiply(d); }
+    public static void glVertexPointer(int p0, int p1, int p2, long p3) {
+        legacybridge.facade.Stub.hit("GL11.glVertexPointer(IIIJ)V");
+    }
+    public static void glVertex3f(float p0, float p1, float p2) { legacybridge.facade.client.LegacyRender.immediateVertex(p0, p1, p2); }
+    public static void glTexCoordPointer(int p0, int p1, int p2, long p3) {
+        legacybridge.facade.Stub.hit("GL11.glTexCoordPointer(IIIJ)V");
+    }
+    public static void glColor4b(byte r, byte g, byte b, byte a) { glColor4f(Math.max(0, r) / 127F, Math.max(0, g) / 127F, Math.max(0, b) / 127F, Math.max(0, a) / 127F); }
+    public static void glColor4d(double r, double g, double b, double a) { glColor4f((float) r, (float) g, (float) b, (float) a); }
+    public static double glGetDouble(int p0) {
+        legacybridge.facade.Stub.hit("GL11.glGetDouble(I)D");
+        return 0;
+    }
+    public static float glGetFloat(int p0) {
+        legacybridge.facade.Stub.hit("GL11.glGetFloat(I)F");
+        return 0;
+    }
+    public static void glReadPixels(int p0, int p1, int p2, int p3, int p4, int p5, java.nio.IntBuffer p6) {
+        legacybridge.facade.Stub.hit("GL11.glReadPixels(IIIIIILjava/nio/IntBuffer;)V");
+    }
+    public static void glLoadMatrix(java.nio.FloatBuffer p0) { legacybridge.facade.client.LegacyWorldRender.load(p0); }
 }

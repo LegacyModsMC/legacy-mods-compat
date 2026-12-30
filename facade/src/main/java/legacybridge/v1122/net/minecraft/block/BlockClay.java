@@ -4,5 +4,5 @@ package legacybridge.v1122.net.minecraft.block;
 
 @SuppressWarnings({"all", "unchecked", "rawtypes"})
 public class BlockClay extends legacybridge.v1122.net.minecraft.block.Block {
-    protected BlockClay() {}
+    public BlockClay() {}
 }

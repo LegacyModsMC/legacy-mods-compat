@@ -4,5 +4,5 @@ package legacybridge.v1122.net.minecraft.block;
 
 @SuppressWarnings({"all", "unchecked", "rawtypes"})
 public class BlockSand extends legacybridge.v1122.net.minecraft.block.BlockFalling {
-    protected BlockSand() {}
+    public BlockSand() {}
 }

@@ -12,8 +12,13 @@ public final class LegacyJars {
 
     /** Dotted package names whose classes come from claimed legacy jars. */
     static final Set<String> PACKAGES = ConcurrentHashMap.newKeySet();
+    /** A jar packed inside mods -> the mod jar it is read from: two mods may bring the same one. */
+    static final Map<String, java.nio.file.Path> CONTAINED = new ConcurrentHashMap<>();
     /** modId -> scan of the jar declaring it. */
     static final Map<String, ScanResult> BY_MOD_ID = new ConcurrentHashMap<>();
+
+    /** What the mods want opened in Minecraft's classes: applied to the facade as it loads. */
+    static final legacybridge.core.remap.AccessTransforms ACCESS = new legacybridge.core.remap.AccessTransforms();
 
     static {
         // FML's @Optional stripping: a mod counts as present when it is one of the claimed legacy mods (or Forge itself)

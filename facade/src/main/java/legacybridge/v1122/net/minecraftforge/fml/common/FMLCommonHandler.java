@@ -13,6 +13,8 @@ public class FMLCommonHandler {
     }
 
     /** Physical side, as in 1.12.2: CLIENT whenever the game window exists (even on the integrated server thread). */
+    /** getModName: the loaders, which mods look through for server software such as Cauldron */
+    public String getModName() { return "fml,forge"; }
     public Side getSide() {
         return Backend.Holder.get().isPhysicalClient() ? Side.CLIENT : Side.SERVER;
     }
@@ -51,7 +53,7 @@ public class FMLCommonHandler {
     }
     // ---- added by tools/stubgen --merge
     public void showGuiScreen(java.lang.Object p0) {
-        legacybridge.facade.Stub.hit("FMLCommonHandler.showGuiScreen(Ljava/lang/Object;)V");
+        if (p0 == null || p0 instanceof legacybridge.v1122.net.minecraft.client.gui.GuiScreen) legacybridge.v1122.net.minecraft.client.Minecraft.func_71410_x().func_147108_a((legacybridge.v1122.net.minecraft.client.gui.GuiScreen) p0);
     }
     private final legacybridge.v1122.net.minecraftforge.common.util.CompoundDataFixer dataFixer = new legacybridge.v1122.net.minecraftforge.common.util.CompoundDataFixer();
     public legacybridge.v1122.net.minecraftforge.common.util.CompoundDataFixer getDataFixer() { return dataFixer; }

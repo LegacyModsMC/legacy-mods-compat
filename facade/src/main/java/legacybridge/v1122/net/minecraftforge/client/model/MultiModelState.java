@@ -1,15 +1,22 @@
-// GENERATED STUB by tools/stubgen from the 1.12.2 API surface used by the target mods.
-// Edit freely: stubgen never overwrites an existing file. Unimplemented members call Stub.hit(...).
+// Forge 1.12.2's state of a model made of several (hand-written): one state for each part.
 package legacybridge.v1122.net.minecraftforge.client.model;
 
+import java.util.Optional;
+import legacybridge.v1122.net.minecraftforge.common.model.IModelPart;
+import legacybridge.v1122.net.minecraftforge.common.model.IModelState;
+import org.apache.commons.lang3.tuple.Pair;
+
 @SuppressWarnings({"all", "unchecked", "rawtypes"})
-public class MultiModelState implements legacybridge.v1122.net.minecraftforge.common.model.IModelState {
-    public MultiModelState(com.google.common.collect.ImmutableList p0) {
-        legacybridge.facade.Stub.hit("MultiModelState.<init>(Lcom/google/common/collect/ImmutableList;)V");
+public final class MultiModelState implements IModelState {
+    private record Part(IModel model, int index) implements IModelPart {}
+    private final java.util.Map<Part, IModelState> states = new java.util.HashMap<>();
+    public MultiModelState(com.google.common.collect.ImmutableList parts) {
+        int i = 0;
+        for (Object o : parts) { var p = (Pair<IModel, IModelState>) o; states.put(new Part(p.getLeft(), i++), p.getRight()); }
     }
-    public static legacybridge.v1122.net.minecraftforge.common.model.IModelState getPartState(legacybridge.v1122.net.minecraftforge.common.model.IModelState p0, legacybridge.v1122.net.minecraftforge.client.model.IModel p1, int p2) {
-        legacybridge.facade.Stub.hit("MultiModelState.getPartState(Lnet/minecraftforge/common/model/IModelState;Lnet/minecraftforge/client/model/IModel;I)Lnet/minecraftforge/common/model/IModelState;");
-        return null;
+    public static IModelState getPartState(IModelState state, IModel model, int index) {
+        if (state instanceof MultiModelState m) { var s = m.states.get(new Part(model, index)); return s == null ? legacybridge.v1122.net.minecraftforge.common.model.TRSRTransformation.identity() : s; }
+        return state;
     }
-    protected MultiModelState() {}
+    @Override public Optional apply(Optional part) { return part.isPresent() && states.get(part.get()) instanceof IModelState s ? s.apply(Optional.empty()) : Optional.empty(); }
 }

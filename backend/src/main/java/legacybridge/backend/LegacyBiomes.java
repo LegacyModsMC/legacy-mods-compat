@@ -33,6 +33,9 @@ final class LegacyBiomes {
             Biomes.field_76772_c = byId("minecraft:plains"); Biomes.field_76769_d = byId("minecraft:desert"); Biomes.field_76770_e = byId("minecraft:windswept_hills");
             Biomes.field_76767_f = byId("minecraft:forest"); Biomes.field_76780_h = byId("minecraft:swamp"); Biomes.field_76778_j = byId("minecraft:nether_wastes");
             Biomes.field_76774_n = byId("minecraft:snowy_plains"); Biomes.field_76782_w = byId("minecraft:jungle"); Biomes.field_76789_p = byId("minecraft:mushroom_fields");
+            // the hill variants are gone from the game: their flat biome stands in
+            Biomes.field_76768_g = byId("minecraft:taiga"); Biomes.field_76784_u = Biomes.field_76768_g; Biomes.field_76785_t = Biomes.field_76767_f; Biomes.field_76792_x = Biomes.field_76782_w;
+            Biomes.field_150588_X = byId("minecraft:savanna"); Biomes.field_76779_k = byId("minecraft:the_end");
         } catch (ReflectiveOperationException | RuntimeException e) {
             LegacyBridgeMod.LOG.warn("vanilla biomes for legacy mods: {}", e.toString());
         }

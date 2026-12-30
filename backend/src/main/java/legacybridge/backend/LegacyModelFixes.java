@@ -85,6 +85,49 @@ final class LegacyModelFixes {
         return e == null ? null : e.get("model").getAsString();
     }
 
+    /** The file a mod's own model loader answers for, or null: a blockstate's "roost:roost" is models/block/roost (Roost's loader accepts that path); "block/wiring/cable" is spelled out. */
+    private static legacybridge.v1122.net.minecraft.util.ResourceLocation loaderLocation(String model) {
+        int colon = model.indexOf(':');
+        if (colon > 0) for (String dir : new String[]{"models/", "models/block/"}) {
+            var at = new legacybridge.v1122.net.minecraft.util.ResourceLocation(model.substring(0, colon), dir + model.substring(colon + 1));
+            if (legacybridge.v1122.net.minecraftforge.client.model.ModelLoaderRegistry.legacyBridgeLoaderFor(at) != null) return at;
+        }
+        return null;
+    }
+
+    // here, not in LegacyLooks: a server makes looks too (the smoke) and can't load that class
+    /** Suffix of a custom look whose blockstate variant gives the model values or textures: "@p" and their number in GIVEN. */
+    private static final String PARAMS = "@p";
+    private static final java.util.List<JsonObject> GIVEN = new java.util.ArrayList<>();
+    /** The suffix for a variant's "custom" values and "textures" ("" without any); equal ones share a number, so they share a baked model. */
+    static String given(JsonObject entry) {
+        JsonObject own = new JsonObject();
+        for (String k : new String[]{"custom", "textures"}) if (entry.has(k)) own.add(k, entry.get(k));
+        if (own.isEmpty()) return "";
+        synchronized (GIVEN) {
+            if (!GIVEN.contains(own)) GIVEN.add(own);
+            return PARAMS + GIVEN.indexOf(own);
+        }
+    }
+    /** What given() stored for this look: Forge's strings, a custom value as its JSON text. */
+    static com.google.common.collect.ImmutableMap<String, String> given(String look, String kind) {
+        int at = look.indexOf(PARAMS), turn = look.indexOf(LegacyLooks.TURN);
+        if (at < 0) return com.google.common.collect.ImmutableMap.of();
+        JsonObject own;
+        synchronized (GIVEN) { own = GIVEN.get(Integer.parseInt(look.substring(at + PARAMS.length(), turn < 0 ? look.length() : turn))); }
+        var out = com.google.common.collect.ImmutableMap.<String, String>builder();
+        if (own.get(kind) instanceof JsonObject o) o.entrySet().forEach(e -> { if (!e.getValue().isJsonNull()) out.put(e.getKey(), kind.equals("textures") ? e.getValue().getAsString() : e.getValue().toString()); });
+        return out.build();
+    }
+
+    /** The look of a variantEntry whose model a mod's loader makes, with the variant's own values, textures and turn; null for any other model. */
+    static String customLook(JsonObject e) {
+        var at = loaderLocation(e.get("model").getAsString());
+        if (at == null) return null;
+        int y = e.has("y") ? e.get("y").getAsInt() : 0; // the variant's turn (Roost's facing) is applied to the loader's quads
+        return LegacyLooks.CUSTOM + at + given(e) + (y == 0 ? "" : LegacyLooks.TURN + y);
+    }
+
     /** As variantModel, with the variant's x/y rotation: {"model": id, "x"?: n, "y"?: n}, or null. */
     static JsonObject variantEntry(String json, String variant) {
         com.google.gson.JsonElement root;
@@ -132,8 +175,12 @@ final class LegacyModelFixes {
             return out;
         }
         // a mod's own model loader draws this model: keep its name (lookOf asks the loader), the blockstate's textures are not for a JSON copy
-        int colon = model.indexOf(':');
-        if (colon > 0 && legacybridge.v1122.net.minecraftforge.client.model.ModelLoaderRegistry.legacyBridgeLoaderFor(new legacybridge.v1122.net.minecraft.util.ResourceLocation(model.substring(0, colon), "models/" + model.substring(colon + 1))) != null) { out.addProperty("model", model); return out; }
+        if (loaderLocation(model) != null) {
+            out.addProperty("model", model);
+            if (!custom.isEmpty()) out.add("custom", custom); // Forge gave the model both (IModel.process and retexture)
+            if (!textures.isEmpty()) out.add("textures", textures);
+            return out;
+        }
         JsonObject display = displayOf(transform);
         if (display != null && !modelExists(model)) display = null; // (a model it doesn't ship stays unlisted) // Forge's blockstate "transform": how the item sits in the gui, hand and on the ground
         out.addProperty("model", textures.isEmpty() && display == null ? model : textured(model, textures, display)); // Forge's blockstate gives the textures (cube_all + all=...)
@@ -160,7 +207,10 @@ final class LegacyModelFixes {
         String mtl = lib == null ? null : LegacyContent.jarText("assets/" + ns + "/" + obj.substring(0, obj.lastIndexOf('/') + 1) + lib);
         java.util.Map<String, String> named = new java.util.LinkedHashMap<>();
         for (var en : overrides.entrySet()) if (en.getValue().isJsonPrimitive()) named.put(en.getKey(), en.getValue().getAsString());
-        return objModel(ns, obj, mtl, named, flipV);
+        String id = objModel(ns, obj, mtl, named, flipV);
+        for (var texture : TEXTURED.get(id).getAsJsonObject("textures").entrySet()) // a .mtl names any folder (textures/models/): the atlas reads only blocks/ and items/ whole
+            LegacyClientAssets.addPlainFile(texture.getValue().getAsString());
+        return id;
     }
 
     /** objModel's work, given the .obj's path in its jar ("models/item/scanner.obj") and its .mtl's text (null if none). */
@@ -339,11 +389,12 @@ final class LegacyModelFixes {
 
     /** A 1.12.2 vanilla texture name as 26.3's: blocks/ and items/ became block/ and item/, and some files were renamed. Other names unchanged. */
     static String vanillaTexture(String v) {
+        if (v.equals("forge:items/bucket_base")) return "minecraft:item/bucket"; // Forge's own picture, in no mod's jar
         if (v.startsWith("#") || (v.indexOf(':') >= 0 && !v.startsWith("minecraft:"))) return v;
         String p = v.substring(v.indexOf(':') + 1), folder = p.startsWith("blocks/") ? "block/" : p.startsWith("items/") ? "item/" : null;
-        if (folder == null) return v.startsWith("minecraft:block/") ? "minecraft:block/" + TEXTURE_RENAMED.getOrDefault(p.substring(6), p.substring(6)) : v;
-        String name = p.substring(p.indexOf('/') + 1);
-        return "minecraft:" + folder + (folder.equals("block/") ? TEXTURE_RENAMED.getOrDefault(name, name) : name);
+        if (folder == null) return v.startsWith("minecraft:") ? "minecraft:" + TEXTURE_RENAMED.getOrDefault(p, p) : v;
+        String name = folder + p.substring(p.indexOf('/') + 1);
+        return "minecraft:" + TEXTURE_RENAMED.getOrDefault(name, name);
     }
 
     /**
@@ -405,14 +456,19 @@ final class LegacyModelFixes {
         return "textures/" + vanillaTexture("minecraft:" + name).substring(10) + ".png";
     }
 
-    /** The 1.12.2 vanilla block textures our mods' models and blockstates name that 26.3 renamed (found by scanning every mod jar). */
-    private static final java.util.Map<String, String> TEXTURE_RENAMED = java.util.Map.ofEntries(
-            java.util.Map.entry("brick", "bricks"), java.util.Map.entry("fire_layer_0", "fire_0"),
-            java.util.Map.entry("glass_white", "white_stained_glass"), java.util.Map.entry("log_oak", "oak_log"),
-            java.util.Map.entry("nether_brick", "nether_bricks"), java.util.Map.entry("piston_top_normal", "piston_top"),
-            java.util.Map.entry("planks_oak", "oak_planks"), java.util.Map.entry("redstone_torch_on", "redstone_torch"),
-            java.util.Map.entry("stone_slab_top", "smooth_stone"), java.util.Map.entry("wool_colored_black", "black_wool"),
-            java.util.Map.entry("wool_colored_white", "white_wool"), java.util.Map.entry("slime", "slime_block"));
+    /** 1.12.2's vanilla textures that have another name today, "block/planks_oak" -> "block/oak_planks": all of them. */
+    private static final java.util.Map<String, String> TEXTURE_RENAMED = renamedTextures();
+
+    private static java.util.Map<String, String> renamedTextures() {
+        var out = new java.util.HashMap<String, String>();
+        try (var in = legacybridge.facade.vanilla.VanillaContent.class.getResourceAsStream("/legacybridge/vanilla-textures.tsv")) {
+            new String(in.readAllBytes(), java.nio.charset.StandardCharsets.UTF_8).lines().filter(l -> !l.startsWith("#")).map(l -> l.split("\t")).forEach(l -> out.put(l[0], l[1]));
+        } catch (java.io.IOException e) { throw new java.io.UncheckedIOException(e); }
+        return java.util.Map.copyOf(out);
+    }
+
+    /** Every name that table gives (the unit test looks for the files). */
+    static java.util.Collection<String> texturesToday() { return TEXTURE_RENAMED.values(); }
 
     /** Vanilla block models 26.3 renamed (Tinkers' slime grass names "grass"); each keeps 1.12.2's texture slots. */
     private static final java.util.Map<String, String> RENAMED = java.util.Map.ofEntries(
@@ -424,6 +480,14 @@ final class LegacyModelFixes {
             java.util.Map.entry("block/torch_wall", "block/template_torch_wall"),
             java.util.Map.entry("block/normal_torch_wall", "block/wall_torch"),
             java.util.Map.entry("block/half_slab", "block/slab"),
+            java.util.Map.entry("block/trapdoor_bottom", "block/template_trapdoor_bottom"),
+            java.util.Map.entry("block/trapdoor_top", "block/template_trapdoor_top"),
+            java.util.Map.entry("block/trapdoor_open", "block/template_trapdoor_open"),
+            java.util.Map.entry("block/pane_post", "block/template_glass_pane_post"),
+            java.util.Map.entry("block/pane_side", "block/template_glass_pane_side"),
+            java.util.Map.entry("block/pane_side_alt", "block/template_glass_pane_side_alt"),
+            java.util.Map.entry("block/pane_noside", "block/template_glass_pane_noside"),
+            java.util.Map.entry("block/pane_noside_alt", "block/template_glass_pane_noside_alt"),
             java.util.Map.entry("block/upper_slab", "block/slab_top"),
             java.util.Map.entry("block/fence_gate_closed", "block/template_fence_gate"),
             java.util.Map.entry("block/fence_gate_open", "block/template_fence_gate_open"),
@@ -528,11 +592,7 @@ final class LegacyModelFixes {
         return ACTUAL_STATE.computeIfAbsent(b, k -> {
             // a block its mod gave a state mapper (IC2 Classic's ores and casings, drawn by models it baked in code)
             if (legacybridge.v1122.net.minecraftforge.client.model.ModelLoader.legacyBridgeStateMappers().containsKey(k.legacy())) return true;
-            try {
-                return k.legacy().getClass().getMethod("func_176221_a", legacybridge.v1122.net.minecraft.block.state.IBlockState.class,
-                        legacybridge.v1122.net.minecraft.world.IBlockAccess.class, legacybridge.v1122.net.minecraft.util.math.BlockPos.class).getDeclaringClass()
-                        != legacybridge.v1122.net.minecraft.block.Block.class;
-            } catch (NoSuchMethodException e) { return false; }
+            return legacybridge.facade.Overrides.has(k.legacy().getClass(), legacybridge.v1122.net.minecraft.block.Block.class, "func_176221_a");
         });
     }
     private static final java.util.Map<LegacyBridgeBlock, Boolean> ACTUAL_STATE = new java.util.concurrent.ConcurrentHashMap<>();
@@ -550,18 +610,13 @@ final class LegacyModelFixes {
         if (!(location instanceof legacybridge.v1122.net.minecraft.client.renderer.block.model.ModelResourceLocation mrl)) return null;
         String look = LOOKS.computeIfAbsent(mrl.toString(), k -> {
             if (legacybridge.v1122.net.minecraft.client.renderer.block.model.ModelManager.LEGACY_BRIDGE.legacyBridgeBaked().containsKey(k)) return LegacyLooks.CUSTOM + k; // a model its mod baked in code (ModelBakeEvent)
+            if (legacybridge.v1122.net.minecraftforge.client.model.ModelLoaderRegistry.legacyBridgeLoaderFor(mrl) != null) return LegacyLooks.CUSTOM + k; // a mod loader's model for this state (1.12.2 asked the loaders before the blockstate)
             String text = LegacyContent.jarText("assets/" + mrl.func_110624_b() + "/blockstates/" + mrl.func_110623_a() + ".json");
             JsonObject e = text == null ? null : variantEntry(text, mrl.func_177518_c());
             if (e == null) return text == null ? "" : multipartLook(text, mrl.func_177518_c());
             String model = e.get("model").getAsString();
-            int colon = model.indexOf(':');
-            // 1.12.2 asked the mods' model loaders before the JSON files
-            // a blockstate's "roost:roost" is the file models/block/roost (Roost's loader accepts that path); "block/wiring/cable" is spelled out
-            for (String dir : new String[]{"models/", "models/block/"}) {
-                var custom = new legacybridge.v1122.net.minecraft.util.ResourceLocation(model.substring(0, colon), dir + model.substring(colon + 1));
-                int y = e.has("y") ? e.get("y").getAsInt() : 0; // the variant's turn (Roost's facing) is applied to the loader's quads
-                if (legacybridge.v1122.net.minecraftforge.client.model.ModelLoaderRegistry.legacyBridgeLoaderFor(custom) != null) return LegacyLooks.CUSTOM + custom + (y == 0 ? "" : LegacyLooks.TURN + y);
-            }
+            String loaders = customLook(e); // 1.12.2 asked the mods' model loaders before the JSON files
+            if (loaders != null) return loaders;
             if (!modelExists(model)) return "";
             StringBuilder parts = new StringBuilder(model + "|" + (e.has("x") ? e.get("x").getAsInt() : 0) + "|" + (e.has("y") ? e.get("y").getAsInt() : 0));
             if (e.get("submodels") instanceof JsonArray subs) for (var s : subs) { // further parts drawn with it: "model|x|y;model|x|y"

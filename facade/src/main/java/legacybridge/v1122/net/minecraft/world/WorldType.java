@@ -9,8 +9,8 @@ public class WorldType {
     public static legacybridge.v1122.net.minecraft.world.WorldType field_77138_c = new WorldType("flat");
     public static legacybridge.v1122.net.minecraft.world.WorldType field_180272_g = new WorldType("debug_all_block_states");
     private final String name;
-    protected WorldType() { this("default"); }
-    private WorldType(String name) { this.name = name; }
+    public WorldType() { this("default"); }
+    public WorldType(String name) { this.name = name; }
     /** getName */
     public String func_77127_a() { return name; }
 }

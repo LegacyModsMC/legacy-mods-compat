@@ -12,5 +12,5 @@ public class DamageSourcePredicate {
         legacybridge.facade.Stub.hit("DamageSourcePredicate.func_192447_a(Lcom/google/gson/JsonElement;)Lnet/minecraft/advancements/critereon/DamageSourcePredicate;");
         return null;
     }
-    protected DamageSourcePredicate() {}
+    public DamageSourcePredicate() {}
 }

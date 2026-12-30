@@ -93,6 +93,34 @@ public final class LegacyMenu extends AbstractContainerMenu {
         return l != null && ItemStack.matches(LegacyStacks.toModern(l), m);
     }
 
+    /** This menu's slot for one of the mod's container (outside the window stays as it is). */
+    int modernSlot(int legacySlot) {
+        for (int i = 0; i < legacySlots.length; i++) if (legacySlots[i] == legacySlot) return i;
+        return legacySlot;
+    }
+
+    /**
+     * The cursor's stack, on the 1.12.2 player while the mod's own code runs (a window's packet: Mystcraft puts the held page
+     * into its binder); running the result takes back what that code did to it.
+     */
+    static Runnable holdCursor(Player player, legacybridge.v1122.net.minecraft.entity.player.EntityPlayer lp) {
+        var menu = player.containerMenu;
+        var held = menu instanceof LegacyMenu ? LegacyStacks.toLegacy(menu.getCarried()) : null;
+        if (held == null) return () -> {};
+        var inv = lp.field_71071_by;
+        var outer = inv.func_70445_o();
+        var before = held.func_77946_l();
+        inv.func_70437_b(held);
+        return () -> {
+            var now = inv.func_70445_o();
+            inv.func_70437_b(outer);
+            if (player.containerMenu != menu || legacybridge.v1122.net.minecraft.item.ItemStack.func_77989_b(now, before)) return;
+            if (now.func_190926_b()) menu.setCarried(ItemStack.EMPTY);
+            else if (now.func_77969_a(before) && legacybridge.v1122.net.minecraft.item.ItemStack.func_77970_a(now, before)) menu.setCarried(menu.getCarried().copyWithCount(now.func_190916_E()));
+            else menu.setCarried(LegacyStacks.toModern(now));
+        };
+    }
+
     /** shortcut: only the server runs the mod's click code; its client half (IC2 Classic's seed manager sends a packet from there) doesn't run. */
     @Override
     public void clicked(int slotId, int button, net.minecraft.world.inventory.ContainerInput input, Player player) {
@@ -125,6 +153,22 @@ public final class LegacyMenu extends AbstractContainerMenu {
             LegacyMenus.close(lp, before);
             lp.field_71071_by.func_70437_b(legacybridge.v1122.net.minecraft.item.ItemStack.field_190927_a);
         }
+    }
+
+    /** A window button (1.12.2's enchant packet): the mod's container acts on it (enchantItem), and what that did to the inventory goes back. */
+    @Override
+    public boolean clickMenuButton(Player player, int button) {
+        if (legacy == null) return false;
+        var lp = LegacyMenus.player(player);
+        var before = LegacyMenus.syncInventory(player, lp);
+        try {
+            legacy.func_75140_a(lp, button);
+            LegacyMenus.applyInventory(player, lp, before, -1);
+            return true;
+        } catch (RuntimeException | LinkageError e) {
+            LegacyBridgeMod.LOG.error("legacy window button {} of {} failed", button, legacy.getClass().getName(), e);
+            return false;
+        } finally { LegacyMenus.close(lp, before); }
     }
 
     /** Client side, from the open packet. */
@@ -267,9 +311,9 @@ public final class LegacyMenu extends AbstractContainerMenu {
             while (taken.isEmpty() && --n > 0) taken = slot.remove(n); // can't pay for all of it: as many as can be paid
             if (taken.isEmpty()) return ItemStack.EMPTY;
             ItemStack copy = taken.copy();
+            slot.onTake(player, taken); // before it moves: a builder writes into the very stack taken
             moveItemStackTo(taken, machineSlots, slots.size(), true);
             if (!taken.isEmpty()) player.getInventory().placeItemBackInInventory(taken, net.minecraft.util.Prediction.SERVER_ONLY); // already paid for: never lose it (drops if full)
-            slot.onTake(player, copy.copyWithCount(copy.getCount() - taken.getCount()));
             return copy;
         }
         ItemStack copy = stack.copy();

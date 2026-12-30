@@ -4,5 +4,5 @@ package legacybridge.v1122.net.minecraft.network.play.client;
 
 @SuppressWarnings({"all", "unchecked", "rawtypes"})
 public class CPacketUpdateSign implements legacybridge.v1122.net.minecraft.network.Packet {
-    protected CPacketUpdateSign() {}
+    public CPacketUpdateSign() {}
 }

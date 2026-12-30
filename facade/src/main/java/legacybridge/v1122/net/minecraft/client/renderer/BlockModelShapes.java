@@ -9,10 +9,12 @@ public class BlockModelShapes {
     public legacybridge.v1122.net.minecraft.client.renderer.block.model.IBakedModel func_178125_b(legacybridge.v1122.net.minecraft.block.state.IBlockState p0) {
         var block = p0.func_177230_c();
         var mapper = legacybridge.v1122.net.minecraftforge.client.model.ModelLoader.legacyBridgeStateMappers().get(block);
-        Object mrl = mapper == null ? null : mapper.func_178130_a(block).get(p0);
+        if (mapper == null) mapper = DEFAULT;
+        Object mrl = mapper instanceof legacybridge.v1122.net.minecraft.client.renderer.block.statemap.StateMapperBase b ? b.legacyBridgeLocation(p0) : mapper.func_178130_a(block).get(p0);
         return legacybridge.v1122.net.minecraft.client.renderer.block.model.ModelManager.LEGACY_BRIDGE.func_174953_a((legacybridge.v1122.net.minecraft.client.renderer.block.model.ModelResourceLocation) mrl);
     }
     protected BlockModelShapes() {}
+    private static final legacybridge.v1122.net.minecraft.client.renderer.block.statemap.IStateMapper DEFAULT = new legacybridge.v1122.net.minecraft.client.renderer.block.statemap.DefaultStateMapper();
     // ---- added by tools/stubgen --merge
     public void func_178121_a(legacybridge.v1122.net.minecraft.block.Block p0, legacybridge.v1122.net.minecraft.client.renderer.block.statemap.IStateMapper p1) {
         legacybridge.facade.Stub.hit("BlockModelShapes.func_178121_a(Lnet/minecraft/block/Block;Lnet/minecraft/client/renderer/block/statemap/IStateMapper;)V");

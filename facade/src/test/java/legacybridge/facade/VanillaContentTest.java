@@ -25,6 +25,8 @@ class VanillaContentTest {
         assertEquals(new ResourceLocation("minecraft:stone"), Blocks.field_150348_b.getRegistryName());
         assertEquals(1.5F, get(legacybridge.v1122.net.minecraft.block.Block.class, Blocks.field_150348_b, "field_149782_v")); // hardness
         assertInstanceOf(BlockOldLeaf.class, Blocks.field_150362_t);
+        assertEquals(legacybridge.v1122.net.minecraft.util.EnumBlockRenderType.INVISIBLE, Blocks.field_150350_a.func_176223_P().func_185901_i()); // air has no model
+        assertEquals(legacybridge.v1122.net.minecraft.util.EnumBlockRenderType.LIQUID, Blocks.field_150355_j.func_176223_P().func_185901_i());
         assertEquals(SoundType.field_185850_c, get(legacybridge.v1122.net.minecraft.block.Block.class, Blocks.field_150362_t, "field_149762_H")); // leaves: PLANT
         assertEquals(1, Items.field_151009_A.field_77777_bU);                           // mushroom stew stacks to 1
         assertNotSame(Items.field_190931_a, Item.func_150898_a(Blocks.field_150348_b));  // stone has its own ItemBlock
@@ -112,5 +114,13 @@ class VanillaContentTest {
         Field f = owner.getDeclaredField(field);
         f.setAccessible(true);
         return f.get(o);
+    }
+
+    /** A mod's enchanting machine: books and fishing rods can be enchanted too, not only tools and armour. */
+    @Test void booksAndRodsCanBeEnchanted() {
+        for (var item : new legacybridge.v1122.net.minecraft.item.Item[] {legacybridge.v1122.net.minecraft.init.Items.field_151122_aG, legacybridge.v1122.net.minecraft.init.Items.field_151112_aM, legacybridge.v1122.net.minecraft.init.Items.field_151048_u}) {
+            var stack = new legacybridge.v1122.net.minecraft.item.ItemStack(item);
+            assertTrue(stack.func_77956_u() && !legacybridge.v1122.net.minecraft.enchantment.EnchantmentHelper.func_77513_b(new java.util.Random(1), stack, 20, false).isEmpty(), item.getRegistryName().toString());
+        }
     }
 }

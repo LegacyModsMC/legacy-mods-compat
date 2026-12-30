@@ -382,9 +382,7 @@ public final class LegacyBridgeEntity extends Entity implements net.neoforged.ne
     }
 
     private boolean touches() {
-        for (Class<?> c = legacy.getClass(); c != legacybridge.v1122.net.minecraft.entity.Entity.class; c = c.getSuperclass())
-            for (var m : c.getDeclaredMethods()) if (m.getName().equals("func_70100_b_")) return true;
-        return false;
+        return legacybridge.facade.Overrides.has(legacy.getClass(), legacybridge.v1122.net.minecraft.entity.Entity.class, "func_70100_b_");
     }
 
     /** A right-click: the legacy processInitialInteract (a boat lets the player in). */

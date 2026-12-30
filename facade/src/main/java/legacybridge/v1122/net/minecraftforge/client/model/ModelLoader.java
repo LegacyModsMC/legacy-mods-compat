@@ -36,13 +36,11 @@ public class ModelLoader extends legacybridge.v1122.net.minecraft.client.rendere
     public static class White extends legacybridge.v1122.net.minecraft.client.renderer.texture.TextureAtlasSprite {
         // shortcut: vanilla white concrete stands in for Forge's pure-white sprite (slightly grey tint), upgrade by shipping a white texture in the atlas
         public static legacybridge.v1122.net.minecraftforge.client.model.ModelLoader.White INSTANCE = new White();
+        public static legacybridge.v1122.net.minecraft.util.ResourceLocation LOCATION = new legacybridge.v1122.net.minecraft.util.ResourceLocation("white");
         protected White() { super("minecraft:block/white_concrete"); }
     }
     // ---- added by tools/stubgen --merge
-    public static java.util.function.Function defaultTextureGetter() {
-        legacybridge.facade.Stub.hit("ModelLoader.defaultTextureGetter()Ljava/util/function/Function;");
-        return null;
-    }
+    public static java.util.function.Function defaultTextureGetter() { return location -> legacybridge.v1122.net.minecraft.client.Minecraft.func_71410_x().func_147117_R().func_110572_b(location.toString()); }
     /** Forge's body: an explicit "#variant" wins, otherwise the item's "inventory" variant. */
     public static legacybridge.v1122.net.minecraft.client.renderer.block.model.ModelResourceLocation getInventoryVariant(java.lang.String p0) {
         return p0.contains("#") ? new legacybridge.v1122.net.minecraft.client.renderer.block.model.ModelResourceLocation(p0)

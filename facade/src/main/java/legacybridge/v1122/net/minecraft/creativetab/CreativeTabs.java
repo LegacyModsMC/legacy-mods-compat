@@ -25,10 +25,10 @@ public abstract class CreativeTabs {
     public static CreativeTabs field_78037_j = new CreativeTabs(9, "combat") {};
     public static CreativeTabs field_78038_k = new CreativeTabs(10, "brewing") {};
     public static CreativeTabs field_78036_m = new CreativeTabs(11, "inventory") {};
-    private java.lang.String label;
+    public java.lang.String field_78034_o; // tabLabel
     private legacybridge.v1122.net.minecraft.item.ItemStack icon;
     /** A mod's creative tab; each legacy mod's items show in one modern tab, with this tab's icon (D15) */
-    public CreativeTabs(java.lang.String label) { this.label = label; index = field_78032_a.length; addToArray(); }
+    public CreativeTabs(java.lang.String label) { this.field_78034_o = label; index = field_78032_a.length; addToArray(); }
     /** getIconItemStack: the tab's icon, asked once (1.12.2) */
     public legacybridge.v1122.net.minecraft.item.ItemStack func_151244_d() {
         if (icon == null) icon = func_78016_d();
@@ -39,7 +39,7 @@ public abstract class CreativeTabs {
     protected CreativeTabs() {}
     public CreativeTabs(int p0, java.lang.String p1) {
         this.index = p0;
-        this.label = p1;
+        this.field_78034_o = p1;
         addToArray();
     }
     public static int getNextID() { return field_78032_a.length; }
@@ -48,7 +48,7 @@ public abstract class CreativeTabs {
     /** getTabIndex */
     public int func_78021_a() { return index; }
     public java.lang.String func_78013_b() {
-        return label; // getTabLabel
+        return field_78034_o; // getTabLabel
     }
     public java.lang.String func_78024_c() {
         return "itemGroup." + func_78013_b(); // getTranslationKey
@@ -56,5 +56,14 @@ public abstract class CreativeTabs {
     // ---- added by tools/stubgen --merge
     public void func_78018_a(legacybridge.v1122.net.minecraft.util.NonNullList p0) {
         for (Object o : legacybridge.v1122.net.minecraft.item.Item.field_150901_e) ((legacybridge.v1122.net.minecraft.item.Item) o).func_150895_a(this, p0); // displayAllRelevantItems
+    }
+    // ---- added by tools/stubgen --merge
+    public legacybridge.v1122.net.minecraft.creativetab.CreativeTabs func_78025_a(java.lang.String p0) {
+        legacybridge.facade.Stub.hit("CreativeTabs.func_78025_a(Ljava/lang/String;)Lnet/minecraft/creativetab/CreativeTabs;");
+        return this;
+    }
+    public boolean hasSearchBar() {
+        legacybridge.facade.Stub.hit("CreativeTabs.hasSearchBar()Z");
+        return false;
     }
 }

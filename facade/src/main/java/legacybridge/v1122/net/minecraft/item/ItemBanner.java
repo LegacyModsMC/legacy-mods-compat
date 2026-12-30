@@ -8,5 +8,5 @@ public class ItemBanner extends legacybridge.v1122.net.minecraft.item.ItemBlock 
         legacybridge.facade.Stub.hit("ItemBanner.func_190910_a(Lnet/minecraft/item/EnumDyeColor;Lnet/minecraft/nbt/NBTTagList;)Lnet/minecraft/item/ItemStack;");
         return null;
     }
-    protected ItemBanner() {}
+    public ItemBanner() {}
 }

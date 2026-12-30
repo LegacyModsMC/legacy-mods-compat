@@ -17,4 +17,11 @@ public interface IModRegistry {
     default void addIngredientInfo(Object ingredient, legacybridge.v1122.mezz.jei.api.recipe.IIngredientType type, String... description) {}
     /** JEI 4.15: ingredients dragged into a window. shortcut: remembered by nobody, so the drag does nothing yet. */
     default <T extends legacybridge.v1122.net.minecraft.client.gui.GuiScreen> void addGhostIngredientHandler(Class<T> guiClass, legacybridge.v1122.mezz.jei.api.gui.IGhostIngredientHandler<T> handler) {}
+    /** The old name of addIngredientInfo. shortcut: info pages aren't shown, as there; when a mod's help text is missed */
+    default void addDescription(legacybridge.v1122.net.minecraft.item.ItemStack itemStack, String... descriptionKeys) {}
+    default legacybridge.v1122.mezz.jei.api.ingredients.IIngredientRegistry getIngredientRegistry() {
+        return new legacybridge.v1122.mezz.jei.api.ingredients.IIngredientRegistry() {
+            @Override public <V> void addIngredientsAtRuntime(Class<V> ingredientClass, java.util.List<V> ingredients) {}
+        };
+    }
 }

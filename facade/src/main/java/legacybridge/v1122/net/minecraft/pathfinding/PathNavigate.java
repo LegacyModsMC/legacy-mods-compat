@@ -78,6 +78,11 @@ public abstract class PathNavigate {
     }
     private long noWayFrom, noWayTo, noWayAt = Long.MIN_VALUE / 2;
 
+    /** distanceManhattan, as 1.12.2's search: with steps along the axes only, it goes straight over open ground instead of flooding it. */
+    private static float left(PathPoint p, PathPoint goal) {
+        return Math.abs(goal.field_75839_a - p.field_75839_a) + Math.abs(goal.field_75837_b - p.field_75837_b) + Math.abs(goal.field_75838_c - p.field_75838_c);
+    }
+
     private float legacyBridgeRange() { return (float) Math.max(16, Math.min(64, field_75515_a.func_110148_a(legacybridge.v1122.net.minecraft.entity.SharedMonsterAttributes.field_111265_b) == null ? 32 : field_75515_a.func_110148_a(legacybridge.v1122.net.minecraft.entity.SharedMonsterAttributes.field_111265_b).func_111126_e())); }
     private legacybridge.v1122.net.minecraft.pathfinding.Path legacyBridgeSearch(int gx, int gy, int gz, int sx, int sy, int sz) {
         var e = field_75515_a;
@@ -88,10 +93,10 @@ public abstract class PathNavigate {
         var all = new java.util.HashMap<Long, legacybridge.v1122.net.minecraft.pathfinding.PathPoint>();
         var start = new legacybridge.v1122.net.minecraft.pathfinding.PathPoint(sx, sy, sz);
         var goal = new legacybridge.v1122.net.minecraft.pathfinding.PathPoint(gx, gy, gz);
-        start.field_75834_g = start.func_75829_a(goal);
+        start.field_75834_g = left(start, goal);
         open.add(start); all.put(key(sx, sy, sz), start);
         legacybridge.v1122.net.minecraft.pathfinding.PathPoint best = start, end = null;
-        for (int n = 0; n < 1500 && !open.isEmpty(); n++) {
+        for (int n = 0; n < 400 && !open.isEmpty(); n++) { // 1.12.2 gave up after 200 points, but it also stepped diagonally, which takes two of these
             var cur = open.poll();
             if (cur.field_75842_i) continue;
             cur.field_75842_i = true;
@@ -108,7 +113,7 @@ public abstract class PathNavigate {
                 var nb = all.computeIfAbsent(key(nx, ny, nz), k -> new legacybridge.v1122.net.minecraft.pathfinding.PathPoint(nx, ny, nz));
                 float g = cur.field_75836_e + 1F + (dy != 0 ? 0.5F : 0F) + extra;
                 if (nb.field_75842_i || (nb.field_75841_h != null && g >= nb.field_75836_e)) continue;
-                nb.field_75841_h = cur; nb.field_75836_e = g; nb.field_75834_g = nb.func_75829_a(goal);
+                nb.field_75841_h = cur; nb.field_75836_e = g; nb.field_75834_g = left(nb, goal);
                 open.add(nb);
                 if (nb.field_75834_g < best.field_75834_g) best = nb;
             }
@@ -144,6 +149,8 @@ public abstract class PathNavigate {
         field_75514_c = path; legacyBridgeSpeed = speed; legacyBridgeActive = true; legacyBridgeStraight = false; legacyBridgeStuck = 0;
         return true;
     }
+    /** canEntityStandOnPos: a full block under it */
+    public boolean func_188555_b(legacybridge.v1122.net.minecraft.util.math.BlockPos pos) { return field_75513_b.func_180495_p(pos.func_177977_b()).func_185913_b(); }
     /** tryMoveToXYZ */
     public boolean func_75492_a(double x, double y, double z, double speed) { return legacyBridgeStart(x, y, z, speed); }
     /** tryMoveToEntityLiving */

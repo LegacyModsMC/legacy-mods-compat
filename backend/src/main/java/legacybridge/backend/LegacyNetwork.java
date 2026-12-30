@@ -48,11 +48,37 @@ final class LegacyNetwork {
             return new Ids(names);
         }
         void use() {
+            int all = 0;
             for (var r : registries()) {
                 var theirs = names.get(r.registryName());
                 int moved = theirs == null ? 0 : r.useIds(theirs);
-                if (moved > 0) LegacyBridgeMod.LOG.info("{}: {} numeric ids taken from the server", r.registryName(), moved);
+                if (moved > 0) LegacyBridgeMod.LOG.info("{}: {} numeric ids changed to the world's", r.registryName(), moved);
+                all += moved;
             }
+            if (all > 0) legacybridge.v1122.net.minecraftforge.oredict.OreDictionary.rebakeMap(); // it looks items up by number
+        }
+
+        static java.nio.file.Path file(net.minecraft.server.MinecraftServer server) {
+            return server.getWorldPath(net.minecraft.world.level.storage.LevelResource.ROOT).resolve("data").resolve("legacybridge").resolve("ids.json");
+        }
+        /** Before the levels load: the world's own numbers (mods save them: a Logistics Pipes pipe is one), then the mods new to it, saved again. */
+        static void ofWorld(net.minecraft.server.MinecraftServer server) {
+            var file = file(server);
+            var gson = new com.google.gson.Gson();
+            try {
+                if (java.nio.file.Files.exists(file)) {
+                    try {
+                        new Ids(gson.fromJson(java.nio.file.Files.readString(file), new com.google.gson.reflect.TypeToken<java.util.Map<String, java.util.List<String>>>() {}.getType())).use();
+                    } catch (RuntimeException | java.nio.charset.CharacterCodingException e) {
+                        LegacyBridgeMod.LOG.error("{} can't be read; kept as ids.json.broken. Things mods saved by number may be wrong", file, e);
+                        java.nio.file.Files.move(file, file.resolveSibling("ids.json.broken"), java.nio.file.StandardCopyOption.REPLACE_EXISTING);
+                    }
+                }
+                java.nio.file.Files.createDirectories(file.getParent());
+                var tmp = file.resolveSibling("ids.json.tmp");
+                java.nio.file.Files.writeString(tmp, gson.toJson(ours().names()));
+                java.nio.file.Files.move(tmp, file, java.nio.file.StandardCopyOption.REPLACE_EXISTING, java.nio.file.StandardCopyOption.ATOMIC_MOVE);
+            } catch (java.io.IOException e) { LegacyBridgeMod.LOG.error("The world's numeric ids could not be kept in {}", file, e); }
         }
     }
 
@@ -145,6 +171,10 @@ final class LegacyNetwork {
     /** Client side: from the server. The client's legacy world is Minecraft.world for the handlers. */
     private static void fromServer(Payload p, IPayloadContext ctx) {
         if (legacybridge.facade.world.BridgedPlayer.WINDOW_PROPERTY.equals(p.channel())) { if (p.data().length == 8) LegacyScreen.windowProperty(java.nio.ByteBuffer.wrap(p.data()).getInt(), java.nio.ByteBuffer.wrap(p.data()).getInt(4)); return; }
+        if (legacybridge.v1122.net.minecraft.item.ItemMap.LAND.equals(p.channel())) {
+            if (LegacyWorlds.get(ctx.player().level()) instanceof legacybridge.v1122.net.minecraft.client.multiplayer.WorldClient w) legacybridge.v1122.net.minecraft.item.ItemMap.legacyBridgeLand(p.data(), w);
+            return;
+        }
         var ch = channel(p);
         if (ch == null) return;
         var mc = legacybridge.v1122.net.minecraft.client.Minecraft.func_71410_x();
@@ -218,6 +248,7 @@ final class LegacyNetwork {
 
         static net.minecraft.world.entity.Entity player() { return net.minecraft.client.Minecraft.getInstance().player; }
 
+        static boolean isThread() { return net.minecraft.client.Minecraft.getInstance().isSameThread(); }
         static void runOnClient(Runnable task) {
             var mc = net.minecraft.client.Minecraft.getInstance();
             if (mc.isSameThread()) task.run(); else mc.execute(task);

@@ -32,8 +32,22 @@ class EntityListTest {
         assertEquals("VillagerGolem", EntityList.func_75621_b(EntityList.legacyBridgeStandIn("villager_golem", null)));
         assertNull(EntityList.legacyBridgeStandIn("fox", null));
         var creeper = (legacybridge.v1122.net.minecraft.entity.monster.EntityCreeper) EntityList.legacyBridgeStandIn("creeper", null);
-        creeper.legacyBridgePowered = true;
-        assertTrue(creeper.func_189511_e(new legacybridge.v1122.net.minecraft.nbt.NBTTagCompound()).func_74767_n("powered"));
+        creeper.legacyBridgePowered(true);
+        var saved = creeper.func_189511_e(new legacybridge.v1122.net.minecraft.nbt.NBTTagCompound());
+        assertTrue(saved.func_74767_n("powered"));
+        assertEquals(3, saved.func_74771_c("ExplosionRadius"));
+    }
+
+    @Test
+    void aCreatureComesBackFromItsData() {
+        var hen = new legacybridge.v1122.net.minecraft.entity.passive.EntityChicken(null);
+        hen.func_70873_a(-500);
+        hen.legacyBridgeCreature = new byte[] {1, 2};
+        var nbt = new legacybridge.v1122.net.minecraft.nbt.NBTTagCompound();
+        assertTrue(hen.func_70039_c(nbt));
+        var back = (legacybridge.v1122.net.minecraft.entity.passive.EntityChicken) EntityList.func_75615_a(nbt, null);
+        assertEquals(-500, back.func_70874_b());
+        assertArrayEquals(hen.legacyBridgeCreature, back.legacyBridgeCreature);
     }
 
     @Test

@@ -74,7 +74,8 @@ public final class LegacyModContainer extends ModContainer {
         try {
             GameLayer.setActive(loader, legacyId());
             Class<?> cls = Class.forName(className, true, loader);
-            modInstance = cls.getDeclaredConstructor().newInstance();
+            // a Scala object (class X$) already has its only instance
+            modInstance = className.endsWith("$") ? cls.getField("MODULE$").get(null) : cls.getDeclaredConstructor().newInstance();
             GameLayer.setMod(loader, legacyId(), modInstance);
             LegacyModFileReader.LOG.info("constructed legacy mod {} -> {} (classes relocated so far: {})",
                     legacyId(), modInstance.getClass().getName(), LegacyClassProcessor.COUNT.get());

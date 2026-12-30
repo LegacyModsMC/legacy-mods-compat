@@ -6,7 +6,7 @@ package legacybridge.v1122.net.minecraft.dispenser;
 public abstract class BehaviorProjectileDispense extends legacybridge.v1122.net.minecraft.dispenser.BehaviorDefaultDispenseItem {
     public BehaviorProjectileDispense() {}
     /** dispenseStack: the mod's projectile, shot out of the front (IC2's dynamite) */
-    @Override protected legacybridge.v1122.net.minecraft.item.ItemStack func_82487_b(IBlockSource source, legacybridge.v1122.net.minecraft.item.ItemStack stack) {
+    @Override public legacybridge.v1122.net.minecraft.item.ItemStack func_82487_b(IBlockSource source, legacybridge.v1122.net.minecraft.item.ItemStack stack) {
         var world = source.func_82618_k();
         var pos = legacybridge.v1122.net.minecraft.block.BlockDispenser.func_149939_a(source);
         var facing = legacybridge.facade.world.LegacyBlockSource.facing(source);

@@ -102,4 +102,9 @@ public abstract class BlockFluidBase extends legacybridge.v1122.net.minecraft.bl
     }
     /** getFilledPercentage: negative for a gas, which fills from the top */
     @Override public float getFilledPercentage(legacybridge.v1122.net.minecraft.world.World world, legacybridge.v1122.net.minecraft.util.math.BlockPos pos) { return Math.min(1F, getQuantaPercentage(world, pos)) * (density > 0 ? 1 : -1); }
+    // ---- added by tools/stubgen --merge
+    public legacybridge.v1122.net.minecraft.util.math.Vec3d getFogColor(legacybridge.v1122.net.minecraft.world.World p0, legacybridge.v1122.net.minecraft.util.math.BlockPos p1, legacybridge.v1122.net.minecraft.block.state.IBlockState p2, legacybridge.v1122.net.minecraft.entity.Entity p3, legacybridge.v1122.net.minecraft.util.math.Vec3d p4, float p5) {
+        legacybridge.facade.Stub.hit("BlockFluidBase.getFogColor(Lnet/minecraft/world/World;Lnet/minecraft/util/math/BlockPos;Lnet/minecraft/block/state/IBlockState;Lnet/minecraft/entity/Entity;Lnet/minecraft/util/math/Vec3d;F)Lnet/minecraft/util/math/Vec3d;");
+        return null;
+    }
 }

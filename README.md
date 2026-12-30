@@ -33,11 +33,17 @@ This repository contains **only our own code**, under [GPL-3.0](LICENSE). The mo
 | [EnderStorage](https://modrinth.com/mod/ender-storage) + [CodeChickenLib](https://modrinth.com/mod/codechicken-lib) | 2.4.6.137 / 3.2.3.358 |
 | [Tinkers' Construct](https://modrinth.com/mod/tinkers-construct) + [Mantle](https://modrinth.com/mod/mantle) | 2.13.0.183 / 1.3.3.55 |
 | [Chickens](https://www.curseforge.com/minecraft/mc-mods/chickens) + [Roost](https://www.curseforge.com/minecraft/mc-mods/roost) | 6.0.4 / 2.0.10 |
+| [Hatchery](https://www.curseforge.com/minecraft/mc-mods/hatchery) | 2.2.2 |
 | [Thaumcraft 6](https://www.curseforge.com/minecraft/mc-mods/thaumcraft) + [Baubles](https://www.curseforge.com/minecraft/mc-mods/baubles) | 6.1.BETA26 / 1.5.2 |
 | [UniDict](https://modrinth.com/mod/unidict) + [WanionLib](https://modrinth.com/mod/wanionlib) | 3.0.10 / 2.91 |
 | [Portal Gun](https://www.curseforge.com/minecraft/mc-mods/portal-gun) + [iChunUtil](https://www.curseforge.com/minecraft/mc-mods/ichunutil) | 7.1.0 / 7.2.2 |
 | [The Aether](https://modrinth.com/mod/aether) | 1.5.4.1 |
 | [Mo' Creatures](https://www.curseforge.com/minecraft/mc-mods/mo-creatures) + [CustomMobSpawner](https://www.curseforge.com/minecraft/mc-mods/custom-mob-spawner) | 12.0.5 / 3.11.5 |
+| [Logistics Pipes](https://www.curseforge.com/minecraft/mc-mods/logistics-pipes) | 0.10.4.49 |
+| [Wireless Redstone](https://www.curseforge.com/minecraft/mc-mods/wireless-redstone-cbe) + [Forge Multipart](https://modrinth.com/mod/cb-multipart) | 2.3.2.33 / 2.6.2.83 |
+| [Translocators](https://modrinth.com/mod/translocators) | 2.5.2.81 |
+| [ChickenChunks](https://modrinth.com/mod/chicken-chunks) | 2.4.2.74 |
+| [OpenBlocks](https://www.curseforge.com/minecraft/mc-mods/openblocks) + [OpenModsLib](https://www.curseforge.com/minecraft/mc-mods/openmodslib) | 1.8.1 / 0.12.2 |
 
 Download the exact files from the [mod list](docs/release/MODS.md).
 

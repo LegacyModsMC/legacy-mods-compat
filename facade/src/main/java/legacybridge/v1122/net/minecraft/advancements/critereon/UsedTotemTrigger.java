@@ -7,5 +7,5 @@ public class UsedTotemTrigger implements legacybridge.v1122.net.minecraft.advanc
     public void func_193187_a(legacybridge.v1122.net.minecraft.entity.player.EntityPlayerMP p0, legacybridge.v1122.net.minecraft.item.ItemStack p1) {
         legacybridge.facade.Stub.hit("UsedTotemTrigger.func_193187_a(Lnet/minecraft/entity/player/EntityPlayerMP;Lnet/minecraft/item/ItemStack;)V");
     }
-    protected UsedTotemTrigger() {}
+    public UsedTotemTrigger() {}
 }

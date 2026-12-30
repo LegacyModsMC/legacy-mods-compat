@@ -34,6 +34,12 @@ public class LootTable {
                     });
                     continue;
                 }
+                if (type.equals("empty")) { // a weight that gives nothing: without it the others come far too often
+                    entries.add(new LootEntry(ej.has("weight") ? ej.get("weight").getAsInt() : 1, ej.has("quality") ? ej.get("quality").getAsInt() : 0, conditions(ej), ej.has("entryName") ? ej.get("entryName").getAsString() : "empty") {
+                        @Override public void legacyBridgeAdd(java.util.List<legacybridge.v1122.net.minecraft.item.ItemStack> out, java.util.Random rand, boolean byPlayer, int looting) {}
+                    });
+                    continue;
+                }
                 if (!type.equals("item")) continue;
                 var item = legacybridge.v1122.net.minecraft.item.Item.func_111206_d(ej.get("name").getAsString());
                 if (item == null) continue;
@@ -126,4 +132,7 @@ public class LootTable {
             p0.func_70299_a(free.remove(free.size() - 1), s);
         }
     }
+    // ---- added by tools/stubgen --merge
+    /** generateLootForPools */
+    public java.util.List func_186462_a(java.util.Random p0, legacybridge.v1122.net.minecraft.world.storage.loot.LootContext p1) { return legacyBridgeGenerate(p0, false, 0); }
 }

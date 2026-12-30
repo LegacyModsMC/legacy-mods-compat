@@ -7,5 +7,11 @@ public class EntitySnowball extends legacybridge.v1122.net.minecraft.entity.proj
     public EntitySnowball(legacybridge.v1122.net.minecraft.world.World p0, legacybridge.v1122.net.minecraft.entity.EntityLivingBase p1) {
         super(p0, p1);
     }
+    public EntitySnowball(legacybridge.v1122.net.minecraft.world.World p0) {
+        super(p0);
+    }
+    public EntitySnowball(legacybridge.v1122.net.minecraft.world.World p0, double p1, double p2, double p3) {
+        super(p0, p1, p2, p3);
+    }
     protected EntitySnowball() {}
 }

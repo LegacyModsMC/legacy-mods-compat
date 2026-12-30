@@ -22,7 +22,7 @@ final class LegacySleep {
 
     static void register() {
         NeoForge.EVENT_BUS.addListener(net.neoforged.neoforge.event.entity.player.CanContinueSleepingEvent.class, e -> {
-            if (e.getEntity().getSleepingPos().filter(p -> bed(e.getEntity().level(), p)).isPresent()) e.setContinueSleeping(true);
+            e.getEntity().getSleepingPos().ifPresent(p -> { if (bed(e.getEntity().level(), p) || allowed(e.getEntity(), p)) e.setContinueSleeping(true); });
         });
         NeoForge.EVENT_BUS.addListener(net.neoforged.neoforge.event.entity.player.PlayerWakeUpEvent.class, e -> {
             if (!(e.getEntity() instanceof ServerPlayer sp)) return;
@@ -32,6 +32,16 @@ final class LegacySleep {
                     LegacyMenus.player(sp)));
             wake(sp, at);
         });
+    }
+
+    /** 1.12.2's SleepingLocationCheckEvent: a mod lets a player sleep where there is no bed (OpenBlocks' sleeping bag). Asked on both sides, as there. */
+    private static boolean allowed(net.minecraft.world.entity.LivingEntity who, BlockPos p) {
+        if (!(who instanceof net.minecraft.world.entity.player.Player)) return false;
+        var lp = who instanceof ServerPlayer sp ? LegacyMenus.player(sp) : legacybridge.v1122.net.minecraft.client.Minecraft.func_71410_x().field_71439_g;
+        if (lp == null) return false;
+        var event = new legacybridge.v1122.net.minecraftforge.event.entity.player.SleepingLocationCheckEvent(lp, new legacybridge.v1122.net.minecraft.util.math.BlockPos(p.getX(), p.getY(), p.getZ()));
+        legacybridge.v1122.net.minecraftforge.common.ForgeHooks.legacyBridgePost(event);
+        return event.getResult() == legacybridge.v1122.net.minecraftforge.fml.common.eventhandler.Event.Result.ALLOW;
     }
 
     private static boolean bed(net.minecraft.world.level.Level level, BlockPos pos) {

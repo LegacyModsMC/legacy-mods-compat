@@ -12,6 +12,8 @@ public final class LegacyRender {
 
     public static String texture = "minecraft:textures/misc/unknown_pack.png";
     public static float r = 1, g = 1, b = 1, a = 1;
+    /** glColorMask with red, green and blue off: a GUI's depth-only rectangle (OpenBlocks' projector) is not painted. */
+    public static boolean colorOff;
 
     public static Backend.GuiDraw draw() {
         try { return Backend.Holder.get().guiDraw(); } catch (IllegalStateException e) { return null; }
@@ -34,9 +36,30 @@ public final class LegacyRender {
 
     /** glBindTexture / GlStateManager.bindTexture: one of ours draws with its uploaded pixels; others keep the bound resource. */
     public static void bindGl(int id) {
+        if (textureUnit != DEFAULT_UNIT) return;
         boundGl = id;
         String name = GL_TEXTURES.get(id);
         if (name != null) texture = name;
+    }
+
+    private static final java.util.Map<Integer, int[]> PIXELS = new java.util.concurrent.ConcurrentHashMap<>();
+    private static final java.util.Map<Integer, Integer> WIDTHS = new java.util.concurrent.ConcurrentHashMap<>();
+
+    /** TextureUtil.allocateTexture: an empty (clear) texture of this id, filled by updateRegion. */
+    public static void allocate(int id, int width, int height) {
+        if (width <= 0 || height <= 0) return;
+        WIDTHS.put(id, width);
+        PIXELS.put(id, new int[width * height]);
+    }
+
+    /** glTexSubImage2D: a region of the bound, allocated texture (ARGB, row by row), then the whole texture goes up again. */
+    public static void updateRegion(int x, int y, int width, int height, int[] argb) {
+        int[] all = PIXELS.get(boundGl);
+        if (all == null) return;
+        int stride = WIDTHS.get(boundGl), rows = all.length / stride;
+        if (x < 0 || y < 0 || x + width > stride || y + height > rows || argb.length < width * height) return;
+        for (int row = 0; row < height; row++) System.arraycopy(argb, row * width, all, (y + row) * stride + x, width);
+        upload(stride, rows, all);
     }
 
     /** glTexImage2D for the bound id: its pixels (ARGB, row by row) become a modern texture. */
@@ -49,6 +72,8 @@ public final class LegacyRender {
     }
 
     public static void deleteGl(int id) {
+        PIXELS.remove(id);
+        WIDTHS.remove(id);
         String name = GL_TEXTURES.remove(id);
         if (name != null) Backend.Holder.get().releaseTexture(name);
     }
@@ -81,33 +106,43 @@ public final class LegacyRender {
     public static boolean blend;
     /** glBlendFunc(..., GL_ONE): light added to what is behind (particles, glows). */
     public static boolean additive;
+    public static boolean whiteBlendColor; // glBlendColor is white: GL_CONSTANT_COLOR then means GL_ONE
     /** GL_TEXTURE_2D off: plain colour. shortcut: world drawing only; a screen's quad with texture coordinates keeps its texture, add when a window relies on it */
     public static boolean textureOff;
+    private static final int DEFAULT_UNIT = 0x84C0; // GL_TEXTURE0
+    private static int textureUnit = DEFAULT_UNIT;
+    /** setActiveTexture: mods switch to the light map's unit to turn that off; the switches then leave the picture alone. */
+    public static void textureUnit(int unit) { textureUnit = unit; }
+    /** enableTexture2D / disableTexture2D for the active unit */
+    public static void texture2d(boolean on) { if (textureUnit == DEFAULT_UNIT) textureOff = !on; }
     /** GL_LIGHTING off: no shading by direction. */
     public static boolean unlit;
     /** GL_DEPTH_TEST off: seen through walls (name tags). */
     public static boolean through;
+    /** GL_FOG off (a sky renderer's suns and stars). Only sky drawing fogs its quads. */
+    public static boolean noFog;
     private static final java.util.ArrayDeque<boolean[]> ATTRIBS = new java.util.ArrayDeque<>();
 
     /** glEnable / glDisable of a capability that changes how quads look; the others are the modern renderer's business. */
     public static void capability(int cap, boolean on) {
         switch (cap) {
             case 0x0BE2 -> blend = on;
-            case 0x0DE1 -> textureOff = !on;
+            case 0x0DE1 -> texture2d(on);
             case 0x0B50 -> unlit = !on;
             case 0x0B71 -> through = !on;
+            case 0x0B60 -> noFog = !on;
             default -> { }
         }
     }
     public static boolean capability(int cap) {
-        return switch (cap) { case 0x0BE2 -> blend; case 0x0DE1 -> !textureOff; case 0x0B50 -> !unlit; case 0x0B71 -> !through; default -> false; };
+        return switch (cap) { case 0x0BE2 -> blend; case 0x0DE1 -> !textureOff; case 0x0B50 -> !unlit; case 0x0B71 -> !through; case 0x0B60 -> !noFog; default -> false; };
     }
     /** glPushAttrib. shortcut: always these switches, whatever the mask; the colour isn't kept */
-    public static void pushAttrib() { ATTRIBS.push(new boolean[] {blend, additive, textureOff, unlit, through}); }
+    public static void pushAttrib() { ATTRIBS.push(new boolean[] {blend, additive, textureOff, unlit, through, noFog}); }
     public static void popAttrib() { if (!ATTRIBS.isEmpty()) state(ATTRIBS.pop()); }
     /** Everything as 1.12.2 has it before an entity: nothing leaks from the last one. */
-    static void resetState() { ATTRIBS.clear(); state(new boolean[5]); }
-    private static void state(boolean[] s) { blend = s[0]; additive = s[1]; textureOff = s[2]; unlit = s[3]; through = s[4]; }
+    static void resetState() { textureUnit = DEFAULT_UNIT; ATTRIBS.clear(); state(new boolean[6]); }
+    private static void state(boolean[] s) { blend = s[0]; additive = s[1]; textureOff = s[2]; unlit = s[3]; through = s[4]; noFog = s[5]; }
 
     /** The texture of quads drawn with textures off: one white pixel. */
     public static final String WHITE = "legacybridge:dynamic/white";

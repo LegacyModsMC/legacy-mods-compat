@@ -4,5 +4,5 @@ package legacybridge.v1122.net.minecraft.stats;
 
 @SuppressWarnings({"all", "unchecked", "rawtypes"})
 public class RecipeBookServer extends legacybridge.v1122.net.minecraft.stats.RecipeBook {
-    protected RecipeBookServer() {}
+    public RecipeBookServer() {}
 }

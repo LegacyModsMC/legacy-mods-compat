@@ -60,8 +60,17 @@ final class LegacySlot extends Slot {
     /** Taken by a player (picked up or shift-clicked): the legacy onTake, where a crafting result uses up its grid. */
     @Override public void onTake(Player player, ItemStack stack) {
         var l = LegacyStacks.toLegacy(stack);
-        legacy.func_190901_a(LegacyMenus.player(player), l == null ? legacybridge.v1122.net.minecraft.item.ItemStack.field_190927_a : l);
+        if (l == null) l = legacybridge.v1122.net.minecraft.item.ItemStack.field_190927_a;
+        var before = l.func_77946_l();
+        legacy.func_190901_a(LegacyMenus.player(player), l);
         seen = null;
+        // 1.12.2 handed onTake the taken stack itself, and a builder writes its result there (a book gets its pages): that goes back
+        if (legacybridge.v1122.net.minecraft.item.ItemStack.func_77989_b(l, before)) return;
+        ItemStack now = LegacyStacks.toModern(l);
+        if (now.isEmpty()) { stack.setCount(0); return; }
+        stack.applyComponents(now.getComponents());
+        if (!now.has(net.minecraft.core.component.DataComponents.CUSTOM_DATA)) stack.remove(net.minecraft.core.component.DataComponents.CUSTOM_DATA);
+        stack.setCount(now.getCount());
     }
 
     @Override public ItemStack remove(int amount) {

@@ -37,5 +37,5 @@ public abstract class BlockStateBase implements legacybridge.v1122.net.minecraft
         return sb.toString();
     }
 
-    protected BlockStateBase() {}
+    public BlockStateBase() {}
 }

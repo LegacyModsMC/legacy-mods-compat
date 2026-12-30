@@ -63,8 +63,10 @@ final class LegacySmokeEvents {
         level = l;
         for (int cx = 10; cx <= 11; cx++) for (int cz = 10; cz <= 11; cz++) l.setChunkForced(cx, cz, true);
         base = new BlockPos(168, l.getMaxY() - 40, 168);
-        for (int dx = -2; dx <= 20; dx++) for (int dz = -2; dz <= 12; dz++) for (int dy = 0; dy <= 5; dy++)
+        for (int dx = -2; dx <= 20; dx++) for (int dz = -2; dz <= 12; dz++) for (int dy = 0; dy <= 5; dy++) {
+            l.removeBlockEntity(base.offset(dx, dy, dz)); // the last run's hopper would drop what it held into this run's
             l.setBlock(base.offset(dx, dy, dz), (dy == 0 ? Blocks.DIRT : Blocks.AIR).defaultBlockState(), 2);
+        }
         for (var e : l.getEntities((net.minecraft.world.entity.Entity) null, new AABB(base).inflate(24), e -> !(e instanceof net.minecraft.world.entity.player.Player))) e.discard();
         var listener = new Listener();
         legacybridge.v1122.net.minecraftforge.common.MinecraftForge.EVENT_BUS.register(listener);

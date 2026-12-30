@@ -5,7 +5,6 @@ package legacybridge.v1122.net.minecraft.util.datafix.walkers;
 @SuppressWarnings({"all", "unchecked", "rawtypes"})
 public class ItemStackDataLists extends legacybridge.v1122.net.minecraft.util.datafix.walkers.Filtered {
     public ItemStackDataLists(java.lang.Class p0, java.lang.String[] p1) {
-        legacybridge.facade.Stub.hit("ItemStackDataLists.<init>(Ljava/lang/Class;[Ljava/lang/String;)V");
     }
     protected ItemStackDataLists() {}
 }

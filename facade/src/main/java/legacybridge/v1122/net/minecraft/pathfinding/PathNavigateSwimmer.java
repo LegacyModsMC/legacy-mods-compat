@@ -26,4 +26,6 @@ public class PathNavigateSwimmer extends PathNavigate {
         var hit = field_75513_b.func_147447_a(from, new Vec3d(to.field_72450_a, to.field_72448_b + field_75515_a.field_70131_O * 0.5, to.field_72449_c), false, true, false);
         return hit == null || hit.field_72313_a == legacybridge.v1122.net.minecraft.util.math.RayTraceResult.Type.MISS;
     }
+    /** canEntityStandOnPos: a swimmer only needs room */
+    @Override public boolean func_188555_b(legacybridge.v1122.net.minecraft.util.math.BlockPos pos) { return !field_75513_b.func_180495_p(pos).func_185913_b(); }
 }

@@ -1,15 +1,9 @@
-// GENERATED STUB by tools/stubgen from the 1.12.2 API surface used by the target mods.
-// Edit freely: stubgen never overwrites an existing file. Unimplemented members call Stub.hit(...).
 package legacybridge.v1122.net.minecraft.client.renderer.block.model;
 
-@SuppressWarnings({"all", "unchecked", "rawtypes"})
+/** The looks a blockstate file gives one variant, to pick from at random. */
 public class VariantList {
-    public VariantList(java.util.List p0) {
-        legacybridge.facade.Stub.hit("VariantList.<init>(Ljava/util/List;)V");
-    }
-    public java.util.List func_188114_a() {
-        legacybridge.facade.Stub.hit("VariantList.func_188114_a()Ljava/util/List;");
-        return null;
-    }
-    protected VariantList() {}
+    private final java.util.List list;
+    public VariantList(java.util.List list) { this.list = list; }
+    /** getVariantList */
+    public java.util.List func_188114_a() { return list; }
 }

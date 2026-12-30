@@ -4,5 +4,9 @@ package legacybridge.v1122.net.minecraft.block;
 
 @SuppressWarnings({"all", "unchecked", "rawtypes"})
 public class BlockPistonExtension extends legacybridge.v1122.net.minecraft.block.BlockDirectional {
-    protected BlockPistonExtension() {}
+    public BlockPistonExtension() {}
+    /** isFullCube */
+    public boolean func_149686_d(legacybridge.v1122.net.minecraft.block.state.IBlockState p0) { return false; }
+    /** isOpaqueCube */
+    public boolean func_149662_c(legacybridge.v1122.net.minecraft.block.state.IBlockState p0) { return false; }
 }

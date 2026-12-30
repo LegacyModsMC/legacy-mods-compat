@@ -116,8 +116,8 @@ public class Item extends legacybridge.v1122.net.minecraftforge.registries.IForg
     /** onBlockStartBreak (Forge): false, the block breaks as usual */
     public boolean onBlockStartBreak(legacybridge.v1122.net.minecraft.item.ItemStack p0, legacybridge.v1122.net.minecraft.util.math.BlockPos p1, legacybridge.v1122.net.minecraft.entity.player.EntityPlayer p2) { return false; }
     /** getContainerItem (Forge): the container item, if any */
-    public legacybridge.v1122.net.minecraft.item.ItemStack getContainerItem(legacybridge.v1122.net.minecraft.item.ItemStack s) { return hasContainerItem(s) ? new legacybridge.v1122.net.minecraft.item.ItemStack(legacyBridgeContainerItem) : legacybridge.v1122.net.minecraft.item.ItemStack.field_190927_a; }
-    public boolean hasContainerItem(legacybridge.v1122.net.minecraft.item.ItemStack s) { return legacyBridgeContainerItem != null; }
+    public legacybridge.v1122.net.minecraft.item.ItemStack getContainerItem(legacybridge.v1122.net.minecraft.item.ItemStack s) { return hasContainerItem(s) && func_77668_q() != null ? new legacybridge.v1122.net.minecraft.item.ItemStack(func_77668_q()) : legacybridge.v1122.net.minecraft.item.ItemStack.field_190927_a; }
+    public boolean hasContainerItem(legacybridge.v1122.net.minecraft.item.ItemStack s) { return func_77634_r(); } // mods override either (ForgeMultipart's saws the no-argument one)
     public boolean hasCustomEntity(legacybridge.v1122.net.minecraft.item.ItemStack p0) {
         return false;
     }
@@ -164,7 +164,9 @@ public class Item extends legacybridge.v1122.net.minecraftforge.registries.IForg
         return func_150897_b(p0);
     }
     /** Forge: per-stack limit, defaults to maxStackSize */
-    public int getItemStackLimit(legacybridge.v1122.net.minecraft.item.ItemStack p0) { return field_77777_bU; }
+    public int getItemStackLimit(legacybridge.v1122.net.minecraft.item.ItemStack p0) { return func_77639_j(); }
+    /** getItemStackLimit, the old one */
+    public int func_77639_j() { return field_77777_bU; }
     private final java.util.Map<String, Integer> legacyBridgeToolLevels = new java.util.HashMap<>();
     /** Forge setHarvestLevel: this item is that tool class at that level (below 0: not that tool) */
     public void setHarvestLevel(java.lang.String toolClass, int level) { if (level < 0) legacyBridgeToolLevels.remove(toolClass); else legacyBridgeToolLevels.put(toolClass, level); }
@@ -223,8 +225,8 @@ public class Item extends legacybridge.v1122.net.minecraftforge.registries.IForg
         }
     }
     // ---- added by tools/stubgen --merge
-    /** getIdFromItem */
-    public static int func_150891_b(legacybridge.v1122.net.minecraft.item.Item item) { return field_150901_e.func_148757_b(item); }
+    /** getIdFromItem (not through REGISTRY: the vanilla content's ore names ask while this class is still being set up, when Item is the first class used) */
+    public static int func_150891_b(legacybridge.v1122.net.minecraft.item.Item item) { return ((legacybridge.facade.registry.LegacyRegistry) legacybridge.v1122.net.minecraftforge.fml.common.registry.ForgeRegistries.ITEMS).idOf(item); }
     /** getItemById */
     public static legacybridge.v1122.net.minecraft.item.Item func_150899_d(int id) { return (legacybridge.v1122.net.minecraft.item.Item) field_150901_e.func_148754_a(id); }
     /** getByNameOrId: by registry name (a bare number, the old numeric id, isn't supported: returns null). */
@@ -331,4 +333,6 @@ public class Item extends legacybridge.v1122.net.minecraftforge.registries.IForg
     public void setTileEntityItemStackRenderer(legacybridge.v1122.net.minecraft.client.renderer.tileentity.TileEntityItemStackRenderer p0) {
         legacyBridgeItemRenderer = p0;
     }
+    // ---- added by tools/stubgen --merge
+    public boolean onEntityItemUpdate(legacybridge.v1122.net.minecraft.entity.item.EntityItem p0) { return false; }
 }

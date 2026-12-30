@@ -18,6 +18,7 @@ Use these exact versions: each link opens the page of the file we test with. See
 | ProjectEX | `ProjectEX-1.2.0.40.jar` | 1.2.0.40 | ProjectE | [CurseForge](https://www.curseforge.com/minecraft/mc-mods/projectex/files/3014173) |
 | Chickens | `chickens-6.0.4.jar` | 6.0.4 | | [CurseForge](https://www.curseforge.com/minecraft/mc-mods/chickens/files/2537643) |
 | Roost | `roost-1.12.2-2.0.10.jar` | 2.0.10 | Chickens | [CurseForge](https://www.curseforge.com/minecraft/mc-mods/roost/files/2702080) |
+| Hatchery | `hatchery-1.12.2-2.2.2.jar` | 2.2.2 | | [CurseForge](https://www.curseforge.com/minecraft/mc-mods/hatchery/files) |
 | Thaumcraft | `Thaumcraft-1.12.2-6.1.BETA26.jar` | 6.1.BETA26 | Baubles | [CurseForge](https://www.curseforge.com/minecraft/mc-mods/thaumcraft/files/2628773) |
 | Baubles | `Baubles-1.12-1.5.2.jar` | 1.5.2 | | [CurseForge](https://www.curseforge.com/minecraft/mc-mods/baubles/files/2518667) |
 | EnderStorage | `EnderStorage-1.12.2-2.4.6.137-universal.jar` | 2.4.6.137 | CodeChickenLib | [CurseForge](https://www.curseforge.com/minecraft/mc-mods/ender-storage-1-8/files/2755787), [Modrinth](https://modrinth.com/mod/ender-storage/version/dKRcYSd0) |
@@ -29,6 +30,13 @@ Use these exact versions: each link opens the page of the file we test with. See
 | The Aether | `aether-1.12.2-v1.5.4.1.jar` | 1.5.4.1 | | [CurseForge](https://www.curseforge.com/minecraft/mc-mods/aether/files/6316434), [Modrinth](https://modrinth.com/mod/aether/version/y1tzlBx9) |
 | Mo' Creatures | `DrZharks_MoCreatures_Mod-12.0.5.jar` | 12.0.5 | CustomMobSpawner | [CurseForge](https://www.curseforge.com/minecraft/mc-mods/mo-creatures/files/2628698) |
 | CustomMobSpawner | `CustomMobSpawner-3.11.5.jar` | 3.11.5 | | [CurseForge](https://www.curseforge.com/minecraft/mc-mods/custom-mob-spawner/files/2859433) |
+| Logistics Pipes | `logisticspipes-0.10.4.49.jar` | 0.10.4.49 | CodeChickenLib | [CurseForge](https://www.curseforge.com/minecraft/mc-mods/logistics-pipes/files/4849512) |
+| Wireless Redstone (CBE) | `WR-CBE-1.12.2-2.3.2.33-universal.jar` | 2.3.2.33 | CodeChickenLib, Forge Multipart | [CurseForge](https://www.curseforge.com/minecraft/mc-mods/wireless-redstone-cbe/files/2755798) |
+| Forge Multipart (CBE) | `ForgeMultipart-1.12.2-2.6.2.83-universal.jar` | 2.6.2.83 | CodeChickenLib | [CurseForge](https://www.curseforge.com/minecraft/mc-mods/cb-multipart/files/2755790), [Modrinth](https://modrinth.com/mod/cb-multipart/version/3aFfsL16) |
+| Translocators | `Translocators-1.12.2-2.5.2.81-universal.jar` | 2.5.2.81 | CodeChickenLib, Forge Multipart | [Modrinth](https://modrinth.com/mod/translocators/version/h2MpqhBj) |
+| ChickenChunks | `ChickenChunks-1.12.2-2.4.2.74-universal.jar` | 2.4.2.74 | CodeChickenLib | [CurseForge](https://www.curseforge.com/minecraft/mc-mods/chicken-chunks-1-8/files/2755785), [Modrinth](https://modrinth.com/mod/chicken-chunks/version/SJP2ATCX) |
+| OpenBlocks | `OpenBlocks-1.12.2-1.8.1.jar` | 1.8.1 | OpenModsLib | [CurseForge](https://www.curseforge.com/minecraft/mc-mods/openblocks/files/2699056) |
+| OpenModsLib | `OpenModsLib-1.12.2-0.12.2.jar` | 0.12.2 |  | [CurseForge](https://www.curseforge.com/minecraft/mc-mods/openmodslib/files/2699055) |
 
 ## Two separate installs
 **IC2 Classic and Gravitation Suite Classic can't share an install with IC2 Experimental or Gravitation Suite.** Make a second game instance or server for them. We test that one with CompactSolars and Iridium Source only.

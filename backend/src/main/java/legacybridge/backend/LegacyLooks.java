@@ -13,6 +13,7 @@ import net.neoforged.neoforge.client.model.DelegateBlockStateModel;
 import net.neoforged.neoforge.client.model.standalone.SimpleUnbakedStandaloneModel;
 import net.neoforged.neoforge.client.model.standalone.StandaloneModelKey;
 
+import com.google.gson.JsonObject;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -70,8 +71,7 @@ final class LegacyLooks {
     static net.minecraft.client.renderer.texture.TextureAtlasSprite sprite(String name) {
         Identifier id = Identifier.tryParse(name.toLowerCase(java.util.Locale.ROOT)); // 1.12.2 names were case-insensitive in practice (IC2 Classic: "replacements/bElec/..."); today's are lower case
         // vanilla's 1.12.2 folders were blocks/ and items/ (minecraft:blocks/water_still is now minecraft:block/water_still)
-        if (id != null && id.getNamespace().equals("minecraft") && (id.getPath().startsWith("blocks/") || id.getPath().startsWith("items/")))
-            id = id.withPath(p -> p.replaceFirst("^(block|item)s/", "$1/"));
+        if (id != null) id = Identifier.parse(LegacyModelFixes.vanillaTexture(id.toString())); // and today's file names
         var atlases = net.minecraft.client.Minecraft.getInstance().getAtlasManager();
         var atlas = atlases.getAtlasOrThrow(net.minecraft.data.AtlasIds.BLOCKS);
         if (id == null) return atlas.missingSprite();
@@ -80,10 +80,15 @@ final class LegacyLooks {
         // 1.12.2 had one atlas; item textures (items/...) are in today's item atlas (IC2's fluid cell model uses them)
         var items = atlases.getAtlasOrThrow(net.minecraft.data.AtlasIds.ITEMS);
         var i = items.getSprite(id);
-        return i != items.missingSprite() ? i : s;
+        if (i != items.missingSprite()) return i;
+        if (!name.isEmpty() && UNKNOWN_SPRITES.size() < 1000 && UNKNOWN_SPRITES.add(name)) LegacyBridgeMod.LOG.info("legacy sprite {} is in no atlas", name);
+        return s;
     }
 
+    private static final java.util.Set<String> UNKNOWN_SPRITES = java.util.concurrent.ConcurrentHashMap.newKeySet();
+
     static boolean[] spriteOpaque(String name) {
+        if (name.equals("forge:items/bucket_fluid")) return bucketFluid();
         try {
             var c = sprite(name).contents();
             boolean[] out = new boolean[c.width() * c.height()];
@@ -94,6 +99,17 @@ final class LegacyLooks {
         }
     }
 
+    /** Forge's mask of where a bucket shows its fluid, from the game's own pictures: what differs between a full and an empty one. */
+    private static boolean[] bucketFluid() {
+        try (var full = LegacyGuiDraw.resource("minecraft", "textures/item/water_bucket.png"); var empty = LegacyGuiDraw.resource("minecraft", "textures/item/bucket.png")) {
+            var a = javax.imageio.ImageIO.read(full); var b = javax.imageio.ImageIO.read(empty);
+            int w = a.getWidth(), h = a.getHeight();
+            boolean[] out = new boolean[w * h];
+            for (int i = 0; i < out.length; i++) out[i] = a.getRGB(i % w, i / w) != b.getRGB(i % w, i / w);
+            return out;
+        } catch (java.io.IOException | RuntimeException e) { return null; } // a resource pack with other sizes
+    }
+
     static String blockSprite(legacybridge.v1122.net.minecraft.block.state.IBlockState legacy) {
         var modern = legacy == null ? null : NeoForgeWorldAccess.modernState(legacy);
         if (modern == null) return null;
@@ -101,6 +117,35 @@ final class LegacyLooks {
         if (m == null || m.sprite() == null) return null;
         String name = m.sprite().contents().name().toString();
         return name.equals("minecraft:block/water_still") ? LegacyClientAssets.BLUE_WATER : name;
+    }
+
+    /** See Backend.blockQuads. Null for a block only its mod's code draws, or before the models are there. */
+    static List<legacybridge.v1122.net.minecraft.client.renderer.block.model.BakedQuad> blockQuads(legacybridge.v1122.net.minecraft.block.state.IBlockState legacy, legacybridge.v1122.net.minecraft.util.EnumFacing side) {
+        var modern = NeoForgeWorldAccess.modernState(legacy);
+        if (modern == null) return null;
+        String look = LegacyModelFixes.lookOf(legacy.func_177230_c(), legacy);
+        var model = look == null ? null : baked.get(look);
+        if (model == null) model = net.minecraft.client.Minecraft.getInstance().getModelManager().getBlockStateModelSet().get(modern);
+        if (isMissing(model.particleMaterial())) return null;
+        var parts = new java.util.ArrayList<BlockStateModelPart>();
+        model.collectParts(RandomSource.create(42), parts);
+        var atlas = legacybridge.v1122.net.minecraft.client.Minecraft.func_71410_x().func_147117_R();
+        var out = new java.util.ArrayList<legacybridge.v1122.net.minecraft.client.renderer.block.model.BakedQuad>();
+        for (var part : parts)
+            for (var q : part.getQuads(side == null ? null : net.minecraft.core.Direction.from3DDataValue(side.ordinal()))) {
+                int[] d = new int[28]; // 1.12.2 BLOCK/ITEM: x y z, colour, u v, light or normal
+                for (int v = 0; v < 4; v++) {
+                    d[v * 7] = Float.floatToRawIntBits(q.position(v).x());
+                    d[v * 7 + 1] = Float.floatToRawIntBits(q.position(v).y());
+                    d[v * 7 + 2] = Float.floatToRawIntBits(q.position(v).z());
+                    d[v * 7 + 3] = -1;
+                    d[v * 7 + 4] = Float.floatToRawIntBits(net.minecraft.client.model.geom.builders.UVPair.unpackU(q.packedUV(v)));
+                    d[v * 7 + 5] = Float.floatToRawIntBits(net.minecraft.client.model.geom.builders.UVPair.unpackV(q.packedUV(v)));
+                }
+                out.add(new legacybridge.v1122.net.minecraft.client.renderer.block.model.BakedQuad(d, q.materialInfo().tintIndex(), legacybridge.v1122.net.minecraft.util.EnumFacing.values()[q.direction().get3DDataValue()],
+                        atlas.func_110572_b(q.materialInfo().sprite().contents().name().toString()), true, null));
+            }
+        return out;
     }
 
     static String itemSprite(legacybridge.v1122.net.minecraft.item.ItemStack stack) {
@@ -126,7 +171,7 @@ final class LegacyLooks {
     static final String CUSTOM = "custom|";
     /** Suffix of a custom look whose blockstate variant turns the model about Y: "custom|roost:models/block/roost@y90". */
     static final String TURN = "@y";
-    private static String location(String look) { int t = look.indexOf(TURN); return look.substring(CUSTOM.length(), t < 0 ? look.length() : t); }
+    static String location(String look) { int t = look.indexOf('@'); return look.substring(CUSTOM.length(), t < 0 ? look.length() : t); }
     private static int turns(String look) { int t = look.indexOf(TURN); return t < 0 ? 0 : Math.floorMod(Integer.parseInt(look.substring(t + TURN.length())) / 90, 4); }
 
     /** A quad turned clockwise (seen from above) by 90 degrees, turns times, about the block's middle. */
@@ -152,10 +197,12 @@ final class LegacyLooks {
         var baked = BAKED.get(location(look));
         if (baked != null) return baked;
         return CUSTOM_MODELS.computeIfAbsent(look, k -> {
-            var location = new legacybridge.v1122.net.minecraft.util.ResourceLocation(location(k));
+            var name = location(k);
+            var location = name.contains("#") ? new legacybridge.v1122.net.minecraft.client.renderer.block.model.ModelResourceLocation(name) : new legacybridge.v1122.net.minecraft.util.ResourceLocation(name);
             try {
                 var loader = legacybridge.v1122.net.minecraftforge.client.model.ModelLoaderRegistry.legacyBridgeLoaderFor(location);
-                var model = loader.loadModel(location);
+                // shortcut: the variant's "transform" is not applied to a loader's model; add when a mod gives one
+                var model = loader.loadModel(location).process(LegacyModelFixes.given(k, "custom")).retexture(LegacyModelFixes.given(k, "textures"));
                 var atlas = legacybridge.v1122.net.minecraft.client.Minecraft.func_71410_x().func_147117_R();
                 java.util.function.Function<Object, Object> sprites = rl -> atlas.func_110572_b(rl.toString());
                 model.getTextures(); // 1.12.2 asked for the textures (to stitch them) before baking; IC2's crop model fills its sprite table there
@@ -167,6 +214,65 @@ final class LegacyLooks {
         }).orElse(null);
     }
 
+    private static com.mojang.blaze3d.platform.Transparency transparency(legacybridge.v1122.net.minecraft.util.BlockRenderLayer pass) {
+        return pass == null ? com.mojang.blaze3d.platform.Transparency.NONE : switch (pass) { case SOLID -> com.mojang.blaze3d.platform.Transparency.NONE; case TRANSLUCENT -> com.mojang.blaze3d.platform.Transparency.TRANSLUCENT; default -> com.mojang.blaze3d.platform.Transparency.TRANSPARENT; };
+    }
+
+    // ---- blocks with a render type of the mod's own (CodeChickenLib's: Forge Multipart), drawn by the block renderer the mod put in the game's place
+
+    /** A render type a mod added to 1.12.2's four. */
+    static boolean drawnByCode(legacybridge.v1122.net.minecraft.block.state.IBlockState state) {
+        return state.func_177230_c().func_149645_b(state).ordinal() > legacybridge.v1122.net.minecraft.util.EnumBlockRenderType.MODEL.ordinal();
+    }
+
+    /** What the mod's renderer draws there, in every pass the block accepts; empty when it draws nothing (all its parts are drawn as a tile entity). */
+    private static BlockStateModelPart codePart(legacybridge.v1122.net.minecraft.block.state.IBlockState state, BlockPos pos) {
+        var world = LegacyWorlds.get(net.minecraft.client.Minecraft.getInstance().level);
+        var lpos = new legacybridge.v1122.net.minecraft.util.math.BlockPos(pos.getX(), pos.getY(), pos.getZ());
+        @SuppressWarnings("unchecked") List<net.minecraft.client.resources.model.geometry.BakedQuad>[] out = new List[7];
+        java.util.Arrays.fill(out, List.of());
+        out[6] = new java.util.ArrayList<>(); // the mod's code leaves out hidden faces itself
+        try {
+            for (var pass : legacybridge.v1122.net.minecraft.util.BlockRenderLayer.values()) {
+                if (!state.func_177230_c().canRenderInLayer(state, pass)) continue;
+                legacybridge.v1122.net.minecraftforge.client.ForgeHooksClient.setRenderLayer(pass);
+                var buffer = new legacybridge.v1122.net.minecraft.client.renderer.BufferBuilder.LegacyBridgeTerrain();
+                buffer.func_178969_c(-pos.getX(), -pos.getY(), -pos.getZ());
+                legacybridge.v1122.net.minecraft.client.Minecraft.func_71410_x().func_175602_ab().func_175018_a(state, lpos, world, buffer);
+                for (int c = 0; c + 3 < buffer.corners.size(); c += 4) out[6].add(quad(buffer.corners.subList(c, c + 4), transparency(pass)));
+            }
+        } finally {
+            legacybridge.v1122.net.minecraftforge.client.ForgeHooksClient.setRenderLayer(null);
+        }
+        var sprite = out[6].isEmpty() ? sprite("") : out[6].getFirst().materialInfo().sprite();
+        return new CustomPart(out, new net.minecraft.client.resources.model.sprite.Material.Baked(sprite, false));
+    }
+
+    /** Four corners as a modern quad. 1.12.2's side shade and corner shadows are in their colours already, so the game adds none. */
+    private static net.minecraft.client.resources.model.geometry.BakedQuad quad(List<legacybridge.v1122.net.minecraft.client.renderer.BufferBuilder.LegacyBridgeTerrain.Corner> corners, com.mojang.blaze3d.platform.Transparency transparency) {
+        var q = new net.neoforged.neoforge.client.model.quad.MutableQuad();
+        float u = 0, v = 0;
+        for (int i = 0; i < 4; i++) {
+            var c = corners.get(i);
+            q.setPosition(i, c.x(), c.y(), c.z()).setUv(i, c.u(), c.v()).setColor(i, c.argb());
+            u += c.u() / 4;
+            v += c.v() / 4;
+        }
+        var n = q.copyPosition(2).sub(q.copyPosition(0)).cross(q.copyPosition(3).sub(q.copyPosition(1)));
+        return q.setSprite(new net.minecraft.client.resources.model.sprite.Material.Baked(spriteAt(u, v), false), transparency)
+                .setDirection(net.minecraft.core.Direction.getApproximateNearest(n.x, n.y, n.z)).setShadeOverride(net.minecraft.core.Direction.UP).setAmbientOcclusion(false).toBakedQuad();
+    }
+
+    private static final Map<Long, net.minecraft.client.renderer.texture.TextureAtlasSprite> SPRITE_AT = new java.util.concurrent.ConcurrentHashMap<>(); // emptied when the atlas is made again
+    /** The block atlas's sprite around that point. */
+    private static net.minecraft.client.renderer.texture.TextureAtlasSprite spriteAt(float u, float v) {
+        return SPRITE_AT.computeIfAbsent((long) Float.floatToIntBits(u) << 32 | Float.floatToIntBits(v) & 0xFFFFFFFFL, k -> {
+            var atlas = net.minecraft.client.Minecraft.getInstance().getAtlasManager().getAtlasOrThrow(net.minecraft.data.AtlasIds.BLOCKS);
+            for (var s : atlas.getTextures().values()) if (u >= s.getU0() && u <= s.getU1() && v >= s.getV0() && v <= s.getV1()) return s;
+            return atlas.missingSprite();
+        });
+    }
+
     /** One block's quads from its mod's model, for its 1.12.2 extended state (IC2: the cable's joins and kind); null if there are none. */
     private static BlockStateModelPart customPart(String look, legacybridge.v1122.net.minecraft.block.state.IBlockState state) {
         var model = customModel(look);
@@ -175,29 +281,31 @@ final class LegacyLooks {
         @SuppressWarnings("unchecked") List<net.minecraft.client.resources.model.geometry.BakedQuad>[] out = new List[7];
         net.minecraft.client.renderer.texture.TextureAtlasSprite particle = null;
         boolean any = false;
-        // 1.12.2 drew a block in the pass (layer) its block named, not by its texture's see-through pixels: the solid pass shows those opaque (IC2's glass fibre cable is white there)
-        var transparency = com.mojang.blaze3d.platform.Transparency.NONE;
-        legacybridge.v1122.net.minecraft.util.BlockRenderLayer pass = null;
-        for (var layer : legacybridge.v1122.net.minecraft.util.BlockRenderLayer.values()) // shortcut: the first pass the block accepts; 1.12.2 asked the model once per accepted pass
-            if (state.func_177230_c().canRenderInLayer(state, layer)) {
-                transparency = switch (layer) { case SOLID -> com.mojang.blaze3d.platform.Transparency.NONE; case TRANSLUCENT -> com.mojang.blaze3d.platform.Transparency.TRANSLUCENT; default -> com.mojang.blaze3d.platform.Transparency.TRANSPARENT; };
-                pass = layer;
-                break;
-            }
-        legacybridge.v1122.net.minecraftforge.client.ForgeHooksClient.setRenderLayer(pass); // models that answer per pass (MinecraftForgeClient.getRenderLayer)
+        for (int i = 0; i < 7; i++) out[i] = new java.util.ArrayList<>();
+        // 1.12.2 drew a block in each pass (layer) its block accepted, not by its texture's see-through pixels: the solid pass shows those opaque (IC2's glass fibre cable is white there)
+        var passes = new java.util.ArrayList<>(java.util.Arrays.stream(legacybridge.v1122.net.minecraft.util.BlockRenderLayer.values()).filter(l -> state.func_177230_c().canRenderInLayer(state, l)).toList());
+        if (passes.isEmpty()) passes.add(null);
         try {
-            for (int i = 0; i < 7; i++) { // the six cull faces, then the quads that are always drawn
-                var side = i < 6 ? legacybridge.v1122.net.minecraft.util.EnumFacing.values()[i] : null;
-                var quads = convert(model.func_188616_a(state, side, 0L), transparency);
-                if (turns > 0) quads = quads.stream().map(q -> turn(q, turns)).toList();
-                out[i < 6 ? turned(net.minecraft.core.Direction.from3DDataValue(i), turns).get3DDataValue() : i] = quads;
-                for (var q : quads) { any = true; if (particle == null) particle = q.materialInfo().sprite(); }
+            for (var pass : passes) {
+                legacybridge.v1122.net.minecraftforge.client.ForgeHooksClient.setRenderLayer(pass); // models that answer per pass (MinecraftForgeClient.getRenderLayer)
+                var transparency = transparency(pass);
+                for (int i = 0; i < 7; i++) { // the six cull faces, then the quads that are always drawn
+                    var side = i < 6 ? legacybridge.v1122.net.minecraft.util.EnumFacing.values()[i] : null;
+                    var quads = convert(model.func_188616_a(state, side, 0L), transparency);
+                    if (turns > 0) quads = quads.stream().map(q -> turn(q, turns)).toList();
+                    out[i < 6 ? turned(net.minecraft.core.Direction.from3DDataValue(i), turns).get3DDataValue() : i].addAll(quads);
+                    for (var q : quads) { any = true; if (particle == null) particle = q.materialInfo().sprite(); }
+                }
             }
         } finally {
             legacybridge.v1122.net.minecraftforge.client.ForgeHooksClient.setRenderLayer(null);
         }
-        if (any && DRAWN.add(look)) LegacyBridgeMod.LOG.info("legacy looks: {} draws with its mod's own quads ({} in the first block, {})", look, java.util.Arrays.stream(out).mapToInt(List::size).sum(), transparency);
-        return any ? new CustomPart(out, new net.minecraft.client.resources.model.sprite.Material.Baked(particle, false)) : null;
+        if (any && DRAWN.add(look)) LegacyBridgeMod.LOG.info("legacy looks: {} draws with its mod's own quads ({} in the first block, {})", look, java.util.Arrays.stream(out).mapToInt(List::size).sum(), passes);
+        if (!any) { // the mod's model draws nothing for this block (its own renderer does): as 1.12.2, no stand-in cube
+            var p = model.func_177554_e();
+            particle = sprite(p == null ? "" : p.func_94215_i());
+        }
+        return new CustomPart(out, new net.minecraft.client.resources.model.sprite.Material.Baked(particle, false));
     }
 
     /** A legacy model's quads (1.12.2 BakedQuad vertex data) as modern quads drawn with that transparency. */
@@ -285,14 +393,16 @@ final class LegacyLooks {
     /** Every state of a bridged tile-entity block, or of one whose look follows its surroundings, gets a model that draws that look, if it has one. */
     static void wrap(ModelEvent.ModifyBakingResult e) {
         var models = e.getBakingResult().blockStateModels();
+        SPRITE_AT.clear();
         for (var block : LegacyRegistration.blocks().values())
             if (block instanceof LegacyBridgeBlock b)
                 for (BlockState s : b.getStateDefinition().getPossibleStates()) {
                     BlockStateModel m = models.get(s);
+                    if (m == null && drawnByCode(b.legacyState(s))) m = e.getBakingResult().missingModels().block(); // no blockstate file: only the mod's code draws it
                     if (m == null) continue;
                     boolean placeholder = isMissing(m.particleMaterial()); // a code-drawn block's stand-in (pink/black)
                     if (placeholder) m = new ParticleFix(m, b, s); // i121: break particles were pink/black
-                    if (LegacyModelFixes.drawsLook(b)) m = new LookModel(m, placeholder);
+                    if (LegacyModelFixes.drawsLook(b) || drawnByCode(b.legacyState(s))) m = new LookModel(m, placeholder);
                     models.put(s, m);
                 }
     }
@@ -364,6 +474,15 @@ final class LegacyLooks {
             // a just-placed block whose tile data hasn't arrived yet (BuildCraft pipes): nothing for a moment, not the pink stand-in; clientUpdate redraws it
             // shortcut: stays invisible if the data never comes; show the stand-in after a timeout if that ever happens
             if (placeholder && level.getBlockEntity(pos) instanceof LegacyBridgeBlockEntity be && be.legacy() == null) return;
+            if (state.getBlock() instanceof LegacyBridgeBlock b && drawnByCode(b.legacyState(state))) {
+                try {
+                    var part = codePart(b.legacyState(state), pos);
+                    if (!part.getQuads(null).isEmpty()) { parts.add(part); remember(pos, part.particleMaterial()); }
+                } catch (RuntimeException | LinkageError e) {
+                    if (FAILED.add("own drawing of " + b)) LegacyBridgeMod.LOG.error("legacy block {} failed to draw itself; drawing nothing", b, e);
+                }
+                return;
+            }
             if (level.getBlockEntity(pos) instanceof LegacyBridgeBlockEntity be) id = be.look();
             else if (state.getBlock() instanceof LegacyBridgeBlock b && !(b instanceof LegacyBridgeEntityBlock))
                 try { id = lookAt(b, state, pos); } catch (RuntimeException ex) { if (FAILED.add("actual state of " + b)) LegacyBridgeMod.LOG.error("legacy look of {} failed; drawing its default", b, ex); }

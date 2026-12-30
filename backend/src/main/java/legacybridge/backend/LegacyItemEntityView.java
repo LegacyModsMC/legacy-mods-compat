@@ -13,12 +13,13 @@ import java.util.WeakHashMap;
  */
 final class LegacyItemEntityView extends legacybridge.v1122.net.minecraft.entity.item.EntityItem {
     private static final Map<ItemEntity, LegacyItemEntityView> VIEWS = new WeakHashMap<>();
-    /** Views whose stack legacy code holds since the last {@link #commitAll}. */
+    /** Views legacy code holds since the last {@link #commitAll}. */
     private static final java.util.Set<LegacyItemEntityView> OPEN = new java.util.LinkedHashSet<>();
     private final java.lang.ref.WeakReference<ItemEntity> modern; // weak: the map's value mustn't hold its key
     /** The stack handed out (1.12.2's getItem is the live stack: Tinkers' smeltery just shrinks it), a copy of it as it was, and the modern stack it came from. */
     private legacybridge.v1122.net.minecraft.item.ItemStack given, givenWas;
     private net.minecraft.world.item.ItemStack givenFrom;
+    private net.minecraft.world.phys.Vec3 motion; // as last read
 
     private LegacyItemEntityView(legacybridge.v1122.net.minecraft.world.World world, ItemEntity modern) {
         super(world);
@@ -30,12 +31,15 @@ final class LegacyItemEntityView extends legacybridge.v1122.net.minecraft.entity
     static synchronized LegacyItemEntityView of(legacybridge.v1122.net.minecraft.world.World world, ItemEntity modern) {
         if (LegacyStacks.toLegacy(modern.getItem()) == null) return null;
         var v = VIEWS.computeIfAbsent(modern, m -> new LegacyItemEntityView(world, m));
+        v.pushed();
         v.field_70130_N = v.field_70131_O = 0.25F; // EntityItem's size, so its box is where it lies (Thaumcraft's thaumometer aims at it)
         v.func_70107_b(modern.getX(), modern.getY(), modern.getZ());
         v.func_145769_d(modern.getId()); // entityId: seals look their target up by it
         v.field_70128_L = modern.isRemoved(); // isDead
         v.field_70122_E = modern.onGround(); // onGround (Thaumcraft's pickup seal only fetches items that lie still)
-        v.field_70159_w = modern.getDeltaMovement().x; v.field_70181_x = modern.getDeltaMovement().y; v.field_70179_y = modern.getDeltaMovement().z;
+        var d = v.motion = modern.getDeltaMovement();
+        v.field_70159_w = d.x; v.field_70181_x = d.y; v.field_70179_y = d.z;
+        OPEN.add(v);
         return v;
     }
 
@@ -59,8 +63,19 @@ final class LegacyItemEntityView extends legacybridge.v1122.net.minecraft.entity
         return l;
     }
 
+    /** What legacy code added to its motion goes to the real item (OpenBlocks' vacuum hopper pulls it in). */
+    void pushed() {
+        var m = live();
+        if (m == null || motion == null || field_70159_w == motion.x && field_70181_x == motion.y && field_70179_y == motion.z) return;
+        var now = new net.minecraft.world.phys.Vec3(field_70159_w, field_70181_x, field_70179_y);
+        m.setDeltaMovement(m.getDeltaMovement().add(now.subtract(motion)));
+        m.needsSync = true;
+        motion = now;
+    }
+
     /** Legacy code is done with the stack for now: what it took from it is gone from the real item too. */
     void commit() {
+        pushed();
         var l = given;
         var m = live();
         if (l != null && m != null && !legacybridge.v1122.net.minecraft.item.ItemStack.func_77989_b(l, givenWas) && net.minecraft.world.item.ItemStack.matches(givenFrom, m.getItem())) func_92058_a(l);

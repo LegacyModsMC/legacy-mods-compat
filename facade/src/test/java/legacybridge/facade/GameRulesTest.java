@@ -21,4 +21,11 @@ class GameRulesTest {
         assertEquals(0, rules.func_180263_c("noSuchRule"));
         assertEquals(0, rules.func_180263_c("mobGriefing"));
     }
+
+    @Test void aModsRuleIsThereAtTheNextGetGameRules() {
+        var worlds = new java.util.concurrent.ConcurrentHashMap<String, String>();
+        new legacybridge.v1122.net.minecraft.world.GameRules().legacyBridgeAdded(worlds).func_180262_a("openblocks:spawn_graves", "true", legacybridge.v1122.net.minecraft.world.GameRules.ValueType.BOOLEAN_VALUE);
+        var again = new legacybridge.v1122.net.minecraft.world.GameRules().legacyBridgeAdded(worlds);
+        org.junit.jupiter.api.Assertions.assertTrue(again.func_82765_e("openblocks:spawn_graves") && again.func_82766_b("openblocks:spawn_graves"));
+    }
 }

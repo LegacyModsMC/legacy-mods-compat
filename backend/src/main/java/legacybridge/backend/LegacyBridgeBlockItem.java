@@ -23,6 +23,10 @@ public class LegacyBridgeBlockItem extends BlockItem {
 
     public legacybridge.v1122.net.minecraft.item.Item legacy() { return legacy; }
 
+    /** How many of it go in one slot: the legacy item's own limit (tools and batteries: 1). */
+    @Override
+    public int getMaxStackSize(net.minecraft.world.item.ItemStack stack) { return LegacyStacks.limit(stack, legacy); }
+
     @Override
     protected @Nullable BlockState getPlacementState(BlockPlaceContext context) {
         BlockState s = super.getPlacementState(context);
@@ -50,18 +54,14 @@ public class LegacyBridgeBlockItem extends BlockItem {
     }
 
     private static boolean ownState(legacybridge.v1122.net.minecraft.block.Block b) {
-        for (Class<?> c = b.getClass(); c != null && c != legacybridge.v1122.net.minecraft.block.Block.class; c = c.getSuperclass())
-            for (var d : c.getDeclaredMethods()) if (d.getName().equals("func_180642_a")) return true;
-        return false;
+        return legacybridge.facade.Overrides.has(b.getClass(), legacybridge.v1122.net.minecraft.block.Block.class, "func_180642_a");
     }
 
     /** A slab's own item (ItemSlab, the Aether's) joins two halves in onItemUse, which the game's placing knows nothing of. */
     @Override
     public net.minecraft.world.InteractionResult useOn(net.minecraft.world.item.context.UseOnContext ctx) {
-        if (getBlock() instanceof LegacyBridgeBlock b && b.legacy() instanceof legacybridge.v1122.net.minecraft.block.BlockSlab) {
-            for (Class<?> c = legacy.getClass(); c != null && !c.getName().startsWith("legacybridge."); c = c.getSuperclass())
-                for (var d : c.getDeclaredMethods()) if (d.getName().equals("func_180614_a")) return LegacyMachines.useOn(ctx, legacy);
-        }
+        if (getBlock() instanceof LegacyBridgeBlock b && b.legacy() instanceof legacybridge.v1122.net.minecraft.block.BlockSlab && legacybridge.facade.Overrides.has(legacy.getClass(), null, "func_180614_a"))
+            return LegacyMachines.useOn(ctx, legacy);
         return super.useOn(ctx);
     }
 
@@ -82,9 +82,7 @@ public class LegacyBridgeBlockItem extends BlockItem {
 
     /** Does the legacy block (or a mod superclass) override canPlaceBlockOnSide / canPlaceBlockAt? Only then is it asked; the facade default is the replaceable check the game already did. */
     static boolean overridesPlacement(legacybridge.v1122.net.minecraft.block.Block b) {
-        for (Class<?> c = b.getClass(); c != null && c != legacybridge.v1122.net.minecraft.block.Block.class; c = c.getSuperclass())
-            for (var d : c.getDeclaredMethods()) if (d.getName().equals("func_176198_a") || d.getName().equals("func_176196_c")) return true;
-        return false;
+        return legacybridge.facade.Overrides.has(b.getClass(), legacybridge.v1122.net.minecraft.block.Block.class, "func_176198_a", "func_176196_c");
     }
 
     private Boolean ownRule;
@@ -111,6 +109,17 @@ public class LegacyBridgeBlockItem extends BlockItem {
         return result;
     }
 
+    @Override public boolean isBarVisible(ItemStack stack) { return LegacyMachines.bar(stack, legacy) != null; }
+    @Override public int getBarWidth(ItemStack stack) { double[] b = LegacyMachines.bar(stack, legacy); return b == null ? 0 : (int) Math.round(13.0D * (1.0D - b[0])); }
+    @Override public int getBarColor(ItemStack stack) { double[] b = LegacyMachines.bar(stack, legacy); return b == null ? 0 : (int) b[1]; }
+
+    @Override public boolean canEquip(ItemStack stack, net.minecraft.world.entity.EquipmentSlot slot, net.minecraft.world.entity.LivingEntity entity) {
+        var own = LegacyItemHooks.validArmor(legacy, stack, slot, entity);
+        return own != null ? own : super.canEquip(stack, slot, entity);
+    }
+
+    @Override public boolean onEntityItemUpdate(ItemStack stack, net.minecraft.world.entity.item.ItemEntity entity) { return LegacyItemHooks.droppedTick(legacy, entity); }
+
     /** The legacy item's addInformation lines (IC2's charge and tier, GraviSuite's mode, Tinkers' tool stats). */
     @Override
     public void appendHoverText(ItemStack stack, Item.TooltipContext context, net.minecraft.world.item.component.TooltipDisplay display, java.util.function.Consumer<Component> out, net.minecraft.world.item.TooltipFlag flag) {
@@ -121,7 +130,7 @@ public class LegacyBridgeBlockItem extends BlockItem {
     @Override
     public Component getName(ItemStack stack) {
         String key = LegacyContent.keyOf(stack);
-        if (key != null) return Component.literal(LegacyContent.nameOfKey(key, path)); // an NBT variant (tin cable)
-        return LegacyContent.coloured(LegacyContent.name(legacy, namespace, path, LegacyContent.metaOf(stack)), legacy, stack);
+        if (key != null) return Component.literal(LegacyNames.readable(LegacyContent.nameOfKey(key, path))); // an NBT variant (tin cable)
+        return LegacyContent.coloured(LegacyNames.readable(LegacyContent.name(legacy, namespace, path, LegacyContent.metaOf(stack))), legacy, stack);
     }
 }

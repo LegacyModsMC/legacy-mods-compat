@@ -28,10 +28,8 @@ public abstract class Render<T> {
     protected Render() {}
     // ---- added by tools/stubgen --merge
     public boolean field_188301_f;
-    protected int func_188298_c(legacybridge.v1122.net.minecraft.entity.Entity p0) {
-        legacybridge.facade.Stub.hit("Render.func_188298_c(Lnet/minecraft/entity/Entity;)I");
-        return 0;
-    }
+    /** getTeamColor. shortcut: white, teams are not read */
+    protected int func_188298_c(legacybridge.v1122.net.minecraft.entity.Entity p0) { return 0xFFFFFF; }
     // ---- added by tools/stubgen --merge
     protected void func_177067_a(legacybridge.v1122.net.minecraft.entity.Entity p0, double p1, double p2, double p3) {
         legacybridge.facade.Stub.hit("Render.func_177067_a(Lnet/minecraft/entity/Entity;DDD)V");

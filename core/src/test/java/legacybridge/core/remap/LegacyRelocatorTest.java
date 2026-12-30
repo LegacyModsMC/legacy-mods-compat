@@ -148,4 +148,22 @@ class LegacyRelocatorTest {
         }
         return bad;
     }
+
+    /** FMLAT: what a mod's file names is opened in the facade's class, the rest stays. */
+    @Test
+    void accessTransformersOpenTheFacade() {
+        var at = new AccessTransforms();
+        at.add("# comment\npublic net.minecraft.a.B func_1_a(Lnet/minecraft/a/C;)V # open\npublic-f net.minecraft.a.B field_1_b\n");
+        var node = new org.objectweb.asm.tree.ClassNode();
+        node.name = "legacybridge/v1122/net/minecraft/a/B";
+        int hidden = org.objectweb.asm.Opcodes.ACC_PRIVATE | org.objectweb.asm.Opcodes.ACC_FINAL;
+        node.visitMethod(hidden, "func_1_a", "(Llegacybridge/v1122/net/minecraft/a/C;)V", null, null);
+        node.visitMethod(hidden, "func_2_a", "()V", null, null);
+        node.visitField(hidden, "field_1_b", "I", null, null);
+        assertTrue(at.handles(node.name));
+        at.apply(node);
+        assertEquals(org.objectweb.asm.Opcodes.ACC_PUBLIC | org.objectweb.asm.Opcodes.ACC_FINAL, node.methods.get(0).access);
+        assertEquals(hidden, node.methods.get(1).access);
+        assertEquals(org.objectweb.asm.Opcodes.ACC_PUBLIC, node.fields.get(0).access);
+    }
 }

@@ -69,6 +69,8 @@ class LowerCaseTexturesTest {
 
     @Test
     void vanillaTexturesGetTodaysNames() {
+        assertEquals("minecraft:item/golden_sword", LegacyModelFixes.vanillaTexture("minecraft:items/gold_sword"));
+        for (String t : LegacyModelFixes.texturesToday()) assertTrue(net.minecraft.world.level.Level.class.getResource("/assets/minecraft/textures/" + t + ".png") != null, t + " is no texture today");
         assertEquals("minecraft:block/oak_planks", LegacyModelFixes.vanillaTexture("minecraft:blocks/planks_oak"));
         assertEquals("minecraft:block/oak_planks", LegacyModelFixes.vanillaTexture("blocks/planks_oak"));
         assertEquals("minecraft:block/oak_planks", LegacyModelFixes.vanillaTexture("minecraft:block/planks_oak"));

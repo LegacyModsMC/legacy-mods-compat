@@ -114,6 +114,8 @@ public enum EnumFacing implements legacybridge.v1122.net.minecraft.util.IStringS
 
     /** getName */
     public java.lang.String func_176610_l() { return name; }
+    /** getName2 */
+    public java.lang.String func_176742_j() { return name; }
 
     @Override public String toString() { return name; }
 

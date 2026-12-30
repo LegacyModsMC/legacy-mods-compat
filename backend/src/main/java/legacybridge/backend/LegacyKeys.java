@@ -83,6 +83,8 @@ final class LegacyKeys {
         return false;
     }
 
+    static void set(int legacy, boolean down) { var k = key(legacy); if (k != InputConstants.UNKNOWN) KeyMapping.set(k, down); }
+
     static String languageCode() { return net.minecraft.client.Minecraft.getInstance().getLanguageManager().getSelected(); }
     static boolean paused() { return net.minecraft.client.Minecraft.getInstance().isPaused(); }
 }

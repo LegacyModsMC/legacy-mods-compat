@@ -11,6 +11,6 @@ public class BlockJukebox extends legacybridge.v1122.net.minecraft.block.BlockCo
             legacybridge.facade.Stub.hit("BlockJukebox$TileEntityJukebox.func_145856_a()Lnet/minecraft/item/ItemStack;");
             return null;
         }
-        protected TileEntityJukebox() {}
+        public TileEntityJukebox() {}
     }
 }

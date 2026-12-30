@@ -19,9 +19,7 @@ public class ItemModelMesher {
         if (mrl == null && item.getRegistryName() != null) mrl = new legacybridge.v1122.net.minecraft.client.renderer.block.model.ModelResourceLocation(item.getRegistryName(), "inventory");
         return legacybridge.v1122.net.minecraft.client.renderer.block.model.ModelManager.LEGACY_BRIDGE.func_174953_a(mrl);
     }
-    public void func_178080_a(legacybridge.v1122.net.minecraft.item.Item p0, legacybridge.v1122.net.minecraft.client.renderer.ItemMeshDefinition p1) {
-        legacybridge.facade.Stub.hit("ItemModelMesher.func_178080_a(Lnet/minecraft/item/Item;Lnet/minecraft/client/renderer/ItemMeshDefinition;)V");
-    }
+    public void func_178080_a(legacybridge.v1122.net.minecraft.item.Item p0, legacybridge.v1122.net.minecraft.client.renderer.ItemMeshDefinition p1) { legacybridge.v1122.net.minecraftforge.client.model.ModelLoader.setCustomMeshDefinition(p0, p1); }
     // ---- added by tools/stubgen --merge
     public legacybridge.v1122.net.minecraft.client.renderer.texture.TextureAtlasSprite func_178087_a(legacybridge.v1122.net.minecraft.item.Item p0, int p1) {
         String name = legacybridge.facade.backend.Backend.Holder.get().itemSprite(new legacybridge.v1122.net.minecraft.item.ItemStack(p0, 1, p1)); // getParticleIcon
@@ -29,7 +27,6 @@ public class ItemModelMesher {
         return name == null ? atlas.func_174944_f() : atlas.func_110572_b(name);
     }
     // ---- added by tools/stubgen --merge
-    public void func_178086_a(legacybridge.v1122.net.minecraft.item.Item p0, int p1, legacybridge.v1122.net.minecraft.client.renderer.block.model.ModelResourceLocation p2) {
-        legacybridge.facade.Stub.hit("ItemModelMesher.func_178086_a(Lnet/minecraft/item/Item;ILnet/minecraft/client/renderer/block/model/ModelResourceLocation;)V");
-    }
+    /** register, by metadata or by a mesh definition */
+    public void func_178086_a(legacybridge.v1122.net.minecraft.item.Item p0, int p1, legacybridge.v1122.net.minecraft.client.renderer.block.model.ModelResourceLocation p2) { legacybridge.v1122.net.minecraftforge.client.model.ModelLoader.setCustomModelResourceLocation(p0, p1, p2); }
 }

@@ -44,6 +44,12 @@ class LinkageTest {
         link(Path.of(System.getProperty("legacybridge.modsDir", ".")).resolve("legacy-classic"));
     }
 
+    private void add(byte[] modClass) {
+        ClassNode cn = new ClassNode();
+        new ClassReader(LegacyRelocator.transform(modClass)).accept(cn, ClassReader.SKIP_FRAMES);
+        mods.put(cn.name, cn);
+    }
+
     private void link(Path dir) throws IOException {
         boolean classic = dir.getFileName().toString().equals("legacy-classic");
         assumeTrue(Files.isDirectory(dir), "no " + dir + "; skipping");
@@ -59,10 +65,10 @@ class LinkageTest {
         for (Path j : jars) {
             try (ZipFile z = new ZipFile(j.toFile())) {
                 for (var e : Collections.list(z.entries())) {
-                    if (!e.getName().endsWith(".class")) continue;
-                    ClassNode cn = new ClassNode();
-                    new ClassReader(LegacyRelocator.transform(z.getInputStream(e).readAllBytes())).accept(cn, ClassReader.SKIP_FRAMES);
-                    mods.put(cn.name, cn);
+                    if (e.getName().endsWith(".jar")) { // a library inside the mod (CodeChickenLib's codechicken/asm)
+                        var in = new java.util.zip.ZipInputStream(z.getInputStream(e));
+                        for (var n = in.getNextEntry(); n != null; n = in.getNextEntry()) if (n.getName().endsWith(".class")) add(in.readAllBytes());
+                    } else if (e.getName().endsWith(".class")) add(z.getInputStream(e).readAllBytes());
                 }
             }
         }
@@ -120,14 +126,14 @@ class LinkageTest {
         System.out.printf("linkage: Tinkers/Mantle gaps %d (ceiling %d)%n", tinkers.size(), TINKERS_GAP_CEILING);
         assertTrue(tinkers.size() <= TINKERS_GAP_CEILING, "Tinkers/Mantle linkage gaps grew to " + tinkers.size() + "; lower TINKERS_GAP_CEILING only as gaps close");
         System.out.printf("linkage: Thaumcraft gaps %d (ceiling %d)%n", thaumcraft.size(), THAUMCRAFT_GAP_CEILING);
-        assertTrue(thaumcraft.size() <= THAUMCRAFT_GAP_CEILING, "Thaumcraft linkage gaps grew to " + thaumcraft.size() + "; lower THAUMCRAFT_GAP_CEILING only as gaps close");
+        assertTrue(thaumcraft.size() <= THAUMCRAFT_GAP_CEILING, "Thaumcraft linkage gaps grew to " + thaumcraft + "; lower THAUMCRAFT_GAP_CEILING only as gaps close");
         System.out.printf("linkage: Baubles gaps %d (ceiling %d)%n", baubles.size(), BAUBLES_GAP_CEILING);
         assertTrue(baubles.size() <= BAUBLES_GAP_CEILING, "Baubles linkage gaps grew to " + baubles.size() + "; lower BAUBLES_GAP_CEILING only as gaps close");
         System.out.printf("linkage: Aether gaps %d (ceiling %d)%n", aether.size(), AETHER_GAP_CEILING);
         assertTrue(aether.size() <= AETHER_GAP_CEILING, "Aether linkage gaps grew to " + aether.size() + "; lower AETHER_GAP_CEILING only as gaps close");
         System.out.printf("linkage: iChunUtil gaps %d (ceiling %d)%n", ichunutil.size(), ICHUNUTIL_GAP_CEILING);
         assertTrue(ichunutil.size() <= ICHUNUTIL_GAP_CEILING, "iChunUtil linkage gaps grew to " + ichunutil.size() + "; lower ICHUNUTIL_GAP_CEILING only as gaps close");
-        assertEquals(List.of(), rest.stream().limit(30).toList(), rest.size() + " unexpected linkage problems");
+        assertEquals(List.of(), rest.stream().limit(Integer.getInteger("legacybridge.linkageLines", 30)).toList(), rest.size() + " unexpected linkage problems");
     }
 
     /** UniDict + WanionLib: integrations for mods we do not run and WanionLib's client GUI classes. Never raise. */
@@ -161,6 +167,10 @@ class LinkageTest {
         if (msg.contains("mezz/jei/") && (msg.contains("(from codechicken/enderstorage/plugin/jei/") || msg.contains("(supertype of codechicken/enderstorage/plugin/jei/"))) return true;
         // GraviSuite's @JEIPlugin class, likewise only loaded by JEI.
         if (msg.startsWith("mezz/jei/") && msg.contains(" com/chocohead/gravisuite/JEICompat)")) return true;
+        // K39: look-at info mods (Waila, The One Probe) aren't there; a mod's classes for them load only when they are.
+        if (msg.startsWith("mcp/mobius/waila/api/") || msg.startsWith("mcjty/theoneprobe/api/")) return true;
+        // Hatchery's Chickens helper is @Optional for that mod's id in its old versions ("com.setycz.chickens.ChickensMod"), so 1.12.2 strips it too.
+        if (msg.contains("com/gendeathrow/hatchery/modaddons/ChickensHelper")) return true;
         // K20: Tinkers'/Mantle's optional integrations, each loaded only when that mod is present (Waila, The One Probe, Quark)
         // or by the JEI bridge (their @JEIPlugin classes; JEI 4 API gaps there are JEI-plugin work), and configurate's Guice mapper.
         if (msg.contains("(from slimeknights/tconstruct/plugin/") || msg.contains("(supertype of slimeknights/tconstruct/plugin/")) return true;
@@ -172,6 +182,15 @@ class LinkageTest {
         if (msg.contains("(from moze_intel/projecte/shaded/")) return true;
         // CustomMobSpawner's shaded log4j 1 can log by mail or JMS, which needs libraries 1.12.2 didn't have either
         if ((msg.contains("javax/mail/") || msg.contains("javax/jms/")) && msg.contains("org/apachev1/log4j/")) return true;
+        // CraftTweaker isn't there; a mod's classes for it load only when it is
+        if (msg.startsWith("crafttweaker/")) return true;
+        // CodeChickenLib's ASM library is also a launch tweaker for 1.7: nothing loads that class
+        if (msg.contains("(supertype of codechicken/asm/internal/Tweaker)")) return true;
+        // OpenBlocks' OpenPeripheral/ComputerCraft adapters and its NEI plugin, each loaded only when those mods are there
+        if (msg.contains("(from openblocks/integration/") || msg.contains("(supertype of openblocks/integration/") || msg.startsWith("codechicken/nei/")) return true;
+        // Logistics Pipes: its helpers for mods that aren't there (each loaded only with its mod), its class patcher (Minecraft's half isn't run), debug windows, and Kotlin's probes for newer Java
+        for (String m : new String[] {"mcmultipart/", "li/cil/oc/", "com/jaquadro/minecraft/storagedrawers/", "pl/asie/charset/", "appeng/api/", "cofh/", "logisticspipes/kotlin/jdk7/", "logisticspipes/kotlin/internal/jdk", "logisticspipes/kotlin/internal/jre"}) if (msg.startsWith(m)) return true;
+        for (String m : new String[] {"logisticspipes/proxy/td/", "logisticspipes/proxy/te/", "logisticspipes/proxy/ic/", "logisticspipes/proxy/ic2/", "logisticspipes/proxy/cc/", "logisticspipes/proxy/endercore/", "logisticspipes/asm/", "network/rs485/debug/", "network/rs485/logisticspipes/proxy/mcmp/subproxy/"}) if (msg.contains("(from " + m) || msg.contains("(supertype of " + m)) return true;
         // K6: optional BuildCraft fluid integration (guarded by isModLoaded checks in IC2).
         if (msg.startsWith("buildcraft/")) return true;
         return false;

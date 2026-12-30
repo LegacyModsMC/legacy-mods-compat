@@ -146,6 +146,9 @@ final class LegacyMpAetherSets {
             heal(sp);
             at(sp, 1.5, 1, 0.5);
             sp.getInventory().setItem(0, item("skyroot_bed_item"));
+            // snow falls here in some worlds: a layer of it where the bed goes kept it from being placed
+            l.getServer().setWeatherParameters(6000, 0, false, false);
+            for (var p : BlockPos.betweenClosed(A.offset(1, 1, -1), A.offset(5, 1, 1))) l.setBlock(p, Blocks.AIR.defaultBlockState(), 3);
             time = LegacyWorlds.get(l).func_72912_H().func_76073_f();
             LegacyWorlds.get(l).func_72912_H().func_76068_b(time - time % 24000L + 18000);
             for (var e : l.getEntitiesOfClass(net.minecraft.world.entity.monster.Monster.class, new AABB(A).inflate(40))) e.discard();

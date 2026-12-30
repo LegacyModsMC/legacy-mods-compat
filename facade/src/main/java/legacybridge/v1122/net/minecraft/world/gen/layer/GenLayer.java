@@ -32,4 +32,20 @@ public abstract class GenLayer {
     protected GenLayer() {}
     /** choose one of two values at random */
     protected int legacyBridgePick(int a, int b) { return func_75902_a(2) == 0 ? a : b; }
+    // ---- added by tools/stubgen --merge
+    /** selectRandom */
+    protected int func_151619_a(int[] values) { return values[func_75902_a(values.length)]; }
+    /** selectModeOrRandom: the value more of the four share than any other, else one of them. */
+    protected int func_151617_b(int a, int b, int c, int d) {
+        int[] all = {a, b, c, d};
+        int best = 0, count = 1;
+        boolean tie = false;
+        for (int v : all) {
+            int n = 0;
+            for (int o : all) if (o == v) n++;
+            if (n > count) { best = v; count = n; tie = false; }
+            else if (n == count && n > 1 && v != best) tie = true;
+        }
+        return count > 1 && !tie ? best : func_151619_a(all);
+    }
 }

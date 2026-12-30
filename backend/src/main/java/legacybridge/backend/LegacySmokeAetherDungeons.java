@@ -309,8 +309,12 @@ final class LegacySmokeAetherDungeons {
                 .invoke(bronze, LegacyWorlds.get(level), where, legacybridge.v1122.net.minecraft.init.Blocks.field_150486_ae.func_176223_P() /* the mod's "dungeon_chest" is the plain chest */);
         bronze.getClass().getMethod("storeVariables").invoke(bronze);
         LegacyPendingBlocks.restore(level);
-        java.nio.file.Files.writeString(restartFile(), b.field_78897_a + " " + b.field_78895_b + " " + b.field_78896_c + " " + b.field_78893_d + " " + b.field_78894_e + " " + b.field_78892_f
-                + " " + far.getX() + " " + far.getY() + " " + far.getZ());
+        String left = b.field_78897_a + " " + b.field_78895_b + " " + b.field_78896_c + " " + b.field_78893_d + " " + b.field_78894_e + " " + b.field_78892_f
+                + " " + far.getX() + " " + far.getY() + " " + far.getZ();
+        // once the worlds are saved: a run cut off before that left nothing to check (28 Dec: "bronze chest is air" the run after)
+        net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener(net.neoforged.neoforge.event.server.ServerStoppedEvent.class, e -> {
+            try { java.nio.file.Files.writeString(restartFile(), left); } catch (java.io.IOException ex) { throw new java.io.UncheckedIOException(ex); }
+        });
         // the eastern half: made now, at the very end of the run (the server stops before they are populated)
         lateTerrain = new int[] {mid + 1, z0 - 1, x1 + 1, z1 + 1};
         return (ok ? "ok " : "") + checked;

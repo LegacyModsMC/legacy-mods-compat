@@ -4,7 +4,7 @@ package legacybridge.v1122.net.minecraft.world.gen.structure;
 public abstract class MapGenStructure extends legacybridge.v1122.net.minecraft.world.gen.MapGenBase {
     // shortcut: structure starts are not saved, a restart may regenerate a start; save them when a mod needs it.
     protected final java.util.Map<Long, legacybridge.v1122.net.minecraft.world.gen.structure.StructureStart> field_75053_d = new java.util.LinkedHashMap<>();
-    protected MapGenStructure() {}
+    public MapGenStructure() {}
     /** getStructureName */
     public java.lang.String func_143025_a() { return getClass().getSimpleName(); }
     /** recursiveGenerate: decide (once per chunk) whether a structure starts here */
@@ -45,4 +45,9 @@ public abstract class MapGenStructure extends legacybridge.v1122.net.minecraft.w
     protected boolean func_75047_a(int cx, int cz) { return false; }
     /** getStructureStart */
     protected legacybridge.v1122.net.minecraft.world.gen.structure.StructureStart func_75049_b(int cx, int cz) { return null; }
+    // ---- added by tools/stubgen --merge
+    public boolean func_175796_a(legacybridge.v1122.net.minecraft.world.World p0, legacybridge.v1122.net.minecraft.util.math.BlockPos p1) {
+        legacybridge.facade.Stub.hit("MapGenStructure.func_175796_a(Lnet/minecraft/world/World;Lnet/minecraft/util/math/BlockPos;)Z");
+        return false;
+    }
 }

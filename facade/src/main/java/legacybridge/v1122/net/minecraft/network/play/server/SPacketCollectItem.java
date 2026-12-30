@@ -7,5 +7,5 @@ public class SPacketCollectItem implements legacybridge.v1122.net.minecraft.netw
     public SPacketCollectItem(int p0, int p1, int p2) {
         legacybridge.facade.Stub.hit("SPacketCollectItem.<init>(III)V");
     }
-    protected SPacketCollectItem() {}
+    public SPacketCollectItem() {}
 }

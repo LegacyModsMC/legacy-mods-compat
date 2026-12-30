@@ -8,4 +8,8 @@ public class OpenGLException extends java.lang.RuntimeException {
         legacybridge.facade.Stub.hit("OpenGLException.<init>(Ljava/lang/String;)V");
     }
     protected OpenGLException() {}
+    // ---- added by tools/stubgen --merge
+    public OpenGLException(java.lang.String p0, java.lang.Throwable p1) {
+        legacybridge.facade.Stub.hit("OpenGLException.<init>(Ljava/lang/String;Ljava/lang/Throwable;)V");
+    }
 }

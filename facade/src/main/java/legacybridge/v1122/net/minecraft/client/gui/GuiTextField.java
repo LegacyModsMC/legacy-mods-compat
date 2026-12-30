@@ -71,4 +71,6 @@ public class GuiTextField extends legacybridge.v1122.net.minecraft.client.gui.Gu
     // ---- added by tools/stubgen --merge
     /** setCursorPositionZero */
     public void func_146196_d() {}
+    /** getSelectedText. shortcut: no selecting in this field */
+    public java.lang.String func_146207_c() { return ""; }
 }

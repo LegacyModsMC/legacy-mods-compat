@@ -11,5 +11,5 @@ public class StatisticsManager {
         legacybridge.facade.Stub.hit("StatisticsManager.func_77444_a(Lnet/minecraft/stats/StatBase;)I");
         return 0;
     }
-    protected StatisticsManager() {}
+    public StatisticsManager() {}
 }

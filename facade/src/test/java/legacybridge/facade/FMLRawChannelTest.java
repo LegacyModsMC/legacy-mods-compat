@@ -35,6 +35,21 @@ class FMLRawChannelTest {
     @AfterEach void reset() { Backend.Holder.reset(); NetworkRegistry.INSTANCE.resetForTests(); got.clear(); }
 
     @Test
+    void aJoiningPlayerIsAnnouncedToEachChannelsServerSide() {
+        var player = new legacybridge.v1122.net.minecraft.entity.player.EntityPlayerMP() {};
+        java.util.List<Object> seen = new java.util.ArrayList<>();
+        NetworkRegistry.INSTANCE.newChannel("test_join", new io.netty.channel.ChannelHandler[]{new io.netty.channel.ChannelInboundHandlerAdapter() {
+            @Override public boolean isSharable() { return true; }
+            @Override public void userEventTriggered(io.netty.channel.ChannelHandlerContext ctx, Object event) {
+                var to = (legacybridge.v1122.net.minecraftforge.fml.common.network.handshake.NetworkDispatcher) ctx.channel().attr(FMLOutboundHandler.FML_MESSAGETARGETARGS).get();
+                seen.add(((legacybridge.v1122.net.minecraft.network.NetHandlerPlayServer) to.getNetHandler()).field_147369_b);
+            }
+        }});
+        NetworkRegistry.INSTANCE.legacyBridgeHandshake(player);
+        assertEquals(java.util.List.of(player), seen); // the server side alone
+    }
+
+    @Test
     void messagesTravelBothWays() {
         var player = new legacybridge.facade.world.BridgedPlayer(null, "p", java.util.UUID.randomUUID());
         java.util.List<java.util.UUID> to = new java.util.ArrayList<>();

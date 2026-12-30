@@ -4,5 +4,5 @@ package legacybridge.v1122.net.minecraft.village;
 
 @SuppressWarnings({"all", "unchecked", "rawtypes"})
 public class MerchantRecipeList extends java.util.ArrayList<legacybridge.v1122.net.minecraft.village.MerchantRecipe> {
-    protected MerchantRecipeList() {}
+    public MerchantRecipeList() {}
 }

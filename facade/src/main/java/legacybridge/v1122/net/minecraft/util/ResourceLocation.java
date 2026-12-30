@@ -24,7 +24,7 @@ public class ResourceLocation implements java.lang.Comparable<legacybridge.v1122
      * splitObjectName: "ns:b" -> [ns, b]; "b" -> [minecraft, b]. 1.12.2 quirk kept on purpose: a
      * ONE-character namespace is ignored ("a:b" -> minecraft:b); checked against the 1.12.2 bytecode.
      */
-    protected static String[] func_177516_a(String s) {
+    public static String[] func_177516_a(String s) {
         String[] out = {"minecraft", s};
         int i = s.indexOf(':');
         if (i >= 0) {

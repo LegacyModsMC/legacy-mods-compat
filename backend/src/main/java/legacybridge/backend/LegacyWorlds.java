@@ -23,6 +23,12 @@ final class LegacyWorlds {
         return w;
     }
 
+    /** The level a legacy world stands for; null for a mod's own dummy world. */
+    static synchronized net.minecraft.world.level.Level modern(legacybridge.v1122.net.minecraft.world.World world) {
+        for (var e : WORLDS.entrySet()) if (e.getValue() == world) return e.getKey();
+        return null;
+    }
+
     private static BridgedWorld make(net.minecraft.world.level.Level l) {
         return l.isClientSide() ? new legacybridge.v1122.net.minecraft.client.multiplayer.WorldClient(new NeoForgeWorldAccess(l)) : new legacybridge.v1122.net.minecraft.world.WorldServer(new NeoForgeWorldAccess(l));
     }
@@ -38,7 +44,9 @@ final class LegacyWorlds {
     static void removed(ServerLevel level, legacybridge.v1122.net.minecraft.tileentity.TileEntity te, boolean chunkUnload) {
         BridgedWorld w;
         synchronized (LegacyWorlds.class) { w = WORLDS.get(level); }
-        te.func_145843_s(); // invalidate
+        // a stopping server only saves: 1.12.2 invalidated nothing then, and mods have dropped their networks by now (a throw here loses the chunk)
+        // shortcut: an unload during play still invalidates, which 1.12.2 didn't either; change it when a mod loses something over it
+        if (level.getServer().isRunning()) te.func_145843_s();
         if (w != null) w.unloaded(te, chunkUnload);
     }
 
@@ -53,6 +61,8 @@ final class LegacyWorlds {
     static synchronized void unload(net.minecraft.world.level.Level level) {
         WORLDS.remove(level);
         if (level.isClientSide()) GONE.add(level);
+        var last = NeoForgeWorldAccess.LAST_SPAWNED;
+        if (last != null && last.level() == level) NeoForgeWorldAccess.LAST_SPAWNED = null; // it would keep the level in memory
         LegacyMobView.unloaded(level);
         LegacyItemEntityView.unloaded(level);
         LegacyPortalTravellerView.unloaded(level);

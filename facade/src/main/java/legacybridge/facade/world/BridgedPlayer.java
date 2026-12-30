@@ -30,6 +30,15 @@ public final class BridgedPlayer extends EntityPlayerMP {
     }
 
     public java.util.UUID legacyBridgeId() { return id; }
+
+    /**
+     * 1.12.2 code often casts from posY + 1.62 even while sneaking (OpenBlocks' pointer); today's crouched eyes are well below that.
+     * How far such a cast has to move down: a start anywhere else is left alone.
+     */
+    public static double eyeDrop(double x, double y, double z, double px, double py, double pz, boolean sneaking, float eyes) {
+        boolean oldEyes = Math.abs(x - px) < 1e-4 && Math.abs(z - pz) < 1e-4 && Math.abs(y - py - 1.62) < 1e-4;
+        return sneaking && oldEyes && eyes < 1.62F ? 1.62F - eyes : 0;
+    }
     /** setPositionAndRotation: the real player too (iChunUtil's portal packet). */
     @Override public void func_70080_a(double x, double y, double z, float yaw, float pitch) {
         super.func_70080_a(x, y, z, yaw, pitch);

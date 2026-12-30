@@ -24,6 +24,7 @@ final class LegacyTesr implements BlockEntityRenderer<LegacyBridgeBlockEntity, L
     static final class State extends BlockEntityRenderState {
         List<LegacyWorldRender.Quad> quads = List.of();
         List<LegacyWorldRender.Text> texts = List.of();
+        LegacyDrawn things = LegacyDrawn.NONE; // items, blocks and mobs
         List<LegacyPortalView.View> portalViews = List.of();
     }
 
@@ -42,6 +43,7 @@ final class LegacyTesr implements BlockEntityRenderer<LegacyBridgeBlockEntity, L
         BlockEntityRenderState.extractBase(be, state, breakProgress);
         state.quads = List.of();
         state.texts = List.of();
+        state.things = LegacyDrawn.NONE;
         var te = be.legacy();
         state.portalViews = LegacyPortalView.extract(te);
         var dispatcher = legacybridge.v1122.net.minecraft.client.renderer.tileentity.TileEntityRendererDispatcher.field_147556_a;
@@ -56,38 +58,58 @@ final class LegacyTesr implements BlockEntityRenderer<LegacyBridgeBlockEntity, L
         Vec3 ev = eye == null ? Vec3.atLowerCornerOf(be.getBlockPos()) : new Vec3(eye.field_70142_S + (eye.field_70165_t - eye.field_70142_S) * partialTicks, eye.field_70137_T + (eye.field_70163_u - eye.field_70137_T) * partialTicks, eye.field_70136_U + (eye.field_70161_v - eye.field_70136_U) * partialTicks); // 1.12's origin is the interpolated feet, not the eye
         double bx = be.getBlockPos().getX(), by = be.getBlockPos().getY(), bz = be.getBlockPos().getZ();
         dispatcher.field_147560_j = ev.x; dispatcher.field_147561_k = ev.y; dispatcher.field_147558_l = ev.z; // entityX/Y/Z: TESRs read the camera here
+        legacybridge.v1122.net.minecraft.client.renderer.tileentity.TileEntityRendererDispatcher.field_147554_b = ev.x; // staticPlayerX/Y/Z: the same point
+        legacybridge.v1122.net.minecraft.client.renderer.tileentity.TileEntityRendererDispatcher.field_147555_c = ev.y;
+        legacybridge.v1122.net.minecraft.client.renderer.tileentity.TileEntityRendererDispatcher.field_147552_d = ev.z;
         LegacyWorldRender.translate(ev.x - bx, ev.y - by, ev.z - bz);
         var gui = NeoForgeBackend.guiDraw;
         NeoForgeBackend.guiDraw = LegacyWorldLast.FONT;
         try {
-            tesr.func_192841_a(te, bx - ev.x, by - ev.y, bz - ev.z, partialTicks, -1, 1F);
+            for (int pass = 0; pass < 2; pass++) { // solid things, then see-through ones, as the tile asks
+                if (!te.shouldRenderInPass(pass)) continue;
+                legacybridge.v1122.net.minecraftforge.client.MinecraftForgeClient.legacyBridgePass = pass;
+                LegacyWorldRender.push();
+                tesr.func_192841_a(te, bx - ev.x, by - ev.y, bz - ev.z, partialTicks, -1, 1F);
+                LegacyWorldRender.pop();
+            }
         } catch (RuntimeException | LinkageError e) {
             if (FAILED.add(name)) LegacyBridgeMod.LOG.error("legacy renderer {} failed (logged once)", name, e);
         } finally {
             NeoForgeBackend.guiDraw = gui;
+            legacybridge.v1122.net.minecraftforge.client.MinecraftForgeClient.legacyBridgePass = 0;
             state.quads = LegacyWorldRender.end();
             state.texts = LegacyWorldRender.texts();
+            state.things = LegacyDrawn.take();
         }
-        if (!state.quads.isEmpty() && DRAWN.add(name)) LegacyBridgeMod.LOG.info("legacy renderer {} draws {} quads", name, state.quads.size());
+        if (!(state.quads.isEmpty() && state.things.isEmpty()) && DRAWN.add(name)) LegacyBridgeMod.LOG.info("legacy renderer {} draws {} quads and {} items, blocks or mobs", name, state.quads.size(), state.things.size());
     }
 
     @Override
     public void submit(State state, PoseStack pose, SubmitNodeCollector collector, CameraRenderState camera) {
         if (!state.portalViews.isEmpty()) LegacyPortalView.submit(state.portalViews, state.blockPos, pose, collector);
         LegacyWorldLast.submitTexts(state.texts, pose, collector, state.lightCoords);
+        state.things.submit(pose, collector, camera, state.lightCoords);
         if (state.quads.isEmpty()) return;
-        submitQuads(state.quads, pose, collector, state.lightCoords);
+        LegacyEntityRenderer.submitQuads(state.quads, pose, collector, state.lightCoords);
     }
 
     /** Quads the legacy code drew, by texture, as modern custom geometry (also LegacyWorldLast's). */
+    /** Drawn with blending on and a corner short of opaque: a see-through preview (Logistics Pipes' pipe to be placed). */
+    static boolean seeThrough(LegacyWorldRender.Quad q) {
+        if (!q.blend()) return false;
+        for (int v = 0; v < 4; v++) if (q.argb(v) >>> 24 < 255) return true;
+        return false;
+    }
+
     static void submitQuads(List<LegacyWorldRender.Quad> all, PoseStack pose, SubmitNodeCollector collector, int blockLight) {
         java.util.Map<String, java.util.List<LegacyWorldRender.Quad>> byTexture = new java.util.LinkedHashMap<>();
-        for (var q : all) byTexture.computeIfAbsent((q.additive() ? "+" : "") + q.texture(), k -> new java.util.ArrayList<>()).add(q);
+        for (var q : all) byTexture.computeIfAbsent((q.additive() ? "+" : seeThrough(q) ? "~" : "") + q.texture(), k -> new java.util.ArrayList<>()).add(q);
         byTexture.forEach((key, quads) -> {
             boolean additive = quads.get(0).additive();
-            Identifier id = Identifier.tryParse(additive ? key.substring(1) : key);
+            boolean translucent = !additive && seeThrough(quads.get(0));
+            Identifier id = Identifier.tryParse(additive || translucent ? key.substring(1) : key);
             if (id == null) return;
-            collector.submitCustomGeometry(pose, additive ? RenderTypes.energySwirl(id, 0F, 0F) : RenderTypes.entityCutout(id), (p, buffer) -> {
+            collector.submitCustomGeometry(pose, additive ? RenderTypes.energySwirl(id, 0F, 0F) : translucent ? RenderTypes.entityTranslucent(id) : RenderTypes.entityCutout(id), (p, buffer) -> {
                 for (var q : quads) {
                     int light = q.light() >= 0 ? q.light() : blockLight;
                     for (int v = 0; v < 4; v++)

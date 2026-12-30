@@ -66,13 +66,14 @@ final class LegacyClientAssets {
         clear(dir);
         int items = 0, missing = 0;
         registeredUsed = 0;
+        WRITTEN_LOOKS.clear();
         Set<net.minecraft.resources.Identifier> blockstatesWritten = new HashSet<>();
         StringBuilder report = new StringBuilder("id\tmeta\tunlocalized\tname\tmodel\n");
         for (LegacyRegistration.Bridged b : LegacyRegistration.bridgedItems()) {
             String ns = b.id().getNamespace(), path = b.id().getPath();
             if (b.legacy() instanceof legacybridge.v1122.net.minecraft.item.ItemMonsterPlacer) { spawnEgg(dir); items++; continue; }
             List<LegacyContent.Variant> placed = LegacyContent.variants(b.legacy(), ns, path);
-            List<LegacyContent.Variant> variants = placed.stream().map(v -> registered(b.legacy(), v)).toList(); // the item models the mod registered (blocks keep theirs)
+            List<LegacyContent.Variant> variants = placed.stream().map(v -> registered(b.legacy(), v, placed.size() == 1)).toList(); // the item models the mod registered (blocks keep theirs)
             for (LegacyContent.Variant v : variants) report.append(b.id()).append('\t').append(v.meta()).append('\t').append(v.key()).append('\t').append(v.name()).append('\t').append(v.model()).append('\n');
             String fallback = variants.stream().map(LegacyContent.Variant::model).filter(Objects::nonNull).findFirst().orElse(null);
             if (fallback == null || (placed.size() == 1 && registeredMeshModels(b.legacy()).size() > 1)) { // a mesh definition that names models only for real stacks (IC2's booze mug): all it can name, chosen per stack
@@ -87,15 +88,9 @@ final class LegacyClientAssets {
             write(dir.resolve("assets/" + ns + "/items/" + path + ".json"), def);
             if (b.modern() instanceof net.minecraft.world.item.BlockItem bi && bi.getBlock() instanceof LegacyBridgeBlock lb) {
                 var blockId = net.minecraft.core.registries.BuiltInRegistries.BLOCK.getKey(lb); // looked up by block id, not item id
-                List<LegacyContent.Variant> withExtras = new ArrayList<>(placed);
-                if (blockId.toString().equals("ic2:te")) { // shortcut: IC2 by name; generalise if another mod has tiles with no item variant. IC2 cables are te tiles with none (D17): a copper node in the middle
-                    write(dir.resolve("assets/ic2/models/block/legacybridge/cable.json"), cableNode("ic2:blocks/wiring/cable/copper_cable_0"));
-                    withExtras.add(new LegacyContent.Variant(IC2_CABLE, "ic2.te.cable", "Cable", "ic2:block/legacybridge/cable"));
-                }
-                JsonObject bs = blockstate(withExtras, placed.stream().map(LegacyContent.Variant::model).filter(Objects::nonNull).findFirst().orElse(fallback), lb.maxMeta());
+                JsonObject bs = blockstate(placed, placed.stream().map(LegacyContent.Variant::model).filter(Objects::nonNull).findFirst().orElse(fallback), lb.maxMeta());
                 forgeStates(lb, blockId.getNamespace(), blockId.getPath(), bs.getAsJsonObject("variants"));
-                write(dir.resolve("assets/" + blockId.getNamespace() + "/blockstates/" + blockId.getPath() + ".json"),
-                        lb.connects() ? cableMultipart(dir, bs) : bs);
+                write(dir.resolve("assets/" + blockId.getNamespace() + "/blockstates/" + blockId.getPath() + ".json"), bs);
                 blockstatesWritten.add(blockId);
             }
             items++;
@@ -107,6 +102,7 @@ final class LegacyClientAssets {
         spritesSource.addProperty("source", SPRITE_FOLDER);
         spritesSource.addProperty("prefix", "");
         blocksAtlas.getAsJsonArray("sources").add(spritesSource);
+        loaderTextures();
         var singles = new java.util.TreeSet<>(LegacyModelFixes.otherFolderTextures(LegacyContent.jarEntries().keySet()));
         singles.addAll(OTHER_FOLDER_SPRITES);
         for (String tex : singles) { // BuildCraft's addons/, plugs/; Thaumcraft's entity/: just those files
@@ -125,6 +121,7 @@ final class LegacyClientAssets {
         write(dir.resolve("assets/legacybridge/equipment/legacy_armor.json"), com.google.gson.JsonParser.parseString(
                 "{\"layers\":{\"humanoid\":[{\"texture\":\"legacybridge:legacy_armor\"},{\"texture\":\"legacybridge:legacy_armor_overlay\"}],\"humanoid_leggings\":[{\"texture\":\"legacybridge:legacy_armor\"},{\"texture\":\"legacybridge:legacy_armor_overlay\"}]}}").getAsJsonObject());
         pigSaddle(dir);
+        endPortal(dir);
         for (var alias : LegacyModelFixes.vanillaAliases().entrySet()) // parents 26.3 renamed, still named by 1.12.2 models
             write(dir.resolve("assets/minecraft/models/" + alias.getKey() + ".json"), alias.getValue());
         // bridged blocks no block item places (IC2 dynamite is placed by its own item): model from the block's own name
@@ -188,6 +185,7 @@ final class LegacyClientAssets {
             write(dir.resolve("assets/" + ns + "/models/" + path + ".json"), model);
         }
         if (net.neoforged.fml.loading.FMLEnvironment.getDist() == net.neoforged.api.distmarker.Dist.CLIENT) { effectIcons(dir); legacyWidgets(dir); blueWater(dir); jpgTextures(dir); } // reads vanilla's client resources
+        write(dir.resolve("assets/legacybridge/lang/en_us.json"), biomeNames());
         int lowered = LegacyModelFixes.lowerCaseTextures(dir, LegacyContent.jarEntries().keySet());
         Files.writeString(dir.resolve("variants.tsv"), report, StandardCharsets.UTF_8); // what was matched, for diagnosing missing models
         LegacyBridgeMod.LOG.info("legacy client assets: {} items with models, {} without, {} variants with the mod's registered model, {} models with upper-case textures fixed, in {} ({} ms)", items, missing, registeredUsed, lowered, dir, (System.nanoTime() - started) / 1_000_000);
@@ -229,7 +227,7 @@ final class LegacyClientAssets {
         registeredMeshModels(item).forEach((k, v) -> { if (!models.has(k)) models.add(k, plain(v)); });
         if (models.isEmpty()) return null;
         JsonObject def = new JsonObject(), m = new JsonObject();
-        m.addProperty("type", LegacyItemModel.MESH_TYPE.toString());
+        m.addProperty("type", MESH_TYPE);
         m.add("models", models);
         def.add("model", m);
         return def;
@@ -266,24 +264,78 @@ final class LegacyClientAssets {
     }
 
     /**
-     * 1.12.2's vanilla button sheet (textures/gui/widgets.png), which mods bind to draw vanilla-style buttons (IC2's
-     * VanillaButton), rebuilt from today's sprites at its old places: hotbar 0,0; selection 0,22; disabled, normal and
-     * hovered button at y 46, 66 and 86. shortcut: only this sheet; rebuild icons.png the same way when a mod draws from it.
+     * 1.12.2's vanilla sheets mods bind, rebuilt from today's sprites at their old places. widgets.png (IC2's VanillaButton):
+     * hotbar 0,0; selection 0,22; disabled, normal and hovered button at y 46, 66 and 86. stats_icons.png (Mystcraft's
+     * toggles): the slot at 0,0 and the raised button at 0,18, both 18x18. sun.png and moon_phases.png (a mod's own sky):
+     * today's separate files, the eight phases 4 by 2. toasts.png (iChunUtil's notice): 160x32 boxes in a column, tutorial icons
+     * from 176,0. shortcut: only these parts; add icons.png when a mod draws from it.
      */
     private static void legacyWidgets(Path dir) throws IOException {
-        var res = net.minecraft.client.Minecraft.getInstance().getVanillaPackResources().fullResources();
         var sheet = new java.awt.image.BufferedImage(256, 256, java.awt.image.BufferedImage.TYPE_INT_ARGB);
         var g = sheet.createGraphics();
         String[][] parts = {{"hud/hotbar", "0", "0"}, {"hud/hotbar_selection", "0", "22"}, {"widget/button_disabled", "0", "46"}, {"widget/button", "0", "66"}, {"widget/button_highlighted", "0", "86"}};
-        for (String[] part : parts) {
-            var png = res.getResource(net.minecraft.server.packs.PackType.CLIENT_RESOURCES, net.minecraft.resources.Identifier.withDefaultNamespace("textures/gui/sprites/" + part[0] + ".png"));
-            if (png == null) { LegacyBridgeMod.LOG.warn("no vanilla sprite {} for the legacy widgets sheet", part[0]); continue; }
-            try (var in = png.get()) { g.drawImage(javax.imageio.ImageIO.read(in), Integer.parseInt(part[1]), Integer.parseInt(part[2]), null); }
+        for (String[] part : parts) g.drawImage(vanillaSprite(part[0]), Integer.parseInt(part[1]), Integer.parseInt(part[2]), null);
+        g.dispose();
+        writePng(dir.resolve("assets/minecraft/textures/gui/widgets.png"), sheet);
+
+        var toasts = new java.awt.image.BufferedImage(256, 256, java.awt.image.BufferedImage.TYPE_INT_ARGB);
+        g = toasts.createGraphics();
+        String[][] pops = {{"advancement", "0", "0"}, {"system", "0", "64"}, {"recipe", "0", "32"}, {"tutorial", "0", "96"}, {"movement_keys", "176", "0"}, {"mouse", "196", "0"}, {"tree", "216", "0"}, {"recipe_book", "176", "20"}, {"wooden_planks", "196", "20"}};
+        for (String[] part : pops) {
+            var sprite = vanillaSprite("toast/" + part[0]);
+            if (sprite == null) continue;
+            int x = Integer.parseInt(part[1]), y = Integer.parseInt(part[2]);
+            if (x > 0) { g.drawImage(sprite, x, y, null); continue; }
+            int h = sprite.getHeight(); // today's system box is 64 high: its top and bottom 16
+            g.drawImage(sprite, 0, y, 160, y + 16, 0, 0, 160, 16, null);
+            g.drawImage(sprite, 0, y + 16, 160, y + 32, 0, h - 16, 160, h, null);
         }
         g.dispose();
-        Path out = dir.resolve("assets/minecraft/textures/gui/widgets.png");
+        writePng(dir.resolve("assets/minecraft/textures/gui/toasts.png"), toasts);
+
+        var stats = new java.awt.image.BufferedImage(128, 128, java.awt.image.BufferedImage.TYPE_INT_ARGB);
+        g = stats.createGraphics();
+        g.drawImage(vanillaSprite("container/slot"), 0, 0, null);
+        var button = vanillaSprite("widget/button"); // its two ends, so the frame stays one pixel wide
+        if (button != null) {
+            int w = button.getWidth(), h = Math.min(18, button.getHeight());
+            g.drawImage(button, 0, 18, 9, 36, 0, 0, 9, h, null);
+            g.drawImage(button, 9, 18, 18, 36, w - 9, 0, w, h, null);
+        }
+        g.dispose();
+        writePng(dir.resolve("assets/minecraft/textures/gui/container/stats_icons.png"), stats);
+
+        var sun = vanillaPng("environment/celestial/sun");
+        if (sun != null) writePng(dir.resolve("assets/minecraft/textures/environment/sun.png"), sun);
+        String[] phases = {"full_moon", "waning_gibbous", "third_quarter", "waning_crescent", "new_moon", "waxing_crescent", "first_quarter", "waxing_gibbous"};
+        java.awt.image.BufferedImage moons = null;
+        for (int i = 0; i < phases.length; i++) {
+            var moon = vanillaPng("environment/celestial/moon/" + phases[i]);
+            if (moon == null) continue;
+            if (moons == null) moons = new java.awt.image.BufferedImage(moon.getWidth() * 4, moon.getHeight() * 2, java.awt.image.BufferedImage.TYPE_INT_ARGB);
+            var pen = moons.createGraphics();
+            pen.drawImage(moon, i % 4 * moon.getWidth(), i / 4 * moon.getHeight(), null);
+            pen.dispose();
+        }
+        if (moons != null) writePng(dir.resolve("assets/minecraft/textures/environment/moon_phases.png"), moons);
+    }
+
+    /** A GUI sprite of today's game; null (nothing drawn) if it is gone. */
+    private static java.awt.image.BufferedImage vanillaSprite(String path) throws IOException {
+        return vanillaPng("gui/sprites/" + path);
+    }
+
+    /** A texture of today's game, "environment/celestial/sun"; null if it is gone. */
+    private static java.awt.image.BufferedImage vanillaPng(String path) throws IOException {
+        var png = net.minecraft.client.Minecraft.getInstance().getVanillaPackResources().fullResources()
+                .getResource(net.minecraft.server.packs.PackType.CLIENT_RESOURCES, net.minecraft.resources.Identifier.withDefaultNamespace("textures/" + path + ".png"));
+        if (png == null) { LegacyBridgeMod.LOG.warn("no vanilla texture {} for a legacy texture sheet", path); return null; }
+        try (var in = png.get()) { return javax.imageio.ImageIO.read(in); }
+    }
+
+    private static void writePng(Path out, java.awt.image.BufferedImage image) throws IOException {
         Files.createDirectories(out.getParent());
-        javax.imageio.ImageIO.write(sheet, "png", out.toFile());
+        javax.imageio.ImageIO.write(image, "png", out.toFile());
     }
 
     /** 1.12.2 loaded .jpg textures (Thaumcraft's research backgrounds); today only png is read, whatever the name: the same file as png content. */
@@ -346,6 +398,17 @@ final class LegacyClientAssets {
                 javax.imageio.ImageIO.write(blue, "png", out.toFile());
             }
         }
+    }
+
+    /** The names 1.12.2 biomes carry in code, under the keys today's game (and maps, F3 mods) look them up by. */
+    static JsonObject biomeNames() {
+        var out = new JsonObject();
+        for (Object o : legacybridge.v1122.net.minecraftforge.fml.common.registry.ForgeRegistries.BIOMES.getValuesCollection()) {
+            if (!(o instanceof legacybridge.v1122.net.minecraft.world.biome.Biome b) || b instanceof legacybridge.v1122.net.minecraft.world.biome.BridgedBiome) continue;
+            var id = b.getRegistryName();
+            if (id != null && b.func_185359_l() != null) out.addProperty(net.minecraft.resources.Identifier.parse(id.toString()).toLanguageKey("biome"), b.func_185359_l());
+        }
+        return out;
     }
 
     /** An ARGB pixel multiplied by an RGB colour, alpha kept. */
@@ -465,7 +528,8 @@ final class LegacyClientAssets {
     }
 
     /** LegacyBuiltinItem's model type, here because the server writes these files too and that class needs client classes. */
-    static final String BUILTIN_TYPE = "legacybridge:legacy_builtin";
+    // here, not in the model classes: a server writes these files too (the smoke test) and has no such classes
+    static final String BUILTIN_TYPE = "legacybridge:legacy_builtin", CUSTOM_TYPE = "legacybridge:legacy_custom", MESH_TYPE = "legacybridge:legacy_mesh";
 
     /** Whether the mod's model file says the item draws itself. */
     private static boolean isBuiltin(String model) {
@@ -478,7 +542,7 @@ final class LegacyClientAssets {
     private static JsonObject plain(String model) {
         JsonObject m = new JsonObject();
         if (model.startsWith(LegacyLooks.CUSTOM)) { // a mod loader's model, drawn by LegacyItemModel
-            m.addProperty("type", LegacyItemModel.TYPE.toString());
+            m.addProperty("type", CUSTOM_TYPE);
             m.addProperty("look", model);
             return m;
         }
@@ -571,71 +635,6 @@ final class LegacyClientAssets {
         return true;
     }
 
-    /** The ic2:te variant cables show as: IC2 gives them no item id, and 95 is free (ids 0-94, 100+ are machines). See NeoForgeWorldAccess.ic2Variant. */
-    static final int IC2_CABLE = 95;
-
-    /**
-     * A 6x6x6 cube in the block's middle. shortcut: no arms towards connected neighbours and one texture for
-     * every cable kind; add connection state (or a block entity model) when cables should look joined up.
-     */
-    private static JsonObject cableNode(String texture) {
-        JsonObject root = new JsonObject(), tex = new JsonObject(), el = new JsonObject(), faces = new JsonObject();
-        tex.addProperty("particle", texture);
-        tex.addProperty("c", texture);
-        root.add("textures", tex);
-        JsonArray from = new JsonArray(), to = new JsonArray();
-        for (int i = 0; i < 3; i++) { from.add(5); to.add(11); }
-        el.add("from", from);
-        el.add("to", to);
-        for (String f : new String[]{"north", "south", "east", "west", "up", "down"}) {
-            JsonObject face = new JsonObject();
-            face.addProperty("texture", "#c");
-            JsonArray uv = new JsonArray();
-            uv.add(5); uv.add(5); uv.add(11); uv.add(11);
-            face.add("uv", uv);
-            faces.add(f, face);
-        }
-        el.add("faces", faces);
-        JsonArray els = new JsonArray();
-        els.add(el);
-        root.add("elements", els);
-        return root;
-    }
-
-    /**
-     * The same per-variant models as a multipart blockstate (the block also has join flags), plus, for the cable
-     * variant, an arm towards each joined side.
-     */
-    private static JsonObject cableMultipart(Path dir, JsonObject variantsBlockstate) throws IOException {
-        JsonArray parts = new JsonArray();
-        for (var e : variantsBlockstate.getAsJsonObject("variants").entrySet()) {
-            String meta = e.getKey().substring("meta=".length());
-            JsonObject when = new JsonObject();
-            when.addProperty("meta", meta);
-            JsonObject part = new JsonObject();
-            part.add("when", when);
-            part.add("apply", e.getValue());
-            parts.add(part);
-        }
-        String tex = "ic2:blocks/wiring/cable/copper_cable_0";
-        int[][] arms = { // from, to for north, south, west, east, down, up
-                {5, 5, 0, 11, 11, 5}, {5, 5, 11, 11, 11, 16}, {0, 5, 5, 5, 11, 11}, {11, 5, 5, 16, 11, 11}, {5, 0, 5, 11, 5, 11}, {5, 11, 5, 11, 16, 11}};
-        String[] sides = {"north", "south", "west", "east", "down", "up"};
-        for (int i = 0; i < 6; i++) {
-            write(dir.resolve("assets/ic2/models/block/legacybridge/cable_" + sides[i] + ".json"), box(tex, arms[i]));
-            JsonObject when = new JsonObject(), model = new JsonObject(), part = new JsonObject();
-            when.addProperty("meta", Integer.toString(IC2_CABLE));
-            when.addProperty(sides[i], "true");
-            model.addProperty("model", "ic2:block/legacybridge/cable_" + sides[i]);
-            part.add("when", when);
-            part.add("apply", model);
-            parts.add(part);
-        }
-        JsonObject root = new JsonObject();
-        root.add("multipart", parts);
-        return root;
-    }
-
     private static JsonObject box(String texture, int[] b) {
         JsonObject root = new JsonObject(), tex = new JsonObject(), el = new JsonObject(), faces = new JsonObject();
         tex.addProperty("particle", texture);
@@ -663,6 +662,7 @@ final class LegacyClientAssets {
      * After each resource load the legacy reload listeners ran again, and Tinkers' CustomTextureCreator cleared the per-material sprites it
      * made at the first stitch (1.12.2 loaded the models and stitched after its listeners). Redo that part (the pixels are in the atlas already).
      */
+    // Before the models are baked again too: CodeChickenLib loads its models at the stitch and forgets them once baked, so without it the first ones stayed, made before the atlas had places.
     static void restitch() {
         if (!modelRegistryPosted) return;
         try {
@@ -701,7 +701,10 @@ final class LegacyClientAssets {
         modelRegistryPosted = true;
         try {
             var atlas = legacybridge.v1122.net.minecraft.client.Minecraft.func_71410_x().func_147117_R();
+            legacybridge.v1122.net.minecraft.client.Minecraft.func_71410_x().func_184125_al().legacyBridgeVanilla();
             legacybridge.v1122.net.minecraftforge.common.ForgeHooks.legacyBridgePost(new legacybridge.v1122.net.minecraftforge.client.event.ModelRegistryEvent());
+            legacybridge.v1122.net.minecraftforge.common.ForgeHooks.legacyBridgePost(new legacybridge.v1122.net.minecraftforge.client.event.ColorHandlerEvent.Block());
+            legacybridge.v1122.net.minecraftforge.common.ForgeHooks.legacyBridgePost(new legacybridge.v1122.net.minecraftforge.client.event.ColorHandlerEvent.Item());
             loadMeshModels();
             legacybridge.v1122.net.minecraftforge.common.ForgeHooks.legacyBridgePost(new legacybridge.v1122.net.minecraftforge.client.event.TextureStitchEvent.Pre(atlas)); // mods register their sprites by name
             customSprites(atlas);
@@ -724,7 +727,13 @@ final class LegacyClientAssets {
      * listeners, as 1.12.2 did: the mods' listeners fill the fresh models (IC2 Classic's quads would pile up otherwise).
      */
     static synchronized void bake() {
-        var registry = new legacybridge.v1122.net.minecraft.util.registry.RegistrySimple<Object, Object>();
+        // it answers with the JSON models too, as 1.12.2's did: mods wrap those (Tinkers' tables, CodeChickenLib's item models)
+        var registry = new legacybridge.v1122.net.minecraft.util.registry.RegistrySimple<Object, Object>() {
+            @Override public Object func_82594_a(Object k) {
+                var made = super.func_82594_a(k);
+                return made == null && k instanceof legacybridge.v1122.net.minecraft.client.renderer.block.model.ModelResourceLocation at ? legacybridge.facade.client.LegacyJsonModel.keptVariant(at) : made;
+            }
+        };
         try {
             legacybridge.v1122.net.minecraftforge.common.ForgeHooks.legacyBridgePost(new legacybridge.v1122.net.minecraftforge.client.event.ModelBakeEvent(registry));
         } catch (RuntimeException | LinkageError e) {
@@ -755,8 +764,8 @@ final class LegacyClientAssets {
                 if (!sprite.hasCustomLoader(manager, location)) { addPlainFile(name); continue; }
                 // a loader that only reads that same png into another sprite (BuildCraft's swappable lasers and pipes: the pixels never sit in this one): the file joins the atlas by its folder
                 if (!sprite.load(manager, location, getter) && sprite.field_110976_a.isEmpty() && addPlainFile(name)) continue;
-                if (sprite.field_110976_a.isEmpty()) continue;
-                int[] pixels = ((int[][]) sprite.field_110976_a.get(0))[0];
+                if (sprite.field_110976_a.isEmpty()) sprite.func_147963_d(atlas.getMipmapLevels()); // some make their pixels here (OpenBlocks' canvases)
+                int[] pixels = firstFrame(sprite);
                 int w = sprite.field_130223_c, h = sprite.field_130224_d;
                 if (w <= 0 || h <= 0 || pixels == null || pixels.length < w * h) continue;
                 var image = new java.awt.image.BufferedImage(w, h, java.awt.image.BufferedImage.TYPE_INT_ARGB);
@@ -768,6 +777,19 @@ final class LegacyClientAssets {
                 if (failed++ < 5) LegacyBridgeMod.LOG.warn("legacy sprite {} from its mod's loader failed", name, e);
             }
         }
+    }
+
+    /**
+     * The pixels its loader made: in the sprite, behind its own getFrameTextureData (BuildCraft's still fluids for pipes), or only given away when it
+     * paints itself into the atlas (its recoloured oils and fuels: updateAnimation uploads them).
+     * shortcut: one frame, so such a fluid stands still; needs the frames' timing from the sprite
+     */
+    private static int[] firstFrame(legacybridge.v1122.net.minecraft.client.renderer.texture.TextureAtlasSprite sprite) {
+        if (sprite.func_110970_k() > 0) return sprite.func_147965_a(0)[0];
+        var caught = legacybridge.v1122.net.minecraft.client.renderer.texture.TextureUtil.legacyBridgeCatch = new int[1][][];
+        try { sprite.func_94219_l(); }
+        finally { legacybridge.v1122.net.minecraft.client.renderer.texture.TextureUtil.legacyBridgeCatch = null; }
+        return caught[0] == null ? null : caught[0][0];
     }
 
     /** A sprite named "ns:path" whose png sits in a mod jar outside blocks/ and items/ (the atlas reads those two folders whole): queued as a single-file atlas source. True if the file exists. */
@@ -790,16 +812,19 @@ final class LegacyClientAssets {
     private static final Set<String> UNRESOLVED = new HashSet<>();
     static int registeredUsed; // variants whose model came from the mod's own registration (report)
 
-    /** The variant with the model its mod registered for it (ModelLoader location or mesh definition), if that names a model we have. */
-    static LegacyContent.Variant registered(legacybridge.v1122.net.minecraft.item.Item item, LegacyContent.Variant v) {
+    /** @param only the item comes as nothing else. The variant with the model its mod registered for it (ModelLoader location or mesh definition), if that names a model we have. */
+    static LegacyContent.Variant registered(legacybridge.v1122.net.minecraft.item.Item item, LegacyContent.Variant v, boolean only) {
         var byMeta = legacybridge.v1122.net.minecraftforge.client.model.ModelLoader.legacyBridgeItemModels().get(item);
         legacybridge.v1122.net.minecraft.client.renderer.block.model.ModelResourceLocation mrl = byMeta == null ? null : byMeta.get(v.meta());
         var mesh = legacybridge.v1122.net.minecraftforge.client.model.ModelLoader.legacyBridgeMeshes().get(item);
         if (mrl == null && mesh != null) {
             try { mrl = mesh.func_178113_a(new legacybridge.v1122.net.minecraft.item.ItemStack(item, 1, v.meta())); } catch (RuntimeException e) { LegacyBridgeMod.LOG.warn("mesh definition of {}@{} failed: {}", item.getRegistryName(), v.meta(), e.toString()); }
         }
+        boolean named = mrl != null;
+        // named later, in init (OpenModsLib): 1.12.2 had loaded every item's own "#inventory" look by then, so that is the one it means
+        if (mrl == null && item.getRegistryName() != null && (v.model() == null || only)) mrl = new legacybridge.v1122.net.minecraft.client.renderer.block.model.ModelResourceLocation(item.getRegistryName(), "inventory");
         String model = mrl == null ? null : modelOf(mrl);
-        if (model == null && mrl != null && UNRESOLVED.add(mrl.toString()) && UNRESOLVED.size() <= 60) LegacyBridgeMod.LOG.info("registered model {} for {}@{} not found", mrl, item.getRegistryName(), v.meta());
+        if (model == null && named && UNRESOLVED.add(mrl.toString()) && UNRESOLVED.size() <= 60) LegacyBridgeMod.LOG.info("registered model {} for {}@{} not found", mrl, item.getRegistryName(), v.meta());
         if (model == null) return v;
         registeredUsed++;
         return new LegacyContent.Variant(v.meta(), v.key(), v.name(), model);
@@ -819,10 +844,17 @@ final class LegacyClientAssets {
         if (model == null && variant.equals("inventory") && ns.equals("minecraft")) model = "minecraft:item/" + path;
         if (model == null) {
             String bs = LegacyContent.jarText("assets/" + ns + "/blockstates/" + path + ".json");
-            if (bs != null) model = LegacyModelFixes.variantModel(bs, variant);
+            JsonObject e = bs == null ? null : LegacyModelFixes.variantEntry(bs, variant);
+            if (e != null) {
+                String loaders = LegacyModelFixes.customLook(e);
+                if (loaders != null) return loaders;
+                model = e.get("model").getAsString();
+            }
         }
         // Forge 1.12.2: an item variant with no blockstate file falls back to the item model of that path (IC2's fuel rods, "#normal")
         if (model == null && LegacyContent.hasEntry("assets/" + ns + "/models/item/" + path + ".json")) model = ns + ":item/" + path;
+        // no JSON model: 1.12.2 then asked the loaders for the ModelResourceLocation itself
+        if ((model == null || !LegacyModelFixes.modelExists(model)) && legacybridge.v1122.net.minecraftforge.client.model.ModelLoaderRegistry.legacyBridgeLoaderFor(mrl) != null) return LegacyLooks.CUSTOM + mrl;
         if (model == null) return null;
         return LegacyModelFixes.modelExists(model) ? model : null; // includes models made from a Forge blockstate's textures (Thaumcraft ores, ProjectE relays)
     }
@@ -838,9 +870,40 @@ final class LegacyClientAssets {
         }
     }
 
+    /** 1.12.2's end portal texture, which mods' own portals draw (star fissures): today it sits one folder deeper. */
+    private static void endPortal(Path dir) throws IOException {
+        try (var in = net.minecraft.world.level.Level.class.getResourceAsStream("/assets/minecraft/textures/entity/end_portal/end_portal.png")) {
+            if (in == null) return;
+            Path out = dir.resolve("assets/minecraft/textures/entity/end_portal.png");
+            java.nio.file.Files.createDirectories(out.getParent());
+            java.nio.file.Files.write(out, in.readAllBytes());
+        }
+    }
+
+    private static final java.util.regex.Pattern CUSTOM_LOOK = java.util.regex.Pattern.compile("\"model\":\"(" + java.util.regex.Pattern.quote(LegacyLooks.CUSTOM) + "[^\"]*)\"");
+    static final Set<String> WRITTEN_LOOKS = new java.util.TreeSet<>();
+
+    /**
+     * 1.12.2 stitched what a mod loader's model names in getTextures(), from any folder (Logistics Pipes' solid_block/).
+     * shortcut: not those a Forge blockstate retextures it with; add when a mod does that.
+     */
+    private static void loaderTextures() {
+        for (String look : WRITTEN_LOOKS) {
+            var name = LegacyLooks.location(look);
+            try {
+                var location = name.contains("#") ? new legacybridge.v1122.net.minecraft.client.renderer.block.model.ModelResourceLocation(name) : new legacybridge.v1122.net.minecraft.util.ResourceLocation(name);
+                var loader = legacybridge.v1122.net.minecraftforge.client.model.ModelLoaderRegistry.legacyBridgeLoaderFor(location);
+                if (loader != null) for (Object texture : loader.loadModel(location).getTextures()) addPlainFile(texture.toString());
+            } catch (Exception | LinkageError e) {
+                LegacyBridgeMod.LOG.warn("legacy textures of model {} unknown: {}", name, e.toString());
+            }
+        }
+    }
+
     static void write(Path file, JsonObject json) throws IOException {
         Files.createDirectories(file.getParent());
         String text = json.toString();
+        for (var m = CUSTOM_LOOK.matcher(text); m.find(); ) WRITTEN_LOOKS.add(m.group(1));
         // a blockstate can't name a mod's code-made model (LookModel draws it over the block's model): a stand-in model name keeps the state's entry
         if (file.toString().contains("/blockstates/")) text = text.replaceAll("\"model\":\"" + java.util.regex.Pattern.quote(LegacyLooks.CUSTOM) + "[^\"]*\"", "\"model\":\"legacybridge:block/code_model\"");
         Files.writeString(file, text, StandardCharsets.UTF_8);

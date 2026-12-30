@@ -4,7 +4,7 @@ package legacybridge.v1122.net.minecraft.server.management;
 
 @SuppressWarnings({"all", "unchecked", "rawtypes"})
 public class PlayerChunkMapEntry {
-    private final java.util.List<legacybridge.v1122.net.minecraft.entity.player.EntityPlayerMP> field_187283_c; // players: IC2 reads it by reflection
+    public final java.util.List<legacybridge.v1122.net.minecraft.entity.player.EntityPlayerMP> field_187283_c; // players: IC2 reads it by reflection
     private final int cx, cz;
     protected PlayerChunkMapEntry() { this(new java.util.ArrayList<>(), 0, 0); }
     PlayerChunkMapEntry(java.util.List<legacybridge.v1122.net.minecraft.entity.player.EntityPlayerMP> players, int cx, int cz) { field_187283_c = players; this.cx = cx; this.cz = cz; }
@@ -24,4 +24,6 @@ public class PlayerChunkMapEntry {
         // sendPacket to every watcher: a mod's raw channel packet (EnderStorage's tank level, by CodeChickenLib's PacketCustom.sendToChunk) goes out as a payload
         for (var pl : field_187283_c) legacybridge.v1122.net.minecraft.network.NetHandlerPlayServer.legacyBridgeFor(pl).func_147359_a(p0);
     }
+    // ---- added by tools/stubgen --merge
+    public java.util.List getWatchingPlayers() { return java.util.List.copyOf(field_187283_c); }
 }

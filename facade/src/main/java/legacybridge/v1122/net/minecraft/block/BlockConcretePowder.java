@@ -5,5 +5,5 @@ package legacybridge.v1122.net.minecraft.block;
 @SuppressWarnings({"all", "unchecked", "rawtypes"})
 public class BlockConcretePowder extends legacybridge.v1122.net.minecraft.block.BlockFalling {
     public static legacybridge.v1122.net.minecraft.block.properties.PropertyEnum field_192426_a;
-    protected BlockConcretePowder() {}
+    public BlockConcretePowder() {}
 }

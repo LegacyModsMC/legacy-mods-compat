@@ -4,7 +4,7 @@ package legacybridge.v1122.net.minecraft.advancements;
 
 @SuppressWarnings({"all", "unchecked", "rawtypes"})
 public class AdvancementList {
-    protected AdvancementList() {}
+    public AdvancementList() {}
 
     public interface Listener {
         default void func_191931_a(legacybridge.v1122.net.minecraft.advancements.Advancement p0) {

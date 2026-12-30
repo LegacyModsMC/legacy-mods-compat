@@ -73,13 +73,13 @@ final class LegacyMpAetherMachines {
             sp.connection.teleport(FLOOR.getX() + 0.5, FLOOR.getY() + 1, FLOOR.getZ() + 0.5, -90F, 20F);
         }
         for (int k = 0; k < 3; k++) {
-            int s = 60 + 50 * k; // the first window waits for the client to be there
-            if (t == s + 30) {
+            int s = 60 + 80 * k; // the first window waits for the client to be there
+            if (t == s + 55) {
                 out.put("machineServer" + NAMES[k], slots(l, machine(k)) + " fields " + tile(l, machine(k)));
             }
-            // 5700 ticks is five minutes: leave the last 150, early enough for the client's screenshot to draw the bar
-            if (k == 2 && t == s + 20 && l.getBlockEntity(machine(k)) instanceof LegacyBridgeBlockEntity be && be.legacy() instanceof legacybridge.v1122.net.minecraft.inventory.ISidedInventory inv)
-                inv.func_174885_b(0, 5550);
+            // 5700 ticks is five minutes: leave the last 100, early enough for the client's screenshot to draw the bar
+            if (k == 2 && t == s + 42 && l.getBlockEntity(machine(k)) instanceof LegacyBridgeBlockEntity be && be.legacy() instanceof legacybridge.v1122.net.minecraft.inventory.ISidedInventory inv)
+                inv.func_174885_b(0, 5600);
         }
         if (t == 380) {
             var moas = l.getEntities((net.minecraft.world.entity.Entity) null, new net.minecraft.world.phys.AABB(machine(2)).inflate(4, 8, 4), e -> e instanceof LegacyBridgeEntity b && b.legacy().getClass().getSimpleName().equals("EntityMoa"));
@@ -126,18 +126,20 @@ final class LegacyMpAetherMachines {
             if (t >= FIRST) { LegacyMpAetherSets.Client.client(mc, t - FIRST, out); return; }
             if (t == 5) player.getInventory().setSelectedSlot(0);
             for (int k = 0; k < 3; k++) {
-                int s = 60 + 50 * k; // the first window waits for the client to be there
+                int s = 60 + 80 * k; // the first window waits for the client to be there
                 if (t == s) click(mc, machine(k), Direction.WEST);
-                if (t == s + 10) {
+                if (t == s) opened = false;
+                if (!opened && (t >= s + 10 && t < s + 40 && mc.gui.screen() instanceof LegacyScreen || t == s + 40)) { // a stalled client gets its window late
+                    opened = true;
                     var screen = mc.gui.screen();
                     out.put("machineWindow" + NAMES[k], screen instanceof LegacyScreen ls ? String.valueOf(ls.legacyGuiName()) : String.valueOf(screen));
                     for (var put : PUT[k]) move(mc, put[0], Integer.parseInt(put[1]));
                 }
-                if (t == s + 30) {
+                if (t == s + 55) {
                     out.put("machineSeen" + NAMES[k], tile(mc.level, machine(k))); // the client's own tile: only the window's property packets set it
                     shot(mc, out, t);
                 }
-                if (t == s + 40) player.closeContainer();
+                if (t == s + 62) player.closeContainer();
             }
             if (t == 340) click(mc, machine(0), Direction.WEST);
             if (t == 355 && player.containerMenu != player.inventoryMenu) {
@@ -166,6 +168,7 @@ final class LegacyMpAetherMachines {
             if (t == 605 && mc.gui.screen() != null) mc.gui.screen().onClose();
         }
 
+        private static boolean opened;
         private static double jumpFrom, jumpTop;
 
         private static void click(net.minecraft.client.Minecraft mc, BlockPos at, Direction face) {

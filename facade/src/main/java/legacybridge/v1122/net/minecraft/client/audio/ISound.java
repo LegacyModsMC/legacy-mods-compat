@@ -40,4 +40,9 @@ public interface ISound {
         /** getTypeInt */
         public int func_148586_a() { return type; }
     }
+    // ---- added by tools/stubgen --merge
+    default legacybridge.v1122.net.minecraft.client.audio.SoundEventAccessor func_184366_a(legacybridge.v1122.net.minecraft.client.audio.SoundHandler p0) {
+        legacybridge.facade.Stub.hit("ISound.func_184366_a(Lnet/minecraft/client/audio/SoundHandler;)Lnet/minecraft/client/audio/SoundEventAccessor;");
+        return null;
+    }
 }

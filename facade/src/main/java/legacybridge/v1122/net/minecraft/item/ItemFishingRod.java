@@ -4,5 +4,6 @@ package legacybridge.v1122.net.minecraft.item;
 
 @SuppressWarnings({"all", "unchecked", "rawtypes"})
 public class ItemFishingRod extends legacybridge.v1122.net.minecraft.item.Item {
-    protected ItemFishingRod() {}
+    public ItemFishingRod() {}
+    @Override public int func_77619_b() { return 1; }
 }

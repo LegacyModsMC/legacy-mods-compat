@@ -76,4 +76,9 @@ public class DamageSource {
     }
     /** isCreativePlayer */
     public boolean func_180136_u() { return func_76346_g() instanceof legacybridge.v1122.net.minecraft.entity.player.EntityPlayer p && p.field_71075_bZ.field_75098_d; }
+    // ---- added by tools/stubgen --merge
+    public legacybridge.v1122.net.minecraft.util.DamageSource func_76351_m() {
+        legacybridge.facade.Stub.hit("DamageSource.func_76351_m()Lnet/minecraft/util/DamageSource;");
+        return this;
+    }
 }

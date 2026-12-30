@@ -46,6 +46,9 @@ final class LegacyMenus {
     static synchronized BridgedPlayer player(Player p) {
         boolean fresh = !PLAYERS.containsKey(p);
         BridgedPlayer lp = PLAYERS.computeIfAbsent(p, k -> new BridgedPlayer(null, k.getGameProfile().name(), k.getUUID()));
+        // singleplayer's client player equals the server's (same id), so it is handed the server's stand-in: the client may read it,
+        // never refresh it (its stacks would overwrite what a mod is doing on the server: a used book came back, without its new Age)
+        if (p.level().isClientSide() && lp.legacyBridgeReal.get() instanceof ServerPlayer) return lp;
         if (p instanceof ServerPlayer && lp.legacyBridgeReal.get() != p) { // respawned: the new player has the old one's id, so to the map they are equal and it kept the old one as its key
             PLAYERS.remove(p);
             PLAYERS.put(p, lp);
@@ -56,6 +59,7 @@ final class LegacyMenus {
         lp.field_71075_bZ.field_75098_d = p.getAbilities().instabuild; // capabilities.isCreativeMode
         lp.legacyBridgeSneaking = LegacyPlayerTick.sneaking(p);
         lp.legacyBridgeSprinting = p.isSprinting();
+        lp.legacyBridgeEyeHeight = p.getEyeHeight(); // crouched and swimming eyes are lower than 1.12.2's
         lp.legacyBridgeSpectator = p.isSpectator();
         lp.field_71134_c.legacyBridgeGameType = p.isSpectator() ? legacybridge.v1122.net.minecraft.world.GameType.SPECTATOR
                 : p.getAbilities().instabuild ? legacybridge.v1122.net.minecraft.world.GameType.CREATIVE
@@ -195,6 +199,33 @@ final class LegacyMenus {
         var main = p.getInventory().getNonEquipmentItems();
         for (int i = 0; i < main.size(); i++)
             if (i != p.getInventory().getSelectedSlot()) lp.field_71071_by.field_70462_a.set(i, legacyOrEmpty(main.get(i)));
+    }
+
+    /**
+     * The whole main inventory, lent to legacy code that runs every tick (onArmorTick): run what's returned afterwards, and the slots
+     * it changed go back (OpenBlocks' sleeping bag returns itself to the slot it came from).
+     */
+    static Runnable lend(Player p, legacybridge.v1122.net.minecraft.entity.player.EntityPlayer lp) {
+        if (isOpen(p, lp)) return () -> {}; // whoever opened it writes it back
+        var inventory = p.getInventory();
+        var main = lp.field_71071_by.field_70462_a;
+        lp.field_71071_by.field_70461_c = inventory.getSelectedSlot();
+        var before = new legacybridge.v1122.net.minecraft.item.ItemStack[inventory.getNonEquipmentItems().size()];
+        for (int i = 0; i < before.length; i++) {
+            var l = kept(main.get(i), inventory.getItem(i));
+            main.set(i, l);
+            before[i] = l.func_77946_l();
+        }
+        return () -> {
+            for (int i = 0; i < before.length; i++) {
+                var now = (legacybridge.v1122.net.minecraft.item.ItemStack) main.get(i);
+                if (legacybridge.v1122.net.minecraft.item.ItemStack.func_77989_b(before[i], now)) continue;
+                var real = inventory.getItem(i);
+                var modern = now.func_190926_b() ? net.minecraft.world.item.ItemStack.EMPTY : LegacyStacks.toModern(now);
+                if (real.isEmpty() || LegacyStacks.toLegacy(real) != null) inventory.setItem(i, modern);
+                else if (!modern.isEmpty()) inventory.placeItemBackInInventory(modern, net.minecraft.util.Prediction.SERVER_ONLY); // 1.12.2 had no such item: keep it
+            }
+        };
     }
 
     private record Worn(net.minecraft.world.item.ItemStack modern, legacybridge.v1122.net.minecraft.item.ItemStack legacy, legacybridge.v1122.net.minecraft.item.ItemStack untouched) {}

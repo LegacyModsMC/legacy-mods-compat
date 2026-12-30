@@ -19,6 +19,7 @@ public class NetHandlerPlayServer implements legacybridge.v1122.net.minecraft.ne
     public static NetHandlerPlayServer legacyBridgeFor(legacybridge.v1122.net.minecraft.entity.player.EntityPlayerMP player) {
         NetHandlerPlayServer h = new NetHandlerPlayServer();
         h.field_147369_b = player;
+        h.field_147371_a = NetworkManager.legacyBridgeFor(player);
         return h;
     }
     // ---- added by tools/stubgen --merge
@@ -40,7 +41,7 @@ public class NetHandlerPlayServer implements legacybridge.v1122.net.minecraft.ne
         return true;
     }
     public NetHandlerPlayServer(legacybridge.v1122.net.minecraft.server.MinecraftServer p0, legacybridge.v1122.net.minecraft.network.NetworkManager p1, legacybridge.v1122.net.minecraft.entity.player.EntityPlayerMP p2) {
-        legacybridge.facade.Stub.hit("NetHandlerPlayServer.<init>(Lnet/minecraft/server/MinecraftServer;Lnet/minecraft/network/NetworkManager;Lnet/minecraft/entity/player/EntityPlayerMP;)V");
+        field_147371_a = p1; field_147369_b = p2;
     }
     public void func_147358_a(legacybridge.v1122.net.minecraft.network.play.client.CPacketInput p0) {
         legacybridge.facade.Stub.hit("NetHandlerPlayServer.func_147358_a(Lnet/minecraft/network/play/client/CPacketInput;)V");
@@ -87,4 +88,26 @@ public class NetHandlerPlayServer implements legacybridge.v1122.net.minecraft.ne
     // ---- added by tools/stubgen --merge
     public int field_147368_e;
     public int field_184343_A;
+    // ---- added by tools/stubgen --merge
+    public legacybridge.v1122.net.minecraft.network.NetworkManager field_147371_a;
+    // ---- added by tools/stubgen --merge
+    public void func_194028_b(legacybridge.v1122.net.minecraft.util.text.ITextComponent p0) {
+        legacybridge.facade.Stub.hit("NetHandlerPlayServer.func_194028_b(Lnet/minecraft/util/text/ITextComponent;)V");
+    }
+    // the packets the modern server handles itself, for a mod's fake player to override
+    /** processVehicleMove */ public void func_184338_a(legacybridge.v1122.net.minecraft.network.play.client.CPacketVehicleMove p0) {}
+    /** processConfirmTeleport */ public void func_184339_a(legacybridge.v1122.net.minecraft.network.play.client.CPacketConfirmTeleport p0) {}
+    /** processPlayerDigging */ public void func_147345_a(legacybridge.v1122.net.minecraft.network.play.client.CPacketPlayerDigging p0) {}
+    /** processTryUseItemOnBlock */ public void func_184337_a(legacybridge.v1122.net.minecraft.network.play.client.CPacketPlayerTryUseItemOnBlock p0) {}
+    /** processTryUseItem */ public void func_147346_a(legacybridge.v1122.net.minecraft.network.play.client.CPacketPlayerTryUseItem p0) {}
+    /** handleSpectate */ public void func_175088_a(legacybridge.v1122.net.minecraft.network.play.client.CPacketSpectate p0) {}
+    /** handleResourcePackStatus */ public void func_175086_a(legacybridge.v1122.net.minecraft.network.play.client.CPacketResourcePackStatus p0) {}
+    /** processSteerBoat */ public void func_184340_a(legacybridge.v1122.net.minecraft.network.play.client.CPacketSteerBoat p0) {}
+    /** processHeldItemChange */ public void func_147355_a(legacybridge.v1122.net.minecraft.network.play.client.CPacketHeldItemChange p0) {}
+    /** processChatMessage */ public void func_147354_a(legacybridge.v1122.net.minecraft.network.play.client.CPacketChatMessage p0) {}
+    /** handleAnimation */ public void func_175087_a(legacybridge.v1122.net.minecraft.network.play.client.CPacketAnimation p0) {}
+    /** processEntityAction */ public void func_147357_a(legacybridge.v1122.net.minecraft.network.play.client.CPacketEntityAction p0) {}
+    /** processPlayerAbilities */ public void func_147348_a(legacybridge.v1122.net.minecraft.network.play.client.CPacketPlayerAbilities p0) {}
+    /** onDisconnect */ public void func_147231_a(legacybridge.v1122.net.minecraft.util.text.ITextComponent p0) {}
+    /** setPlayerLocation. shortcut: the set of relative axes is ignored */ public void func_175089_a(double p0, double p1, double p2, float p3, float p4, java.util.Set p5) { func_147364_a(p0, p1, p2, p3, p4); }
 }

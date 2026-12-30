@@ -95,7 +95,7 @@ public class EntitySpider extends EntityMob {
 
     /** In daylight it loses interest. */
     static class AISpiderAttack extends EntityAIAttackMelee {
-        AISpiderAttack(EntitySpider spider) { super(spider, 1.0D, true); }
+        public AISpiderAttack(EntitySpider spider) { super(spider, 1.0D, true); }
         @Override public boolean func_75253_b() {
             if (field_75441_b.func_70013_c() >= 0.5F && field_75441_b.func_70681_au().nextInt(100) == 0) { field_75441_b.func_70624_b(null); return false; }
             return super.func_75253_b();
@@ -103,7 +103,7 @@ public class EntitySpider extends EntityMob {
         @Override protected double func_179512_a(EntityLivingBase target) { return 4.0F + target.field_70130_N; }
     }
     static class AISpiderTarget extends EntityAINearestAttackableTarget {
-        AISpiderTarget(EntitySpider spider, Class target) { super(spider, target, true); }
+        public AISpiderTarget(EntitySpider spider, Class target) { super(spider, target, true); }
         @Override public boolean func_75250_a() { return field_75299_d.func_70013_c() < 0.5F && super.func_75250_a(); }
     }
     public static class GroupData implements IEntityLivingData {

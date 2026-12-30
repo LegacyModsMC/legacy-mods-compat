@@ -9,7 +9,9 @@ import legacybridge.v1122.net.minecraftforge.common.ForgeHooks;
 import legacybridge.v1122.net.minecraftforge.event.ForgeEventFactory;
 import legacybridge.v1122.net.minecraftforge.event.entity.EntityStruckByLightningEvent;
 import legacybridge.v1122.net.minecraftforge.event.entity.player.PlayerInteractEvent;
+import legacybridge.v1122.net.minecraftforge.fml.common.eventhandler.Event;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.util.TriState;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.player.Player;
@@ -20,7 +22,7 @@ import net.neoforged.neoforge.event.entity.player.PlayerInteractEvent.LeftClickE
 import net.neoforged.neoforge.event.entity.player.PlayerInteractEvent.RightClickItem;
 
 /**
- * The player's clicks told to legacy mods as Forge 1.12.2's events: a block right-clicked (server) or left-clicked (both sides),
+ * The player's clicks told to legacy mods as Forge 1.12.2's events: a block or an item right-clicked (server), a block left-clicked (both sides),
  * a swing at nothing (client), an entity right-clicked, and a vanilla bucket used (FillBucketEvent, which today's game no longer has).
  */
 final class LegacyInteract {
@@ -31,7 +33,13 @@ final class LegacyInteract {
             if (!(e.getEntity() instanceof ServerPlayer sp)) return;
             var pos = pos(e.getPos());
             var hit = e.getHitVec().getLocation();
-            if (withPlayer(sp, lp -> ForgeHooks.legacyBridgePost(new PlayerInteractEvent.RightClickBlock(lp, hand(e.getHand()), pos, face(e.getFace()), new Vec3d(hit.x, hit.y, hit.z))))) {
+            if (withPlayer(sp, lp -> {
+                var old = new PlayerInteractEvent.RightClickBlock(lp, hand(e.getHand()), pos, face(e.getFace()), new Vec3d(hit.x, hit.y, hit.z));
+                if (ForgeHooks.legacyBridgePost(old)) return true;
+                if (old.getUseBlock() != Event.Result.DEFAULT) e.setUseBlock(old.getUseBlock() == Event.Result.ALLOW ? TriState.TRUE : TriState.FALSE);
+                if (old.getUseItem() != Event.Result.DEFAULT) e.setUseItem(old.getUseItem() == Event.Result.ALLOW ? TriState.TRUE : TriState.FALSE);
+                return false;
+            })) {
                 e.setCanceled(true);
                 e.setCancellationResult(InteractionResult.FAIL);
             }
@@ -52,6 +60,12 @@ final class LegacyInteract {
         });
         bus.addListener(LeftClickEmpty.class, e -> {
             if (LegacyBridgeEntity.legacyOf(e.getEntity()) instanceof EntityPlayer lp) ForgeHooks.legacyBridgePost(new PlayerInteractEvent.LeftClickEmpty(lp));
+        });
+        bus.addListener(RightClickItem.class, e -> {
+            if (e.getEntity() instanceof ServerPlayer sp && withPlayer(sp, lp -> ForgeHooks.legacyBridgePost(new PlayerInteractEvent.RightClickItem(lp, hand(e.getHand()))))) {
+                e.setCanceled(true);
+                e.setCancellationResult(InteractionResult.FAIL);
+            }
         });
         bus.addListener(RightClickItem.class, LegacyInteract::bucket);
         bus.addListener(net.neoforged.neoforge.event.entity.EntityStruckByLightningEvent.class, e -> {

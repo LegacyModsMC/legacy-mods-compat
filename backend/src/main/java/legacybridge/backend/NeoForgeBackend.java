@@ -33,6 +33,11 @@ final class NeoForgeBackend implements Backend {
         LegacyPortalTravellerView.Client.exit(p, nx, ny, nz, plane);
     }
 
+    @Override public java.nio.file.Path saveRoot() {
+        var server = ServerLifecycleHooks.getCurrentServer();
+        return server == null ? null : server.getWorldPath(net.minecraft.world.level.storage.LevelResource.ROOT).normalize();
+    }
+
     @Override public Object serverWorld(int dimension) {
         var server = ServerLifecycleHooks.getCurrentServer();
         if (server == null) return null;
@@ -42,6 +47,7 @@ final class NeoForgeBackend implements Backend {
         }
         return null;
     }
+    @Override public void loadDimension(int dimension) { LegacyDimensions.level(dimension); }
 
     @Override public void jeiRecipeTransfer(legacybridge.v1122.mezz.jei.network.packets.PacketRecipeTransfer packet) {
         if (isPhysicalClient()) LegacyNetwork.Client.sendToServer(LegacyNetwork.JEI_TRANSFER, LegacyNetwork.encode(packet));
@@ -102,6 +108,7 @@ final class NeoForgeBackend implements Backend {
 
     @Override public boolean modernModLoaded(String id) { return net.neoforged.fml.ModList.get() != null ? net.neoforged.fml.ModList.get().isLoaded(id) : net.neoforged.fml.loading.FMLLoader.getCurrent().getLoadingModList().getModFileById(id) != null; }
     @Override public void uploadTexture(String name, int width, int height, int[] argb) { if (isPhysicalClient()) LegacyGuiDraw.Textures.upload(name, width, height, argb); }
+    @Override public void paintAtlas(int[][] levels, int width, int height, int x, int y) { if (isPhysicalClient()) LegacyGuiDraw.Textures.paintAtlas(levels, width, height, x, y); }
     @Override public void showClientScreen(Object screen) { if (isPhysicalClient()) LegacyPlainScreen.show((legacybridge.v1122.net.minecraft.client.gui.GuiScreen) screen); }
     @Override public int clientPermissionLevel() {
         if (!isPhysicalClient()) return 0;
@@ -126,8 +133,14 @@ final class NeoForgeBackend implements Backend {
 
     @Override public void registerCommand(Object legacyCommand) { LegacyCommands.register((legacybridge.v1122.net.minecraft.command.ICommand) legacyCommand); }
 
+    @Override public Object customBlockModel(String look) {
+        return isPhysicalClient() && look.startsWith(LegacyLooks.CUSTOM) ? LegacyLooks.customModel(look) : null;
+    }
     @Override public float[] spriteUv(String name) { return LegacyLooks.spriteUv(name); }
     @Override public String blockSprite(Object legacyState) { return LegacyLooks.blockSprite((legacybridge.v1122.net.minecraft.block.state.IBlockState) legacyState); }
+    @Override public java.util.List<legacybridge.v1122.net.minecraft.client.renderer.block.model.BakedQuad> blockQuads(Object legacyState, legacybridge.v1122.net.minecraft.util.EnumFacing side) {
+        return isPhysicalClient() ? LegacyLooks.blockQuads((legacybridge.v1122.net.minecraft.block.state.IBlockState) legacyState, side) : null;
+    }
     @Override public String itemSprite(legacybridge.v1122.net.minecraft.item.ItemStack stack) { return LegacyLooks.itemSprite(stack); }
     @Override public boolean[] spriteOpaque(String name) { return LegacyLooks.spriteOpaque(name); }
 
@@ -263,6 +276,8 @@ final class NeoForgeBackend implements Backend {
         var sp = serverPlayer(player);
         if (sp != null) sp.startUsingItem(offHand ? net.minecraft.world.InteractionHand.OFF_HAND : net.minecraft.world.InteractionHand.MAIN_HAND);
     }
+    @Override public boolean paintMap(java.util.UUID player, String name, int centerX, int centerZ, int scale, byte[] colors) { return LegacyMaps.paint(player, name, centerX, centerZ, scale, colors); }
+    @Override public int mapColor(byte packed) { return net.minecraft.world.level.material.MapColor.getColorFromPackedId(packed & 255); }
     @Override public void exhaust(java.util.UUID player, float exhaustion) {
         var sp = serverPlayer(player);
         if (sp != null) sp.causeFoodExhaustion(exhaustion);
@@ -303,6 +318,9 @@ final class NeoForgeBackend implements Backend {
     @Override public void setAbsorption(java.util.UUID player, float amount) { var sp = serverPlayer(player); if (sp != null) absorb(sp, amount); }
     @Override public Float absorption(legacybridge.v1122.net.minecraft.entity.Entity e) { var l = living(e); return l == null ? null : l.getAbsorptionAmount(); }
     @Override public void setAbsorption(legacybridge.v1122.net.minecraft.entity.Entity e, float amount) { var l = living(e); if (l != null) absorb(l, amount); }
+    @Override public byte[] creatureData(legacybridge.v1122.net.minecraft.entity.Entity e) { return living(e) instanceof net.minecraft.world.entity.Mob m ? LegacyMobView.save(m) : null; }
+    @Override public String creatureId(legacybridge.v1122.net.minecraft.entity.Entity e) { return living(e) instanceof net.minecraft.world.entity.Mob m ? net.minecraft.core.registries.BuiltInRegistries.ENTITY_TYPE.getKey(m.getType()).toString() : e.legacyBridgeNewer; }
+    @Override public legacybridge.v1122.net.minecraft.entity.Entity newerCreature(String id, legacybridge.v1122.net.minecraft.world.World world) { return LegacyMobView.newer(id, world); }
     @Override public String entityName(legacybridge.v1122.net.minecraft.entity.Entity e) { var l = living(e); return l == null ? null : l.getName().getString(); }
     @Override public void setEntityName(legacybridge.v1122.net.minecraft.entity.Entity e, String name) { var l = living(e); if (l != null) l.setCustomName(name.isEmpty() ? null : net.minecraft.network.chat.Component.literal(name)); }
     @Override public void persist(legacybridge.v1122.net.minecraft.entity.Entity e) { if (living(e) instanceof net.minecraft.world.entity.Mob m) m.setPersistenceRequired(); }
@@ -345,6 +363,23 @@ final class NeoForgeBackend implements Backend {
     @Override public boolean keyPressed(Object handle) { return isPhysicalClient() && LegacyKeys.pressed(handle); }
     @Override public int keyCode(Object handle, int unresolved) { return isPhysicalClient() ? LegacyKeys.code(handle, unresolved) : unresolved; }
     @Override public boolean legacyKeyDown(int legacyKeyCode) { return isPhysicalClient() && LegacyKeys.legacyDown(legacyKeyCode); }
+    @Override public void setKeyDown(int legacyKeyCode, boolean down) { if (isPhysicalClient()) LegacyKeys.set(legacyKeyCode, down); }
+    @Override public void clickWindowButton(int button) { if (isPhysicalClient()) LegacyScreen.clickButton(button); }
+    @Override public void nowPlaying(String text) { if (isPhysicalClient()) LegacyScreen.nowPlaying(text); }
+    @Override public void clickWindowSlot(int slot, int button, String type) { if (isPhysicalClient()) LegacyScreen.clickSlot(slot, button, type); }
+    @Override public void sendChat(String text) { if (isPhysicalClient()) LegacyScreen.sendChat(text); }
+    @Override public void clearChat(boolean sentToo) { if (isPhysicalClient()) LegacyScreen.clearChat(sentToo); }
+    @Override public java.util.List<String> sentChat() { return isPhysicalClient() ? LegacyScreen.sentChat() : new java.util.ArrayList<>(); }
+    @Override public void addSentChat(String line) { if (isPhysicalClient()) LegacyScreen.addSentChat(line); }
+    @Override public int serverTicks() { var s = net.neoforged.neoforge.server.ServerLifecycleHooks.getCurrentServer(); return s == null ? 0 : s.getTickCount(); }
+    @Override public String[] operatorNames() { var s = net.neoforged.neoforge.server.ServerLifecycleHooks.getCurrentServer(); return s == null ? new String[0] : s.getPlayerList().getOpNames(); }
+    @Override public legacybridge.v1122.net.minecraft.util.EnumActionResult useItemOn(legacybridge.v1122.net.minecraft.entity.player.EntityPlayer player, legacybridge.v1122.net.minecraft.util.EnumHand hand, legacybridge.v1122.net.minecraft.util.math.BlockPos pos, legacybridge.v1122.net.minecraft.util.EnumFacing face, float x, float y, float z) {
+        if (!(LegacyMenus.modern(player.func_110124_au()) instanceof net.minecraft.server.level.ServerPlayer sp)) return legacybridge.v1122.net.minecraft.util.EnumActionResult.FAIL;
+        var h = hand == legacybridge.v1122.net.minecraft.util.EnumHand.OFF_HAND ? net.minecraft.world.InteractionHand.OFF_HAND : net.minecraft.world.InteractionHand.MAIN_HAND;
+        var at = new net.minecraft.core.BlockPos(pos.func_177958_n(), pos.func_177956_o(), pos.func_177952_p());
+        var hit = new net.minecraft.world.phys.BlockHitResult(net.minecraft.world.phys.Vec3.atLowerCornerOf(at).add(x, y, z), net.minecraft.core.Direction.from3DDataValue(face.ordinal()), at, false);
+        return sp.gameMode.useItemOn(sp, sp.level(), sp.getItemInHand(h), h, hit).consumesAction() ? legacybridge.v1122.net.minecraft.util.EnumActionResult.SUCCESS : legacybridge.v1122.net.minecraft.util.EnumActionResult.PASS;
+    }
     @Override public String legacyKeyName(int legacyKeyCode) { return isPhysicalClient() && LegacyKeys.key(legacyKeyCode) != com.mojang.blaze3d.platform.InputConstants.UNKNOWN ? LegacyKeys.key(legacyKeyCode).getDisplayName().getString() : null; }
     @Override public boolean gamePaused() { return isPhysicalClient() && LegacyKeys.paused(); }
     @Override public String[] sessionUser() {
@@ -377,12 +412,35 @@ final class NeoForgeBackend implements Backend {
     }
 
     @Override public java.io.InputStream clientResource(String namespace, String path) {
+        if (path.startsWith("blockstates/")) { // the game has the bridge's own file by that name; a mod's code means the one in its jar
+            byte[] own = LegacyContent.jarBytes("assets/" + namespace + "/" + path);
+            if (own != null) return new java.io.ByteArrayInputStream(own);
+        }
         return net.neoforged.fml.loading.FMLEnvironment.getDist() == net.neoforged.api.distmarker.Dist.CLIENT ? LegacyGuiDraw.resource(namespace, path) : null;
     }
 
     @Override
     public boolean isPhysicalClient() {
         return net.neoforged.fml.loading.FMLEnvironment.getDist() == net.neoforged.api.distmarker.Dist.CLIENT;
+    }
+
+    @Override public com.mojang.authlib.GameProfile profile(String name, boolean lookUp) {
+        var server = ServerLifecycleHooks.getCurrentServer();
+        if (server == null) return null;
+        var cache = server.services().nameToIdCache();
+        if (!lookUp) try { // asking the cache itself would go to Mojang for an unknown name
+            var f = net.minecraft.server.players.CachedUserNameToIdResolver.class.getDeclaredField("profilesByName");
+            f.setAccessible(true);
+            if (!((java.util.Map<?, ?>) f.get(cache)).containsKey(name.toLowerCase(java.util.Locale.ROOT))) return null;
+        } catch (ReflectiveOperationException e) { throw new IllegalStateException(e); }
+        return profile(cache.get(name));
+    }
+    @Override public com.mojang.authlib.GameProfile profile(java.util.UUID id) {
+        var server = ServerLifecycleHooks.getCurrentServer();
+        return server == null ? null : profile(server.services().nameToIdCache().get(id));
+    }
+    private static com.mojang.authlib.GameProfile profile(java.util.Optional<net.minecraft.server.players.NameAndId> known) {
+        return known.map(p -> new com.mojang.authlib.GameProfile(p.id(), p.name())).orElse(null);
     }
 
     @Override public void runOn(boolean client, Runnable task) {
@@ -414,13 +472,28 @@ final class NeoForgeBackend implements Backend {
     }
     @Override public boolean sendPacket(legacybridge.v1122.net.minecraft.entity.player.EntityPlayerMP to, legacybridge.v1122.net.minecraft.network.Packet packet) {
         if (!(packet instanceof legacybridge.v1122.net.minecraft.network.play.server.SPacketSetSlot || packet instanceof legacybridge.v1122.net.minecraft.network.play.server.SPacketAnimation
-                || packet instanceof legacybridge.v1122.net.minecraft.network.play.server.SPacketSetPassengers || packet instanceof legacybridge.v1122.net.minecraft.network.play.server.SPacketEntityVelocity)) return false;
+                || packet instanceof legacybridge.v1122.net.minecraft.network.play.server.SPacketSetPassengers || packet instanceof legacybridge.v1122.net.minecraft.network.play.server.SPacketEntityVelocity
+                || packet instanceof legacybridge.v1122.net.minecraft.network.play.server.SPacketEntityStatus || packet instanceof legacybridge.v1122.net.minecraft.network.play.server.SPacketSoundEffect || packet instanceof legacybridge.v1122.net.minecraft.network.play.server.SPacketChangeGameState)) return false;
         if (to == null || !(LegacyTeleport.modern(to) instanceof net.minecraft.server.level.ServerPlayer sp) || sp.connection == null) return true;
         if (packet instanceof legacybridge.v1122.net.minecraft.network.play.server.SPacketSetSlot) resendInventory(to);
         else if (packet instanceof legacybridge.v1122.net.minecraft.network.play.server.SPacketSetPassengers p && modernOf(p.legacyBridgeEntity) instanceof net.minecraft.world.entity.Entity m)
             sp.connection.send(new net.minecraft.network.protocol.game.ClientboundSetPassengersPacket(m));
         else if (packet instanceof legacybridge.v1122.net.minecraft.network.play.server.SPacketEntityVelocity p && modernOf(p.legacyBridgeEntity) instanceof net.minecraft.world.entity.Entity m)
             sp.connection.send(new net.minecraft.network.protocol.game.ClientboundSetEntityMotionPacket(m.getId(), new net.minecraft.world.phys.Vec3(p.legacyBridgeEntity.field_70159_w, p.legacyBridgeEntity.field_70181_x, p.legacyBridgeEntity.field_70179_y)));
+        else if (packet instanceof legacybridge.v1122.net.minecraft.network.play.server.SPacketEntityStatus p && modernOf(p.legacyBridgeEntity) instanceof net.minecraft.world.entity.Entity m) {
+            if (p.legacyBridgeState != 21 && p.legacyBridgeState != 63) sp.connection.send(new net.minecraft.network.protocol.game.ClientboundEntityEventPacket(m, p.legacyBridgeState)); // those two: see NeoForgeWorldAccess.entityState
+        } else if (packet instanceof legacybridge.v1122.net.minecraft.network.play.server.SPacketSoundEffect p && p.legacyBridgeSound != null)
+            sp.connection.send(new net.minecraft.network.protocol.game.ClientboundSoundPacket(net.minecraft.core.Holder.direct(net.minecraft.sounds.SoundEvent.createVariableRangeEvent(net.minecraft.resources.Identifier.parse(p.legacyBridgeSound.func_187503_a().toString()))),
+                    LegacySounds.modern(p.legacyBridgeCategory), p.legacyBridgeAt[0], p.legacyBridgeAt[1], p.legacyBridgeAt[2], p.legacyBridgeVolume, p.legacyBridgePitch, sp.level().getRandom().nextLong()));
+        else if (packet instanceof legacybridge.v1122.net.minecraft.network.play.server.SPacketChangeGameState p) { // shortcut: only what doesn't change the player's game behind the server's back; add a state when a mod needs it
+            var type = switch (p.legacyBridgeState) {
+                case 6 -> net.minecraft.network.protocol.game.ClientboundGameEventPacket.PLAY_ARROW_HIT_SOUND;
+                case 7 -> net.minecraft.network.protocol.game.ClientboundGameEventPacket.RAIN_LEVEL_CHANGE;
+                case 8 -> net.minecraft.network.protocol.game.ClientboundGameEventPacket.THUNDER_LEVEL_CHANGE;
+                default -> null;
+            };
+            if (type != null) sp.connection.send(new net.minecraft.network.protocol.game.ClientboundGameEventPacket(type, p.legacyBridgeValue));
+        }
         else if (packet instanceof legacybridge.v1122.net.minecraft.network.play.server.SPacketAnimation p && modernOf(p.legacyBridgeEntity) instanceof net.minecraft.world.entity.Entity m) switch (p.legacyBridgeType) {
             // hurt (1) and waking (2) come by themselves
             case 0, 3 -> {

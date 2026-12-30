@@ -9,4 +9,15 @@ public class AnvilUpdateEvent extends legacybridge.v1122.net.minecraftforge.fml.
     protected AnvilUpdateEvent() {}
     public legacybridge.v1122.net.minecraft.item.ItemStack getLeft() { return left; }
     public legacybridge.v1122.net.minecraft.item.ItemStack getRight() { return right; }
+    // ---- added by tools/stubgen --merge
+    private legacybridge.v1122.net.minecraft.item.ItemStack output = legacybridge.v1122.net.minecraft.item.ItemStack.field_190927_a;
+    private int cost, materialCost;
+    /** As a mod's own anvil posts it (OpenModsLib's, behind OpenBlocks' auto anvil): a handler fills the output, or leaves it empty. */
+    public AnvilUpdateEvent(legacybridge.v1122.net.minecraft.item.ItemStack left, legacybridge.v1122.net.minecraft.item.ItemStack right, java.lang.String name, int cost) { this(left, right); this.cost = cost; }
+    public legacybridge.v1122.net.minecraft.item.ItemStack getOutput() { return output; }
+    public void setOutput(legacybridge.v1122.net.minecraft.item.ItemStack stack) { output = stack; }
+    public int getCost() { return cost; }
+    public void setCost(int levels) { cost = levels; }
+    public int getMaterialCost() { return materialCost; }
+    public void setMaterialCost(int items) { materialCost = items; }
 }

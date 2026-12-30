@@ -53,11 +53,22 @@ final class LegacyStacks {
         }
         out.setCount(l.func_190916_E());
         var tag = LegacyEnchantments.toModern(LegacyExtras.unpack(l.func_77978_p(), out), out); // enchantments become the modern component
+        tag = named(tag, out);
         if (tag != null) out.set(DataComponents.CUSTOM_DATA, CustomData.of((CompoundTag) LegacyNbt.toModern(tag)));
         return out;
     }
 
     /** The legacy stack, or null if the modern item has no 1.12.2 counterpart. */
+    /** The item's stack limit; the stack itself is only shown to items whose mod answers per stack. */
+    static int limit(ItemStack m, legacybridge.v1122.net.minecraft.item.Item item) {
+        int n = item.func_77639_j();
+        if (legacybridge.facade.Overrides.has(item.getClass(), legacybridge.v1122.net.minecraft.item.Item.class, "getItemStackLimit") && !m.isEmpty()) {
+            var l = toLegacy(m);
+            if (l != null) n = item.getItemStackLimit(l);
+        }
+        return Math.clamp(n, 1, 99); // today's ceiling
+    }
+
     static legacybridge.v1122.net.minecraft.item.ItemStack toLegacy(ItemStack m) {
         if (m.isEmpty()) return legacybridge.v1122.net.minecraft.item.ItemStack.field_190927_a;
         legacybridge.v1122.net.minecraft.item.Item item;
@@ -74,7 +85,22 @@ final class LegacyStacks {
         CustomData data = m.get(DataComponents.CUSTOM_DATA);
         if (data != null) out.func_77982_d((legacybridge.v1122.net.minecraft.nbt.NBTTagCompound) LegacyNbt.toLegacy(data.copyTag()));
         LegacyEnchantments.toLegacy(m, out);
-        return LegacyExtras.pack(m, out) ? out : null;
+        if (!LegacyExtras.pack(m, out)) return null;
+        var name = m.get(DataComponents.CUSTOM_NAME);
+        if (name != null) out.func_151001_c(name.getString());
+        return out;
+    }
+
+    /** 1.12.2 keeps a stack's given name in its NBT (display.Name), today it is a component: moves it there, returns the tag without it (null when nothing is left). */
+    private static legacybridge.v1122.net.minecraft.nbt.NBTTagCompound named(legacybridge.v1122.net.minecraft.nbt.NBTTagCompound tag, ItemStack out) {
+        if (tag == null || !tag.func_150297_b("display", 10) || !tag.func_74775_l("display").func_150297_b("Name", 8)) return tag;
+        String name = tag.func_74775_l("display").func_74779_i("Name");
+        var styled = out.get(DataComponents.CUSTOM_NAME); // came through LegacyExtras with its colours
+        if (styled == null || !styled.getString().equals(name)) out.set(DataComponents.CUSTOM_NAME, net.minecraft.network.chat.Component.literal(name));
+        var rest = tag.func_74737_b();
+        rest.func_74775_l("display").func_82580_o("Name");
+        if (rest.func_74775_l("display").func_82582_d()) rest.func_82580_o("display");
+        return rest.func_82582_d() ? null : rest;
     }
 
     /** Modern common tag folders and the 1.12.2 ore dictionary prefix they mean. */

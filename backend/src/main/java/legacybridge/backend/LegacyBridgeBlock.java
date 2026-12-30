@@ -15,7 +15,6 @@ import net.minecraft.world.level.block.state.properties.IntegerProperty;
 public class LegacyBridgeBlock extends Block implements net.minecraft.world.level.block.BonemealableBlock {
     /** Block's constructor builds the state definition before our fields are set, so the size comes in here. */
     private static final ThreadLocal<IntegerProperty> NEXT_META = new ThreadLocal<>();
-    private static final ThreadLocal<Boolean> NEXT_CONNECTS = new ThreadLocal<>();
     private static final ThreadLocal<Boolean> NEXT_ENTITY = new ThreadLocal<>();
     /**
      * Tile-entity blocks: whether this one hides its neighbours' faces and blocks light. 1.12.2 asked the block per position
@@ -24,17 +23,10 @@ public class LegacyBridgeBlock extends Block implements net.minecraft.world.leve
     static final net.minecraft.world.level.block.state.properties.BooleanProperty OCCLUDES = net.minecraft.world.level.block.state.properties.BooleanProperty.create("occludes");
 
     private final IntegerProperty meta;
-    private final boolean connects;
     private final legacybridge.v1122.net.minecraft.block.Block legacy;
 
     public static LegacyBridgeBlock create(Properties properties, legacybridge.v1122.net.minecraft.block.Block legacy, int maxMeta) {
-        return create(properties, legacy, maxMeta, false);
-    }
-
-    /** connects: the block also has a joined-towards flag per side (cables drawn joined up, see LegacyBridgeEntityBlock). */
-    public static LegacyBridgeBlock create(Properties properties, legacybridge.v1122.net.minecraft.block.Block legacy, int maxMeta, boolean connects) {
         NEXT_META.set(IntegerProperty.create("meta", 0, maxMeta));
-        NEXT_CONNECTS.set(connects);
         boolean te;
         try { te = legacy.hasTileEntity(legacy.func_176223_P()); } catch (RuntimeException e) { te = false; }
         NEXT_ENTITY.set(te);
@@ -44,7 +36,6 @@ public class LegacyBridgeBlock extends Block implements net.minecraft.world.leve
             return te ? new LegacyBridgeEntityBlock(properties, legacy) : new LegacyBridgeBlock(properties, legacy);
         } finally {
             NEXT_META.remove();
-            NEXT_CONNECTS.remove();
             NEXT_ENTITY.remove();
         }
     }
@@ -96,18 +87,15 @@ public class LegacyBridgeBlock extends Block implements net.minecraft.world.leve
     }
 
     private static boolean declaresLight(Class<?> c) {
-        for (; c != legacybridge.v1122.net.minecraft.block.Block.class; c = c.getSuperclass()) for (var m : c.getDeclaredMethods()) if (m.getName().equals("getLightValue") && m.getParameterCount() == 3) return true;
-        return false;
+        return legacybridge.facade.Overrides.has(c, legacybridge.v1122.net.minecraft.block.Block.class, "getLightValue");
     }
 
     LegacyBridgeBlock(Properties properties, legacybridge.v1122.net.minecraft.block.Block legacy) {
         super(properties);
         this.meta = (IntegerProperty) stateDefinition.getProperty("meta");
-        this.connects = stateDefinition.getProperty("north") != null;
         this.legacy = legacy;
         this.ownLight = NEXT_ENTITY.get() && declaresLight(legacy.getClass());
         BlockState def = stateDefinition.any().setValue(meta, 0);
-        if (connects) for (var join : net.minecraft.world.level.block.PipeBlock.PROPERTY_BY_DIRECTION.values()) def = def.setValue(join, false); // not joined until a cable says so
         if (def.hasProperty(OCCLUDES)) def = def.setValue(OCCLUDES, true);
         registerDefaultState(def);
     }
@@ -116,7 +104,6 @@ public class LegacyBridgeBlock extends Block implements net.minecraft.world.leve
     protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) {
         builder.add(NEXT_META.get());
         if (Boolean.TRUE.equals(NEXT_ENTITY.get())) builder.add(OCCLUDES);
-        if (Boolean.TRUE.equals(NEXT_CONNECTS.get())) builder.add(net.minecraft.world.level.block.PipeBlock.PROPERTY_BY_DIRECTION.values().toArray(new net.minecraft.world.level.block.state.properties.Property[0]));
     }
 
     /** A 1.12.2 bed as a spawn point: beside it, while it stands. */
@@ -127,7 +114,6 @@ public class LegacyBridgeBlock extends Block implements net.minecraft.world.leve
     }
 
     public IntegerProperty meta() { return meta; }
-    public boolean connects() { return connects; }
     public int maxMeta() { return meta.getPossibleValues().size() - 1; }
     public legacybridge.v1122.net.minecraft.block.Block legacy() { return legacy; }
 
@@ -160,12 +146,20 @@ public class LegacyBridgeBlock extends Block implements net.minecraft.world.leve
         if (!(getter instanceof net.minecraft.world.level.Level level)) return super.getShape(state, getter, pos, context);
         try {
             var box = legacy.func_185496_a(legacyState(state), LegacyWorlds.get(level), new legacybridge.v1122.net.minecraft.util.math.BlockPos(pos.getX(), pos.getY(), pos.getZ()));
+            if (box != null && ownRayTest() && box.equals(FULL)) { // it finds its parts itself and says "whole block" here (Forge Multipart): look past the empty rest of it
+                var parts = getCollisionShape(state, getter, pos, context);
+                if (!parts.isEmpty()) return parts;
+            }
             return box == null ? super.getShape(state, getter, pos, context) : shape(java.util.List.of(box));
         } catch (RuntimeException e) {
             LegacyBridgeMod.LOG.debug("legacy bounding box of {} at {} failed", legacy, pos, e);
             return super.getShape(state, getter, pos, context);
         }
     }
+
+    private static final legacybridge.v1122.net.minecraft.util.math.AxisAlignedBB FULL = new legacybridge.v1122.net.minecraft.util.math.AxisAlignedBB(0, 0, 0, 1, 1, 1);
+    /** The mod's block has its own collisionRayTrace. */
+    boolean ownRayTest() { return legacybridge.facade.Overrides.has(legacy.getClass(), legacybridge.v1122.net.minecraft.block.Block.class, "func_180636_a"); }
 
     /** Collision: the legacy addCollisionBoxToList, asked with the whole block as the colliding box. */
     @Override
@@ -302,12 +296,38 @@ public class LegacyBridgeBlock extends Block implements net.minecraft.world.leve
             // what it wrote (a blue aercloud's push, a cold one's soft landing) goes back to the real entity
             if (player != null) LegacyPlayerTick.out(player, (legacybridge.v1122.net.minecraft.entity.player.EntityPlayer) le, motion, fall, level.isClientSide());
             else if (entity instanceof net.minecraft.world.entity.item.ItemEntity) {
-                if (le.field_70181_x != motion.y || le.field_70159_w != motion.x || le.field_70179_y != motion.z) entity.setDeltaMovement(le.field_70159_w, le.field_70181_x, le.field_70179_y);
+                if (le instanceof LegacyItemEntityView v) v.pushed();
                 if (le.field_70143_R != fall) entity.fallDistance = le.field_70143_R;
             } else if (!bridged) LegacyMobView.commit(entity);
         } catch (RuntimeException | LinkageError e) {
             LegacyBridgeMod.LOG.debug("legacy onEntityCollidedWithBlock of {} at {} failed", legacy, pos, e);
         }
+    }
+
+    /** 1.12.2 randomDisplayTick (client): flames, smoke, drips. */
+    @Override
+    public void animateTick(BlockState state, net.minecraft.world.level.Level level, net.minecraft.core.BlockPos pos, net.minecraft.util.RandomSource random) {
+        try { legacy.func_180655_c(legacyState(state), LegacyWorlds.get(level), new legacybridge.v1122.net.minecraft.util.math.BlockPos(pos.getX(), pos.getY(), pos.getZ()), new java.util.Random(random.nextLong())); }
+        catch (RuntimeException | LinkageError e) { LegacyBridgeMod.LOG.debug("legacy randomDisplayTick of {} at {} failed", legacy, pos, e); }
+    }
+
+    /** 1.12.2 eventReceived (addBlockEvent), both sides; a container passes it to its tile entity. */
+    @Override
+    protected boolean triggerEvent(BlockState state, net.minecraft.world.level.Level level, net.minecraft.core.BlockPos pos, int id, int param) {
+        if (legacy.func_189539_a(legacyState(state), LegacyWorlds.get(level), new legacybridge.v1122.net.minecraft.util.math.BlockPos(pos.getX(), pos.getY(), pos.getZ()), id, param)) return true;
+        // a block with a tile entity but no eventReceived of its own (ProjectE's chests) sent these for nothing in 1.12.2: others never saw the lid move
+        return level.getBlockEntity(pos) instanceof LegacyBridgeBlockEntity be && !legacybridge.facade.Overrides.has(legacy.getClass(), legacybridge.v1122.net.minecraft.block.Block.class, "func_189539_a") && be.triggerEvent(id, param);
+    }
+
+    @Override
+    public int getFlammability(BlockState state, net.minecraft.world.level.BlockGetter level, net.minecraft.core.BlockPos pos, net.minecraft.core.Direction side) { return burns(level, pos, side, legacy::getFlammability); }
+    @Override
+    public int getFireSpreadSpeed(BlockState state, net.minecraft.world.level.BlockGetter level, net.minecraft.core.BlockPos pos, net.minecraft.core.Direction side) { return burns(level, pos, side, legacy::getFireSpreadSpeed); }
+    private interface Burns { int ask(legacybridge.v1122.net.minecraft.world.IBlockAccess world, legacybridge.v1122.net.minecraft.util.math.BlockPos pos, legacybridge.v1122.net.minecraft.util.EnumFacing side); }
+    private int burns(net.minecraft.world.level.BlockGetter level, net.minecraft.core.BlockPos pos, net.minecraft.core.Direction side, Burns asked) {
+        if (!(level instanceof net.minecraft.world.level.Level l)) return 0;
+        try { return asked.ask(LegacyWorlds.get(l), new legacybridge.v1122.net.minecraft.util.math.BlockPos(pos.getX(), pos.getY(), pos.getZ()), side == null ? legacybridge.v1122.net.minecraft.util.EnumFacing.UP : legacybridge.v1122.net.minecraft.util.EnumFacing.func_82600_a(side.get3DDataValue())); }
+        catch (RuntimeException | LinkageError e) { LegacyBridgeMod.LOG.debug("legacy fire values of {} at {} failed", legacy, pos, e); return 0; }
     }
 
     /** 1.12.2 randomTick: saplings grow, rubber wood regrows resin. */
@@ -444,12 +464,30 @@ public class LegacyBridgeBlock extends Block implements net.minecraft.world.leve
     /** 1.12.2's onBlockHarvested, before a player's break (a creative player takes a bed's other half with it). */
     @Override
     public BlockState playerWillDestroy(net.minecraft.world.level.Level level, net.minecraft.core.BlockPos pos, BlockState state, net.minecraft.world.entity.player.Player player) {
-        if (!level.isClientSide() && (declares("func_176208_a") || legacy instanceof legacybridge.v1122.net.minecraft.block.BlockBed)) try {
+        if (!level.isClientSide() && !declares("removedByPlayer") /* that one tells onBlockHarvested itself */ && (declares("func_176208_a") || legacy instanceof legacybridge.v1122.net.minecraft.block.BlockBed)) try {
             legacy.func_176208_a(LegacyWorlds.get(level), new legacybridge.v1122.net.minecraft.util.math.BlockPos(pos.getX(), pos.getY(), pos.getZ()), legacyState(state), LegacyMenus.player(player));
         } catch (RuntimeException | LinkageError e) {
             LegacyBridgeMod.LOG.error("legacy onBlockHarvested of {} failed", legacy.getRegistryName(), e);
         }
         return super.playerWillDestroy(level, pos, state, player);
+    }
+
+    /** Forge's removedByPlayer, for a block with its own: it says what goes (Forge Multipart takes one part and leaves the rest of the space). */
+    @Override
+    public boolean onDestroyedByPlayer(BlockState state, net.minecraft.world.level.Level level, net.minecraft.core.BlockPos pos, net.minecraft.world.entity.player.Player player,
+            net.minecraft.world.item.ItemStack tool, boolean willHarvest, net.minecraft.world.level.material.FluidState fluid) {
+        if (!declares("removedByPlayer")) return super.onDestroyedByPlayer(state, level, pos, player, tool, willHarvest, fluid);
+        var lp = level.isClientSide() ? LegacyPlayerTick.Client.looking(player) : LegacyMenus.player(player);
+        if (lp == null) return super.onDestroyedByPlayer(state, level, pos, player, tool, willHarvest, fluid);
+        try {
+            boolean removed = legacy.removedByPlayer(legacyState(state), LegacyWorlds.get(level), new legacybridge.v1122.net.minecraft.util.math.BlockPos(pos.getX(), pos.getY(), pos.getZ()), lp, willHarvest);
+            // one that stays for its harvestBlock (EnderStorage) goes now: its drops come the modern way (playerDestroy)
+            if (removed && willHarvest && !level.isClientSide() && level.getBlockState(pos).is(this)) return super.onDestroyedByPlayer(state, level, pos, player, tool, willHarvest, fluid);
+            return removed;
+        } catch (RuntimeException | LinkageError e) {
+            LegacyBridgeMod.LOG.error("legacy removedByPlayer of {} failed", legacy.getRegistryName(), e);
+            return super.onDestroyedByPlayer(state, level, pos, player, tool, willHarvest, fluid);
+        }
     }
 
     /** 1.12.2's harvestBlock, for a block with its own (the Aether's double drops and amber, berry bushes): it drops what it likes. */
@@ -482,14 +520,9 @@ public class LegacyBridgeBlock extends Block implements net.minecraft.world.leve
         } catch (RuntimeException | LinkageError e) { LegacyBridgeMod.LOG.error("legacy experience of {} failed", legacy.getRegistryName(), e); return 0; }
     }
 
-    private final java.util.Map<String, Boolean> declared = new java.util.concurrent.ConcurrentHashMap<>();
     /** Whether the mod's own class (or one of its parents) has that method, not only the facade. */
     private boolean declares(String method) {
-        return declared.computeIfAbsent(method, name -> {
-            for (Class<?> c = legacy.getClass(); c != null && !c.getName().startsWith("legacybridge."); c = c.getSuperclass())
-                for (var m : c.getDeclaredMethods()) if (m.getName().equals(name)) return true;
-            return false;
-        });
+        return legacybridge.facade.Overrides.has(legacy.getClass(), null, method);
     }
 
     /** 1.12.2 slipperiness (quicksoil): the legacy block's, 0.6 being ordinary ground in both games. */
@@ -545,29 +578,18 @@ public class LegacyBridgeBlock extends Block implements net.minecraft.world.leve
     }
 
     /** Does the legacy block do anything on right-click (a window, ProjectE's transmutation table)? Only then is the click taken, so blocks that don't stay placeable-against. */
-    private Boolean activates;
-    private boolean activates() {
-        if (activates == null) {
-            boolean own = false;
-            for (Class<?> c = legacy.getClass(); c != null && c != legacybridge.v1122.net.minecraft.block.Block.class; c = c.getSuperclass()) {
-                try { c.getDeclaredMethod("func_180639_a", legacybridge.v1122.net.minecraft.world.World.class, legacybridge.v1122.net.minecraft.util.math.BlockPos.class, legacybridge.v1122.net.minecraft.block.state.IBlockState.class,
-                        legacybridge.v1122.net.minecraft.entity.player.EntityPlayer.class, legacybridge.v1122.net.minecraft.util.EnumHand.class, legacybridge.v1122.net.minecraft.util.EnumFacing.class, float.class, float.class, float.class); own = true; break; }
-                catch (NoSuchMethodException e) { /* next superclass */ }
-            }
-            activates = own;
-        }
-        return activates;
+    final boolean activates() {
+        return legacybridge.facade.Overrides.has(legacy.getClass(), legacybridge.v1122.net.minecraft.block.Block.class, "func_180639_a");
     }
 
-    /** Right-click: the legacy block's own onBlockActivated (tile entity blocks do this in LegacyBridgeEntityBlock). */
+    /** Right-click: the legacy block's own onBlockActivated (tile entity blocks: LegacyBridgeEntityBlock). */
     @Override
     protected net.minecraft.world.InteractionResult useWithoutItem(BlockState state, net.minecraft.world.level.Level level, net.minecraft.core.BlockPos pos,
             net.minecraft.world.entity.player.Player player, net.minecraft.world.phys.BlockHitResult hit) {
         if (!activates()) return net.minecraft.world.InteractionResult.PASS;
         if (!(player instanceof net.minecraft.server.level.ServerPlayer sp)) {
-            // 1.12.2 ran onBlockActivated on the client too: a block with no tile entity may open its screen only there (the Aether's Sun Altar)
-            // shortcut: blocks with a tile entity still run on the server only; run both if one opens a screen of its own on the client
-            if (level.isClientSide() && !(this instanceof LegacyBridgeEntityBlock)) LegacyPlayerTick.Client.activate(player, this, state, pos, hit);
+            // 1.12.2 ran onBlockActivated on the client too: a block may open its screen only there (the Aether's Sun Altar, Wireless Redstone's transmitter)
+            if (level.isClientSide()) LegacyPlayerTick.Client.activate(player, this, state, pos, hit);
             return net.minecraft.world.InteractionResult.SUCCESS; // the server decides
         }
         return LegacyMenus.open(sp, pos, hit.getDirection(), hit.getLocation()) ? net.minecraft.world.InteractionResult.SUCCESS_SERVER : net.minecraft.world.InteractionResult.PASS;

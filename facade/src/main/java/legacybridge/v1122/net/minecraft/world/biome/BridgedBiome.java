@@ -100,4 +100,15 @@ public final class BridgedBiome extends legacybridge.v1122.net.minecraft.world.b
     /** isSnowyBiome (getEnableSnow) */
     @Override public boolean func_150559_j() { return temperature < 0.15F; }
     @Override public String toString() { return "BridgedBiome[" + id + "]"; }
+
+    /** 1.12.2's height (base, variation) of the vanilla biome this stands for: mod world generators shape their land with it. */
+    private float[] legacyBridgeHeights() {
+        String n = String.valueOf(getRegistryName());
+        return n.contains("deep") && n.contains("ocean") ? new float[] {-1.8F, 0.1F} : n.contains("ocean") ? new float[] {-1F, 0.1F} : n.contains("river") ? new float[] {-0.5F, 0F}
+                : n.contains("swamp") ? new float[] {-0.2F, 0.1F} : n.contains("beach") || n.contains("shore") ? new float[] {0F, 0.025F}
+                : n.contains("windswept") || n.contains("peaks") || n.contains("slopes") ? new float[] {1F, 0.5F} : n.contains("plains") || n.contains("desert") || n.contains("savanna") ? new float[] {0.125F, 0.05F}
+                : n.contains("taiga") ? new float[] {0.2F, 0.2F} : new float[] {0.1F, 0.2F};
+    }
+    @Override public float func_185355_j() { return legacyBridgeHeights()[0]; }
+    @Override public float func_185360_m() { return legacyBridgeHeights()[1]; }
 }

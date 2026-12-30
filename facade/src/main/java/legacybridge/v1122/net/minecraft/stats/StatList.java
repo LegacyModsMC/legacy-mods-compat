@@ -7,7 +7,7 @@ public class StatList {
     public static legacybridge.v1122.net.minecraft.stats.StatBase func_188055_a(legacybridge.v1122.net.minecraft.block.Block p0) {
         return null;
     }
-    protected StatList() {}
+    public StatList() {}
     // ---- added by tools/stubgen --merge
     public static legacybridge.v1122.net.minecraft.stats.StatBase field_188111_y;
     public static legacybridge.v1122.net.minecraft.stats.StatBase field_188084_R;
@@ -29,4 +29,6 @@ public class StatList {
     public static legacybridge.v1122.net.minecraft.stats.StatBase field_188077_K;
     public static legacybridge.v1122.net.minecraft.stats.StatBase field_188078_L;
     public static legacybridge.v1122.net.minecraft.stats.StatBase field_188079_M;
+    // ---- added by tools/stubgen --merge
+    public static legacybridge.v1122.net.minecraft.stats.StatBase field_151186_x = new StatBase("stat.animalsBred", null, StatBase.field_75980_h);
 }

@@ -74,4 +74,8 @@ public class EnumHelper {
     public static legacybridge.v1122.net.minecraft.item.EnumRarity addRarity(java.lang.String p0, legacybridge.v1122.net.minecraft.util.text.TextFormatting p1, java.lang.String p2) {
         return (legacybridge.v1122.net.minecraft.item.EnumRarity) addEnum(legacybridge.v1122.net.minecraft.item.EnumRarity.class, p0, new Class[] {legacybridge.v1122.net.minecraft.util.text.TextFormatting.class}, new Object[] {p1}); // shortcut: the display name (p2) is not kept
     }
+    // ---- added by tools/stubgen --merge
+    public static void setFailsafeFieldValue(java.lang.reflect.Field p0, java.lang.Object p1, java.lang.Object p2) {
+        legacybridge.facade.Stub.hit("EnumHelper.setFailsafeFieldValue(Ljava/lang/reflect/Field;Ljava/lang/Object;Ljava/lang/Object;)V");
+    }
 }

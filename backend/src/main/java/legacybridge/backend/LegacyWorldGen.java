@@ -29,6 +29,7 @@ final class LegacyWorldGen {
 
     static void onChunkLoad(ChunkEvent.Load e) {
         if (!(e.getLevel() instanceof ServerLevel level) || !(e.getChunk() instanceof net.minecraft.world.level.chunk.LevelChunk chunk)) return;
+        LegacyDimensions.USED.add(level);
         if (e.isNewChunk()) chunk.setData(PENDING, true);
         if (chunk.getData(PENDING)) synchronized (QUEUE) { QUEUE.computeIfAbsent(level, k -> new LinkedHashSet<>()).add(chunk.getPos()); }
     }

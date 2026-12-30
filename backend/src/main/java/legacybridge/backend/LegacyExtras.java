@@ -35,6 +35,8 @@ final class LegacyExtras {
         boolean bridged = m.getItem() instanceof LegacyBridgeItem || m.getItem() instanceof LegacyBridgeBlockItem;
         var extra = patch.forget(t -> t == DataComponents.CUSTOM_DATA || t == DataComponents.ENCHANTMENTS || t == DataComponents.DAMAGE
                 || bridged && t == DataComponents.CUSTOM_MODEL_DATA); // the bridge's own: variant and NBT, already in the legacy stack
+        var name = m.get(DataComponents.CUSTOM_NAME);
+        if (name != null && name.equals(net.minecraft.network.chat.Component.literal(name.getString()))) extra = extra.forget(t -> t == DataComponents.CUSTOM_NAME); // plain: 1.12.2's own display.Name holds it all
         var newer = LegacyEnchantments.newer(m);
         if (extra.isEmpty() && newer.isEmpty()) return true;
         var registries = registries();

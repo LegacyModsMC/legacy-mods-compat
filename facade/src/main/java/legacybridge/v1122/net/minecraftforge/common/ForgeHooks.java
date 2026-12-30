@@ -73,4 +73,12 @@ public class ForgeHooks {
     // ---- added by tools/stubgen --merge
     /** onTravelToDimension. shortcut: no EntityTravelToDimensionEvent is posted (no mod here cancels one); always allowed. */
     public static boolean onTravelToDimension(legacybridge.v1122.net.minecraft.entity.Entity p0, int p1) { return true; }
+    // ---- added by tools/stubgen --merge
+    /** onPlayerTossEvent: the player throws the item. The bridge posts ItemTossEvent for throws in the game itself; here for a mod's own. */
+    public static legacybridge.v1122.net.minecraft.entity.item.EntityItem onPlayerTossEvent(legacybridge.v1122.net.minecraft.entity.player.EntityPlayer player, legacybridge.v1122.net.minecraft.item.ItemStack item, boolean includeName) {
+        return player.func_146097_a(item, false, includeName);
+    }
+    // ---- added by tools/stubgen --merge
+    public static float getEnchantPower(legacybridge.v1122.net.minecraft.world.World p0, legacybridge.v1122.net.minecraft.util.math.BlockPos p1) { return p0.func_180495_p(p1).func_177230_c().getEnchantPowerBonus(p0, p1); }
+    public static legacybridge.v1122.net.minecraftforge.event.entity.player.PlayerInteractEvent.RightClickBlock onRightClickBlock(legacybridge.v1122.net.minecraft.entity.player.EntityPlayer p0, legacybridge.v1122.net.minecraft.util.EnumHand p1, legacybridge.v1122.net.minecraft.util.math.BlockPos p2, legacybridge.v1122.net.minecraft.util.EnumFacing p3, legacybridge.v1122.net.minecraft.util.math.Vec3d p4) { var e = new legacybridge.v1122.net.minecraftforge.event.entity.player.PlayerInteractEvent.RightClickBlock(p0, p1, p2, p3, p4); legacyBridgePost(e); return e; }
 }

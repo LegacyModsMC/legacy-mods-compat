@@ -52,4 +52,18 @@ public class ARBShaderObjects {
         return 0;
     }
     protected ARBShaderObjects() {}
+    // ---- added by tools/stubgen --merge
+    public static void glDetachObjectARB(int p0, int p1) {
+        legacybridge.facade.Stub.hit("ARBShaderObjects.glDetachObjectARB(II)V");
+    }
+    public static void glUniform3fARB(int p0, float p1, float p2, float p3) {
+        legacybridge.facade.Stub.hit("ARBShaderObjects.glUniform3fARB(IFFF)V");
+    }
+    // ---- added by tools/stubgen --merge
+    public static void glUniform2fARB(int p0, float p1, float p2) {
+        legacybridge.facade.Stub.hit("ARBShaderObjects.glUniform2fARB(IFF)V");
+    }
+    public static void glUniform4fARB(int p0, float p1, float p2, float p3, float p4) {
+        legacybridge.facade.Stub.hit("ARBShaderObjects.glUniform4fARB(IFFFF)V");
+    }
 }

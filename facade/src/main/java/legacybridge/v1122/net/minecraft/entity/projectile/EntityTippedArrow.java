@@ -15,6 +15,9 @@ public class EntityTippedArrow extends legacybridge.v1122.net.minecraft.entity.p
     /** arrowHit(living): shortcut: no tipped-potion effects */
     protected void func_184548_a(legacybridge.v1122.net.minecraft.entity.EntityLivingBase p0) { }
     protected legacybridge.v1122.net.minecraft.item.ItemStack func_184550_j() { return new legacybridge.v1122.net.minecraft.item.ItemStack(legacybridge.v1122.net.minecraft.init.Items.field_151032_g); }
+    public EntityTippedArrow(legacybridge.v1122.net.minecraft.world.World p0, double p1, double p2, double p3) {
+        super(p0, p1, p2, p3);
+    }
     protected EntityTippedArrow() {}
     // ---- added by tools/stubgen --merge
     public void func_184555_a(legacybridge.v1122.net.minecraft.item.ItemStack p0) {

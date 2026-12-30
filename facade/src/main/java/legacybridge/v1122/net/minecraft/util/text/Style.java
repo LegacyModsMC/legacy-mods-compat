@@ -4,7 +4,7 @@ package legacybridge.v1122.net.minecraft.util.text;
 
 @SuppressWarnings({"all", "unchecked", "rawtypes"})
 public class Style {
-    private legacybridge.v1122.net.minecraft.util.text.TextFormatting color;
+    legacybridge.v1122.net.minecraft.util.text.TextFormatting color;
     public Style() {}
     /** setColor */
     public legacybridge.v1122.net.minecraft.util.text.Style func_150238_a(legacybridge.v1122.net.minecraft.util.text.TextFormatting color) { this.color = color; return this; }
@@ -17,5 +17,5 @@ public class Style {
         this.bold = p0;
         return this;
     }
-    private Boolean bold;
+    Boolean bold;
 }

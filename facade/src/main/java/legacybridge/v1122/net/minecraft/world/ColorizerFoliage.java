@@ -12,4 +12,9 @@ public class ColorizerFoliage {
     public static int func_77468_c() {
         return 0x48B518; // basic, 1.12.2's constant
     }
+    // ---- added by tools/stubgen --merge
+    public static int func_77470_a(double p0, double p1) {
+        legacybridge.facade.Stub.hit("ColorizerFoliage.func_77470_a(DD)I");
+        return 0;
+    }
 }

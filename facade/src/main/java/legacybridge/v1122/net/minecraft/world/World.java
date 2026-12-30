@@ -190,8 +190,7 @@ public abstract class World implements legacybridge.v1122.net.minecraft.world.IB
         return func_180495_p(pos).func_177230_c().func_176200_f(this, pos);
     }
     public int func_181545_F() {
-        legacybridge.facade.Stub.hit("World.func_181545_F()I");
-        return 0;
+        return 63; // getSeaLevel. shortcut: 1.12.2's default for every mod dimension
     }
     public boolean func_175640_z(legacybridge.v1122.net.minecraft.util.math.BlockPos p0) {
         legacybridge.facade.Stub.hit("World.func_175640_z(Lnet/minecraft/util/math/BlockPos;)Z");
@@ -234,8 +233,9 @@ public abstract class World implements legacybridge.v1122.net.minecraft.world.IB
         legacybridge.facade.Stub.hit("World.func_72912_H()Lnet/minecraft/world/storage/WorldInfo;");
         return null;
     }
+    private final java.util.Map<String, String> legacyBridgeRules = new java.util.concurrent.ConcurrentHashMap<>();
     public legacybridge.v1122.net.minecraft.world.GameRules func_82736_K() {
-        return new legacybridge.v1122.net.minecraft.world.GameRules(this instanceof legacybridge.facade.world.BridgedWorld w ? w.access() : null);
+        return new legacybridge.v1122.net.minecraft.world.GameRules(this instanceof legacybridge.facade.world.BridgedWorld w ? w.access() : null).legacyBridgeAdded(legacyBridgeRules);
     }
     public float func_72819_i(float p0) {
         legacybridge.facade.Stub.hit("World.func_72819_i(F)F");
@@ -281,6 +281,7 @@ public abstract class World implements legacybridge.v1122.net.minecraft.world.IB
     private static final legacybridge.v1122.net.minecraft.world.storage.loot.LootTableManager LOOT_TABLES = new legacybridge.v1122.net.minecraft.world.storage.loot.LootTableManager();
     /** getLootTableManager */
     public legacybridge.v1122.net.minecraft.world.storage.loot.LootTableManager func_184146_ak() { return LOOT_TABLES; }
+    public static legacybridge.v1122.net.minecraft.world.storage.loot.LootTableManager legacyBridgeLootTables() { return LOOT_TABLES; }
     protected World() {}
     /** removeEntity (BridgedWorld: the real one) */
     public void func_72900_e(legacybridge.v1122.net.minecraft.entity.Entity e) { e.func_70106_y(); }
@@ -379,8 +380,12 @@ public abstract class World implements legacybridge.v1122.net.minecraft.world.IB
     /** getMapStorage: saved data shared by all dimensions */
     public legacybridge.v1122.net.minecraft.world.storage.MapStorage func_175693_T() {
         var dir = this instanceof legacybridge.facade.world.BridgedWorld b ? b.access().legacyDataDir() : null;
-        return legacybridge.v1122.net.minecraft.world.storage.MapStorage.forDir(dir == null ? null : dir.getParent().resolve("global"));
+        if (dir != null) return legacybridge.v1122.net.minecraft.world.storage.MapStorage.forDir(dir.getParent().resolve("global"));
+        // a client world keeps its data in memory, one store for as long as it lives (1.12.2 SaveDataMemoryStorage)
+        if (legacyBridgeMemory == null) legacyBridgeMemory = legacybridge.v1122.net.minecraft.world.storage.MapStorage.forDir(null);
+        return legacyBridgeMemory;
     }
+    private legacybridge.v1122.net.minecraft.world.storage.MapStorage legacyBridgeMemory;
     // ---- added by tools/stubgen --merge
     public boolean restoringBlockSnapshots;
     /** isAreaLoaded(from, to), as 1.12.2: every chunk the box touches is loaded (asked through isBlockLoaded). */
@@ -416,9 +421,13 @@ public abstract class World implements legacybridge.v1122.net.minecraft.world.IB
     public void func_175641_c(legacybridge.v1122.net.minecraft.util.math.BlockPos p0, legacybridge.v1122.net.minecraft.block.Block p1, int p2, int p3) {
         legacybridge.facade.Stub.hit("World.func_175641_c(Lnet/minecraft/util/math/BlockPos;Lnet/minecraft/block/Block;II)V");
     }
+    /** getSaveHandler: only its folders */
     public legacybridge.v1122.net.minecraft.world.storage.ISaveHandler func_72860_G() {
-        legacybridge.facade.Stub.hit("World.func_72860_G()Lnet/minecraft/world/storage/ISaveHandler;");
-        return null;
+        return new legacybridge.v1122.net.minecraft.world.storage.ISaveHandler() {
+            @Override public java.io.File func_75765_b() { return legacybridge.v1122.net.minecraftforge.common.DimensionManager.getCurrentSaveRootDirectory(); }
+            /** where the shared saved data is, so a mod that lists its own files there finds them */
+            @Override public java.io.File func_75758_b(java.lang.String name) { return func_175693_T().legacyBridgeFile(name); }
+        };
     }
     /** getDifficultyForLocation (BridgedWorld: the real one) */
     public legacybridge.v1122.net.minecraft.world.DifficultyInstance func_175649_E(legacybridge.v1122.net.minecraft.util.math.BlockPos pos) { return new legacybridge.v1122.net.minecraft.world.DifficultyInstance(); }
@@ -589,5 +598,71 @@ public abstract class World implements legacybridge.v1122.net.minecraft.world.IB
     /** handleMaterialAcceleration: is the entity in it. shortcut: the current does not push it */
     public boolean func_72918_a(legacybridge.v1122.net.minecraft.util.math.AxisAlignedBB p0, legacybridge.v1122.net.minecraft.block.material.Material p1, legacybridge.v1122.net.minecraft.entity.Entity p2) {
         return legacyBridgeAny(p0, m -> m == p1);
+    }
+    // ---- added by tools/stubgen --merge
+    /** isRainingAt: it rains, the spot is open to the sky and its biome gets rain (not snow) */
+    public boolean func_175727_C(legacybridge.v1122.net.minecraft.util.math.BlockPos pos) {
+        return this instanceof legacybridge.facade.world.BridgedWorld w && w.access() != null && w.access().rainingAt(pos.func_177958_n(), pos.func_177956_o(), pos.func_177952_p());
+    }
+    // ---- added by tools/stubgen --merge
+    public legacybridge.v1122.net.minecraft.village.VillageCollection field_72982_D = new legacybridge.v1122.net.minecraft.village.VillageCollection();
+    public java.lang.String func_72827_u() {
+        legacybridge.facade.Stub.hit("World.func_72827_u()Ljava/lang/String;");
+        return null;
+    }
+    /** getUniqueDataId: the next free number for that kind of saved data */
+    public int func_72841_b(java.lang.String p0) { return func_175693_T().func_75743_a(p0); }
+    /** markBlockRangeForRenderUpdate. shortcut: nothing; the bridge redraws a block when its tile data arrives */
+    public void func_147458_c(int x1, int y1, int z1, int x2, int y2, int z2) {}
+    /** addTileEntity: into the lists of loaded and ticking ones */
+    public boolean func_175700_a(legacybridge.v1122.net.minecraft.tileentity.TileEntity te) {
+        boolean isNew = !field_147482_g.contains(te) && field_147482_g.add(te);
+        if (te instanceof legacybridge.v1122.net.minecraft.util.ITickable && !field_175730_i.contains(te)) field_175730_i.add(te);
+        return isNew;
+    }
+    // ---- added by tools/stubgen --merge
+    public float field_73003_n;
+    public float field_73004_o;
+    public float field_73018_p;
+    public float field_73017_q;
+    public int func_189649_b(int p0, int p1) {
+        legacybridge.facade.Stub.hit("World.func_189649_b(II)I");
+        return 0;
+    }
+    public legacybridge.v1122.net.minecraft.util.math.Vec3d func_72833_a(legacybridge.v1122.net.minecraft.entity.Entity p0, float p1) {
+        legacybridge.facade.Stub.hit("World.func_72833_a(Lnet/minecraft/entity/Entity;F)Lnet/minecraft/util/math/Vec3d;");
+        return null;
+    }
+    public legacybridge.v1122.net.minecraft.util.math.Vec3d func_72824_f(float p0) {
+        legacybridge.facade.Stub.hit("World.func_72824_f(F)Lnet/minecraft/util/math/Vec3d;");
+        return null;
+    }
+    public float func_72880_h(float p0) {
+        legacybridge.facade.Stub.hit("World.func_72880_h(F)F");
+        return 0F;
+    }
+    public void func_72866_a(legacybridge.v1122.net.minecraft.entity.Entity p0, boolean p1) {
+        legacybridge.facade.Stub.hit("World.func_72866_a(Lnet/minecraft/entity/Entity;Z)V");
+    }
+    public boolean func_175675_v(legacybridge.v1122.net.minecraft.util.math.BlockPos p0) {
+        legacybridge.facade.Stub.hit("World.func_175675_v(Lnet/minecraft/util/math/BlockPos;)Z");
+        return false;
+    }
+    public boolean func_175708_f(legacybridge.v1122.net.minecraft.util.math.BlockPos p0, boolean p1) {
+        legacybridge.facade.Stub.hit("World.func_175708_f(Lnet/minecraft/util/math/BlockPos;Z)Z");
+        return false;
+    }
+    /** setRandomSeed: the world's Random, seeded for a structure at (x, z) as 1.12.2's formula. */
+    public java.util.Random func_72843_D(int x, int z, int salt) {
+        field_73012_v.setSeed(x * 341873128712L + z * 132897987541L + func_72905_C() + salt);
+        return field_73012_v;
+    }
+    public double func_72919_O() {
+        legacybridge.facade.Stub.hit("World.func_72919_O()D");
+        return 0D;
+    }
+    public int func_175658_ac() {
+        legacybridge.facade.Stub.hit("World.func_175658_ac()I");
+        return 0;
     }
 }

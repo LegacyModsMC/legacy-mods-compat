@@ -16,4 +16,8 @@ public interface ITextureObject {
     default void func_174935_a() {
         legacybridge.facade.Stub.hit("ITextureObject.func_174935_a()V");
     }
+    // ---- added by tools/stubgen --merge
+    default void func_110551_a(legacybridge.v1122.net.minecraft.client.resources.IResourceManager p0) {
+        legacybridge.facade.Stub.hit("ITextureObject.func_110551_a(Lnet/minecraft/client/resources/IResourceManager;)V");
+    }
 }

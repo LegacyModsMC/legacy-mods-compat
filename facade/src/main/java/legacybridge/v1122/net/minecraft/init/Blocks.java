@@ -122,6 +122,14 @@ public class Blocks {
     public static legacybridge.v1122.net.minecraft.block.Block field_150342_X;
     public static legacybridge.v1122.net.minecraft.block.Block field_150442_at;
     public static legacybridge.v1122.net.minecraft.block.Block field_150456_au;
+    public static legacybridge.v1122.net.minecraft.block.Block field_150437_az;
+    public static legacybridge.v1122.net.minecraft.block.BlockRedstoneRepeater field_150416_aS;
+    public static legacybridge.v1122.net.minecraft.block.BlockRedstoneComparator field_150455_bV;
+    public static legacybridge.v1122.net.minecraft.block.Block field_185767_cT;
+    public static legacybridge.v1122.net.minecraft.block.Block field_185768_cU;
+    public static legacybridge.v1122.net.minecraft.block.Block field_185772_cY;
+    public static legacybridge.v1122.net.minecraft.block.Block field_189878_dg;
+    public static legacybridge.v1122.net.minecraft.block.Block field_189879_dh;
     public static legacybridge.v1122.net.minecraft.block.Block field_150429_aA;
     public static legacybridge.v1122.net.minecraft.block.Block field_150430_aB;
     public static legacybridge.v1122.net.minecraft.block.Block field_150414_aQ;
@@ -218,4 +226,9 @@ public class Blocks {
     // ---- added by tools/stubgen --merge
     public static legacybridge.v1122.net.minecraft.block.Block field_150472_an;
     public static legacybridge.v1122.net.minecraft.block.Block field_150370_cb;
+    // ---- added by tools/stubgen --merge
+    public static legacybridge.v1122.net.minecraft.block.Block field_150379_bu;
+    // ---- added by tools/stubgen --merge
+    public static legacybridge.v1122.net.minecraft.block.Block field_150476_ad;
+    public static legacybridge.v1122.net.minecraft.block.BlockDoor field_180413_ao;
 }

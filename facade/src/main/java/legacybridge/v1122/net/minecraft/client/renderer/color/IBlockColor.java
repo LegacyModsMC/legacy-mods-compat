@@ -4,8 +4,6 @@ package legacybridge.v1122.net.minecraft.client.renderer.color;
 
 @SuppressWarnings({"all", "unchecked", "rawtypes"})
 public interface IBlockColor {
-    default int func_186720_a(legacybridge.v1122.net.minecraft.block.state.IBlockState p0, legacybridge.v1122.net.minecraft.world.IBlockAccess p1, legacybridge.v1122.net.minecraft.util.math.BlockPos p2, int p3) {
-        legacybridge.facade.Stub.hit("IBlockColor.func_186720_a(Lnet/minecraft/block/state/IBlockState;Lnet/minecraft/world/IBlockAccess;Lnet/minecraft/util/math/BlockPos;I)I");
-        return 0;
-    }
+    /** colorMultiplier */
+    int func_186720_a(legacybridge.v1122.net.minecraft.block.state.IBlockState p0, legacybridge.v1122.net.minecraft.world.IBlockAccess p1, legacybridge.v1122.net.minecraft.util.math.BlockPos p2, int p3);
 }

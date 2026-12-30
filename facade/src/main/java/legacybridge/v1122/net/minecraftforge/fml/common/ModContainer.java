@@ -32,4 +32,5 @@ public interface ModContainer {
         legacybridge.facade.Stub.hit("ModContainer.getMetadata()Lnet/minecraftforge/fml/common/ModMetadata;");
         return null;
     }
+    default java.lang.String getVersion() { var m = getMetadata(); return m == null || m.version == null ? "" : m.version; }
 }

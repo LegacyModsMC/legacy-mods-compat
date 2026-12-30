@@ -9,5 +9,5 @@ public class LootConditionManager {
     public static void func_186639_a(legacybridge.v1122.net.minecraft.world.storage.loot.conditions.LootCondition.Serializer p0) { SERIALIZERS.put(p0.legacyBridgeName, p0); }
     /** The mod's serializer of this name, or null. */
     public static LootCondition.Serializer legacyBridgeSerializer(String name) { return SERIALIZERS.get(name); }
-    protected LootConditionManager() {}
+    public LootConditionManager() {}
 }

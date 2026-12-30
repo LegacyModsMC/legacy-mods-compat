@@ -8,7 +8,7 @@ public class WorldEntitySpawner {
         legacybridge.facade.Stub.hit("WorldEntitySpawner.func_180267_a(Lnet/minecraft/entity/EntityLiving$SpawnPlacementType;Lnet/minecraft/world/World;Lnet/minecraft/util/math/BlockPos;)Z");
         return false;
     }
-    protected WorldEntitySpawner() {}
+    public WorldEntitySpawner() {}
     // ---- added by tools/stubgen --merge
     public static void func_77191_a(legacybridge.v1122.net.minecraft.world.World p0, legacybridge.v1122.net.minecraft.world.biome.Biome p1, int p2, int p3, int p4, int p5, java.util.Random p6) {
         // shortcut: no worldgen-time animal spawns (performWorldGenSpawning); add when a mod's dimension needs initial mobs.

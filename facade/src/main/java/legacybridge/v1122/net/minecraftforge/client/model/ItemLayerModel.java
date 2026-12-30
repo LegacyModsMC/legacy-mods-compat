@@ -5,6 +5,7 @@ package legacybridge.v1122.net.minecraftforge.client.model;
 @SuppressWarnings({"all", "unchecked", "rawtypes"})
 public class ItemLayerModel implements legacybridge.v1122.net.minecraftforge.client.model.IModel {
     private com.google.common.collect.ImmutableList textures = com.google.common.collect.ImmutableList.of(); // ResourceLocations, one per layer
+    private legacybridge.v1122.net.minecraft.client.renderer.block.model.ItemOverrideList overrides = legacybridge.v1122.net.minecraft.client.renderer.block.model.ItemOverrideList.field_188022_a;
     public ItemLayerModel(com.google.common.collect.ImmutableList p0) { textures = p0; }
     public java.util.Collection getTextures() { return textures; }
     /** bake: layer i's quads (tint index i), as Forge; the first layer is the particle sprite. shortcut: the model state (offsets, perspectives) is not applied */
@@ -23,7 +24,7 @@ public class ItemLayerModel implements legacybridge.v1122.net.minecraftforge.cli
             @Override public boolean func_177556_c() { return false; }
             @Override public boolean func_188618_c() { return false; }
             @Override public legacybridge.v1122.net.minecraft.client.renderer.texture.TextureAtlasSprite func_177554_e() { return p; }
-            @Override public legacybridge.v1122.net.minecraft.client.renderer.block.model.ItemOverrideList func_188617_f() { return legacybridge.v1122.net.minecraft.client.renderer.block.model.ItemOverrideList.field_188022_a; }
+            @Override public legacybridge.v1122.net.minecraft.client.renderer.block.model.ItemOverrideList func_188617_f() { return overrides; }
         };
     }
     protected ItemLayerModel() {}
@@ -36,7 +37,7 @@ public class ItemLayerModel implements legacybridge.v1122.net.minecraftforge.cli
             Object t = p0.get("layer" + i);
             if (t != null) b.add(new legacybridge.v1122.net.minecraft.util.ResourceLocation(t.toString())); else if (i < textures.size()) b.add(textures.get(i));
         }
-        return new ItemLayerModel(b.build());
+        return new ItemLayerModel(b.build(), overrides);
     }
     // ---- added by tools/stubgen --merge
     /** Forge's item quads for one sprite: its front and back, and one thin side quad on every edge of an opaque pixel (the item's thickness). Without the sprite's pixels (none yet), front and back only. */
@@ -67,5 +68,9 @@ public class ItemLayerModel implements legacybridge.v1122.net.minecraftforge.cli
             d[i * 7 + 3] = -1; d[i * 7 + 4] = Float.floatToRawIntBits(v[i][3]); d[i * 7 + 5] = Float.floatToRawIntBits(v[i][4]);
         }
         return new legacybridge.v1122.net.minecraft.client.renderer.block.model.BakedQuad(d, tint, side, s, true, format);
+    }
+    // ---- added by tools/stubgen --merge
+    public ItemLayerModel(com.google.common.collect.ImmutableList p0, legacybridge.v1122.net.minecraft.client.renderer.block.model.ItemOverrideList p1) {
+        textures = p0; overrides = p1;
     }
 }

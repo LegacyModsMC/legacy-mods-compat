@@ -8,7 +8,7 @@ public class CompressedStreamTools {
     public static legacybridge.v1122.net.minecraft.nbt.NBTTagCompound func_152456_a(java.io.DataInput in, legacybridge.v1122.net.minecraft.nbt.NBTSizeTracker tracker) throws java.io.IOException { return (NBTTagCompound) legacybridge.facade.backend.Backend.Holder.get().readNbt(in, tracker == null ? 2097152L : tracker.legacyBridgeMax); }
     /** write: standard binary NBT (D20, through the backend) */
     public static void func_74800_a(legacybridge.v1122.net.minecraft.nbt.NBTTagCompound nbt, java.io.DataOutput out) throws java.io.IOException { legacybridge.facade.backend.Backend.Holder.get().writeNbt(nbt, out); }
-    protected CompressedStreamTools() {}
+    public CompressedStreamTools() {}
     // ---- added by tools/stubgen --merge
     /** readCompressed: gzipped binary NBT */
     public static NBTTagCompound func_74796_a(java.io.InputStream in) throws java.io.IOException {

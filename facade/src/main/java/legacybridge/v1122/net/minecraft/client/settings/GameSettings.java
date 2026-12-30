@@ -17,7 +17,7 @@ public class GameSettings {
     public java.lang.String field_74363_ab;
     /** isKeyDown */
     public static boolean func_100015_a(legacybridge.v1122.net.minecraft.client.settings.KeyBinding k) { return k != null && k.func_151470_d(); }
-    protected GameSettings() {}
+    public GameSettings() {}
     /** The client's legacy settings (D20). shortcut: only the language is set (en_us); key bindings and video options come with input and drawing. */
     public static GameSettings legacyBridgeCreate() {
         GameSettings g = new GameSettings();
@@ -77,5 +77,11 @@ public class GameSettings {
     // ---- added by tools/stubgen --merge
     public void func_74303_b() {
         // saveOptions: the modern game keeps its own
+    }
+    // ---- added by tools/stubgen --merge
+    public boolean field_74358_q;
+    public float func_186711_a(legacybridge.v1122.net.minecraft.util.SoundCategory p0) {
+        legacybridge.facade.Stub.hit("GameSettings.func_186711_a(Lnet/minecraft/util/SoundCategory;)F");
+        return 0F;
     }
 }

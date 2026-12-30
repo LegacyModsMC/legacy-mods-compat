@@ -1,43 +1,23 @@
-// GENERATED STUB by tools/stubgen from the 1.12.2 API surface used by the target mods.
-// Edit freely: stubgen never overwrites an existing file. Unimplemented members call Stub.hit(...).
 package legacybridge.v1122.net.minecraftforge.fml.common.versioning;
 
-@SuppressWarnings({"all", "unchecked", "rawtypes"})
-public class DefaultArtifactVersion implements legacybridge.v1122.net.minecraftforge.fml.common.versioning.ArtifactVersion {
-    public DefaultArtifactVersion(java.lang.String p0) {
-        legacybridge.facade.Stub.hit("DefaultArtifactVersion.<init>(Ljava/lang/String;)V");
+/** A mod's name with either its version or a range of versions it asks for. */
+public class DefaultArtifactVersion implements ArtifactVersion {
+    private final String label, version;
+    private final ComparableVersion order;
+    private VersionRange range;
+    public DefaultArtifactVersion(String version) { this("unknown", version); }
+    public DefaultArtifactVersion(String label, String version) { this.label = label; this.version = version; this.order = new ComparableVersion(version); }
+    public DefaultArtifactVersion(String label, VersionRange range) { this(label, range.toString()); this.range = range; }
+    @Override public String getLabel() { return label; }
+    @Override public String getVersionString() { return version; }
+    @Override public String getRangeString() { return range == null ? "any" : range.toString(); }
+    public VersionRange getRange() { return range; }
+    @Override public boolean containsVersion(ArtifactVersion source) {
+        if (!source.getLabel().equals(label)) return false;
+        return range != null ? range.containsVersion(source) : compareTo(source) == 0;
     }
-    public boolean equals(java.lang.Object p0) {
-        legacybridge.facade.Stub.hit("DefaultArtifactVersion.equals(Ljava/lang/Object;)Z");
-        return false;
-    }
-    public int compareTo(legacybridge.v1122.net.minecraftforge.fml.common.versioning.ArtifactVersion p0) {
-        legacybridge.facade.Stub.hit("DefaultArtifactVersion.compareTo(Lnet/minecraftforge/fml/common/versioning/ArtifactVersion;)I");
-        return 0;
-    }
-    public java.lang.String getLabel() {
-        legacybridge.facade.Stub.hit("DefaultArtifactVersion.getLabel()Ljava/lang/String;");
-        return null;
-    }
-    public boolean containsVersion(legacybridge.v1122.net.minecraftforge.fml.common.versioning.ArtifactVersion p0) {
-        legacybridge.facade.Stub.hit("DefaultArtifactVersion.containsVersion(Lnet/minecraftforge/fml/common/versioning/ArtifactVersion;)Z");
-        return false;
-    }
-    public java.lang.String getVersionString() {
-        legacybridge.facade.Stub.hit("DefaultArtifactVersion.getVersionString()Ljava/lang/String;");
-        return null;
-    }
-    public java.lang.String getRangeString() {
-        legacybridge.facade.Stub.hit("DefaultArtifactVersion.getRangeString()Ljava/lang/String;");
-        return null;
-    }
-    public java.lang.String toString() {
-        legacybridge.facade.Stub.hit("DefaultArtifactVersion.toString()Ljava/lang/String;");
-        return null;
-    }
-    public legacybridge.v1122.net.minecraftforge.fml.common.versioning.VersionRange getRange() {
-        legacybridge.facade.Stub.hit("DefaultArtifactVersion.getRange()Lnet/minecraftforge/fml/common/versioning/VersionRange;");
-        return null;
-    }
-    protected DefaultArtifactVersion() {}
+    @Override public int compareTo(ArtifactVersion o) { return order.compareTo(new ComparableVersion(o.getVersionString())); }
+    @Override public boolean equals(Object o) { return o instanceof DefaultArtifactVersion a && containsVersion(a); }
+    @Override public int hashCode() { return label.hashCode(); }
+    @Override public String toString() { return range == null ? label : label + "@" + range; }
 }

@@ -35,8 +35,7 @@ public abstract class PlayerList {
     /** getEntityViewDistance: how far players see, in blocks (IC2 Classic sends effects that far) */
     public int func_72372_a() { return legacybridge.facade.backend.Backend.Holder.get().viewDistance() * 16 - 16; }
     public legacybridge.v1122.net.minecraft.server.management.UserListOps func_152603_m() {
-        legacybridge.facade.Stub.hit("PlayerList.func_152603_m()Lnet/minecraft/server/management/UserListOps;");
-        return null;
+        return UserListOps.LEGACY_BRIDGE; // getOppedPlayers
     }
     public void func_72354_b(legacybridge.v1122.net.minecraft.entity.player.EntityPlayerMP p0, legacybridge.v1122.net.minecraft.world.WorldServer p1) {
         legacybridge.facade.Stub.hit("PlayerList.func_72354_b(Lnet/minecraft/entity/player/EntityPlayerMP;Lnet/minecraft/world/WorldServer;)V");

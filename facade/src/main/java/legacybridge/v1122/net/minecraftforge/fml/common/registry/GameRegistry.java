@@ -33,10 +33,11 @@ public class GameRegistry {
         var biome = world.func_180494_b(world.func_175645_m(corner.func_177982_a(16, 0, 16)));
         var own = world instanceof legacybridge.facade.world.BridgedWorld bw ? bw.legacyBridgeChunkGenerator() : null;
         if (own != null) { // a mod dimension: its generator populates (and decorates its biomes itself), as 1.12.2's Chunk.populate (D22)
-            synchronized (own) {
-                try { own.func_185931_b(cx, cz); }
-                catch (RuntimeException | LinkageError ex) { org.apache.logging.log4j.LogManager.getLogger("LegacyBridge").error("legacy chunk generator failed to populate chunk {},{}", cx, cz, ex); }
-            }
+            var lock = ((legacybridge.facade.world.BridgedWorld) world).legacyBridgeGeneratorLock;
+            lock.lock();
+            try { own.func_185931_b(cx, cz); }
+            catch (RuntimeException | LinkageError ex) { org.apache.logging.log4j.LogManager.getLogger("LegacyBridge").error("legacy chunk generator failed to populate chunk {},{}", cx, cz, ex); }
+            finally { lock.unlock(); }
         } else if (!(biome instanceof legacybridge.v1122.net.minecraft.world.biome.BridgedBiome)) { // a mod's own biome plants its trees and flowers; modern ones did so already
             rand.setSeed(chunkSeed);
             try { biome.func_180624_a(world, rand, corner); }
@@ -58,21 +59,23 @@ public class GameRegistry {
         try { legacybridge.v1122.net.minecraftforge.common.MinecraftForge.EVENT_BUS.post(post); }
         catch (RuntimeException | LinkageError ex) { org.apache.logging.log4j.LogManager.getLogger("LegacyBridge").error("legacy PopulateChunkEvent.Post failed in chunk {},{}", cx, cz, ex); }
     }
-    private static final java.util.Map<Class<?>, String> TE_IDS = new java.util.concurrent.ConcurrentHashMap<>();
-    private static final java.util.Map<String, Class<?>> TE_CLASSES = new java.util.concurrent.ConcurrentHashMap<>();
 
     /** As 1.12.2 TileEntity.register: the key becomes a ResourceLocation (bare keys land in "minecraft"). */
     public static void registerTileEntity(java.lang.Class p0, java.lang.String p1) {
-        String id = new legacybridge.v1122.net.minecraft.util.ResourceLocation(p1).toString();
-        TE_IDS.putIfAbsent(p0, id);
-        TE_CLASSES.putIfAbsent(id, p0);
+        var id = new legacybridge.v1122.net.minecraft.util.ResourceLocation(p1);
+        var all = legacybridge.v1122.net.minecraft.tileentity.TileEntity.field_190562_f;
+        synchronized (GameRegistry.class) { // mods load side by side
+            var was = all.func_177774_c(p0);
+            if (!all.func_148741_d(id)) all.func_82595_a(id, p0);
+            if (was != null) all.field_148758_b.put(p0, was); // a class keeps its first name
+        }
     }
     /** 1.12.2 (14.23.x) overload taking the id as a ResourceLocation. */
     public static void registerTileEntity(java.lang.Class p0, legacybridge.v1122.net.minecraft.util.ResourceLocation p1) { registerTileEntity(p0, p1.toString()); }
     /** Legacy Mods Compat: the saved "id" of a tile entity class, or null if unregistered. */
-    public static String legacyBridgeTileEntityId(Class<?> c) { return TE_IDS.get(c); }
+    public static String legacyBridgeTileEntityId(Class<?> c) { Object id = legacybridge.v1122.net.minecraft.tileentity.TileEntity.field_190562_f.func_177774_c(c); return id == null ? null : id.toString(); }
     /** Legacy Mods Compat: the tile entity class saved under an "id", or null. */
-    public static Class<?> legacyBridgeTileEntityClass(String id) { return TE_CLASSES.get(id); }
+    public static Class<?> legacyBridgeTileEntityClass(String id) { return (Class<?>) legacybridge.v1122.net.minecraft.tileentity.TileEntity.field_190562_f.func_82594_a(new legacybridge.v1122.net.minecraft.util.ResourceLocation(id)); }
     private static final java.util.List<legacybridge.v1122.net.minecraftforge.fml.common.IFuelHandler> FUEL_HANDLERS = new java.util.concurrent.CopyOnWriteArrayList<>();
     public static void registerFuelHandler(legacybridge.v1122.net.minecraftforge.fml.common.IFuelHandler p0) { FUEL_HANDLERS.add(p0); }
     /** getFuelValue: the largest burn time any registered fuel handler gives, as 1.12.2. */
@@ -85,12 +88,12 @@ public class GameRegistry {
     // ---- added by tools/stubgen --merge
     /**
      * findRegistry: the registry of an element class, as Forge 1.12.2 (BuildCraft's crafting lookup asks for IRecipe's). The recipe one
-     * also lists vanilla's recipes, as 1.12.2's did. shortcut: only the registries ForgeRegistries has; add when a mod asks for another.
+     * also lists vanilla's recipes, as 1.12.2's did. Null for a class with no registry.
      */
     public static legacybridge.v1122.net.minecraftforge.registries.IForgeRegistry findRegistry(java.lang.Class p0) {
         if (legacybridge.v1122.net.minecraft.item.crafting.IRecipe.class.isAssignableFrom(p0)) return WithVanillaRecipes.INSTANCE;
-        if (legacybridge.v1122.net.minecraft.block.Block.class.isAssignableFrom(p0)) return ForgeRegistries.BLOCKS;
-        if (legacybridge.v1122.net.minecraft.item.Item.class.isAssignableFrom(p0)) return ForgeRegistries.ITEMS;
+        for (var r : ForgeRegistries.inEventOrder()) if (r.getRegistrySuperType().isAssignableFrom(p0)) return r;
+        if (ForgeRegistries.VILLAGER_PROFESSIONS.getRegistrySuperType().isAssignableFrom(p0)) return ForgeRegistries.VILLAGER_PROFESSIONS;
         return null;
     }
     private static final class WithVanillaRecipes implements legacybridge.v1122.net.minecraftforge.registries.IForgeRegistry<legacybridge.v1122.net.minecraft.item.crafting.IRecipe> {

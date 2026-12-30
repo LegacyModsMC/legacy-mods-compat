@@ -15,7 +15,7 @@ public class PerspectiveMapWrapper implements legacybridge.v1122.net.minecraft.c
     /** The model and its transform for that perspective (null: none) */
     public static org.apache.commons.lang3.tuple.Pair handlePerspective(legacybridge.v1122.net.minecraft.client.renderer.block.model.IBakedModel p0, com.google.common.collect.ImmutableMap p1, legacybridge.v1122.net.minecraft.client.renderer.block.model.ItemCameraTransforms.TransformType p2) {
         Object t = p1 == null ? null : p1.get(p2);
-        return org.apache.commons.lang3.tuple.Pair.of(p0, t instanceof legacybridge.v1122.net.minecraftforge.common.model.TRSRTransformation tr ? tr.getMatrix() : null);
+        return org.apache.commons.lang3.tuple.Pair.of(p0, t instanceof legacybridge.v1122.net.minecraftforge.common.model.TRSRTransformation tr && !tr.isIdentity() ? legacybridge.v1122.net.minecraftforge.common.model.TRSRTransformation.blockCornerToCenter(tr).getMatrix() : null);
     }
     protected PerspectiveMapWrapper() {}
     // ---- added by tools/stubgen --merge
@@ -31,7 +31,7 @@ public class PerspectiveMapWrapper implements legacybridge.v1122.net.minecraft.c
     public boolean isAmbientOcclusion(legacybridge.v1122.net.minecraft.block.state.IBlockState p0) { return parent != null && parent.func_177555_b(); }
     // ---- added by tools/stubgen --merge
     public static org.apache.commons.lang3.tuple.Pair handlePerspective(legacybridge.v1122.net.minecraft.client.renderer.block.model.IBakedModel p0, legacybridge.v1122.net.minecraftforge.common.model.IModelState p1, legacybridge.v1122.net.minecraft.client.renderer.block.model.ItemCameraTransforms.TransformType p2) {
-        legacybridge.facade.Stub.hit("PerspectiveMapWrapper.handlePerspective(Lnet/minecraft/client/renderer/block/model/IBakedModel;Lnet/minecraftforge/common/model/IModelState;Lnet/minecraft/client/renderer/block/model/ItemCameraTransforms$TransformType;)Lorg/apache/commons/lang3/tuple/Pair;");
-        return null;
+        Object t = p1.apply(java.util.Optional.of(p2)).orElse(null);
+        return handlePerspective(p0, t == null ? null : com.google.common.collect.ImmutableMap.of(p2, t), p2);
     }
 }

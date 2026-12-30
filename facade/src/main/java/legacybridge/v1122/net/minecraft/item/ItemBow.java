@@ -9,9 +9,9 @@ public class ItemBow extends legacybridge.v1122.net.minecraft.item.Item {
         legacybridge.facade.Stub.hit("ItemBow.func_185059_b(I)F");
         return 0F;
     }
-    protected ItemBow() {}
+    public ItemBow() {}
     // ---- added by tools/stubgen --merge
-    protected legacybridge.v1122.net.minecraft.item.ItemStack func_185060_a(legacybridge.v1122.net.minecraft.entity.player.EntityPlayer p0) {
+    public legacybridge.v1122.net.minecraft.item.ItemStack func_185060_a(legacybridge.v1122.net.minecraft.entity.player.EntityPlayer p0) {
         legacybridge.facade.Stub.hit("ItemBow.func_185060_a(Lnet/minecraft/entity/player/EntityPlayer;)Lnet/minecraft/item/ItemStack;");
         return null;
     }

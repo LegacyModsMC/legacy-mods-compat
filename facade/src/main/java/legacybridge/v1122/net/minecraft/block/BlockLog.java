@@ -14,5 +14,5 @@ public abstract class BlockLog extends legacybridge.v1122.net.minecraft.block.Bl
         public String func_176610_l() { return name().toLowerCase(java.util.Locale.ROOT); }
         public String toString() { return func_176610_l(); }
     }
-    protected BlockLog() {}
+    public BlockLog() {}
 }

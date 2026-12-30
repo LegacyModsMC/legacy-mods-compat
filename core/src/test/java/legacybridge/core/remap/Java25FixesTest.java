@@ -76,17 +76,18 @@ class Java25FixesTest {
     }
 
     @Test
-    void gameProfileGettersBecomeRecordAccessors() {
+    void gameProfilesMayLackANameOrId() {
         ClassNode n = new ClassNode();
         n.name = "some/LegacyClass";
         var m = new org.objectweb.asm.tree.MethodNode(Opcodes.ACC_PUBLIC, "f", "(Lcom/mojang/authlib/GameProfile;)Ljava/lang/String;", null, null);
         m.instructions.add(new org.objectweb.asm.tree.MethodInsnNode(Opcodes.INVOKEVIRTUAL, "com/mojang/authlib/GameProfile", "getName", "()Ljava/lang/String;", false));
         m.instructions.add(new org.objectweb.asm.tree.MethodInsnNode(Opcodes.INVOKEVIRTUAL, "other/Owner", "getName", "()Ljava/lang/String;", false));
+        m.instructions.add(new org.objectweb.asm.tree.MethodInsnNode(Opcodes.INVOKESPECIAL, "com/mojang/authlib/GameProfile", "<init>", "(Ljava/util/UUID;Ljava/lang/String;)V", false));
         n.methods.add(m);
         Java25Fixes.apply(n);
         var calls = new java.util.ArrayList<String>();
         for (var i : m.instructions) if (i instanceof org.objectweb.asm.tree.MethodInsnNode c) calls.add(c.owner + "." + c.name);
-        assertEquals(java.util.List.of("com/mojang/authlib/GameProfile.name", "other/Owner.getName"), calls);
+        assertEquals(java.util.List.of("legacybridge/facade/Compat.gameProfileName", "other/Owner.getName", "legacybridge/facade/Compat.someName", "legacybridge/facade/Compat.someId", "com/mojang/authlib/GameProfile.<init>"), calls);
     }
 
     @Test
@@ -121,5 +122,18 @@ class Java25FixesTest {
             }
         assertEquals(0, direct);
         assertTrue(viaFacade > 0);
+    }
+
+    /** Forge gave every event class an empty constructor; a class that is no event stays as it is. */
+    @Test
+    void eventsGetForgesConstructor() {
+        LegacyRelocator.PARENTS.put("a/BaseEvent", "net/minecraftforge/fml/common/eventhandler/Event");
+        for (String parent : new String[] {"a/BaseEvent", "net/minecraftforge/event/entity/EntityEvent", "a/Other"}) {
+            ClassNode n = new ClassNode();
+            n.visit(Opcodes.V1_8, Opcodes.ACC_PUBLIC, "a/Mine", null, parent, null);
+            n.visitMethod(Opcodes.ACC_PUBLIC, "<init>", "(I)V", null, null);
+            LegacyRelocator.transformInPlace(n);
+            assertEquals(!parent.equals("a/Other"), n.methods.stream().anyMatch(m -> m.name.equals("<init>") && m.desc.equals("()V")), parent);
+        }
     }
 }

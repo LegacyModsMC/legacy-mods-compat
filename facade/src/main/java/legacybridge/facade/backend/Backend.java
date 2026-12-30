@@ -12,6 +12,10 @@ public interface Backend {
 
     /** A legacy channel packet to one player's client (by id), or to every player (null) (D20). */
     default void sendToClients(String channel, byte[] data, java.util.UUID player) {}
+    /** A mod's map: the land around its holder, as map colour bytes; true when one changed. */
+    default boolean paintMap(java.util.UUID player, String name, int centerX, int centerZ, int scale, byte[] colors) { return false; }
+    /** A map colour byte as ARGB; 0: nothing there. */
+    default int mapColor(byte packed) { return 0; }
     /** A legacy channel packet to every player in a 1.12.2 dimension, or only those within range of a point (range < 0: the whole dimension). */
     default void sendToClientsNear(String channel, byte[] data, int dimension, double x, double y, double z, double range) {}
     /** A legacy channel packet from this client to the server (D20). */
@@ -23,6 +27,10 @@ public interface Backend {
 
     /** Show a legacy screen that has no item slots (a legacybridge.v1122...GuiScreen) on this client. */
     default void showClientScreen(Object legacyScreen) {}
+    /** A player's name and id by name, null if unknown; lookUp: ask Mojang for a name this server has not seen. */
+    default com.mojang.authlib.GameProfile profile(String name, boolean lookUp) { return null; }
+    /** A player this server has seen, or null. */
+    default com.mojang.authlib.GameProfile profile(java.util.UUID id) { return null; }
     /** Run on the client's (true) or the server's main thread: now when already there, else queued. */
     default void runOn(boolean client, Runnable task) { task.run(); }
     /** Binary NBT (the standard format, as 1.12.2 wrote it) for a legacy NBTTagCompound. */
@@ -37,6 +45,9 @@ public interface Backend {
 
     /** The game's config directory (1.12.2 mods put their .cfg files here). */
     java.nio.file.Path configDir();
+
+    /** The running server's world folder, known before its worlds are loaded; null without a server. */
+    default java.nio.file.Path saveRoot() { return null; }
 
     /**
      * One loaded modern world, in legacy terms (D16). Tier 3 implements it per level; the facade's
@@ -88,6 +99,8 @@ public interface Backend {
         /** 1.12.2 isDaytime: bright enough outside that the sky gives full light. */
         default boolean daytime() { return true; }
         default boolean raining() { return false; }
+        /** Rain (not snow) falls on this spot. */
+        default boolean rainingAt(int x, int y, int z) { return false; }
         default boolean thundering() { return false; }
         /** 0..1, eased over a few ticks. */
         default float rainStrength(float partialTicks) { return 0; }
@@ -149,6 +162,11 @@ public interface Backend {
         default int worldBottom() { return 0; }
         /** The y just above the highest block that blocks movement in that column (1.12.2 getHeight). */
         default int height(int x, int z) { return seaLevel(); }
+        /** 1.12.2 canSnowAt (checkLight) and canBlockFreezeNoWater, as the biome there decides. */
+        default boolean snows(int x, int y, int z) { return false; }
+        default boolean freezes(int x, int y, int z) { return false; }
+        /** 1.12.2 WorldGenDungeons: the game's monster room, if the place suits one. */
+        default boolean dungeon(int x, int y, int z, java.util.Random random) { return false; }
         /** Whether that player may use operator commands (1.12.2 PlayerList.canSendCommands). */
         default boolean isOperator(java.util.UUID player) { return false; }
         /** The world seed (1.12.2 world generators are seeded from it per chunk). */
@@ -166,6 +184,8 @@ public interface Backend {
         default boolean harvestVanilla(legacybridge.v1122.net.minecraft.entity.player.EntityPlayer player, int x, int y, int z, legacybridge.v1122.net.minecraft.item.ItemStack tool) { return false; }
         /** Keep a chunk loaded without players (Forge's chunk tickets), or stop. */
         default void forceChunk(int chunkX, int chunkZ, boolean forced) {}
+        /** The loaded chunks: x in the low half, z in the high. */
+        default long[] loadedChunks() { return new long[0]; }
 
         // ---- entities (D20 note "mod entities")
         /** A legacy entity joins this world as a modern entity of its registered type (EntityRegistry.registerModEntity); false if its class isn't registered. */
@@ -185,8 +205,12 @@ public interface Backend {
         default java.util.List<legacybridge.v1122.net.minecraft.entity.Entity> scanTargets(double minX, double minY, double minZ, double maxX, double maxY, double maxZ) { return java.util.List.of(); }
         /** Client: the legacy local player, set up for a portal with this face, when the local player is in the box; else null. */
         default legacybridge.v1122.net.minecraft.entity.Entity portalPlayer(double minX, double minY, double minZ, double maxX, double maxY, double maxZ, int nx, int ny, int nz, double plane) { return null; }
-        /** A dropped item (as a legacy EntityItem view) or a player by entity id, or null: Thaumcraft's seals remember the items they target by id; portal packets name the player. */
-        default legacybridge.v1122.net.minecraft.entity.Entity itemEntityById(int id) { return null; }
+        /** Every entity in this world, as {@link #entities} shows them. */
+        default java.util.List<legacybridge.v1122.net.minecraft.entity.Entity> allEntities() { return java.util.List.of(); }
+        /** The entity with this UUID, or null. */
+        default legacybridge.v1122.net.minecraft.entity.Entity entityByUuid(java.util.UUID id) { return null; }
+        /** The entity or player with this id, or null: Thaumcraft's seals remember the items they target by id; portal packets name the player. */
+        default legacybridge.v1122.net.minecraft.entity.Entity entityById(int id) { return null; }
         /** The block collision boxes inside this box, each {minX, minY, minZ, maxX, maxY, maxZ}. */
         default java.util.List<double[]> collisionBoxes(double minX, double minY, double minZ, double maxX, double maxY, double maxZ) { return java.util.List.of(); }
         /**
@@ -210,6 +234,14 @@ public interface Backend {
         /** GL scissor (window pixels from the bottom-left, as glScissor): later drawing is clipped to it until noScissor. */
         default void scissor(int x, int y, int width, int height) {}
         default void noScissor() {}
+        /** A window's frame is being drawn (not the HUD's measuring, not the world). */
+        default boolean drawingScreen() { return false; }
+        default int windowWidth() { return 0; }
+        default int windowHeight() { return 0; }
+        /** What a window drew through its own viewport (window pixels from the bottom-left): quads in normalised device coordinates. */
+        default void view(int x, int y, int width, int height, java.util.List<legacybridge.facade.client.LegacyWorldRender.Quad> quads) {}
+        /** Later drawing lies over all earlier drawing, items too. */
+        default void newLayer() {}
         /** The game's own button background: state 0 disabled, 1 normal, 2 under the mouse (1.12.2 GuiButton). */
         default void button(int x, int y, int w, int h, int state) { fill(x, y, x + w, y + h, state == 2 ? 0xFF8080A0 : state == 1 ? 0xFF6F6F6F : 0xFF303030); }
         /** Returns the x just after the text, as 1.12.2's FontRenderer. */
@@ -239,6 +271,8 @@ public interface Backend {
 
     /** Client: the look ("model|x|y") a 1.12.2 block state draws with, or null if it names no model we have (D20). */
     default String blockLook(Object legacyState) { return null; }
+    /** Client: the 1.12.2 model behind a look the mod builds in code, or null for a look from files. */
+    default Object customBlockModel(String look) { return null; }
 
     /** The server's legacy world (a 1.12.2 WorldServer) for a 1.12.2 dimension id, or null when it isn't loaded. */
     default Object serverWorld(int dimension) { return null; }
@@ -256,6 +290,8 @@ public interface Backend {
     default float[] spriteUv(String name) { return null; }
     /** Client: the name of the sprite that stands for a legacy block state (its model's particle texture), or null when unknown. */
     default String blockSprite(Object legacyState) { return null; }
+    /** Client: what a legacy block state's model draws on that side (null: the quads no neighbour hides), as 1.12.2 quads; null when unknown. */
+    default java.util.List<legacybridge.v1122.net.minecraft.client.renderer.block.model.BakedQuad> blockQuads(Object legacyState, legacybridge.v1122.net.minecraft.util.EnumFacing side) { return null; }
     /** The name of the sprite an item's crumbs show; null if it has none. */
     default String itemSprite(legacybridge.v1122.net.minecraft.item.ItemStack stack) { return null; }
     /** Client: a sprite's opaque pixels, row by row from the top, width x height booleans (item edge quads); null when unknown. */
@@ -299,6 +335,12 @@ public interface Backend {
     /** Of a real creature: its extra hearts, name (custom or its kind's) and that it never despawns. */
     default Float absorption(legacybridge.v1122.net.minecraft.entity.Entity e) { return null; }
     default void setAbsorption(legacybridge.v1122.net.minecraft.entity.Entity e, float amount) {}
+    /** Everything the game saves of a creature it runs itself, to carry in 1.12.2 NBT (see Entity.writeToNBT); null for any other. */
+    default byte[] creatureData(legacybridge.v1122.net.minecraft.entity.Entity e) { return null; }
+    /** Today's id of a creature the game runs that 1.12.2 never had ("minecraft:fox"); null for any other. */
+    default String creatureId(legacybridge.v1122.net.minecraft.entity.Entity e) { return null; }
+    /** A bare stand-in for such an id, not in any world; null if there is no such creature. */
+    default legacybridge.v1122.net.minecraft.entity.Entity newerCreature(String id, legacybridge.v1122.net.minecraft.world.World world) { return null; }
     default String entityName(legacybridge.v1122.net.minecraft.entity.Entity e) { return null; }
     default void setEntityName(legacybridge.v1122.net.minecraft.entity.Entity e, String name) {}
     default void persist(legacybridge.v1122.net.minecraft.entity.Entity e) {}
@@ -386,6 +428,25 @@ public interface Backend {
     default int keyCode(Object handle, int unresolved) { return unresolved; }
     /** Is that LWJGL2 key held now (1.12.2 Keyboard.isKeyDown). */
     default boolean legacyKeyDown(int legacyKeyCode) { return false; }
+    /** Client: the bindings on that key count as held, or as let go. */
+    default void setKeyDown(int legacyKeyCode, boolean down) {}
+    /** Client: a button of the open window, by the mod's number, for its container on the server. */
+    default void clickWindowButton(int button) {}
+    /** Client: the line above the hotbar, as a record starting to play. */
+    default void nowPlaying(String text) {}
+    /** Clicks a slot of the open window as the player: 1.12.2's slot number, button and ClickType name. */
+    default void clickWindowSlot(int slot, int button, String type) {}
+    /** Says that in chat as this client's player, or runs it when it starts with a slash. */
+    default void sendChat(String text) {}
+    /** This client's chat: emptied (with the player's own sent lines, when asked), and those sent lines. */
+    default void clearChat(boolean sentToo) {}
+    default java.util.List<String> sentChat() { return new java.util.ArrayList<>(); }
+    default void addSentChat(String line) {}
+    /** How many ticks the server has run. */
+    default int serverTicks() { return 0; }
+    default String[] operatorNames() { return new String[0]; }
+    /** Server: the player clicks that block with what is in that hand (hit: 0..1 within the block). */
+    default legacybridge.v1122.net.minecraft.util.EnumActionResult useItemOn(legacybridge.v1122.net.minecraft.entity.player.EntityPlayer player, legacybridge.v1122.net.minecraft.util.EnumHand hand, legacybridge.v1122.net.minecraft.util.math.BlockPos pos, legacybridge.v1122.net.minecraft.util.EnumFacing face, float x, float y, float z) { return legacybridge.v1122.net.minecraft.util.EnumActionResult.FAIL; }
     /** The game's name for the key an LWJGL2 key code maps to ("X"), or null. */
     default String legacyKeyName(int legacyKeyCode) { return null; }
     /** The game's current language code ("en_us"); the server's is "en_us". */
@@ -412,6 +473,8 @@ public interface Backend {
     default java.util.List<legacybridge.v1122.net.minecraft.item.crafting.IRecipe> vanillaRecipes() { return java.util.List.of(); }
 
     /** Client: pixels a mod uploaded itself (raw GL), as a texture of that name; and its release. */
+    /** Pixels (ARGB, level by level) painted over a part of the block atlas. */
+    default void paintAtlas(int[][] levels, int width, int height, int x, int y) {}
     default void uploadTexture(String name, int width, int height, int[] argb) {}
     default void releaseTexture(String name) {}
 
@@ -432,6 +495,8 @@ public interface Backend {
     /** Who holds the lead; null for a fence. */
     default legacybridge.v1122.net.minecraft.entity.Entity leashHolder(legacybridge.v1122.net.minecraft.entity.Entity mob) { return null; }
 
+    /** A mod wants this dimension's world: it is loaded if it isn't yet. */
+    default void loadDimension(int dimension) {}
     /** Server: a vanilla packet a mod sends one player itself; false if it has no counterpart here. */
     default boolean sendPacket(legacybridge.v1122.net.minecraft.entity.player.EntityPlayerMP to, legacybridge.v1122.net.minecraft.network.Packet packet) { return false; }
     /** Server: the player's client gets its inventory and open window afresh. */

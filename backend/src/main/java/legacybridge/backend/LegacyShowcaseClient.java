@@ -14,6 +14,7 @@ import net.neoforged.neoforge.client.event.ClientTickEvent;
 final class LegacyShowcaseClient {
     private LegacyShowcaseClient() {}
     private static int ticks;
+    private static Class<?> waitingAt;
 
     private static double jetpackFrom;
     private static net.minecraft.core.BlockPos boatPool;
@@ -21,13 +22,51 @@ final class LegacyShowcaseClient {
     private static net.minecraft.world.phys.Vec3 boatFrom;
     private static net.minecraft.core.BlockPos jeiWorkbench;
 
+    private static java.util.List<String> tour;
+    private static int tourAt = -1, tourShots;
+    private static net.minecraft.world.phys.Vec3 tourStart;
+
+    /** -PshowcaseTour=Tinkers:8,Bones:6: several topics in one launch, each "name:its pictures" as if -Pshowcase<name>=true were given; on to the next once those are saved, or after 3 minutes. */
+    private static void tour(Minecraft mc) {
+        if (tour == null) tour = java.util.Arrays.stream(System.getProperty("legacybridge.showcaseTour", "").split(",")).filter(s -> !s.isBlank()).toList();
+        if (tourAt >= tour.size() || (tourAt < 0 && tour.isEmpty())) return;
+        String[] saved = new java.io.File(mc.gameDirectory, "screenshots").list();
+        int shots = saved == null ? 0 : saved.length;
+        if (tourAt >= 0) {
+            var now = tour.get(tourAt).split(":");
+            if (shots - tourShots < Integer.parseInt(now[1]) && ticks < 3600) return;
+            LegacyBridgeMod.LOG.info("showcase tour: {} saved {} of {} pictures", now[0], shots - tourShots, now[1]);
+            System.setProperty("legacybridge.showcase" + now[0], "false");
+            mc.player.closeContainer();
+            mc.gui.setScreen(null);
+            var server = mc.getSingleplayerServer();
+            var me = mc.player.getUUID();
+            server.execute(() -> { // scenes are built around the player: back to the open ground of the start
+                var sp = server.getPlayerList().getPlayer(me);
+                if (sp != null) sp.connection.teleport(tourStart.x, tourStart.y, tourStart.z, 180F, 15F);
+            });
+            ticks = 180; // the world is loaded: no need for the topics' wait before tick 200
+        }
+        else tourStart = mc.player.position();
+        tourShots = shots;
+        if (++tourAt < tour.size()) System.setProperty("legacybridge.showcase" + tour.get(tourAt).split(":")[0], "true");
+        else LegacyBridgeMod.LOG.info("showcase tour: done");
+    }
+
     static void tick(ClientTickEvent.Post e) {
         Minecraft mc = Minecraft.getInstance();
-        if (mc.player == null || mc.level == null) return;
+        if (mc.player == null || mc.level == null) { // a question before the world opens has nobody to answer it: name it
+            var s = mc.gui.screen();
+            if (s != null && s.getClass() != waitingAt) LegacyBridgeMod.LOG.info("showcase: waiting at {} \"{}\"", (waitingAt = s.getClass()).getName(), s.getTitle().getString());
+            return;
+        }
         ticks++;
+        tour(mc);
         if (!"false".equals(System.getProperty("legacybridge.showcaseGaps", "false"))) { LegacyShowcaseGaps.tick(mc, ticks); return; }
         if (Boolean.getBoolean("legacybridge.showcaseAether")) { LegacyShowcaseAether.tick(mc, ticks); return; }
+        if (!System.getProperty("legacybridge.showcaseMobLife", "").isEmpty()) { LegacyShowcaseMobLife.tick(mc, ticks); return; }
         if (Boolean.getBoolean("legacybridge.showcaseCompare")) { LegacyShowcaseCompare.tick(mc, ticks); return; }
+        if (!"false".equals(System.getProperty("legacybridge.showcaseMystcraft", "false"))) { LegacyShowcaseMystcraft.tick(mc, ticks); return; }
         if (ticks == 200) {
             Screenshot.grab(mc, false);
             // which bridged block states render as the missing model, and what stands in the north wall
@@ -136,6 +175,8 @@ final class LegacyShowcaseClient {
             }
             return;
         }
+        String blocks = System.getProperty("legacybridge.showcaseBlocks", "");
+        if (!blocks.isEmpty()) { LegacyShowcaseBlocks.tick(mc, ticks, blocks); return; }
         String cast = System.getProperty("legacybridge.showcaseMobs", ""); // a mod id: every living mob of it, eight to a picture, standing still
         if (!cast.isEmpty()) {
             var server = mc.getSingleplayerServer();
@@ -180,6 +221,62 @@ final class LegacyShowcaseClient {
                 final int which = w;
                 if (ticks == 400 + w * 60 && server != null) server.execute(() -> LegacySmokeChickens.showcaseWindow(server.getPlayerList().getPlayer(id), which));
                 if (ticks == 440 + w * 60) { mc.gui.hud.getChat().clearMessages(false); LegacyBridgeMod.LOG.info("showcase: client window {} slot 0 {} slot 1 {} (menu {})", which, mc.player.containerMenu.getSlot(0).getItem(), mc.player.containerMenu.getSlot(1).getItem(), mc.player.containerMenu.getClass().getSimpleName()); Screenshot.grab(mc, false); }
+            }
+            return;
+        }
+        if (Boolean.getBoolean("legacybridge.showcaseLogisticsPipes")) { // Logistics Pipes: a network, then the windows of four of its blocks
+            var server = mc.getSingleplayerServer();
+            var id = mc.player.getUUID();
+            if (ticks == 220 && server != null) server.execute(() -> LegacySmokeLogisticsPipes.showcaseScene(server.getPlayerList().getPlayer(id)));
+            if (ticks == 420) { mc.gui.hud.getChat().clearMessages(false); Screenshot.grab(mc, false); }
+            for (int w = 0; w < 4; w++) {
+                final int which = w;
+                if (ticks == 440 + w * 80 && server != null) server.execute(() -> LegacySmokeLogisticsPipes.showcaseWindow(server.getPlayerList().getPlayer(id), which));
+                if (ticks == 500 + w * 80) { mc.gui.hud.getChat().clearMessages(false); LegacyBridgeMod.LOG.info("showcase: logistics client screen {} = {}", which, mc.gui.screen()); Screenshot.grab(mc, false); }
+            }
+            if (server != null) logisticsByHand(mc, server, id);
+            return;
+        }
+        if (Boolean.getBoolean("legacybridge.showcaseWireless")) { // Wireless Redstone and Forge Multipart: devices, cut pieces, items, the transmitter's window
+            var server = mc.getSingleplayerServer();
+            var id = mc.player.getUUID();
+            if (ticks == 200 && server != null) server.execute(() -> LegacySmokeWireless.showcaseGround(server.getPlayerList().getPlayer(id)));
+            if (ticks == 220 && server != null) server.execute(() -> LegacySmokeWireless.showcaseScene(server.getPlayerList().getPlayer(id)));
+            if (ticks == 700) { mc.gui.hud.getChat().clearMessages(false); Screenshot.grab(mc, false); }
+            for (int w = 0; w < 3; w++) {
+                final int which = w;
+                if (ticks == 720 + w * 80 && server != null) server.execute(() -> LegacySmokeWireless.showcaseTurn(server.getPlayerList().getPlayer(id), which));
+                if (w == 2 && ticks == 920 && mc.hitResult instanceof net.minecraft.world.phys.BlockHitResult hit) mc.gameMode.useItemOn(mc.player, net.minecraft.world.InteractionHand.MAIN_HAND, hit); // the mod opens this window on the client
+                if (ticks == 780 + w * 80) { mc.gui.hud.getChat().clearMessages(false); Screenshot.grab(mc, false); }
+            }
+            return;
+        }
+        if (Boolean.getBoolean("legacybridge.showcaseBones")) { // Translocators and ChickenChunks: at work, then right-click each for its window
+            var server = mc.getSingleplayerServer();
+            var id = mc.player.getUUID();
+            if (ticks == 200 && server != null) server.execute(() -> LegacySmokeChickenBones.showcaseGround(server.getPlayerList().getPlayer(id)));
+            if (ticks == 220 && server != null) server.execute(() -> LegacySmokeChickenBones.showcaseScene(server.getPlayerList().getPlayer(id)));
+            if (ticks == 420) { mc.gui.hud.getChat().clearMessages(false); Screenshot.grab(mc, false); }
+            for (int w = 0; w < 4; w++) {
+                final int which = w;
+                if (ticks == 440 + w * 80 && server != null) server.execute(() -> LegacySmokeChickenBones.showcaseTurn(server.getPlayerList().getPlayer(id), which));
+                if (w > 0 && ticks == 470 + w * 80 && mc.hitResult instanceof net.minecraft.world.phys.BlockHitResult hit) {
+                    LegacyBridgeMod.LOG.info("showcase: right-click {} at {}", mc.level.getBlockState(hit.getBlockPos()), hit.getLocation());
+                    mc.gameMode.useItemOn(mc.player, net.minecraft.world.InteractionHand.MAIN_HAND, hit);
+                }
+                if (ticks == 500 + w * 80) { mc.gui.hud.getChat().clearMessages(false); Screenshot.grab(mc, false); mc.player.closeContainer(); }
+            }
+            return;
+        }
+        if (Boolean.getBoolean("legacybridge.showcaseHatchery")) { // Hatchery: its birds, nest, pen and machines, close-ups, then each window
+            var server = mc.getSingleplayerServer();
+            var id = mc.player.getUUID();
+            if (ticks == 220 && server != null) server.execute(() -> LegacySmokeHatchery.showcaseScene(server.getPlayerList().getPlayer(id)));
+            if (ticks == 700) { mc.gui.hud.getChat().clearMessages(false); Screenshot.grab(mc, false); }
+            for (int w = 0; w < 8; w++) { // two close-ups, then the windows
+                final int which = w;
+                if (ticks == 720 + w * 80 && server != null) server.execute(() -> LegacySmokeHatchery.showcaseTurn(server.getPlayerList().getPlayer(id), which));
+                if (ticks == 780 + w * 80) { mc.gui.hud.getChat().clearMessages(false); Screenshot.grab(mc, false); }
             }
             return;
         }
@@ -734,4 +831,43 @@ final class LegacyShowcaseClient {
         legacy.func_77982_d(tag);
         return LegacyStacks.toModern(legacy);
     }
+
+    /** The player's own right-clicks (the client's, as a mouse does): place a pipe on a chest, open it, set a supplier item, reopen. */
+    private static void logisticsByHand(Minecraft mc, net.minecraft.client.server.IntegratedServer server, java.util.UUID id) {
+        if (ticks == 780) { mc.gui.setScreen(null); mc.player.closeContainer(); }
+        for (int step = 0; step < 3; step++) {
+            final int s = step;
+            int start = step == 0 ? 800 : step == 1 ? 860 : 1000;
+            if (ticks == start) server.execute(() -> LegacySmokeLogisticsPipes.showcaseByHand(server.getPlayerList().getPlayer(id), s));
+            if (ticks == start + 20) {
+                var chest = LegacySmokeLogisticsPipes.handChest();
+                var target = s == 0 ? chest.south().below() : chest.south(); // the floor first (a chest clicked without sneaking opens)
+                var face = net.minecraft.core.Direction.UP;
+                var at = net.minecraft.world.phys.Vec3.atCenterOf(target).add(0, s == 0 ? 0.5 : 0.25, 0);
+                var result = mc.gameMode.useItemOn(mc.player, net.minecraft.world.InteractionHand.MAIN_HAND, new net.minecraft.world.phys.BlockHitResult(at, face, target, false));
+                LegacyBridgeMod.LOG.info("showcase: by hand: click {} -> {}", s, result);
+            }
+        }
+        // in the first window: pick up the dirt, click the first of the window's own slots, put the dirt back
+        if (ticks == 920 || ticks == 930 || ticks == 940) {
+            var menu = mc.player.containerMenu;
+            int dirt = -1, own = -1;
+            for (var slot : menu.slots) {
+                if (slot.container == mc.player.getInventory()) { if (dirt < 0 && slot.getItem().is(net.minecraft.world.item.Items.DIRT)) dirt = slot.index; }
+                else if (own < 0) own = slot.index;
+            }
+            int click = ticks == 930 ? own : ticks == 920 ? dirt : lastDirtSlot;
+            if (ticks == 920) lastDirtSlot = dirt;
+            if (click >= 0) mc.gameMode.handleContainerInput(menu.containerId, click, 0, net.minecraft.world.inventory.ContainerInput.PICKUP, mc.player);
+        }
+        if (ticks == 840 || ticks == 970 || ticks == 1060) {
+            server.execute(() -> LegacySmokeLogisticsPipes.showcaseByHandReport(server.getPlayerList().getPlayer(id)));
+            mc.gui.hud.getChat().clearMessages(false);
+            LegacyBridgeMod.LOG.info("showcase: by hand: client screen {}", mc.gui.screen());
+            Screenshot.grab(mc, false);
+        }
+        if (ticks == 990) mc.player.closeContainer();
+    }
+
+    private static int lastDirtSlot = -1;
 }

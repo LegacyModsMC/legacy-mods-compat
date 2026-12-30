@@ -214,4 +214,6 @@ public class Items {
     public static legacybridge.v1122.net.minecraft.item.Item field_151063_bx;
     // ---- added by tools/stubgen --merge
     public static legacybridge.v1122.net.minecraft.item.Item field_151018_J;
+    // ---- added by tools/stubgen --merge
+    public static legacybridge.v1122.net.minecraft.item.Item field_151152_bP;
 }

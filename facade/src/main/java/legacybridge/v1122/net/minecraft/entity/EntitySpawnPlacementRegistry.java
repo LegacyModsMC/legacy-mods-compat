@@ -9,5 +9,5 @@ public class EntitySpawnPlacementRegistry {
         boolean water = type != null && (legacybridge.v1122.net.minecraft.entity.passive.EntityWaterMob.class.isAssignableFrom(type) || legacybridge.v1122.net.minecraft.entity.monster.EntityGuardian.class.isAssignableFrom(type));
         return water ? legacybridge.v1122.net.minecraft.entity.EntityLiving.SpawnPlacementType.IN_WATER : legacybridge.v1122.net.minecraft.entity.EntityLiving.SpawnPlacementType.ON_GROUND;
     }
-    protected EntitySpawnPlacementRegistry() {}
+    public EntitySpawnPlacementRegistry() {}
 }

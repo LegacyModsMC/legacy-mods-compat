@@ -4,5 +4,5 @@ package legacybridge.v1122.net.minecraft.network.play.client;
 
 @SuppressWarnings({"all", "unchecked", "rawtypes"})
 public class CPacketClientStatus implements legacybridge.v1122.net.minecraft.network.Packet {
-    protected CPacketClientStatus() {}
+    public CPacketClientStatus() {}
 }

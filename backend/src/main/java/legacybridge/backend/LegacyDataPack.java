@@ -117,48 +117,12 @@ final class LegacyDataPack {
         }
         LegacyBridgeMod.LOG.info("legacy loot tables: {} in {}", tables, dir);
         recipes(dir);
-        chestLoot(dir);
+        LegacyLoot.write(dir);
         LegacyAdvancements.generate(dir);
         miningTags(dir);
         motionTags(dir);
+        LegacyEnchantments.write(dir);
         LegacyBiomeData.write(dir);
-    }
-
-    /**
-     * Mods' additions to vanilla chest loot (1.12.2: IC2's Ic2Loot adds the pool of its own assets/ic2/loot_tables/chests/X.json to
-     * minecraft:chests/X on LootTableLoadEvent). Each such file becomes a modern chest table of its own plus a global loot modifier
-     * (neoforge:add_table) that adds it to the vanilla table.
-     * shortcut: item entries with set_count/set_data only (every 1.12.2 table IC2 ships); conditions, nested tables and other
-     * functions are skipped with a warning; add them when a mod's file needs them.
-     */
-    static void chestLoot(Path dir) throws IOException {
-        int tables = 0;
-        for (var e : new java.util.ArrayList<>(LegacyContent.jarEntries().values())) for (String entry : e) {
-            var m = java.util.regex.Pattern.compile("assets/([a-z0-9_.-]+)/loot_tables/(chests/[a-z0-9_/.-]+)\\.json").matcher(entry);
-            if (!m.matches()) continue;
-            String ns = m.group(1), path = m.group(2), name = ns + "_" + path.substring("chests/".length()).replace('/', '_');
-            JsonObject table = new JsonObject();
-            table.addProperty("type", "minecraft:chest");
-            JsonArray pools = new JsonArray();
-            try { // one odd table must not stop the server from starting
-                JsonObject legacy = com.google.gson.JsonParser.parseString(LegacyContent.jarText(entry)).getAsJsonObject();
-                for (JsonElement pe : legacy.getAsJsonArray("pools")) pools.add(chestPool(pe.getAsJsonObject(), entry));
-            } catch (RuntimeException ex) { LegacyBridgeMod.LOG.warn("chest loot {} skipped: {}", entry, ex.toString()); continue; }
-            table.add("pools", pools);
-            LegacyClientAssets.write(dir.resolve("data/legacybridge/loot_table/chests/" + name + ".json"), table);
-            JsonObject cond = new JsonObject();
-            cond.addProperty("type", "neoforge:loot_table_id");
-            cond.addProperty("loot_table_id", "minecraft:" + path);
-            JsonObject glm = new JsonObject();
-            glm.addProperty("type", "neoforge:add_table");
-            glm.add("condition", cond);
-            glm.addProperty("table", "legacybridge:chests/" + name);
-            LegacyClientAssets.write(dir.resolve("data/legacybridge/loot_modifiers/" + name + ".json"), glm);
-            tables++;
-        }
-        if (tables == 0) return;
-        // NeoForge 26.3 loads every file in loot_modifiers/ itself: no global_loot_modifiers.json list (it failed to parse as a modifier)
-        LegacyBridgeMod.LOG.info("legacy chest loot: {} mod tables added to vanilla chests", tables);
     }
 
     private static JsonObject range(JsonElement legacy) {
@@ -248,6 +212,9 @@ final class LegacyDataPack {
         Object key = legacybridge.v1122.net.minecraftforge.fml.common.registry.ForgeRegistries.ITEMS.getKey(s.func_77973_b());
         return key != null && key.toString().startsWith("minecraft:");
     }
+
+    /** The stack's modern item id, null if it has none. */
+    static String itemId(legacybridge.v1122.net.minecraft.item.ItemStack s) { Object[] m = modern(s, false); return m == null ? null : (String) m[0]; }
 
     /** A stack's modern item id, its variant (-1: none) and whether it means any variant; null if it has no modern form. Ids only: item stacks can't be made this early. */
     private static Object[] modern(legacybridge.v1122.net.minecraft.item.ItemStack s, boolean wildcardOk) {

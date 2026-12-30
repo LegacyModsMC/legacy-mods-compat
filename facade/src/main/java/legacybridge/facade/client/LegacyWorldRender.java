@@ -10,7 +10,7 @@ public final class LegacyWorldRender {
     private LegacyWorldRender() {}
 
     /** One captured quad: 4 world-relative positions, 4 uv pairs (0..1 of the texture), its normal, colour (argbs: one per corner, null if all the same), light (-1: the block's) and the GL switches then. */
-    public record Quad(String texture, float[] xyz, float[] uv, float nx, float ny, float nz, int argb, int[] argbs, int light, boolean blend, boolean additive, boolean unlit, boolean through) {
+    public record Quad(String texture, float[] xyz, float[] uv, float nx, float ny, float nz, int argb, int[] argbs, int light, boolean blend, boolean additive, boolean unlit, boolean through, boolean fog) {
         /** The colour of a corner. */
         public int argb(int v) { return argbs == null ? argb : argbs[v]; }
     }
@@ -24,6 +24,9 @@ public final class LegacyWorldRender {
     private static float[] tex; // the texture matrix; null: identity
     private static java.util.List<Quad> out = new java.util.ArrayList<>();
     private static int light = -1;
+    /** The lightmap is switched off: what a vertex carries in it has no effect (Logistics Pipes' preview carries 0, which drew black). */
+    private static boolean unlit;
+    public static void lightmapOn(boolean on) { unlit = !on; }
     /** An item legacy code drew in the world (RenderItem.renderItem): its legacy stack, 1.12.2 transform name and the matrix then (row-major). */
     public record Item(Object stack, String transform, float[] matrix, int light) {}
     private static java.util.List<Item> items = new java.util.ArrayList<>();
@@ -41,18 +44,24 @@ public final class LegacyWorldRender {
     public static void begin() {
         LegacyRender.resetState(); // blend is off unless the renderer asks, as 1.12.2 draws entities
         active = true;
+        view = null;
         STACK.clear();
         m = identity();
         mode = MODELVIEW;
+        proj = identity();
+        PROJ_STACK.clear();
         TEX_STACK.clear();
         tex = null;
         out = new java.util.ArrayList<>();
         items = new java.util.ArrayList<>();
         outlines = new java.util.ArrayList<>();
         cracks = new java.util.ArrayList<>();
+        outside = null; // a renderer that threw while recording a list
         blocks = new java.util.ArrayList<>();
+        mobs = new java.util.ArrayList<>();
         texts = new java.util.ArrayList<>();
         light = -1;
+        unlit = false;
         LegacyRender.r = LegacyRender.g = LegacyRender.b = LegacyRender.a = 1;
         bufVerts.clear();
         translation[0] = translation[1] = translation[2] = 0;
@@ -83,13 +92,93 @@ public final class LegacyWorldRender {
 
     /** glMatrixMode: which matrix push, pop, translate, rotate, scale and loadIdentity work on (begin starts in modelview). */
     public static void matrixMode(int glMode) { if (active) mode = glMode; }
-    /** glLoadIdentity. shortcut: only the texture matrix; a modelview reset would mean "the camera", add when a world renderer does that */
-    public static void loadIdentity() { if (active && mode == TEXTURE) tex = null; }
+    /** glLoadIdentity. shortcut: in the world only the texture matrix; a modelview reset would mean "the camera", add when a world renderer does that */
+    public static void loadIdentity() {
+        if (!active) return;
+        if (mode == TEXTURE) tex = null;
+        else if (view != null) { if (mode == MODELVIEW) m = identity(); else proj = identity(); }
+    }
+
+    // ---- a window's own 3D view (glViewport on part of the screen): captured like the world, then projected here
+
+    private static final int PROJECTION = 0x1701;
+    private static float[] proj = identity();
+    private static final java.util.ArrayDeque<float[]> PROJ_STACK = new java.util.ArrayDeque<>();
+    private static int[] view; // the viewport in window pixels (bottom-left origin) while a window draws through its own
+
+    /** glViewport while a window draws: a part of the screen starts a 3D view, anything else ends it and hands its quads to the game. */
+    public static void viewport(int x, int y, int width, int height) {
+        var d = LegacyRender.draw();
+        if (d == null || !d.drawingScreen() || active && view == null) return; // a world renderer's own
+        endView();
+        if (x == 0 && y == 0 && width == d.windowWidth() && height == d.windowHeight()) return;
+        LegacyRender.pushAttrib();
+        begin();
+        view = new int[] {x, y, width, height};
+    }
+
+    /** A window is drawing its own 3D view now. */
+    public static boolean inView() { return view != null; }
+
+    /** Also at the end of a window's frame: nothing keeps capturing if the mod never switched back. */
+    public static void endView() {
+        if (view == null) return;
+        var v = view;
+        view = null;
+        var quads = project(proj, end());
+        LegacyRender.popAttrib();
+        var d = LegacyRender.draw();
+        if (d != null && !quads.isEmpty()) d.view(v[0], v[1], v[2], v[3], quads);
+    }
+
+    /** glClear: a window clearing the depth buffer draws what follows over everything before (a popup over slots and items). */
+    public static void clear(int mask) {
+        var d = LegacyRender.draw();
+        if ((mask & 0x100) != 0 && view == null && !active && d != null) d.newLayer();
+    }
+
+    /**
+     * Quads in eye space as normalised device coordinates (x, y, z in -1..1) through a projection; those drawn
+     * without the depth test get a z in front of everything. shortcut: a quad with a corner behind the eye is dropped, not clipped.
+     */
+    public static java.util.List<Quad> project(float[] p, java.util.List<Quad> quads) {
+        java.util.List<Quad> r = new java.util.ArrayList<>(quads.size());
+        next:
+        for (var q : quads) {
+            float[] n = new float[12];
+            for (int v = 0; v < 4; v++) {
+                float x = q.xyz()[v * 3], y = q.xyz()[v * 3 + 1], z = q.xyz()[v * 3 + 2];
+                float w = p[12] * x + p[13] * y + p[14] * z + p[15];
+                if (w <= 1e-6F) continue next;
+                for (int c = 0; c < 3; c++) n[v * 3 + c] = (p[c * 4] * x + p[c * 4 + 1] * y + p[c * 4 + 2] * z + p[c * 4 + 3]) / w;
+                if (q.through()) n[v * 3 + 2] = -1.01F;
+            }
+            // shortcut: only see-through added light is back-face culled (its hidden sides would add up too); track glCullFace if a view needs more
+            if (q.additive() && !q.through() && (n[6] - n[0]) * (n[10] - n[4]) - (n[9] - n[3]) * (n[7] - n[1]) <= 0) continue;
+            r.add(new Quad(q.texture(), n, q.uv(), q.nx(), q.ny(), q.nz(), q.argb(), q.argbs(), q.light(), q.blend(), q.additive(), q.unlit(), q.through(), false));
+        }
+        return r;
+    }
+
+    /** glLoadMatrix: OpenGL keeps a matrix column by column. */
+    public static void load(java.nio.FloatBuffer b) {
+        if (!active || view == null) return;
+        float[] r = new float[16];
+        for (int i = 0; i < 16; i++) r[i % 4 * 4 + i / 4] = b.get(b.position() + i);
+        if (mode == MODELVIEW) m = r; else if (mode == PROJECTION) proj = r;
+    }
+
+    /** glOrtho. */
+    public static void ortho(double l, double r, double b, double t, double n, double f) {
+        if (view == null) return;
+        mul(new float[] {(float) (2 / (r - l)), 0, 0, (float) (-(r + l) / (r - l)), 0, (float) (2 / (t - b)), 0, (float) (-(t + b) / (t - b)),
+                0, 0, (float) (-2 / (f - n)), (float) (-(f + n) / (f - n)), 0, 0, 0, 1});
+    }
 
     private static void mul(float[] b) {
         if (mode == MODELVIEW) m = mul(m, b);
         else if (mode == TEXTURE) tex = mul(tex == null ? identity() : tex, b);
-        // projection: the modern renderer's business
+        else if (view != null) proj = mul(proj, b); // in the world the projection is the modern renderer's business
     }
 
     private static float[] mul(float[] a, float[] b) {
@@ -103,10 +192,12 @@ public final class LegacyWorldRender {
     public static void push() {
         if (mode == MODELVIEW) STACK.push(m.clone());
         else if (mode == TEXTURE) TEX_STACK.push(tex == null ? identity() : tex.clone());
+        else PROJ_STACK.push(proj.clone());
     }
     public static void pop() {
         if (mode == MODELVIEW) { if (!STACK.isEmpty()) m = STACK.pop(); }
         else if (mode == TEXTURE && !TEX_STACK.isEmpty()) tex = TEX_STACK.pop();
+        else if (mode == PROJECTION && !PROJ_STACK.isEmpty()) proj = PROJ_STACK.pop();
     }
     public static void translate(double x, double y, double z) { mul(new float[] {1, 0, 0, (float) x, 0, 1, 0, (float) y, 0, 0, 1, (float) z, 0, 0, 0, 1}); }
     public static void scale(double x, double y, double z) { mul(new float[] {(float) x, 0, 0, 0, 0, (float) y, 0, 0, 0, 0, (float) z, 0, 0, 0, 0, 1}); }
@@ -154,6 +245,18 @@ public final class LegacyWorldRender {
         pop();
     }
 
+    /** A mob of the game that legacy code drew in the world (RenderManager): the matrix at its feet (row-major). */
+    public record Mob(Object entity, float yaw, float partialTicks, float[] matrix, int light) {}
+    private static java.util.List<Mob> mobs = new java.util.ArrayList<>();
+    public static java.util.List<Mob> mobs() { var b = mobs; mobs = new java.util.ArrayList<>(); return b; }
+    public static void mob(Object legacyEntity, double x, double y, double z, float yaw, float partialTicks) {
+        if (!active) return;
+        push();
+        translate(x, y, z);
+        mobs.add(new Mob(legacyEntity, yaw, partialTicks, m.clone(), light));
+        pop();
+    }
+
     // ---- emitting
 
     /** A quad in the current model space: 4 positions, their uvs (0..1), drawn with the bound texture and colour. */
@@ -175,12 +278,12 @@ public final class LegacyWorldRender {
         float n = (float) Math.sqrt(nx * nx + ny * ny + nz * nz);
         if (n > 0) { nx /= n; ny /= n; nz /= n; }
         boolean add = LegacyRender.blend && LegacyRender.additive;
-        if (add) for (int i = 0; i < colors.length; i++) { // the game adds the colour as it is, so the fading goes into the colour
+        if (add && outside == null) for (int i = 0; i < colors.length; i++) { // the game adds the colour as it is, so the fading goes into the colour (not while a list records: its blending is the caller's)
             int c = colors[i], a = c >>> 24;
             colors[i] = 0xFF000000 | ((c >> 16 & 255) * a / 255) << 16 | ((c >> 8 & 255) * a / 255) << 8 | (c & 255) * a / 255;
         }
         boolean same = java.util.Arrays.stream(colors).allMatch(c -> c == colors[0]);
-        out.add(new Quad(LegacyRender.textureOff ? LegacyRender.white() : LegacyRender.texture, w, textured(uv), nx, ny, nz, colors[0], same ? null : colors, light, LegacyRender.blend, add, LegacyRender.unlit, LegacyRender.through));
+        out.add(new Quad(LegacyRender.textureOff ? LegacyRender.white() : LegacyRender.texture, w, textured(uv), nx, ny, nz, colors[0], same ? null : colors, light, LegacyRender.blend, add, LegacyRender.unlit, LegacyRender.through, !LegacyRender.noFog));
     }
 
     /** The uvs through the texture matrix, moved by whole textures back to 0..1 (GL textures repeat: a flip gives v -1..0). */
@@ -212,7 +315,7 @@ public final class LegacyWorldRender {
     public static void bufPos(double x, double y, double z) { nextVert[0] = (float) (x + translation[0]); nextVert[1] = (float) (y + translation[1]); nextVert[2] = (float) (z + translation[2]); }
     public static void bufTex(double u, double v) { nextVert[3] = (float) u; nextVert[4] = (float) v; }
     public static void bufColor(int r, int g, int b, int a) { nextVert[5] = Float.intBitsToFloat((a & 255) << 24 | (r & 255) << 16 | (g & 255) << 8 | b & 255); nextVert[6] = 1; }
-    public static void bufLight(int sky, int block) { nextVert[7] = Float.intBitsToFloat((sky & 0xFFFF) << 16 | (block & 0xFFFF)); }
+    public static void bufLight(int sky, int block) { if (!unlit) nextVert[7] = Float.intBitsToFloat((sky & 0xFFFF) << 16 | (block & 0xFFFF)); }
     public static void bufEnd() { bufVerts.add(nextVert); nextVert = newVert(); }
     public static void setTranslation(double x, double y, double z) { translation[0] = x; translation[1] = y; translation[2] = z; }
 
@@ -245,9 +348,76 @@ public final class LegacyWorldRender {
         bufMode = savedMode;
     }
 
+    // ---- display lists (glNewList .. glEndList, glCallList): the quads drawn meanwhile, drawn again in the matrix of the call
+
+    private static final java.util.Map<Integer, java.util.List<Quad>> LISTS = new java.util.concurrent.ConcurrentHashMap<>();
+    private static int nextList = 1;
+    private record Outside(int list, boolean execute, boolean active, java.util.List<Quad> out, float[] m, float[] tex, int light, String texture, float r, float g, float b, float a) {}
+    private static Outside outside;
+    /** What a list doesn't set itself is the caller's: no texture bound in it, no light. */
+    private static final String CALLERS = "";
+
+    public static int genLists(int n) { int first = nextList; nextList += n; return first; }
+    public static void deleteLists(int first, int n) { for (int i = 0; i < n; i++) LISTS.remove(first + i); }
+
+    /** glNewList; 0x1301 is GL_COMPILE_AND_EXECUTE. shortcut: quads only (no items, strings or blocks drawn inside), and the list's own matrix changes don't outlive it. */
+    public static void newList(int id, int glMode) {
+        if (outside != null) return; // GL refuses a list in a list
+        outside = new Outside(id, glMode == 0x1301, active, out, m, tex, light, LegacyRender.texture, LegacyRender.r, LegacyRender.g, LegacyRender.b, LegacyRender.a);
+        active = true;
+        out = new java.util.ArrayList<>();
+        m = identity();
+        tex = null;
+        light = -1;
+        LegacyRender.texture = CALLERS;
+        LegacyRender.r = LegacyRender.g = LegacyRender.b = LegacyRender.a = 1;
+    }
+
+    public static void endList() {
+        var o = outside;
+        if (o == null) return;
+        outside = null;
+        LISTS.put(o.list, out);
+        active = o.active; out = o.out; m = o.m; tex = o.tex; light = o.light;
+        LegacyRender.texture = o.texture;
+        LegacyRender.r = o.r; LegacyRender.g = o.g; LegacyRender.b = o.b; LegacyRender.a = o.a;
+        if (o.execute) callList(o.list);
+    }
+
+    /** glCallList. shortcut: a corner the list left white takes the caller's colour (a list that says white means the same nearly always); nothing on a screen (GUI), add when a mod's window uses one. */
+    public static void callList(int id) {
+        var list = LISTS.get(id);
+        if (!active || list == null) return;
+        String bound = LegacyRender.texture;
+        int lit = light;
+        for (var q : list) {
+            int[] colors = new int[4];
+            for (int v = 0; v < 4; v++) colors[v] = q.argb(v) == -1 ? LegacyRender.color() : q.argb(v);
+            LegacyRender.texture = q.texture.equals(CALLERS) ? bound : q.texture;
+            light = q.light == -1 ? lit : q.light;
+            quad(q.xyz, q.uv, colors);
+        }
+        LegacyRender.texture = bound;
+        light = lit;
+    }
+
+    /** glLineWidth, in pixels. */
+    public static float lineWidth = 1;
+
+    /** A line as two thin strips across each other. shortcut: as thick as it would look from a few blocks away, not the same number of pixels at any distance. */
+    private static void line(float[] a, float[] b) {
+        float dx = b[0] - a[0], dy = b[1] - a[1], dz = b[2] - a[2], len = (float) Math.sqrt(dx * dx + dy * dy + dz * dz), w = Math.max(1, lineWidth) / 200;
+        if (len == 0) return;
+        float[][] sides = Math.abs(dy) > 0.9F * len ? new float[][] {{w, 0, 0}, {0, 0, w}} : new float[][] {{0, w, 0}, {-dz / len * w, 0, dx / len * w}};
+        int ca = a[6] == 1 ? Float.floatToRawIntBits(a[5]) : LegacyRender.color(), cb = b[6] == 1 ? Float.floatToRawIntBits(b[5]) : LegacyRender.color();
+        for (float[] s : sides) for (int d = -1; d <= 1; d += 2) // seen from both sides
+            quad(new float[] {a[0] - d * s[0], a[1] - d * s[1], a[2] - d * s[2], a[0] + d * s[0], a[1] + d * s[1], a[2] + d * s[2],
+                b[0] + d * s[0], b[1] + d * s[1], b[2] + d * s[2], b[0] - d * s[0], b[1] - d * s[1], b[2] - d * s[2]}, new float[8], ca, ca, cb, cb);
+    }
+
     /**
      * Tessellator.draw: GL_QUADS (7) become quads; triangles (4), strips (5) and fans (6) become quads with a repeated last corner
-     * (a degenerate quad draws as the triangle). shortcut: lines and points are dropped; add when a mod draws them in the world.
+     * (a degenerate quad draws as the triangle), lines (1, loop 2, strip 3) thin strips. shortcut: points are dropped; add when a mod draws them in the world.
      */
     public static void bufDraw() {
         java.util.List<int[]> corners = new java.util.ArrayList<>();
@@ -257,6 +427,8 @@ public final class LegacyWorldRender {
             case 4 -> { for (int i = 0; i + 2 < n; i += 3) corners.add(new int[] {i, i + 1, i + 2, i + 2}); }
             case 5 -> { for (int i = 0; i + 2 < n; i++) corners.add(i % 2 == 0 ? new int[] {i, i + 1, i + 2, i + 2} : new int[] {i + 1, i, i + 2, i + 2}); }
             case 6 -> { for (int i = 1; i + 1 < n; i++) corners.add(new int[] {0, i, i + 1, i + 1}); }
+            case 1 -> { for (int i = 0; i + 1 < n; i += 2) line(bufVerts.get(i), bufVerts.get(i + 1)); }
+            case 2, 3 -> { for (int i = 0; i + 1 < n; i++) line(bufVerts.get(i), bufVerts.get(i + 1)); if (bufMode == 2 && n > 2) line(bufVerts.get(n - 1), bufVerts.get(0)); }
             default -> { }
         }
         for (int[] c : corners) {

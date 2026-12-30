@@ -1,5 +1,19 @@
 # Changelog
 
+## v0.2.2-beta (2026-12-30)
+- **Mobs that stood still on screen now move,** most of the Aether's among them. The server moved them, players did not see it.
+- **New mods:** Logistics Pipes, Wireless Redstone CBE with Forge Multipart, OpenBlocks, Translocators, ChickenChunks and Hatchery.
+- **Hatchery:** as in 1.12.2, a pair of chickens then lays an egg to hatch instead of having a chick; its settings file can turn that off.
+- **Worlds** keep their own item and block numbers, as with Forge. They used to differ on every launch, and mods save things by number.
+- **Machines** keep their data when a save fails, answer their neighbours at once after loading, and drop their contents if broken right after a load.
+- **Single player:** no freeze with multipart ticks, and baby animals no longer slow the world. The game closes fully.
+- **Mod dimensions** no longer leak memory, and get no strange strongholds. One made while playing unloads when nobody is in it.
+- **Looks:** item pictures, biome names, damage bars, item fluids, held maps, smooth animations, and the right aim while sneaking.
+- **Loot** that mods add to vanilla chests is there. Old items keep their own stack limits.
+- **Old beta worlds** may keep chunks loaded for nothing: `/forceload remove all` in each dimension clears them.
+- **IndustrialCraft 2:** cables are drawn by the mod's own code.
+- **File names** now say which Minecraft version they are for: `legacy-mods-compat-26.3-0.2.2-beta.jar` and `legacy-mods-compat-loader-26.3-0.2.2-beta.jar`. Delete both older files when you update.
+
 ## v0.2.1-beta (2026-12-27)
 - **Tinkers' Construct:** corner stairs and joined glass were pink and black. They now draw as in 1.12.2.
 - **IndustrialCraft 2:** the charge bar follows the mod's own rule, so a fully charged tool shows none.

@@ -4,7 +4,7 @@ package legacybridge.v1122.net.minecraft.block;
 
 @SuppressWarnings({"all", "unchecked", "rawtypes"})
 public class BlockFalling extends legacybridge.v1122.net.minecraft.block.Block {
-    protected BlockFalling() {}
+    public BlockFalling() {}
     // ---- added by tools/stubgen --merge
     public static boolean field_149832_M;
 }

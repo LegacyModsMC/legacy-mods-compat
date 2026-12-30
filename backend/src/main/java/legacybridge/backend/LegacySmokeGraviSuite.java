@@ -99,7 +99,7 @@ final class LegacySmokeGraviSuite {
             for (var sub : LegacyContent.subItems(b.legacy())) {
                 String name = LegacyStacks.toModern(sub).getHoverName().getString();
                 out.append(name).append(", ");
-                if (name.startsWith("item.") || name.contains("gravisuite.")) ok = false;
+                if (sub.func_82833_r().startsWith("item.") || name.startsWith("item.") || name.contains("gravisuite.")) ok = false;
             }
         }
         RESULT.put("items", out.toString());

@@ -61,6 +61,11 @@ final class LegacySmokeFixes {
             dungeonChest(level, pos);
             cauldron(level, pos);
             remembered(level);
+            failedSave(level, pos);
+            if (legacybridge.v1122.net.minecraftforge.fml.common.Loader.isModLoaded("thaumcraft")) { // a map showed "biome.thaumcraft.magical_forest"
+                var name = LegacyClientAssets.biomeNames().get("biome.thaumcraft.magical_forest");
+                RESULT.put("biomeName", name != null && name.getAsString().equals("Magical Forest") ? "ok" : "FAIL " + name);
+            }
             LegacySmokeCombat.run(level, pos, RESULT);
         } catch (Throwable t) {
             RESULT.put("error", t.toString());
@@ -82,6 +87,30 @@ final class LegacySmokeFixes {
         boolean ok = full.is(Blocks.WATER_CAULDRON) && full.getValue(net.minecraft.world.level.block.LayeredCauldronBlock.LEVEL) == 3 && Integer.valueOf(3).equals(read) && level.getBlockState(pos).is(Blocks.CAULDRON);
         RESULT.put("cauldron", ok ? "ok" : "FAIL filled " + full + ", read back " + read + ", emptied " + level.getBlockState(pos));
         level.setBlock(pos, Blocks.AIR.defaultBlockState(), 3);
+    }
+
+    /** A machine whose own save fails, also on a call the bridge lacks, keeps what it saved before (it was wiped, or the server stopped). */
+    private static void failedSave(ServerLevel level, BlockPos pos) {
+        var state = net.minecraft.core.registries.BuiltInRegistries.BLOCK.stream().map(net.minecraft.world.level.block.Block::defaultBlockState).filter(LegacyBridgeBlockEntity.TYPE::isValid).findFirst().orElseThrow();
+        var be = new LegacyBridgeBlockEntity(pos, state);
+        var fails = new Throwable[1];
+        be.setLegacy(new legacybridge.v1122.net.minecraft.tileentity.TileEntity() {
+            @Override public legacybridge.v1122.net.minecraft.nbt.NBTTagCompound func_189515_b(legacybridge.v1122.net.minecraft.nbt.NBTTagCompound tag) {
+                if (fails[0] instanceof RuntimeException e) throw e;
+                if (fails[0] instanceof Error e) throw e;
+                tag.func_74768_a("energy", 42);
+                return tag;
+            }
+        });
+        var good = be.saveWithoutMetadata(level.registryAccess());
+        var bad = new java.util.ArrayList<String>();
+        if (!good.toString().contains("energy:42")) bad.add("a good save gives " + good);
+        for (var t : new Throwable[] {new IllegalStateException("smoke test: a failing save"), new NoSuchMethodError("smoke test: a failing save")}) {
+            fails[0] = t;
+            var now = be.saveWithoutMetadata(level.registryAccess());
+            if (!now.equals(good)) bad.add("after " + t + " " + now);
+        }
+        RESULT.put("failedSave", bad.isEmpty() ? "ok" : "FAIL " + bad);
     }
 
     /** A chest a mod's generator fills from 1.12.2's simple dungeon table (Thaumcraft's mounds, spider greatwoods) has loot in it. */

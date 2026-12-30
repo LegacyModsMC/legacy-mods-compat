@@ -8,9 +8,7 @@ public class SkinManager {
         legacybridge.facade.Stub.hit("SkinManager.func_152792_a(Lcom/mojang/authlib/minecraft/MinecraftProfileTexture;Lcom/mojang/authlib/minecraft/MinecraftProfileTexture$Type;)Lnet/minecraft/util/ResourceLocation;");
         return null;
     }
-    public java.util.Map func_152788_a(com.mojang.authlib.GameProfile p0) {
-        legacybridge.facade.Stub.hit("SkinManager.func_152788_a(Lcom/mojang/authlib/GameProfile;)Ljava/util/Map;");
-        return null;
-    }
+    /** loadSkinFromCache. shortcut: none known yet, so callers use the default skin; ask the game's skin manager when a mod's player heads should look right */
+    public java.util.Map func_152788_a(com.mojang.authlib.GameProfile p0) { return java.util.Map.of(); }
     protected SkinManager() {}
 }

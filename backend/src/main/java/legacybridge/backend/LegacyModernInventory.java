@@ -4,7 +4,7 @@ import legacybridge.v1122.net.minecraftforge.items.CapabilityItemHandler;
 import legacybridge.v1122.net.minecraftforge.items.IItemHandler;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
-import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.neoforged.neoforge.capabilities.Capabilities;
 import net.neoforged.neoforge.transfer.ResourceHandler;
@@ -20,17 +20,18 @@ import java.util.WeakHashMap;
  * beside it and IC2 machines push into one, as in 1.12.2. Each legacy insert or extract is its own transaction.
  * Likewise a modern energy handler (a modern mod's machine or cable) is Forge's IEnergyStorage capability, so legacy FE
  * producers (Energy Converters) push into it.
+ * The client has them too, as 1.12.2 had its chests there (a mod's side picker asks the clicked block for its tile entity).
  * shortcut: only the item handler, not IInventory; add when a mod reaches modern inventories through IInventory.
  */
 final class LegacyModernInventory extends legacybridge.v1122.net.minecraft.tileentity.TileEntity {
     private static final Map<BlockEntity, LegacyModernInventory> CACHE = new WeakHashMap<>();
-    private final ServerLevel level;
+    private final Level level;
     private final BlockPos pos;
 
-    private LegacyModernInventory(ServerLevel level, BlockPos pos) { this.level = level; this.pos = pos; }
+    private LegacyModernInventory(Level level, BlockPos pos) { this.level = level; this.pos = pos; }
 
     /** The legacy face of a modern inventory at pos, or null when there is none. */
-    static synchronized LegacyModernInventory at(ServerLevel level, BlockPos pos) {
+    static synchronized LegacyModernInventory at(Level level, BlockPos pos) {
         BlockEntity be = level.getBlockEntity(pos);
         if (be == null || be instanceof LegacyBridgeBlockEntity) return null;
         if (handler(level, pos, null) == null && energy(level, pos, null) == null) {
@@ -46,11 +47,11 @@ final class LegacyModernInventory extends legacybridge.v1122.net.minecraft.tilee
         });
     }
 
-    private static ResourceHandler<ItemResource> handler(ServerLevel level, BlockPos pos, Direction side) {
+    private static ResourceHandler<ItemResource> handler(Level level, BlockPos pos, Direction side) {
         return level.getCapability(Capabilities.Item.BLOCK, pos, side);
     }
 
-    private static net.neoforged.neoforge.transfer.energy.EnergyHandler energy(ServerLevel level, BlockPos pos, Direction side) {
+    private static net.neoforged.neoforge.transfer.energy.EnergyHandler energy(Level level, BlockPos pos, Direction side) {
         return level.getCapability(Capabilities.Energy.BLOCK, pos, side);
     }
 

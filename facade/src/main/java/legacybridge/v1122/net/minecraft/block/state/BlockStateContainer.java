@@ -88,12 +88,12 @@ public class BlockStateContainer {
         /** propertyValueTable: (property, other value) -> that neighbouring state. */
         public ImmutableTable field_177238_c;
 
-        protected StateImplementation(Block blockIn, ImmutableMap properties) { this.block = blockIn; this.properties = properties; }
+        public StateImplementation(Block blockIn, ImmutableMap properties) { this.block = blockIn; this.properties = properties; }
 
         /** Forge: copy an existing table (used by extended states). */
-        protected StateImplementation(Block p0, ImmutableMap p1, ImmutableTable p2) { this(p0, p1); this.field_177238_c = p2; }
+        public StateImplementation(Block p0, ImmutableMap p1, ImmutableTable p2) { this(p0, p1); this.field_177238_c = p2; }
 
-        protected StateImplementation() { this(null, ImmutableMap.of()); }
+        public StateImplementation() { this(null, ImmutableMap.of()); }
 
         public Collection func_177227_a() { return Collections.unmodifiableCollection(properties.keySet()); }
 
@@ -150,6 +150,13 @@ public class BlockStateContainer {
         public int func_185888_a(legacybridge.v1122.net.minecraft.world.World w, legacybridge.v1122.net.minecraft.util.math.BlockPos pos) { return block.func_180641_l(this, w, pos); }
         public int getLightOpacity(legacybridge.v1122.net.minecraft.world.IBlockAccess w, legacybridge.v1122.net.minecraft.util.math.BlockPos pos) { return block.getLightOpacity(this, w, pos); }
         public int getLightValue(legacybridge.v1122.net.minecraft.world.IBlockAccess w, legacybridge.v1122.net.minecraft.util.math.BlockPos pos) { return block.getLightValue(this, w, pos); }
+        public int func_185889_a(legacybridge.v1122.net.minecraft.world.IBlockAccess w, legacybridge.v1122.net.minecraft.util.math.BlockPos pos) { return block.func_185484_c(this, w, pos); }
+        public int func_185906_d() { return block.func_149750_m(this); }
+        public float func_185892_j() { return block.func_185485_f(this); }
+        public int func_185911_a(legacybridge.v1122.net.minecraft.world.IBlockAccess w, legacybridge.v1122.net.minecraft.util.math.BlockPos pos, legacybridge.v1122.net.minecraft.util.EnumFacing side) { return block.func_180656_a(this, w, pos, side); }
+        public int func_185893_b(legacybridge.v1122.net.minecraft.world.IBlockAccess w, legacybridge.v1122.net.minecraft.util.math.BlockPos pos, legacybridge.v1122.net.minecraft.util.EnumFacing side) { return block.func_176211_b(this, w, pos, side); }
+        public legacybridge.v1122.net.minecraft.block.state.IBlockState func_185907_a(legacybridge.v1122.net.minecraft.util.Rotation r) { return block.func_185499_a(this, r); }
+        public void func_185908_a(legacybridge.v1122.net.minecraft.world.World w, legacybridge.v1122.net.minecraft.util.math.BlockPos pos, legacybridge.v1122.net.minecraft.util.math.AxisAlignedBB within, java.util.List into, legacybridge.v1122.net.minecraft.entity.Entity e, boolean actual) { block.func_185477_a(this, w, pos, within, into, e, actual); }
         public boolean func_185913_b() { return block.func_149730_j(this); }
         public boolean func_185916_f() { return block.func_149710_n(this); }
         public boolean func_185897_m() { return block.func_149744_f(this); }

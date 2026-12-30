@@ -5,5 +5,5 @@ package legacybridge.v1122.net.minecraft.client.model;
 @SuppressWarnings({"all", "unchecked", "rawtypes"})
 public class ModelBlaze extends legacybridge.v1122.net.minecraft.client.model.ModelBase {
     public legacybridge.v1122.net.minecraft.client.model.ModelRenderer field_78105_b;
-    protected ModelBlaze() {}
+    public ModelBlaze() {}
 }

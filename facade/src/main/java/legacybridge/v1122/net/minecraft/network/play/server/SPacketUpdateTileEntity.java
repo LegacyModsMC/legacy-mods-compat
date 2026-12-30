@@ -4,7 +4,7 @@ package legacybridge.v1122.net.minecraft.network.play.server;
 
 @SuppressWarnings({"all", "unchecked", "rawtypes"})
 public class SPacketUpdateTileEntity implements legacybridge.v1122.net.minecraft.network.Packet {
-    protected SPacketUpdateTileEntity() {}
+    public SPacketUpdateTileEntity() {}
     // ---- added by tools/stubgen --merge
     private legacybridge.v1122.net.minecraft.util.math.BlockPos pos;
     private int type;

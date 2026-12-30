@@ -114,4 +114,7 @@ public class AxisAlignedBB {
     public legacybridge.v1122.net.minecraft.util.math.AxisAlignedBB func_186666_e(double p0) { return new AxisAlignedBB(field_72340_a, field_72338_b, field_72339_c, field_72336_d, p0, field_72334_f); }
     /** getAverageEdgeLength */
     public double func_72320_b() { return (field_72336_d - field_72340_a + field_72337_e - field_72338_b + field_72334_f - field_72339_c) / 3.0D; }
+    // ---- added by tools/stubgen --merge
+    /** hasNaN */
+    public boolean func_181656_b() { return Double.isNaN(field_72340_a) || Double.isNaN(field_72338_b) || Double.isNaN(field_72339_c) || Double.isNaN(field_72336_d) || Double.isNaN(field_72337_e) || Double.isNaN(field_72334_f); }
 }

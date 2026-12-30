@@ -12,5 +12,5 @@ public class BlockStateMapper {
     public java.util.Set func_188182_a(legacybridge.v1122.net.minecraft.block.Block block) { return java.util.Set.of(); }
     /** getVariants */
     public java.util.Map func_188181_b(legacybridge.v1122.net.minecraft.block.Block block) { return java.util.Map.of(); }
-    protected BlockStateMapper() {}
+    public BlockStateMapper() {}
 }

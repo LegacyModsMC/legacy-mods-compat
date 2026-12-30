@@ -6,7 +6,7 @@ package legacybridge.v1122.net.minecraft.world.border;
 public class WorldBorder {
     /** contains */
     public boolean func_177746_a(legacybridge.v1122.net.minecraft.util.math.BlockPos p0) { return legacyBridgeAccess == null || legacyBridgeAccess.insideBorder(p0.func_177958_n(), p0.func_177952_p()); }
-    protected WorldBorder() {}
+    public WorldBorder() {}
     private legacybridge.facade.backend.Backend.WorldAccess legacyBridgeAccess;
     /** The modern world's border */
     public WorldBorder(legacybridge.facade.backend.Backend.WorldAccess access) { legacyBridgeAccess = access; }

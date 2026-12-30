@@ -78,4 +78,12 @@ public class MathHelper {
     public static double func_76132_a(double p0, double p1) { return Math.max(Math.abs(p0), Math.abs(p1)); }
     /** pct: where p0 sits between p1 and p2, as a fraction (1.12.2) */
     public static double func_181160_c(double p0, double p1, double p2) { return (p0 - p1) / (p2 - p1); }
+    // ---- added by tools/stubgen --merge
+    /** fastFloor */
+    public static int func_76140_b(double p0) { return (int) (p0 + 1024.0) - 1024; }
+    // ---- added by tools/stubgen --merge
+    public static int func_82714_a(java.lang.String p0, int p1, int p2) {
+        legacybridge.facade.Stub.hit("MathHelper.func_82714_a(Ljava/lang/String;II)I");
+        return 0;
+    }
 }

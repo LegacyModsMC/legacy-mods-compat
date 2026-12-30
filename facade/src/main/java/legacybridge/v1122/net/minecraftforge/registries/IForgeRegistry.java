@@ -50,4 +50,20 @@ public interface IForgeRegistry<T> extends java.lang.Iterable {
         legacybridge.facade.Stub.hit("IForgeRegistry.getSlaveMap(Lnet/minecraft/util/ResourceLocation;Ljava/lang/Class;)Ljava/lang/Object;");
         return null;
     }
+    // ---- added by tools/stubgen --merge
+    public interface AddCallback<V> {
+        default void onAdd(legacybridge.v1122.net.minecraftforge.registries.IForgeRegistryInternal p0, legacybridge.v1122.net.minecraftforge.registries.RegistryManager p1, int p2, legacybridge.v1122.net.minecraftforge.registries.IForgeRegistryEntry p3, legacybridge.v1122.net.minecraftforge.registries.IForgeRegistryEntry p4) {
+            legacybridge.facade.Stub.hit("IForgeRegistry$AddCallback.onAdd(Lnet/minecraftforge/registries/IForgeRegistryInternal;Lnet/minecraftforge/registries/RegistryManager;ILnet/minecraftforge/registries/IForgeRegistryEntry;Lnet/minecraftforge/registries/IForgeRegistryEntry;)V");
+        }
+    }
+    public interface ClearCallback<V> {
+        default void onClear(legacybridge.v1122.net.minecraftforge.registries.IForgeRegistryInternal p0, legacybridge.v1122.net.minecraftforge.registries.RegistryManager p1) {
+            legacybridge.facade.Stub.hit("IForgeRegistry$ClearCallback.onClear(Lnet/minecraftforge/registries/IForgeRegistryInternal;Lnet/minecraftforge/registries/RegistryManager;)V");
+        }
+    }
+    public interface CreateCallback<V> {
+        default void onCreate(legacybridge.v1122.net.minecraftforge.registries.IForgeRegistryInternal p0, legacybridge.v1122.net.minecraftforge.registries.RegistryManager p1) {
+            legacybridge.facade.Stub.hit("IForgeRegistry$CreateCallback.onCreate(Lnet/minecraftforge/registries/IForgeRegistryInternal;Lnet/minecraftforge/registries/RegistryManager;)V");
+        }
+    }
 }

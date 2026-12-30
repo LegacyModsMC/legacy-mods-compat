@@ -51,7 +51,10 @@ class LegacyJarRelocationIT {
                     // Structural + data-flow check of the rewritten bytecode. checkDataFlow uses ASM's
                     // BasicVerifier, which needs no class loading (facade classes don't exist yet).
                     // Throws on malformed output.
-                    new ClassReader(out).accept(new CheckClassAdapter(new ClassNode(), true), 0);
+                    var node = new ClassNode();
+                    new ClassReader(out).accept(node, 0);
+                    node.innerClasses.removeIf(i -> "".equals(i.innerName)); // Scala writes these; the JVM takes them, ASM's checker does not
+                    node.accept(new CheckClassAdapter(new ClassNode(), true));
                 } catch (RuntimeException ex) {
                     failures.add(e.getName() + " threw " + ex);
                 }

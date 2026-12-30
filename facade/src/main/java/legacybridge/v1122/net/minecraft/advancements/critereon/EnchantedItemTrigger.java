@@ -7,5 +7,5 @@ public class EnchantedItemTrigger implements legacybridge.v1122.net.minecraft.ad
     public void func_192190_a(legacybridge.v1122.net.minecraft.entity.player.EntityPlayerMP p0, legacybridge.v1122.net.minecraft.item.ItemStack p1, int p2) {
         legacybridge.facade.Stub.hit("EnchantedItemTrigger.func_192190_a(Lnet/minecraft/entity/player/EntityPlayerMP;Lnet/minecraft/item/ItemStack;I)V");
     }
-    protected EnchantedItemTrigger() {}
+    public EnchantedItemTrigger() {}
 }

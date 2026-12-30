@@ -114,4 +114,28 @@ public class FluidUtil {
         if (!p4) item.drain(moved, true);
         return new FluidActionResult(item.getContainer());
     }
+    // ---- added by tools/stubgen --merge
+    /** one of the stack is filled from the handler; the result is the filled container (doFill false: only tried) */
+    public static legacybridge.v1122.net.minecraftforge.fluids.FluidActionResult tryFillContainer(legacybridge.v1122.net.minecraft.item.ItemStack container, legacybridge.v1122.net.minecraftforge.fluids.capability.IFluidHandler source, int maxAmount, legacybridge.v1122.net.minecraft.entity.player.EntityPlayer player, boolean doFill) {
+        var one = container.func_77946_l();
+        one.func_190920_e(1);
+        var item = getFluidHandler(one);
+        var moved = item == null ? null : tryFluidTransfer(item, source, maxAmount, doFill);
+        if (moved == null) return FluidActionResult.FAILURE;
+        if (!doFill) item.fill(moved, true);
+        return new FluidActionResult(item.getContainer());
+    }
+    /** as Forge 1.12.2: the filled container goes into the inventory (or to the player) when the stack had more; the result is what is left in hand */
+    public static legacybridge.v1122.net.minecraftforge.fluids.FluidActionResult tryFillContainerAndStow(legacybridge.v1122.net.minecraft.item.ItemStack container, legacybridge.v1122.net.minecraftforge.fluids.capability.IFluidHandler source, legacybridge.v1122.net.minecraftforge.items.IItemHandler inventory, int maxAmount, legacybridge.v1122.net.minecraft.entity.player.EntityPlayer player) {
+        if (container.func_190926_b()) return FluidActionResult.FAILURE;
+        if (player != null && player.field_71075_bZ != null && player.field_71075_bZ.field_75098_d) return tryFillContainer(container, source, maxAmount, player, true).isSuccess() ? new FluidActionResult(container) : FluidActionResult.FAILURE;
+        if (container.func_190916_E() == 1) return tryFillContainer(container, source, maxAmount, player, true);
+        var tried = tryFillContainer(container, source, maxAmount, player, false);
+        if (!tried.isSuccess() || player == null && !legacybridge.v1122.net.minecraftforge.items.ItemHandlerHelper.insertItemStacked(inventory, tried.getResult(), true).func_190926_b()) return FluidActionResult.FAILURE;
+        var rest = legacybridge.v1122.net.minecraftforge.items.ItemHandlerHelper.insertItemStacked(inventory, tryFillContainer(container, source, maxAmount, player, true).getResult(), false);
+        if (!rest.func_190926_b() && player != null) legacybridge.v1122.net.minecraftforge.items.ItemHandlerHelper.giveItemToPlayer(player, rest);
+        var left = container.func_77946_l();
+        left.func_190918_g(1);
+        return new FluidActionResult(left);
+    }
 }

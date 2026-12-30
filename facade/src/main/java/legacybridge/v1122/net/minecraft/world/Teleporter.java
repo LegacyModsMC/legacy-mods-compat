@@ -4,8 +4,8 @@ package legacybridge.v1122.net.minecraft.world;
 
 @SuppressWarnings({"all", "unchecked", "rawtypes"})
 public class Teleporter implements legacybridge.v1122.net.minecraftforge.common.util.ITeleporter {
-    protected legacybridge.v1122.net.minecraft.world.WorldServer field_85192_a; // world
-    protected java.util.Random field_77187_a; // random
+    public legacybridge.v1122.net.minecraft.world.WorldServer field_85192_a; // world
+    public java.util.Random field_77187_a; // random
     public Teleporter(legacybridge.v1122.net.minecraft.world.WorldServer p0) {
         field_85192_a = p0;
         field_77187_a = new java.util.Random(p0 == null ? 0L : p0.func_72905_C());

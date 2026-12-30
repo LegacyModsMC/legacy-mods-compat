@@ -6,7 +6,7 @@ package legacybridge.v1122.net.minecraft.item;
 public class ItemStack implements legacybridge.v1122.net.minecraftforge.common.capabilities.ICapabilitySerializable {
     private final legacybridge.v1122.net.minecraft.item.Item field_151002_e; // item
     int field_77994_a;                 // stackSize
-    int field_77991_e;                 // itemDamage (Item.getDamage/setDamage read it, as Forge)
+    public int field_77991_e;                 // itemDamage (Item.getDamage/setDamage read it, as Forge)
     private int field_77992_b;         // animationsToGo
     private legacybridge.v1122.net.minecraft.nbt.NBTTagCompound field_77990_d;       // stackTagCompound
     private boolean field_190928_g;    // isEmpty
@@ -127,8 +127,13 @@ public class ItemStack implements legacybridge.v1122.net.minecraftforge.common.c
     public boolean func_77942_o() { return !field_190928_g && field_77990_d != null; }
     public legacybridge.v1122.net.minecraft.nbt.NBTTagCompound func_77978_p() { return field_77990_d; }
     public void func_77982_d(legacybridge.v1122.net.minecraft.nbt.NBTTagCompound nbt) { field_77990_d = nbt; }
-    /** getDisplayName (shortcut: ignores a custom name in the stack's NBT "display" tag until NBT is real) */
-    public String func_82833_r() { return func_77973_b().func_77653_i(this); }
+    /** getDisplayName: the name it was given, a name to translate, else its item's */
+    public String func_82833_r() {
+        var d = func_179543_a("display");
+        if (d != null && d.func_150297_b("Name", 8)) return d.func_74779_i("Name");
+        if (d != null && d.func_150297_b("LocName", 8)) return legacybridge.v1122.net.minecraft.util.text.translation.I18n.func_74838_a(d.func_74779_i("LocName"));
+        return func_77973_b().func_77653_i(this);
+    }
     public java.util.List func_82840_a(legacybridge.v1122.net.minecraft.entity.player.EntityPlayer p0, legacybridge.v1122.net.minecraft.client.util.ITooltipFlag p1) {
         // shortcut: name + the item's own addInformation only (no enchantments, attribute modifiers or advanced-tooltip lines), upgrade when a mod's tooltip needs them
         java.util.List<String> list = new java.util.ArrayList<>();
@@ -270,5 +275,9 @@ public class ItemStack implements legacybridge.v1122.net.minecraftforge.common.c
     public void func_77945_a(legacybridge.v1122.net.minecraft.world.World p0, legacybridge.v1122.net.minecraft.entity.Entity p1, int p2, boolean p3) {
         if (field_77992_b > 0) field_77992_b--;
         if (!func_190926_b()) func_77973_b().func_77663_a(this, p0, p1, p2, p3);
+    }
+    /** Forge's onItemUseFirst: the item's */
+    public legacybridge.v1122.net.minecraft.util.EnumActionResult onItemUseFirst(legacybridge.v1122.net.minecraft.entity.player.EntityPlayer p0, legacybridge.v1122.net.minecraft.world.World p1, legacybridge.v1122.net.minecraft.util.math.BlockPos p2, legacybridge.v1122.net.minecraft.util.EnumHand p3, legacybridge.v1122.net.minecraft.util.EnumFacing p4, float p5, float p6, float p7) {
+        return func_190926_b() ? legacybridge.v1122.net.minecraft.util.EnumActionResult.PASS : func_77973_b().onItemUseFirst(p0, p1, p2, p4, p5, p6, p7, p3);
     }
 }

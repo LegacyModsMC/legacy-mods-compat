@@ -39,4 +39,6 @@ public class EntityPlayerSP extends legacybridge.v1122.net.minecraft.client.enti
     public float field_71155_g;
     public float field_71163_h;
     public float field_71164_i;
+    /** sendChatMessage: said in chat, or run as a command when it starts with a slash */
+    public void func_71165_d(java.lang.String text) { legacybridge.facade.backend.Backend.Holder.get().sendChat(text); }
 }

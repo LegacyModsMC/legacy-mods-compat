@@ -1,20 +1,14 @@
-// GENERATED STUB by tools/stubgen from the 1.12.2 API surface used by the target mods.
-// Edit freely: stubgen never overwrites an existing file. Unimplemented members call Stub.hit(...).
+// Started as a GENERATED STUB (tools/stubgen); hand-implemented: LootTableManager posts it for each table it loads.
 package legacybridge.v1122.net.minecraftforge.event;
 
 @SuppressWarnings({"all", "unchecked", "rawtypes"})
 public class LootTableLoadEvent extends legacybridge.v1122.net.minecraftforge.fml.common.eventhandler.Event {
-    public legacybridge.v1122.net.minecraft.util.ResourceLocation getName() {
-        legacybridge.facade.Stub.hit("LootTableLoadEvent.getName()Lnet/minecraft/util/ResourceLocation;");
-        return null;
-    }
-    public legacybridge.v1122.net.minecraft.world.storage.loot.LootTable getTable() {
-        legacybridge.facade.Stub.hit("LootTableLoadEvent.getTable()Lnet/minecraft/world/storage/loot/LootTable;");
-        return null;
-    }
-    public legacybridge.v1122.net.minecraft.world.storage.loot.LootTableManager getLootTableManager() {
-        legacybridge.facade.Stub.hit("LootTableLoadEvent.getLootTableManager()Lnet/minecraft/world/storage/loot/LootTableManager;");
-        return null;
-    }
-    protected LootTableLoadEvent() {}
+    private final legacybridge.v1122.net.minecraft.util.ResourceLocation name;
+    private final legacybridge.v1122.net.minecraft.world.storage.loot.LootTable table;
+    private final legacybridge.v1122.net.minecraft.world.storage.loot.LootTableManager manager;
+    public LootTableLoadEvent(legacybridge.v1122.net.minecraft.util.ResourceLocation name, legacybridge.v1122.net.minecraft.world.storage.loot.LootTable table, legacybridge.v1122.net.minecraft.world.storage.loot.LootTableManager manager) { this.name = name; this.table = table; this.manager = manager; }
+    public legacybridge.v1122.net.minecraft.util.ResourceLocation getName() { return name; }
+    public legacybridge.v1122.net.minecraft.world.storage.loot.LootTable getTable() { return table; }
+    public legacybridge.v1122.net.minecraft.world.storage.loot.LootTableManager getLootTableManager() { return manager; }
+    protected LootTableLoadEvent() { this(null, null, null); }
 }

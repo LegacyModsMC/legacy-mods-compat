@@ -16,4 +16,9 @@ public class ParticleManager {
     public void func_180533_a(legacybridge.v1122.net.minecraft.util.math.BlockPos p0, legacybridge.v1122.net.minecraft.block.state.IBlockState p1) {
         legacybridge.facade.Stub.hit("ParticleManager.func_180533_a(Lnet/minecraft/util/math/BlockPos;Lnet/minecraft/block/state/IBlockState;)V");
     }
+    // ---- added by tools/stubgen --merge
+    public legacybridge.v1122.net.minecraft.client.particle.Particle func_178927_a(int p0, double p1, double p2, double p3, double p4, double p5, double p6, int[] p7) {
+        legacybridge.facade.Stub.hit("ParticleManager.func_178927_a(IDDDDDD[I)Lnet/minecraft/client/particle/Particle;");
+        return null;
+    }
 }

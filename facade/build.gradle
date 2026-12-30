@@ -16,21 +16,24 @@ dependencies {
     compileOnly 'io.netty:netty-transport:4.2.2.Final'
     compileOnly 'io.netty:netty-codec-base:4.2.2.Final'
     compileOnly 'com.mojang:authlib:10.0.77'
-    compileOnly 'org.ow2.asm:asm-commons:9.8' // FMLDeobfuscatingRemapper extends Remapper (NeoForge ships it)
+    compileOnly 'org.ow2.asm:asm-commons:9.8' // FMLDeobfuscatingRemapper extends Remapper, Overrides reads class files (NeoForge ships it)
     compileOnly 'it.unimi.dsi:fastutil:8.5.15'
     compileOnly 'javax.vecmath:vecmath:1.5.2' // 1.12.2 shipped it; Forge's TRSRTransformation uses it (bundled at runtime by backend, D14)
+    compileOnly 'org.joml:joml:1.10.9' // the game's own maths: LWJGL 2's Matrix4f and GLU
+    compileOnly 'org.apache.maven:maven-artifact:3.10.0' // Forge's version ranges (FML ships it)
 
     // Linkage test: relocate the real jars (core) and resolve against facade + the same libraries at runtime.
     testImplementation project(':core')
     testImplementation 'org.ow2.asm:asm-tree:9.8'
     testImplementation 'org.ow2.asm:asm-commons:9.8'
+    testRuntimeOnly 'org.ow2.asm:asm-util:9.8' // the loader brings it (CodeChickenLib's ASM helper)
     testImplementation 'io.netty:netty-buffer:4.2.2.Final' // PacketBufferTest
     testImplementation 'io.netty:netty-transport:4.2.2.Final' // FMLRawChannelTest
     testImplementation 'io.netty:netty-codec-base:4.2.2.Final'
     testImplementation 'com.google.guava:guava:33.4.8-jre'
-    testRuntimeOnly 'com.google.code.gson:gson:2.13.1'
+    testImplementation 'com.google.code.gson:gson:2.13.1'
     testRuntimeOnly 'org.apache.logging.log4j:log4j-api:2.24.3'
-    testRuntimeOnly 'org.apache.commons:commons-lang3:3.17.0'
+    testImplementation 'org.apache.commons:commons-lang3:3.17.0'
     testRuntimeOnly 'commons-io:commons-io:2.19.0'
     testRuntimeOnly 'io.netty:netty-buffer:4.2.2.Final'
     testRuntimeOnly 'io.netty:netty-transport:4.2.2.Final'
@@ -38,12 +41,16 @@ dependencies {
     testRuntimeOnly 'it.unimi.dsi:fastutil:8.5.15'
     // Modern runtime pieces legacy code reaches without relocation: LWJGL3 core (e.g. org.lwjgl.BufferUtils)
     // and Trove4j, which Legacy Mods Compat bundles because modern MC no longer ships it.
+    testRuntimeOnly 'org.joml:joml:1.10.9'
     testRuntimeOnly 'org.lwjgl:lwjgl:3.3.6'
     testRuntimeOnly 'net.sf.trove4j:trove4j:3.0.3'
     testImplementation 'javax.vecmath:vecmath:1.5.2'
     testImplementation platform('org.junit:junit-bom:5.12.2')
     testImplementation 'org.junit.jupiter:junit-jupiter'
     testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
+    testRuntimeOnly 'net.sf.jopt-simple:jopt-simple:5.0.4' // the game brings this and commons-codec
+    testRuntimeOnly 'commons-codec:commons-codec:1.22.0'
+    testRuntimeOnly 'org.scala-lang:scala-library:2.11.1' // in the released jar (backend/build.gradle); the linkage test looks it up
 }
 repositories { maven { url = 'https://libraries.minecraft.net' } }
 

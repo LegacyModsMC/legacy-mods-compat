@@ -12,13 +12,15 @@ import java.util.*;
  * A 1.12.2 JSON model as Forge's IModel (ModelLoaderRegistry.getModel for a plain model file), for mod model code that
  * builds on JSON models (IC2's fluid cell overlays its case and window models). Parents are followed for textures and
  * elements; a model under item/generated bakes as its layer textures, front and back; one with elements as its cuboids.
- * shortcut: no edge quads for flat items, no element or face rotation, no display transforms; add them when a mod's
+ * shortcut: no element or face rotation, no display transforms; add them when a mod's
  * model code depends on them.
  */
 public final class LegacyJsonModel implements legacybridge.v1122.net.minecraftforge.client.model.IModel {
     private final Map<String, String> textures = new LinkedHashMap<>();
     private com.google.gson.JsonArray elements;
+    private LegacyArmature armature; // Forge's animations, of the model asked for (not a parent's)
     private boolean generated;
+    private legacybridge.v1122.net.minecraft.client.renderer.block.model.ItemOverrideList overrides = legacybridge.v1122.net.minecraft.client.renderer.block.model.ItemOverrideList.field_188022_a; // of the model asked for
 
     private LegacyJsonModel() {}
 
@@ -26,10 +28,13 @@ public final class LegacyJsonModel implements legacybridge.v1122.net.minecraftfo
     public static LegacyJsonModel load(ResourceLocation location) {
         var m = new LegacyJsonModel();
         String ns = location.func_110624_b(), path = location.func_110623_a().replaceFirst("^models/", "");
+        var moving = json(ns, "armatures/" + path + ".json");
+        if (moving != null) m.armature = new LegacyArmature(moving);
         for (int depth = 0; depth < 16 && path != null; depth++) {
-            if (path.equals("item/generated") || path.equals("builtin/generated")) { m.generated = true; break; }
+            if (path.equals("item/generated") || path.endsWith("builtin/generated")) { m.generated = true; break; }
             var json = read(ns, path);
             if (json == null) return depth == 0 ? null : m;
+            if (depth == 0 && json.get("overrides") instanceof com.google.gson.JsonArray list) m.overrides = overrides(list);
             if (json.has("textures")) for (var e : json.getAsJsonObject("textures").entrySet()) m.textures.putIfAbsent(e.getKey(), e.getValue().getAsString());
             if (m.elements == null && json.has("elements")) m.elements = json.getAsJsonArray("elements");
             String parent = json.has("parent") ? json.get("parent").getAsString() : null;
@@ -41,46 +46,56 @@ public final class LegacyJsonModel implements legacybridge.v1122.net.minecraftfo
         return m;
     }
 
+    private static legacybridge.v1122.net.minecraft.client.renderer.block.model.ItemOverrideList overrides(com.google.gson.JsonArray list) {
+        var out = new ArrayList<Object>();
+        for (var e : list) {
+            var o = e.getAsJsonObject();
+            var values = new LinkedHashMap<ResourceLocation, Float>();
+            for (var p : o.getAsJsonObject("predicate").entrySet()) values.put(new ResourceLocation(p.getKey()), p.getValue().getAsFloat());
+            out.add(new legacybridge.v1122.net.minecraft.client.renderer.block.model.ItemOverride(new ResourceLocation(o.get("model").getAsString()), values));
+        }
+        return new legacybridge.v1122.net.minecraft.client.renderer.block.model.ItemOverrideList(out);
+    }
+
     private static final Map<String, java.util.Optional<IBakedModel>> VARIANTS = new java.util.concurrent.ConcurrentHashMap<>();
     private static int variantsFor;
 
-    /**
-     * A Forge block state's variant ("ns:name#a=x,b=y") as a baked model, or null: its default model and textures, then each property's.
-     * shortcut: no rotations or submodels, and only Forge's format; add when a mod asks the model manager for such a one.
-     */
+    /** A block state file's variant ("ns:name#a=x,b=y") as a baked model, or null if there is none. */
     public static IBakedModel variant(legacybridge.v1122.net.minecraft.client.renderer.block.model.ModelResourceLocation at) {
         if (variantsFor != TextureAtlasSprite.legacyBridgeAtlasGeneration) { VARIANTS.clear(); variantsFor = TextureAtlasSprite.legacyBridgeAtlasGeneration; } // the textures moved
-        return VARIANTS.computeIfAbsent(at.toString(), k -> java.util.Optional.ofNullable(bakeVariant(at))).orElse(null);
+        var known = VARIANTS.get(at.toString()); // not computeIfAbsent: a variant may name others
+        if (known == null) VARIANTS.put(at.toString(), known = java.util.Optional.ofNullable(bakeVariant(at)));
+        return known.orElse(null);
+    }
+
+    /** That variant for code that keeps it (Forge's ModelBakeEvent registry), or null: looked up again at each use, as the textures may move after. */
+    public static IBakedModel keptVariant(legacybridge.v1122.net.minecraft.client.renderer.block.model.ModelResourceLocation at) {
+        if (variant(at) == null) return null;
+        return new IBakedModel() {
+            private IBakedModel now() { var m = variant(at); return m == null ? LegacyMissingModel.CUBE : m; }
+            @Override public List func_188616_a(legacybridge.v1122.net.minecraft.block.state.IBlockState s, EnumFacing side, long rand) { return now().func_188616_a(s, side, rand); }
+            @Override public boolean func_177555_b() { return now().func_177555_b(); }
+            @Override public boolean func_177556_c() { return now().func_177556_c(); }
+            @Override public boolean func_188618_c() { return now().func_188618_c(); }
+            @Override public TextureAtlasSprite func_177554_e() { return now().func_177554_e(); }
+            @Override public legacybridge.v1122.net.minecraft.client.renderer.block.model.ItemCameraTransforms func_177552_f() { return now().func_177552_f(); }
+            @Override public legacybridge.v1122.net.minecraft.client.renderer.block.model.ItemOverrideList func_188617_f() { return now().func_188617_f(); }
+        };
     }
 
     private static IBakedModel bakeVariant(legacybridge.v1122.net.minecraft.client.renderer.block.model.ModelResourceLocation at) {
-        var root = json(at.func_110624_b(), "blockstates/" + at.func_110623_a() + ".json");
-        if (root == null || !root.has("forge_marker") || !root.has("variants")) return null;
-        String model = null;
-        var textures = new LinkedHashMap<String, String>();
-        var parts = new ArrayList<com.google.gson.JsonElement>();
-        parts.add(root.get("defaults"));
-        for (String kv : at.func_177518_c().split(",")) {
-            int eq = kv.indexOf('=');
-            if (eq < 0 || !(root.getAsJsonObject("variants").get(kv.substring(0, eq)) instanceof com.google.gson.JsonObject values) || !values.has(kv.substring(eq + 1))) return null;
-            parts.add(values.get(kv.substring(eq + 1)));
+        try {
+            var m = legacybridge.v1122.net.minecraftforge.client.model.ModelLoaderRegistry.getModel(at); // the variant, or the item's own file
+            var atlas = legacybridge.v1122.net.minecraft.client.Minecraft.func_71410_x().func_147117_R();
+            return m == null ? null : m.bake(m.getDefaultState(), legacybridge.v1122.net.minecraft.client.renderer.vertex.DefaultVertexFormats.field_176599_b, t -> atlas.func_110572_b(t.toString()));
+        } catch (Exception | LinkageError e) {
+            org.apache.logging.log4j.LogManager.getLogger("LegacyBridge").error("model {} failed to load", at, e);
+            return null;
         }
-        for (var part : parts) {
-            if (!(part instanceof com.google.gson.JsonObject o)) continue;
-            if (o.has("model")) model = o.get("model").getAsString();
-            if (o.has("textures")) for (var e : o.getAsJsonObject("textures").entrySet()) textures.put(e.getKey(), e.getValue().getAsString());
-        }
-        if (model == null) return null;
-        int colon = model.indexOf(':');
-        var m = load(new ResourceLocation(colon < 0 ? "minecraft" : model.substring(0, colon), "block/" + model.substring(colon + 1)));
-        if (m == null) return null;
-        m.textures.putAll(textures);
-        var atlas = legacybridge.v1122.net.minecraft.client.Minecraft.func_71410_x().func_147117_R();
-        return m.bake(null, legacybridge.v1122.net.minecraft.client.renderer.vertex.DefaultVertexFormats.field_176599_b, t -> atlas.func_110572_b(t.toString()));
     }
 
     private static com.google.gson.JsonObject read(String ns, String path) { return json(ns, "models/" + path + ".json"); }
-    private static com.google.gson.JsonObject json(String ns, String file) {
+    static com.google.gson.JsonObject json(String ns, String file) {
         try (var in = legacybridge.facade.backend.Backend.Holder.get().clientResource(ns, file)) {
             return in == null ? null : com.google.gson.JsonParser.parseReader(new java.io.InputStreamReader(in, java.nio.charset.StandardCharsets.UTF_8)).getAsJsonObject();
         } catch (java.io.IOException | RuntimeException e) {
@@ -93,6 +108,15 @@ public final class LegacyJsonModel implements legacybridge.v1122.net.minecraftfo
         return ref;
     }
 
+    /** a copy with these textures put in */
+    @Override public LegacyJsonModel retexture(com.google.common.collect.ImmutableMap with) {
+        var m = new LegacyJsonModel();
+        m.elements = elements; m.armature = armature; m.generated = generated; m.overrides = overrides;
+        m.textures.putAll(textures);
+        m.textures.putAll(with);
+        return m;
+    }
+    @Override public java.util.Optional getClip(String name) { return armature == null ? java.util.Optional.empty() : armature.clip(name); }
     @Override public Collection getDependencies() { return List.of(); }
     @Override public Collection getTextures() {
         var out = new ArrayList<ResourceLocation>();
@@ -112,12 +136,19 @@ public final class LegacyJsonModel implements legacybridge.v1122.net.minecraftfo
                 var sprite = sprite(getter, texture(textures.get("layer" + layer)));
                 if (sprite == null) continue;
                 if (particle == null) particle = sprite;
-                general.add(quad(new float[] {0, 0, 8.5F / 16, 1, 1, 8.5F / 16}, EnumFacing.SOUTH, sprite, new float[] {0, 0, 16, 16}, layer, format));
-                general.add(quad(new float[] {0, 0, 7.5F / 16, 1, 1, 7.5F / 16}, EnumFacing.NORTH, sprite, new float[] {16, 0, 0, 16}, layer, format));
+                general.addAll(legacybridge.v1122.net.minecraftforge.client.model.ItemLayerModel.getQuadsForSprite(layer, sprite, format, java.util.Optional.empty()));
             }
         } else if (elements != null) {
+            var whole = state == null ? java.util.Optional.empty() : state.apply(java.util.Optional.empty());
+            var all = whole.isPresent() ? legacybridge.v1122.net.minecraftforge.common.model.TRSRTransformation.blockCenterToCorner((legacybridge.v1122.net.minecraftforge.common.model.TRSRTransformation) whole.get()).getMatrix() : null;
+            int box = -1;
             for (var el : elements) {
+                box++;
                 var o = el.getAsJsonObject();
+                var place = armature == null ? null : armature.place(state, box);
+                if (all != null) { var m = new javax.vecmath.Matrix4f(all); if (place != null) m.mul(place); place = m; }
+                var turn = turn(o);
+                if (turn != null) { if (place == null) place = turn; else place.mul(turn); }
                 float[] from = vec(o.getAsJsonArray("from")), to = vec(o.getAsJsonArray("to"));
                 if (!o.has("faces")) continue;
                 for (var fe : o.getAsJsonObject("faces").entrySet()) {
@@ -129,7 +160,8 @@ public final class LegacyJsonModel implements legacybridge.v1122.net.minecraftfo
                     float[] uv = fo.has("uv") ? vec(fo.getAsJsonArray("uv")) : defaultUv(face, from, to);
                     int tint = fo.has("tintindex") ? fo.get("tintindex").getAsInt() : -1;
                     var q = quad(new float[] {from[0] / 16, from[1] / 16, from[2] / 16, to[0] / 16, to[1] / 16, to[2] / 16}, face, sprite, uv, tint, format);
-                    if (fo.has("cullface")) { var cull = EnumFacing.func_176739_a(fo.get("cullface").getAsString()); (cull == null ? general : faces.get(cull)).add(q); }
+                    if (place != null) q = moved(q, place);
+                    if (fo.has("cullface") && (place == null || place.equals(STILL))) { var cull = EnumFacing.func_176739_a(fo.get("cullface").getAsString()); (cull == null ? general : faces.get(cull)).add(q); }
                     else general.add(q);
                 }
             }
@@ -141,7 +173,7 @@ public final class LegacyJsonModel implements legacybridge.v1122.net.minecraftfo
             @Override public boolean func_177556_c() { return !generated; }
             @Override public boolean func_188618_c() { return false; }
             @Override public TextureAtlasSprite func_177554_e() { return p; }
-            @Override public legacybridge.v1122.net.minecraft.client.renderer.block.model.ItemOverrideList func_188617_f() { return legacybridge.v1122.net.minecraft.client.renderer.block.model.ItemOverrideList.field_188022_a; }
+            @Override public legacybridge.v1122.net.minecraft.client.renderer.block.model.ItemOverrideList func_188617_f() { return overrides; }
         };
     }
 
@@ -149,7 +181,46 @@ public final class LegacyJsonModel implements legacybridge.v1122.net.minecraftfo
         return name == null || name.startsWith("#") ? null : (TextureAtlasSprite) getter.apply(new ResourceLocation(name));
     }
 
-    private static float[] vec(com.google.gson.JsonArray a) {
+    static javax.vecmath.Matrix4f still() { return new javax.vecmath.Matrix4f(STILL); }
+    private static final javax.vecmath.Matrix4f STILL = new javax.vecmath.Matrix4f(1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1);
+
+    /** A box's own "rotation" (about a point, one axis, maybe stretched to fill the block again), or null. */
+    private static javax.vecmath.Matrix4f turn(com.google.gson.JsonObject box) {
+        if (!(box.get("rotation") instanceof com.google.gson.JsonObject r)) return null;
+        float[] at = vec(r.getAsJsonArray("origin"));
+        double angle = Math.toRadians(r.get("angle").getAsFloat());
+        String axis = r.get("axis").getAsString();
+        float by = r.has("rescale") && r.get("rescale").getAsBoolean() ? (float) (1 / Math.cos(angle)) : 1;
+        var out = new javax.vecmath.Matrix4f(STILL);
+        out.setTranslation(new javax.vecmath.Vector3f(at[0] / 16, at[1] / 16, at[2] / 16));
+        var turn = new javax.vecmath.Matrix4f(STILL);
+        switch (axis) { case "x" -> turn.rotX((float) angle); case "y" -> turn.rotY((float) angle); default -> turn.rotZ((float) angle); }
+        out.mul(turn);
+        out.mul(new javax.vecmath.Matrix4f(axis.equals("x") ? 1 : by, 0, 0, 0, 0, axis.equals("y") ? 1 : by, 0, 0, 0, 0, axis.equals("z") ? 1 : by, 0, 0, 0, 0, 1));
+        var back = new javax.vecmath.Matrix4f(STILL);
+        back.setTranslation(new javax.vecmath.Vector3f(-at[0] / 16, -at[1] / 16, -at[2] / 16));
+        out.mul(back);
+        return out;
+    }
+
+    static BakedQuad moved(BakedQuad q, javax.vecmath.Matrix4f by) {
+        int[] d = q.func_178209_a().clone();
+        for (int v = 0; v < d.length; v += d.length / 4) {
+            var p = new javax.vecmath.Point3f(Float.intBitsToFloat(d[v]), Float.intBitsToFloat(d[v + 1]), Float.intBitsToFloat(d[v + 2]));
+            by.transform(p);
+            d[v] = Float.floatToRawIntBits(p.x); d[v + 1] = Float.floatToRawIntBits(p.y); d[v + 2] = Float.floatToRawIntBits(p.z);
+        }
+        return new BakedQuad(d, q.func_178211_c(), moved(q.func_178210_d(), by), q.func_187508_a(), q.shouldApplyDiffuseLighting(), q.getFormat());
+    }
+    static EnumFacing moved(EnumFacing f, javax.vecmath.Matrix4f by) {
+        if (f == null) return null;
+        var n = f.func_176730_m();
+        var to = new javax.vecmath.Vector3f(n.func_177958_n(), n.func_177956_o(), n.func_177952_p());
+        by.transform(to);
+        return EnumFacing.func_176737_a(to.x, to.y, to.z);
+    }
+
+    static float[] vec(com.google.gson.JsonArray a) {
         float[] v = new float[a.size()];
         for (int i = 0; i < v.length; i++) v[i] = a.get(i).getAsFloat();
         return v;

@@ -17,7 +17,7 @@ public class Ingredient implements com.google.common.base.Predicate<ItemStack> {
     private it.unimi.dsi.fastutil.ints.IntList field_194140_c; // matchingStacksPacked
     private final boolean isSimple;
 
-    protected Ingredient(ItemStack... stacks) {
+    public Ingredient(ItemStack... stacks) {
         this.field_193371_b = stacks;
         boolean simple = true;
         for (ItemStack st : stacks) simple &= !st.func_77973_b().func_77645_m();
@@ -25,7 +25,7 @@ public class Ingredient implements com.google.common.base.Predicate<ItemStack> {
         synchronized (INSTANCES) { INSTANCES.add(this); }
     }
     /** Forge: a subclass that computes its stacks itself (never "simple"). */
-    protected Ingredient(int size) {
+    public Ingredient(int size) {
         this.field_193371_b = new ItemStack[size];
         this.isSimple = false;
         synchronized (INSTANCES) { INSTANCES.add(this); }

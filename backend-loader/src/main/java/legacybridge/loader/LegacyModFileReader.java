@@ -41,7 +41,7 @@ public final class LegacyModFileReader implements IModFileReader {
         Path path = jar.getPrimaryPath();
         ScanResult scan;
         try {
-            scan = LegacyModScanner.scan(path);
+            scan = LegacyModScanner.scan(path, d -> path.equals(LegacyJars.CONTAINED.computeIfAbsent(d, k -> path)));
         } catch (IOException e) {
             LOG.error("Could not scan legacy jar {}", path, e);
             return null;
@@ -50,11 +50,19 @@ public final class LegacyModFileReader implements IModFileReader {
 
         try {
             // Signed jars (IC2): drop signature files so in-memory rewriting can't trip JAR verification. Java's own classes: see inJava.
-            JarContents filtered = JarContents.ofFilteredPaths(List.of(new JarContents.FilteredPath(path,
-                    rel -> !(rel.startsWith("META-INF/") && (rel.endsWith(".SF") || rel.endsWith(".DSA") || rel.endsWith(".RSA") || rel.endsWith(".EC"))) && !inJava(rel))));
+            var parts = new ArrayList<JarContents.FilteredPath>();
+            parts.add(new JarContents.FilteredPath(path,
+                    rel -> !(rel.startsWith("META-INF/") && (rel.endsWith(".SF") || rel.endsWith(".DSA") || rel.endsWith(".RSA") || rel.endsWith(".EC"))) && !inJava(rel)));
+            if (!scan.contained().isEmpty()) {
+                var outer = java.nio.file.FileSystems.newFileSystem(path); // read in place, open as long as the game runs
+                for (String d : scan.contained())
+                    parts.add(new JarContents.FilteredPath(java.nio.file.FileSystems.newFileSystem(outer.getPath("/" + d)).getPath("/"), rel -> !rel.startsWith("META-INF/") && !inJava(rel)));
+            }
+            JarContents filtered = JarContents.ofFilteredPaths(parts);
             IModFile file = IModFile.create(filtered, f -> buildInfo(f, scan), IModFile.Type.MOD, attributes);
             jar.close(); // we replaced it; FML owns `filtered` from here on
             LegacyJars.PACKAGES.addAll(scan.packages());
+            scan.accessTransformers().forEach(LegacyJars.ACCESS::add);
             for (ModDeclaration m : scan.mods()) LegacyJars.BY_MOD_ID.put(m.modId(), scan);
             LOG.info("Claimed legacy 1.12.2 jar {} ({} classes, mods {})", path.getFileName(), scan.classCount(),
                     scan.mods().stream().map(ModDeclaration::modId).toList());
@@ -97,7 +105,7 @@ public final class LegacyModFileReader implements IModFileReader {
         for (ModDeclaration m : scan.mods()) {
             List<Config> list = new ArrayList<>();
             for (var d : m.dependencies()) {
-                if (java.util.Set.of("forge", "minecraft", "FML", "mcp").contains(d.modId())) continue;
+                if (java.util.Set.of("forge", "minecraft", "FML", "mcp").contains(d.modId()) || scan.madeByPlugin(d.modId())) continue;
                 Config dc = Config.inMemory();
                 dc.set("modId", modern(d.modId()));
                 dc.set("type", d.required() ? "required" : "optional");

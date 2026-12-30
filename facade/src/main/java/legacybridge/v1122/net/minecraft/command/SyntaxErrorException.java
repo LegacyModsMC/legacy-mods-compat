@@ -5,5 +5,5 @@ package legacybridge.v1122.net.minecraft.command;
 @SuppressWarnings({"all", "unchecked", "rawtypes"})
 public class SyntaxErrorException extends legacybridge.v1122.net.minecraft.command.CommandException {
     public SyntaxErrorException(java.lang.String key, java.lang.Object[] args) { super(key, args); }
-    protected SyntaxErrorException() { this("commands.generic.syntax", null); }
+    public SyntaxErrorException() { this("commands.generic.syntax", null); }
 }

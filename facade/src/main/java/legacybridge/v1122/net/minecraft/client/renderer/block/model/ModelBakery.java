@@ -23,8 +23,11 @@ public class ModelBakery {
     public java.util.List func_177596_a(legacybridge.v1122.net.minecraft.item.Item item) {
         var names = new java.util.ArrayList<String>();
         var set = ITEM_VARIANTS.get(item);
+        var byMeta = legacybridge.v1122.net.minecraftforge.client.model.ModelLoader.legacyBridgeItemModels().get(item); // Forge counts these as variants too
         if (set != null) for (var rl : set) names.add(rl.toString());
-        else if (item.getRegistryName() != null) names.add(item.getRegistryName().toString());
+        if (byMeta != null) for (var rl : byMeta.values()) if (!names.contains(rl.toString())) names.add(rl.toString());
+        if (!names.isEmpty()) return names;
+        if (item.getRegistryName() != null) names.add(item.getRegistryName().toString());
         return names;
     }
 }

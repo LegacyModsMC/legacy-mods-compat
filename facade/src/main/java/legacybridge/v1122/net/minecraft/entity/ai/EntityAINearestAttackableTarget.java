@@ -2,7 +2,7 @@
 package legacybridge.v1122.net.minecraft.entity.ai;
 
 @SuppressWarnings({"all", "unchecked", "rawtypes"})
-public class EntityAINearestAttackableTarget extends EntityAITarget {
+public class EntityAINearestAttackableTarget<T extends legacybridge.v1122.net.minecraft.entity.EntityLivingBase> extends EntityAITarget {
     protected final Class field_75307_b; // targetClass
     private final int targetChance;
     protected final Sorter field_75306_g;

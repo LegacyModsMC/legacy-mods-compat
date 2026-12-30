@@ -48,6 +48,48 @@
       "loadComplete",
       "serverStarting"
     ],
+    "hatchery": [
+      "construct",
+      "preInit",
+      "registries",
+      "bridgeBlocks",
+      "bridgeItems",
+      "init",
+      "postInit",
+      "loadComplete",
+      "serverStarting"
+    ],
+    "mystcraft": [
+      "construct",
+      "preInit",
+      "registries",
+      "bridgeBlocks",
+      "bridgeItems",
+      "init",
+      "postInit",
+      "loadComplete",
+      "serverStarting"
+    ],
+    "openblocks": [
+      "construct",
+      "preInit",
+      "registries",
+      "bridgeBlocks",
+      "bridgeItems",
+      "init",
+      "postInit",
+      "loadComplete",
+      "serverStarting"
+    ],
+    "openmods": [
+      "construct",
+      "preInit",
+      "registries",
+      "init",
+      "postInit",
+      "loadComplete",
+      "serverStarting"
+    ],
     "roost": [
       "construct",
       "preInit",
@@ -74,6 +116,75 @@
       "construct",
       "preInit",
       "registries",
+      "init",
+      "postInit",
+      "loadComplete",
+      "serverStarting"
+    ],
+    "forgemultipartcbe": [
+      "construct",
+      "preInit",
+      "registries",
+      "bridgeBlocks",
+      "init",
+      "postInit",
+      "loadComplete",
+      "serverStarting"
+    ],
+    "microblockcbe": [
+      "construct",
+      "preInit",
+      "registries",
+      "bridgeItems",
+      "init",
+      "postInit",
+      "loadComplete",
+      "serverStarting"
+    ],
+    "minecraftmultipartcbe": [
+      "construct",
+      "preInit",
+      "registries",
+      "init",
+      "postInit",
+      "loadComplete",
+      "serverStarting"
+    ],
+    "wrcbe": [
+      "construct",
+      "preInit",
+      "registries",
+      "bridgeItems",
+      "init",
+      "postInit",
+      "loadComplete",
+      "serverStarting"
+    ],
+    "translocators": [
+      "construct",
+      "preInit",
+      "registries",
+      "bridgeItems",
+      "init",
+      "postInit",
+      "loadComplete",
+      "serverStarting"
+    ],
+    "chickenchunks": [
+      "construct",
+      "preInit",
+      "registries",
+      "bridgeItems",
+      "init",
+      "postInit",
+      "loadComplete",
+      "serverStarting"
+    ],
+    "logisticspipes": [
+      "construct",
+      "preInit",
+      "registries",
+      "bridgeItems",
       "init",
       "postInit",
       "loadComplete",

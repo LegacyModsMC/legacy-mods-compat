@@ -7,9 +7,34 @@ public final class Compat {
     /** Stands in for {@code Field.modifiers}. Static, so {@code setInt(anyField, ...)} is accepted and changes nothing: the fields are writable already (Java25Fixes). */
     public static int modifiers;
 
+    /** {@code (LaunchClassLoader) X.class.getClassLoader()}: the modern loader isn't one, so mods get the facade's. */
+    public static legacybridge.v1122.net.minecraft.launchwrapper.LaunchClassLoader launchLoader(Object loader) {
+        return legacybridge.v1122.net.minecraft.launchwrapper.Launch.classLoader;
+    }
+
     /** Class.getDeclaredField, where a mod may ask for {@code Field}'s own "modifiers". */
     public static java.lang.reflect.Field getDeclaredField(Class<?> c, String name) throws NoSuchFieldException {
         return (c == java.lang.reflect.Field.class && name.equals("modifiers") ? Compat.class : c).getDeclaredField(name);
+    }
+
+    /** Class.getDeclaredMethod, where a mod may ask for {@code ClassLoader.defineClass} to make classes of its own (invoked on Launch.classLoader). */
+    public static java.lang.reflect.Method getDeclaredMethod(Class<?> c, String name, Class<?>... parameters) throws NoSuchMethodException {
+        if (c == ClassLoader.class && name.equals("defineClass") && (parameters.length == 3 || parameters.length == 4))
+            return legacybridge.v1122.net.minecraft.launchwrapper.LaunchClassLoader.class.getMethod("legacyBridgeDefine", parameters);
+        return c.getDeclaredMethod(name, parameters);
+    }
+
+    /** Type.getType as mods use ASM 5's, which checked nothing: a bare class name stands for that class. */
+    public static org.objectweb.asm.Type asmType(String descriptor) {
+        try { return org.objectweb.asm.Type.getType(descriptor); }
+        catch (IllegalArgumentException | StringIndexOutOfBoundsException e) { return org.objectweb.asm.Type.getObjectType(descriptor); }
+    }
+
+    /** Class.forName as 1.12.2's loader answered it: a class that can't be loaded (its parent is absent) is not found. All mods share this loader. */
+    public static Class<?> forName(String name) throws ClassNotFoundException { return forName(name, true, Compat.class.getClassLoader()); }
+    public static Class<?> forName(String name, boolean initialize, ClassLoader loader) throws ClassNotFoundException {
+        try { return Class.forName(name, initialize, loader); }
+        catch (NoClassDefFoundError e) { throw new ClassNotFoundException(name, e); }
     }
 
     // ---- a mod's own files by name: the modern mod loader fails on names URLs don't allow (a space: IC2's
@@ -63,8 +88,14 @@ public final class Compat {
 
     /** authlib's old GameProfile.isComplete(): an id and a non-blank name. */
     public static boolean gameProfileComplete(com.mojang.authlib.GameProfile p) {
-        return p.id() != null && p.name() != null && !p.name().isBlank();
+        return gameProfileId(p) != null && !p.name().isBlank();
     }
+    // Old profiles could lack a name or an id (OpenBlocks' eggs, a player looked up by name); a modern one can't: "" and the zero id stand for none.
+    private static final java.util.UUID NO_ID = new java.util.UUID(0, 0);
+    public static String someName(String name) { return name == null ? "" : name; }
+    public static java.util.UUID someId(java.util.UUID id) { return id == null ? NO_ID : id; }
+    public static String gameProfileName(com.mojang.authlib.GameProfile p) { return p.name().isEmpty() ? null : p.name(); }
+    public static java.util.UUID gameProfileId(com.mojang.authlib.GameProfile p) { return p.id().equals(NO_ID) ? null : p.id(); }
 
     /** Thread.stop(Throwable) no longer exists. shortcut: interrupts the thread (the timeout still fires, the thread isn't killed mid-call); upgrade if a mod needs a hard stop. */
     public static void threadStop(Thread t, Throwable cause) { t.interrupt(); }

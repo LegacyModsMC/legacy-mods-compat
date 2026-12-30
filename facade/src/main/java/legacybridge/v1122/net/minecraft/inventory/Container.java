@@ -36,8 +36,8 @@ public abstract class Container {
     public legacybridge.v1122.net.minecraft.inventory.Slot func_75139_a(int i) { return (legacybridge.v1122.net.minecraft.inventory.Slot) field_75151_b.get(i); }
     /** transferStackInSlot */
     public legacybridge.v1122.net.minecraft.item.ItemStack func_82846_b(legacybridge.v1122.net.minecraft.entity.player.EntityPlayer p, int i) { return legacybridge.v1122.net.minecraft.item.ItemStack.field_190927_a; }
-    private int dragPhase, dragMode;
-    private final java.util.Set<Slot> dragSlots = new java.util.LinkedHashSet<>();
+    public int field_94535_f, field_94536_g; // field_94535_f, dragEvent
+    public final java.util.Set<Slot> field_94537_h = new java.util.LinkedHashSet<>(); // field_94537_h
 
     /**
      * slotClick with 1.12.2's rules, for windows that override it and call super (ghost slots, "not the bag you have open"): the modern menu
@@ -47,7 +47,7 @@ public abstract class Container {
         var none = legacybridge.v1122.net.minecraft.item.ItemStack.field_190927_a;
         var inv = player.field_71071_by;
         if (type == ClickType.QUICK_CRAFT) { drag(id, button, player); return none; }
-        if (dragPhase != 0) { func_94533_d(); return none; }
+        if (field_94536_g != 0) { func_94533_d(); return none; }
         Slot slot = id >= 0 && id < field_75151_b.size() ? func_75139_a(id) : null;
         if (slot == null) {
             if (id == -999 && (type == ClickType.PICKUP || type == ClickType.QUICK_MOVE) && (button == 0 || button == 1) && !inv.func_70445_o().func_190926_b()) {
@@ -159,31 +159,31 @@ public abstract class Container {
 
     /** Dragging a stack over slots: start (0), each slot (1), end (2). */
     private void drag(int id, int event, legacybridge.v1122.net.minecraft.entity.player.EntityPlayer player) {
-        int phase = func_94532_c(event), was = dragPhase;
+        int phase = func_94532_c(event), was = field_94536_g;
         var held = player.field_71071_by.func_70445_o();
-        dragPhase = phase;
+        field_94536_g = phase;
         if (held.func_190926_b() || phase != was && !(was == 1 && phase == 2)) { func_94533_d(); return; }
         if (phase == 0) {
-            dragMode = func_94529_b(event);
-            if (!func_180610_a(dragMode, player)) { func_94533_d(); return; }
-            dragPhase = 1;
-            dragSlots.clear();
+            field_94535_f = func_94529_b(event);
+            if (!func_180610_a(field_94535_f, player)) { func_94533_d(); return; }
+            field_94536_g = 1;
+            field_94537_h.clear();
         } else if (phase == 1) {
             Slot s = id >= 0 && id < field_75151_b.size() ? func_75139_a(id) : null;
-            if (s != null && draggable(s, held) && (dragMode == 2 || held.func_190916_E() > dragSlots.size())) dragSlots.add(s);
+            if (s != null && draggable(s, held) && (field_94535_f == 2 || held.func_190916_E() > field_94537_h.size())) field_94537_h.add(s);
         } else {
             var each = held.func_77946_l();
             int left = held.func_190916_E();
-            for (Slot s : dragSlots) {
-                if (!draggable(s, held) || dragMode != 2 && held.func_190916_E() < dragSlots.size()) continue;
+            for (Slot s : field_94537_h) {
+                if (!draggable(s, held) || field_94535_f != 2 && held.func_190916_E() < field_94537_h.size()) continue;
                 int in = s.func_75216_d() ? s.func_75211_c().func_190916_E() : 0;
                 var put = each.func_77946_l();
-                func_94525_a(dragSlots, dragMode, put, in);
+                func_94525_a(field_94537_h, field_94535_f, put, in);
                 put.func_190920_e(Math.min(put.func_190916_E(), Math.min(put.func_77976_d(), s.func_178170_b(put))));
                 left -= put.func_190916_E() - in;
                 s.func_75215_d(put);
             }
-            if (!dragSlots.isEmpty()) { each.func_190920_e(left); player.field_71071_by.func_70437_b(each); }
+            if (!field_94537_h.isEmpty()) { each.func_190920_e(left); player.field_71071_by.func_70437_b(each); }
             func_94533_d();
         }
     }
@@ -196,7 +196,7 @@ public abstract class Container {
     /** isValidDragMode: the third (whole stacks) is creative's */
     public static boolean func_180610_a(int mode, legacybridge.v1122.net.minecraft.entity.player.EntityPlayer player) { return mode == 0 || mode == 1 || mode == 2 && player.field_71075_bZ.field_75098_d; }
     /** resetDrag */
-    protected void func_94533_d() { dragPhase = 0; dragSlots.clear(); }
+    protected void func_94533_d() { field_94536_g = 0; field_94537_h.clear(); }
     /** canAddItemToSlot */
     public static boolean func_94527_a(Slot slot, legacybridge.v1122.net.minecraft.item.ItemStack stack, boolean alone) {
         if (slot == null || !slot.func_75216_d()) return true;
@@ -286,4 +286,9 @@ public abstract class Container {
     }
     /** removeListener */
     public void func_82847_b(legacybridge.v1122.net.minecraft.inventory.IContainerListener p0) { field_75149_d.remove(p0); }
+    // ---- added by tools/stubgen --merge
+    // getCanCraft / setCanCraft: mods ignore a window's messages unless this says yes
+    private final java.util.Set<Object> cannotCraft = new java.util.HashSet<>();
+    public boolean func_75129_b(legacybridge.v1122.net.minecraft.entity.player.EntityPlayer p) { return !cannotCraft.contains(p); }
+    public void func_75128_a(legacybridge.v1122.net.minecraft.entity.player.EntityPlayer p, boolean can) { if (can) cannotCraft.remove(p); else cannotCraft.add(p); }
 }

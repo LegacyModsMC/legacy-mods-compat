@@ -1,27 +1,12 @@
-// GENERATED STUB by tools/stubgen from the 1.12.2 API surface used by the target mods.
-// Edit freely: stubgen never overwrites an existing file. Unimplemented members call Stub.hit(...).
 package legacybridge.v1122.net.minecraftforge.fml.common.versioning;
 
-@SuppressWarnings({"all", "unchecked", "rawtypes"})
-public class ComparableVersion implements java.lang.Comparable<legacybridge.v1122.net.minecraftforge.fml.common.versioning.ComparableVersion> {
-    public void parseVersion(java.lang.String p0) {
-        legacybridge.facade.Stub.hit("ComparableVersion.parseVersion(Ljava/lang/String;)V");
-    }
-    public int compareTo(legacybridge.v1122.net.minecraftforge.fml.common.versioning.ComparableVersion p0) {
-        legacybridge.facade.Stub.hit("ComparableVersion.compareTo(Lnet/minecraftforge/fml/common/versioning/ComparableVersion;)I");
-        return 0;
-    }
-    public java.lang.String toString() {
-        legacybridge.facade.Stub.hit("ComparableVersion.toString()Ljava/lang/String;");
-        return null;
-    }
-    public boolean equals(java.lang.Object p0) {
-        legacybridge.facade.Stub.hit("ComparableVersion.equals(Ljava/lang/Object;)Z");
-        return false;
-    }
-    public int hashCode() {
-        legacybridge.facade.Stub.hit("ComparableVersion.hashCode()I");
-        return 0;
-    }
-    protected ComparableVersion() {}
+/** Forge's copy of Maven's version ordering. */
+public class ComparableVersion implements Comparable<ComparableVersion> {
+    private org.apache.maven.artifact.versioning.ComparableVersion value;
+    public ComparableVersion(String version) { parseVersion(version); }
+    public void parseVersion(String version) { value = new org.apache.maven.artifact.versioning.ComparableVersion(version); }
+    @Override public int compareTo(ComparableVersion o) { return value.compareTo(o.value); }
+    @Override public boolean equals(Object o) { return o instanceof ComparableVersion c && value.equals(c.value); }
+    @Override public int hashCode() { return value.hashCode(); }
+    @Override public String toString() { return value.toString(); }
 }

@@ -4,5 +4,5 @@ package legacybridge.v1122.net.minecraft.block;
 
 @SuppressWarnings({"all", "unchecked", "rawtypes"})
 public class BlockStructure extends legacybridge.v1122.net.minecraft.block.BlockContainer {
-    protected BlockStructure() {}
+    public BlockStructure() {}
 }

@@ -3,7 +3,7 @@
 package legacybridge.v1122.net.minecraftforge.registries;
 
 @SuppressWarnings({"all", "unchecked", "rawtypes"})
-public interface IForgeRegistryInternal extends legacybridge.v1122.net.minecraftforge.registries.IForgeRegistry {
+public interface IForgeRegistryInternal<V> extends legacybridge.v1122.net.minecraftforge.registries.IForgeRegistry {
     default void setSlaveMap(legacybridge.v1122.net.minecraft.util.ResourceLocation p0, java.lang.Object p1) {
         legacybridge.facade.Stub.hit("IForgeRegistryInternal.setSlaveMap(Lnet/minecraft/util/ResourceLocation;Ljava/lang/Object;)V");
     }

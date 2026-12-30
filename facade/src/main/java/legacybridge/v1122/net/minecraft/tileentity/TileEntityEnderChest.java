@@ -4,5 +4,5 @@ package legacybridge.v1122.net.minecraft.tileentity;
 
 @SuppressWarnings({"all", "unchecked", "rawtypes"})
 public class TileEntityEnderChest extends legacybridge.v1122.net.minecraft.tileentity.TileEntity implements legacybridge.v1122.net.minecraft.util.ITickable {
-    protected TileEntityEnderChest() {}
+    public TileEntityEnderChest() {}
 }

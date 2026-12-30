@@ -81,4 +81,27 @@ public class GL20 {
         return 0;
     }
     protected GL20() {}
+    // ---- added by tools/stubgen --merge
+    public static void glDetachShader(int p0, int p1) {
+        legacybridge.facade.Stub.hit("GL20.glDetachShader(II)V");
+    }
+    public static void glValidateProgram(int p0) {
+        legacybridge.facade.Stub.hit("GL20.glValidateProgram(I)V");
+    }
+    public static void glDeleteProgram(int p0) {
+        legacybridge.facade.Stub.hit("GL20.glDeleteProgram(I)V");
+    }
+    public static void glVertexAttribPointer(int p0, int p1, int p2, boolean p3, int p4, long p5) {
+        legacybridge.facade.Stub.hit("GL20.glVertexAttribPointer(IIIZIJ)V");
+    }
+    public static void glEnableVertexAttribArray(int p0) {
+        legacybridge.facade.Stub.hit("GL20.glEnableVertexAttribArray(I)V");
+    }
+    public static void glDisableVertexAttribArray(int p0) {
+        legacybridge.facade.Stub.hit("GL20.glDisableVertexAttribArray(I)V");
+    }
+    public static int glGetAttribLocation(int p0, java.lang.CharSequence p1) {
+        legacybridge.facade.Stub.hit("GL20.glGetAttribLocation(ILjava/lang/CharSequence;)I");
+        return 0;
+    }
 }

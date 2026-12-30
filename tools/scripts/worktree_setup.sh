@@ -11,4 +11,9 @@ done
 for w in run-smoke/world run-mp/world run-client/saves/showcase; do
   [ -e "backend/$w" ] || { mkdir -p "backend/$(dirname $w)"; cp -r "$MAIN/backend/$w" "backend/$w" || exit 1; }
 done
+# the smoke world's counters of land already used: without them a run meets dungeons an earlier one emptied (28 Dec)
+for f in "$MAIN"/backend/run-smoke/legacybridge/smoke-*.txt; do
+  t="backend/run-smoke/legacybridge/$(basename "$f")"
+  [ ! -e "$f" ] || [ -e "$t" ] || { mkdir -p "$(dirname "$t")"; cp "$f" "$t" || exit 1; }
+done
 echo "ready: $(ls *.jar | wc -l) jars linked, settings and worlds copied"

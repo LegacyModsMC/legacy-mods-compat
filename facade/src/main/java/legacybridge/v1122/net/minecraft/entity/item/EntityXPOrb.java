@@ -16,6 +16,10 @@ public class EntityXPOrb extends legacybridge.v1122.net.minecraft.entity.Entity 
         for (int size : new int[] {2477, 1237, 617, 307, 149, 73, 37, 17, 7, 3}) if (p0 >= size) return size;
         return 1;
     }
+    public EntityXPOrb(legacybridge.v1122.net.minecraft.world.World p0) {
+        super(p0);
+        func_70105_a(0.25F, 0.25F);
+    }
     protected EntityXPOrb() {}
     // ---- added by tools/stubgen --merge
     public int field_70530_e;

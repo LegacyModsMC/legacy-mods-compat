@@ -57,7 +57,7 @@ final class LegacySounds {
                 SoundInstance.createUnseededRandom(), p.func_147649_g(), p.func_147654_h(), p.func_147651_i()) : null);
     }
 
-    private static SoundSource modern(legacybridge.v1122.net.minecraft.util.SoundCategory c) {
+    static SoundSource modern(legacybridge.v1122.net.minecraft.util.SoundCategory c) {
         try { return c == null ? SoundSource.MASTER : SoundSource.valueOf(c.name()); } catch (IllegalArgumentException e) { return SoundSource.MASTER; }
     }
 

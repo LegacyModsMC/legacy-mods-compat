@@ -166,8 +166,7 @@ public class ForgeRegistry implements legacybridge.v1122.net.minecraftforge.regi
         return null;
     }
     public java.util.Map getOverrideOwners() {
-        legacybridge.facade.Stub.hit("ForgeRegistry.getOverrideOwners()Ljava/util/Map;");
-        return null;
+        return java.util.Collections.emptyMap(); // who replaced another's entry: nobody here (a mod asks for the name of an item's mod)
     }
     public legacybridge.v1122.net.minecraftforge.event.RegistryEvent.MissingMappings getMissingEvent(legacybridge.v1122.net.minecraft.util.ResourceLocation p0, java.util.Map p1) {
         legacybridge.facade.Stub.hit("ForgeRegistry.getMissingEvent(Lnet/minecraft/util/ResourceLocation;Ljava/util/Map;)Lnet/minecraftforge/event/RegistryEvent$MissingMappings;");

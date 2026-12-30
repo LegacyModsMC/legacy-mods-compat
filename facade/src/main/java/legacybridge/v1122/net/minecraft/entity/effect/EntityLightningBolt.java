@@ -12,4 +12,6 @@ public class EntityLightningBolt extends legacybridge.v1122.net.minecraft.entity
     }
     protected EntityLightningBolt() {}
     public boolean legacyBridgeEffectOnly;
+    // ---- added by tools/stubgen --merge
+    public long field_70264_a;
 }

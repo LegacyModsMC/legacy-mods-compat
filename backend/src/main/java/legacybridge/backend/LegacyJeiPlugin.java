@@ -53,7 +53,7 @@ public final class LegacyJeiPlugin implements IModPlugin {
                 LegacyBridgeMod.LOG.error("JEI: legacy category {} skipped", c.getUid(), e);
             }
         }
-        registration.addRecipeCategories(categories.values().toArray(new LegacyJeiCategory[0]));
+        if (!categories.isEmpty()) registration.addRecipeCategories(categories.values().toArray(new LegacyJeiCategory[0]));
         LegacyBridgeMod.LOG.info("JEI: {} legacy plugins, {} categories: {}", legacy.plugins.size(), categories.size(), categories.keySet());
     }
 
@@ -113,7 +113,13 @@ public final class LegacyJeiPlugin implements IModPlugin {
         if (!hidden.isEmpty()) rt.getIngredientManager().removeIngredientsAtRuntime(mezz.jei.api.constants.VanillaTypes.ITEM_STACK, hidden);
         LegacyBridgeMod.LOG.info("JEI: legacy plugins hide {} items: {}", hidden.size(), hidden);
         // JEI 4's runtime as the legacy plugins use it: open categories by uid (IC2's "recipes" buttons in its machine windows).
-        legacybridge.v1122.mezz.jei.api.IJeiRuntime legacyRuntime = () -> uids -> showCategories(uids);
+        legacybridge.v1122.mezz.jei.api.IJeiRuntime legacyRuntime = () -> new legacybridge.v1122.mezz.jei.api.IRecipesGui() {
+            @Override public void showCategories(java.util.List<String> uids) { LegacyJeiPlugin.showCategories(uids); }
+            @Override public <V> void show(legacybridge.v1122.mezz.jei.api.recipe.IFocus<V> focus) { // shortcut: items only
+                if (focus.getValue() instanceof legacybridge.v1122.net.minecraft.item.ItemStack s && !LegacyJeiCategory.modern(s).isEmpty())
+                    showRecipes(focus.getMode() == legacybridge.v1122.mezz.jei.api.recipe.IFocus.Mode.INPUT ? mezz.jei.api.recipe.RecipeIngredientRole.INPUT : mezz.jei.api.recipe.RecipeIngredientRole.OUTPUT, LegacyJeiCategory.modern(s));
+            }
+        };
         for (var p : legacy.plugins) legacy.step(p, "onRuntimeAvailable", () -> p.onRuntimeAvailable(legacyRuntime));
     }
 
@@ -155,10 +161,11 @@ public final class LegacyJeiPlugin implements IModPlugin {
     }
 
     /** Dev aid (showcase): open JEI's recipes for an output. */
-    static boolean showRecipesFor(net.minecraft.world.item.ItemStack output) {
+    static boolean showRecipesFor(net.minecraft.world.item.ItemStack output) { return showRecipes(mezz.jei.api.recipe.RecipeIngredientRole.OUTPUT, output); }
+    private static boolean showRecipes(mezz.jei.api.recipe.RecipeIngredientRole role, net.minecraft.world.item.ItemStack stack) {
         if (runtime == null) return false;
         runtime.getRecipesGui().show(runtime.getJeiHelpers().getFocusFactory()
-                .createFocus(mezz.jei.api.recipe.RecipeIngredientRole.OUTPUT, mezz.jei.api.constants.VanillaTypes.ITEM_STACK, output));
+                .createFocus(role, mezz.jei.api.constants.VanillaTypes.ITEM_STACK, stack));
         return true;
     }
 }

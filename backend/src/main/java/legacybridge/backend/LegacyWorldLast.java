@@ -21,6 +21,8 @@ final class LegacyWorldLast {
     private static boolean highlight(net.minecraft.client.Minecraft mc, legacybridge.v1122.net.minecraft.entity.player.EntityPlayer player, float pt) {
         var legacy = legacybridge.v1122.net.minecraft.client.Minecraft.func_71410_x();
         legacy.field_71476_x = target(mc.hitResult);
+        legacy.field_147125_j = legacy.field_71476_x == null ? null : legacy.field_71476_x.field_72308_g; // pointedEntity
+        legacybridge.v1122.net.minecraft.client.renderer.entity.RenderManager.LEGACY_BRIDGE.field_147941_i = legacy.field_147125_j;
         return legacy.field_71476_x != null && !mc.gui.hud.isHidden() && !mc.player.isSpectator()
                 && legacybridge.v1122.net.minecraftforge.common.ForgeHooks.legacyBridgePost(new legacybridge.v1122.net.minecraftforge.client.event.DrawBlockHighlightEvent(player, legacy.field_71476_x, pt));
     }
@@ -32,6 +34,15 @@ final class LegacyWorldLast {
         if (hit instanceof net.minecraft.world.phys.EntityHitResult e && LegacyBridgeEntity.legacyOf(e.getEntity()) instanceof legacybridge.v1122.net.minecraft.entity.Entity le) return new legacybridge.v1122.net.minecraft.util.math.RayTraceResult(le, at);
         var p = net.minecraft.core.BlockPos.containing(hit.getLocation());
         var side = legacybridge.v1122.net.minecraft.util.EnumFacing.UP;
+        var mc = net.minecraft.client.Minecraft.getInstance();
+        if (hit instanceof net.minecraft.world.phys.BlockHitResult b && hit.getType() == net.minecraft.world.phys.HitResult.Type.BLOCK && mc.level != null && mc.getCameraEntity() != null
+                && mc.level.getBlockState(b.getBlockPos()).getBlock() instanceof LegacyBridgeBlock lb && lb.ownRayTest()) { // the mod's own result, which says more (which part)
+            var from = mc.getCameraEntity().getEyePosition();
+            var to = hit.getLocation().add(hit.getLocation().subtract(from).normalize());
+            var own = lb.legacy().func_180636_a(lb.legacyState(mc.level.getBlockState(b.getBlockPos())), LegacyWorlds.get(mc.level), new legacybridge.v1122.net.minecraft.util.math.BlockPos(b.getBlockPos().getX(), b.getBlockPos().getY(), b.getBlockPos().getZ()),
+                    new legacybridge.v1122.net.minecraft.util.math.Vec3d(from.x, from.y, from.z), new legacybridge.v1122.net.minecraft.util.math.Vec3d(to.x, to.y, to.z));
+            if (own != null) return own;
+        }
         if (hit instanceof net.minecraft.world.phys.BlockHitResult b) { p = b.getBlockPos(); side = legacybridge.v1122.net.minecraft.util.EnumFacing.values()[b.getDirection().ordinal()]; }
         return new legacybridge.v1122.net.minecraft.util.math.RayTraceResult(Enum.valueOf(types, hit.getType() == net.minecraft.world.phys.HitResult.Type.BLOCK ? "BLOCK" : "MISS"), at, side, new legacybridge.v1122.net.minecraft.util.math.BlockPos(p.getX(), p.getY(), p.getZ()));
     }
@@ -49,6 +60,7 @@ final class LegacyWorldLast {
         var look = camera.forwardVector();
         legacybridge.v1122.net.minecraft.client.particle.Particle.field_190016_K = new legacybridge.v1122.net.minecraft.util.math.Vec3d(look.x(), look.y(), look.z()); // cameraViewDir: a turned particle reads it
         LegacyWorldRender.begin();
+        LegacyWorldRender.lightmapOn(false); // 1.12.2 draws these with the lightmap off
         // 1.12's matrix origin is the view entity's interpolated FEET (orientCamera translates -eyeHeight) and legacy code subtracts that same position, so no eye offset
         var feet = mc.getCameraEntity() == null ? cam : mc.getCameraEntity().getPosition(pt);
         LegacyWorldRender.translate(feet.x - cam.x, feet.y - cam.y, feet.z - cam.z);

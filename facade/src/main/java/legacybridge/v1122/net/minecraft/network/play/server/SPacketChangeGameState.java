@@ -4,8 +4,10 @@ package legacybridge.v1122.net.minecraft.network.play.server;
 
 @SuppressWarnings({"all", "unchecked", "rawtypes"})
 public class SPacketChangeGameState implements legacybridge.v1122.net.minecraft.network.Packet {
+    public int legacyBridgeState;
+    public float legacyBridgeValue;
     public SPacketChangeGameState(int p0, float p1) {
-        legacybridge.facade.Stub.hit("SPacketChangeGameState.<init>(IF)V");
+        legacyBridgeState = p0; legacyBridgeValue = p1;
     }
-    protected SPacketChangeGameState() {}
+    public SPacketChangeGameState() {}
 }

@@ -7,5 +7,5 @@ public class CPacketCloseWindow implements legacybridge.v1122.net.minecraft.netw
     public CPacketCloseWindow(int p0) {
         legacybridge.facade.Stub.hit("CPacketCloseWindow.<init>(I)V");
     }
-    protected CPacketCloseWindow() {}
+    public CPacketCloseWindow() {}
 }

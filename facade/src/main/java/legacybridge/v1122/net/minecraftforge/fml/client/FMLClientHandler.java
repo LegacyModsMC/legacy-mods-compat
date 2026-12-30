@@ -25,7 +25,7 @@ public class FMLClientHandler implements legacybridge.v1122.net.minecraftforge.f
         return false;
     }
     public void showGuiScreen(java.lang.Object p0) {
-        legacybridge.facade.Stub.hit("FMLClientHandler.showGuiScreen(Ljava/lang/Object;)V");
+        if (p0 == null || p0 instanceof legacybridge.v1122.net.minecraft.client.gui.GuiScreen) legacybridge.v1122.net.minecraft.client.Minecraft.func_71410_x().func_147108_a((legacybridge.v1122.net.minecraft.client.gui.GuiScreen) p0);
     }
     // ---- added by tools/stubgen --merge
     public boolean handleLoadingScreen(legacybridge.v1122.net.minecraft.client.gui.ScaledResolution p0) {

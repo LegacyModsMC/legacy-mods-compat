@@ -4,5 +4,5 @@ package legacybridge.v1122.net.minecraft.block;
 
 @SuppressWarnings({"all", "unchecked", "rawtypes"})
 public class BlockObserver extends legacybridge.v1122.net.minecraft.block.BlockDirectional {
-    protected BlockObserver() {}
+    public BlockObserver() {}
 }

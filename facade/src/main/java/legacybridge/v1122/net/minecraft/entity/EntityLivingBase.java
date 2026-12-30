@@ -433,7 +433,7 @@ public abstract class EntityLivingBase extends legacybridge.v1122.net.minecraft.
     /** Saved attributes this entity hasn't made yet, by name: a mod's own appear on first use */
     private final java.util.Map<String, legacybridge.v1122.net.minecraft.nbt.NBTTagCompound> legacyBridgeSavedAttributes = new java.util.HashMap<>();
     /** writeEntityToNBT: health, hurt and death times, absorption, attributes with their saved modifiers, effects (by name: there are no numeric ids here) */
-    @Override protected void func_70014_b(legacybridge.v1122.net.minecraft.nbt.NBTTagCompound nbt) {
+    @Override public void func_70014_b(legacybridge.v1122.net.minecraft.nbt.NBTTagCompound nbt) {
         super.func_70014_b(nbt);
         nbt.func_74776_a("Health", func_110143_aJ());
         nbt.func_74777_a("HurtTime", (short) field_70737_aN);
@@ -456,7 +456,7 @@ public abstract class EntityLivingBase extends legacybridge.v1122.net.minecraft.
         nbt.func_74782_a("ActiveEffects", effects);
     }
     /** readEntityFromNBT: attributes before health, which the maximum limits */
-    @Override protected void func_70037_a(legacybridge.v1122.net.minecraft.nbt.NBTTagCompound nbt) {
+    @Override public void func_70037_a(legacybridge.v1122.net.minecraft.nbt.NBTTagCompound nbt) {
         super.func_70037_a(nbt);
         func_110149_m(nbt.func_74760_g("AbsorptionAmount"));
         if (!legacyBridgeVanilla) {
@@ -707,4 +707,9 @@ public abstract class EntityLivingBase extends legacybridge.v1122.net.minecraft.
     public int func_70654_ax() {
         return field_70708_bq; // getIdleTime
     }
+    // ---- added by tools/stubgen --merge
+    /** getArmorInventoryList: feet to head */
+    public java.lang.Iterable func_184193_aE() { var all = new java.util.ArrayList<Object>(); for (Object s : func_184209_aF()) all.add(s); return all.subList(2, all.size()); }
+    // ---- added by tools/stubgen --merge
+    public int field_70716_bi;
 }

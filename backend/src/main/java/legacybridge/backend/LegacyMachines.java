@@ -141,6 +141,7 @@ final class LegacyMachines {
             if (player != net.minecraft.client.Minecraft.getInstance().player) return;
             var lp = legacybridge.v1122.net.minecraft.client.Minecraft.func_71410_x().field_71439_g;
             if (lp == null || lp.field_70170_p == null) return;
+            LegacyPlayerTick.Client.look(player, lp);
             try {
                 item.func_77659_a(lp.field_70170_p, lp, hand == net.minecraft.world.InteractionHand.OFF_HAND ? legacybridge.v1122.net.minecraft.util.EnumHand.OFF_HAND : legacybridge.v1122.net.minecraft.util.EnumHand.MAIN_HAND);
             } catch (RuntimeException | LinkageError e) {
@@ -154,6 +155,7 @@ final class LegacyMachines {
             if (lp == null || lp.field_70170_p == null) return; // no legacy client world yet
             BlockPos pos = ctx.getClickedPos();
             var hit = ctx.getClickLocation();
+            LegacyPlayerTick.Client.look(ctx.getPlayer(), lp);
             var hand = ctx.getHand() == net.minecraft.world.InteractionHand.OFF_HAND ? legacybridge.v1122.net.minecraft.util.EnumHand.OFF_HAND : legacybridge.v1122.net.minecraft.util.EnumHand.MAIN_HAND;
             try {
                 var lpos = new legacybridge.v1122.net.minecraft.util.math.BlockPos(pos.getX(), pos.getY(), pos.getZ());

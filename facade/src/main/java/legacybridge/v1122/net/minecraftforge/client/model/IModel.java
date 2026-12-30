@@ -15,29 +15,11 @@ public interface IModel {
     default legacybridge.v1122.net.minecraftforge.common.model.IModelState getDefaultState() { return legacybridge.v1122.net.minecraftforge.common.model.TRSRTransformation.identity();
     }
     // ---- added by tools/stubgen --merge
-    default legacybridge.v1122.net.minecraftforge.client.model.IModel retexture(com.google.common.collect.ImmutableMap p0) {
-        legacybridge.facade.Stub.hit("IModel.retexture(Lcom/google/common/collect/ImmutableMap;)Lnet/minecraftforge/client/model/IModel;");
-        return this;
-    }
+    default legacybridge.v1122.net.minecraftforge.client.model.IModel retexture(com.google.common.collect.ImmutableMap p0) { return this; }
     // ---- added by tools/stubgen --merge
-    default java.util.Optional getClip(java.lang.String p0) {
-        legacybridge.facade.Stub.hit("IModel.getClip(Ljava/lang/String;)Ljava/util/Optional;");
-        return null;
-    }
-    default legacybridge.v1122.net.minecraftforge.client.model.IModel process(com.google.common.collect.ImmutableMap p0) {
-        legacybridge.facade.Stub.hit("IModel.process(Lcom/google/common/collect/ImmutableMap;)Lnet/minecraftforge/client/model/IModel;");
-        return this;
-    }
-    default legacybridge.v1122.net.minecraftforge.client.model.IModel smoothLighting(boolean p0) {
-        legacybridge.facade.Stub.hit("IModel.smoothLighting(Z)Lnet/minecraftforge/client/model/IModel;");
-        return this;
-    }
-    default legacybridge.v1122.net.minecraftforge.client.model.IModel gui3d(boolean p0) {
-        legacybridge.facade.Stub.hit("IModel.gui3d(Z)Lnet/minecraftforge/client/model/IModel;");
-        return this;
-    }
-    default legacybridge.v1122.net.minecraftforge.client.model.IModel uvlock(boolean p0) {
-        legacybridge.facade.Stub.hit("IModel.uvlock(Z)Lnet/minecraftforge/client/model/IModel;");
-        return this;
-    }
+    default java.util.Optional getClip(java.lang.String p0) { return java.util.Optional.empty(); }
+    default legacybridge.v1122.net.minecraftforge.client.model.IModel process(com.google.common.collect.ImmutableMap p0) { return this; }
+    default legacybridge.v1122.net.minecraftforge.client.model.IModel smoothLighting(boolean p0) { return this; }
+    default legacybridge.v1122.net.minecraftforge.client.model.IModel gui3d(boolean p0) { return this; }
+    default legacybridge.v1122.net.minecraftforge.client.model.IModel uvlock(boolean p0) { return this; }
 }

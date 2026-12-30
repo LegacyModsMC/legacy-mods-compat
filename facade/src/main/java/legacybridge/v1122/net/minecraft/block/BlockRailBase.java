@@ -16,4 +16,8 @@ public class BlockRailBase extends legacybridge.v1122.net.minecraft.block.Block 
     public static boolean func_176563_d(legacybridge.v1122.net.minecraft.block.state.IBlockState p0) {
         return p0.func_177230_c() instanceof BlockRailBase; // isRailBlock
     }
+    /** isFullCube */
+    public boolean func_149686_d(legacybridge.v1122.net.minecraft.block.state.IBlockState p0) { return false; }
+    /** isOpaqueCube */
+    public boolean func_149662_c(legacybridge.v1122.net.minecraft.block.state.IBlockState p0) { return false; }
 }

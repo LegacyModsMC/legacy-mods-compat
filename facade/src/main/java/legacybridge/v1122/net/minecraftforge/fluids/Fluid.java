@@ -51,14 +51,8 @@ public class Fluid {
     // ---- added by tools/stubgen --merge
     public int getLuminosity(legacybridge.v1122.net.minecraftforge.fluids.FluidStack p0) { return getLuminosity(); }
     public boolean isGaseous(legacybridge.v1122.net.minecraftforge.fluids.FluidStack p0) { return isGaseous(); }
-    public legacybridge.v1122.net.minecraft.util.SoundEvent getFillSound(legacybridge.v1122.net.minecraftforge.fluids.FluidStack p0) {
-        legacybridge.facade.Stub.hit("Fluid.getFillSound(Lnet/minecraftforge/fluids/FluidStack;)Lnet/minecraft/util/SoundEvent;");
-        return null;
-    }
-    public legacybridge.v1122.net.minecraft.util.SoundEvent getEmptySound(legacybridge.v1122.net.minecraftforge.fluids.FluidStack p0) {
-        legacybridge.facade.Stub.hit("Fluid.getEmptySound(Lnet/minecraftforge/fluids/FluidStack;)Lnet/minecraft/util/SoundEvent;");
-        return null;
-    }
+    public legacybridge.v1122.net.minecraft.util.SoundEvent getFillSound(legacybridge.v1122.net.minecraftforge.fluids.FluidStack p0) { return fillSound != null ? fillSound : legacybridge.v1122.net.minecraft.init.SoundEvents.field_187630_M; }
+    public legacybridge.v1122.net.minecraft.util.SoundEvent getEmptySound(legacybridge.v1122.net.minecraftforge.fluids.FluidStack p0) { return emptySound != null ? emptySound : legacybridge.v1122.net.minecraft.init.SoundEvents.field_187624_K; }
     public int getDensity(legacybridge.v1122.net.minecraft.world.World p0, legacybridge.v1122.net.minecraft.util.math.BlockPos p1) { return getDensity(); }
     // ---- added by tools/stubgen --merge
     protected legacybridge.v1122.net.minecraft.item.EnumRarity rarity = legacybridge.v1122.net.minecraft.item.EnumRarity.COMMON;
@@ -68,8 +62,14 @@ public class Fluid {
     public int getTemperature(legacybridge.v1122.net.minecraftforge.fluids.FluidStack p0) { return getTemperature(); }
     public legacybridge.v1122.net.minecraft.util.ResourceLocation getFlowing(legacybridge.v1122.net.minecraftforge.fluids.FluidStack p0) { return getFlowing(); }
     // ---- added by tools/stubgen --merge
-    public legacybridge.v1122.net.minecraft.util.SoundEvent getFillSound(legacybridge.v1122.net.minecraft.world.World p0, legacybridge.v1122.net.minecraft.util.math.BlockPos p1) {
-        legacybridge.facade.Stub.hit("Fluid.getFillSound(Lnet/minecraft/world/World;Lnet/minecraft/util/math/BlockPos;)Lnet/minecraft/util/SoundEvent;");
-        return null;
+    public legacybridge.v1122.net.minecraft.util.SoundEvent getFillSound(legacybridge.v1122.net.minecraft.world.World p0, legacybridge.v1122.net.minecraft.util.math.BlockPos p1) { return getFillSound((legacybridge.v1122.net.minecraftforge.fluids.FluidStack) null); }
+    // ---- added by tools/stubgen --merge
+    public legacybridge.v1122.net.minecraftforge.fluids.Fluid setFillSound(legacybridge.v1122.net.minecraft.util.SoundEvent p0) { fillSound = p0; return this; }
+    private legacybridge.v1122.net.minecraft.util.SoundEvent fillSound, emptySound; // null: a water bucket's
+    public legacybridge.v1122.net.minecraftforge.fluids.Fluid setEmptySound(legacybridge.v1122.net.minecraft.util.SoundEvent p0) { emptySound = p0; return this; }
+    // ---- added by tools/stubgen --merge
+    public int getColor(legacybridge.v1122.net.minecraft.world.World p0, legacybridge.v1122.net.minecraft.util.math.BlockPos p1) {
+        legacybridge.facade.Stub.hit("Fluid.getColor(Lnet/minecraft/world/World;Lnet/minecraft/util/math/BlockPos;)I");
+        return 0;
     }
 }

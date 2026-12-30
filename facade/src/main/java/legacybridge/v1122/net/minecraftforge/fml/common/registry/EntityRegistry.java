@@ -13,6 +13,7 @@ public class EntityRegistry {
     }
     private static synchronized void register(legacybridge.v1122.net.minecraft.util.ResourceLocation id, Class type, String name, int trackingRange, int updateFrequency, boolean sendsVelocity, int[] egg) {
         REGISTERED.add(new Registration(id, type, name, trackingRange, updateFrequency, sendsVelocity, egg));
+        if (egg != null) legacybridge.v1122.net.minecraft.entity.EntityList.field_75627_a.put(id, new legacybridge.v1122.net.minecraft.entity.EntityList.EntityEggInfo(id, egg[0], egg[1]));
         legacybridge.v1122.net.minecraft.world.storage.loot.LootTableManager.legacyBridgeAddLoader(type.getClassLoader()); // the mod's loot tables sit in its jar
     }
     /** registerModEntity with spawn egg colours (ItemMonsterPlacer) */

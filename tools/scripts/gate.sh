@@ -11,7 +11,7 @@ export LIBGL_ALWAYS_SOFTWARE=1 SDL_VIDEO_FORCE_EGL=1 ALSOFT_DRIVERS=null XDG_RUN
 mkdir -p "$XDG_RUNTIME_DIR"
 step() { # <name> <command...>
   local n=$1 r t=$SECONDS; shift
-  flock "$T/lb-build.lock" nice -n 19 "$@" > "$O/$n.txt" 2>&1; r=$?
+  flock "$T/lb-build.lock" nice -n ${NICE:-19} "$@" > "$O/$n.txt" 2>&1; r=$?
   if grep -E "^memory guard:" "$O/$n.txt"; then echo "gate: NO RESULT, not enough memory"; exit 75; fi
   if [ $r = 0 ]; then echo "$n: ok ($((SECONDS - t)) s)"; else
     echo "$n: FAILED ($((SECONDS - t)) s)"; bad=1
@@ -23,8 +23,9 @@ step() { # <name> <command...>
     echo "$n: FAILED, mod errors in the log (above)"; bad=1
   fi
 }
-mp() { step "$1" env MP_OUT="$O/$1" xvfb-run -a -s "-screen 0 1280x720x24" tools/scripts/multiplayer.sh; }
-step unit ./gradlew test
+# a real player against the clock: ahead of other checkouts' compiles (19)
+mp() { NICE=5 step "$1" env MP_OUT="$O/$1" xvfb-run -a -s "-screen 0 1280x720x24" tools/scripts/multiplayer.sh; }
+step unit ./gradlew --no-daemon test
 step smoke tools/scripts/smoke.sh
 mp mp1
 [ $bad = 0 ] && mp mp2

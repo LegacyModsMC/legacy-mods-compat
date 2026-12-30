@@ -29,8 +29,12 @@ public class TileEntityRendererDispatcher {
     public legacybridge.v1122.net.minecraft.client.renderer.tileentity.TileEntitySpecialRenderer func_147547_b(legacybridge.v1122.net.minecraft.tileentity.TileEntity te) { return te == null ? null : func_147546_a(te.getClass()); }
     /** render a tile entity at a place relative to the drawing origin */
     public void func_147549_a(legacybridge.v1122.net.minecraft.tileentity.TileEntity te, double x, double y, double z, float partialTicks) {
+        func_192854_a(te, x, y, z, partialTicks, -1, 1F);
+    }
+    /** render, with the breaking stage (-1: none) and alpha */
+    public void func_192854_a(legacybridge.v1122.net.minecraft.tileentity.TileEntity te, double x, double y, double z, float partialTicks, int destroyStage, float alpha) {
         var r = func_147547_b(te);
-        if (r != null) r.func_192841_a(te, x, y, z, partialTicks, -1, 1F);
+        if (r != null) r.func_192841_a(te, x, y, z, partialTicks, destroyStage, alpha);
     }
     /** Forge's batched fast TESRs: nothing to batch here */
     public void preDrawBatch() {}
@@ -44,4 +48,7 @@ public class TileEntityRendererDispatcher {
     public void func_180546_a(legacybridge.v1122.net.minecraft.tileentity.TileEntity p0, float p1, int p2) {
         legacybridge.facade.Stub.hit("TileEntityRendererDispatcher.func_180546_a(Lnet/minecraft/tileentity/TileEntity;FI)V");
     }
+    // ---- added by tools/stubgen --merge
+    public float field_147562_h;
+    public float field_147563_i;
 }

@@ -4,5 +4,8 @@ package legacybridge.v1122.net.minecraft.entity.projectile;
 
 @SuppressWarnings({"all", "unchecked", "rawtypes"})
 public class EntityPotion extends legacybridge.v1122.net.minecraft.entity.projectile.EntityThrowable {
+    public EntityPotion(legacybridge.v1122.net.minecraft.world.World p0) {
+        super(p0);
+    }
     protected EntityPotion() {}
 }

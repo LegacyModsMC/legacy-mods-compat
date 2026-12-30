@@ -11,7 +11,7 @@ public class RecipeBook {
     public void func_192810_b(boolean p0) {
         legacybridge.facade.Stub.hit("RecipeBook.func_192810_b(Z)V");
     }
-    protected RecipeBook() {}
+    public RecipeBook() {}
     // ---- added by tools/stubgen --merge
     public boolean func_193830_f(legacybridge.v1122.net.minecraft.item.crafting.IRecipe p0) {
         legacybridge.facade.Stub.hit("RecipeBook.func_193830_f(Lnet/minecraft/item/crafting/IRecipe;)Z");

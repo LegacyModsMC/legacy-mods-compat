@@ -304,12 +304,19 @@ final class LegacySmokeCombat {
         p.getInventory().setItem(4, new ItemStack(Items.IRON_INGOT, 5));
         p.getInventory().setItem(5, new ItemStack(Items.COBBLED_DEEPSLATE, 6));
         listener.soulbound = true;
+        // OpenBlocks takes a dead player's drops into a grave (it can't tell this one is fake), but not under keepInventory
+        var rules = level.getGameRules();
+        var keep = net.minecraft.world.level.gamerules.GameRules.KEEP_INVENTORY;
+        boolean was = rules.get(keep);
+        rules.set(keep, true, level.getServer());
         try { // a fake player's die() does nothing: the drops as LivingEntity.dropAllDeathLoot makes them
             p.captureDrops(new ArrayList<>());
             p.getInventory().dropAll();
             var drops = p.captureDrops(null);
             if (!net.neoforged.neoforge.common.CommonHooks.onLivingDrops(p, level.damageSources().generic(), drops, false)) drops.forEach(level::addFreshEntity);
-        } finally { listener.soulbound = false; }
+        } finally { listener.soulbound = false; rules.set(keep, was, level.getServer()); }
+        var seen = level.getEntitiesOfClass(ItemEntity.class, new net.minecraft.world.phys.AABB(pos).inflate(8)).stream().map(i -> i.getItem() + " " + i.position()).toList();
+        var left = p.getInventory().getNonEquipmentItems().stream().filter(i -> !i.isEmpty()).toList();
         int iron = 0, diamond = 0, deepslate = 0;
         for (var i : level.getEntitiesOfClass(ItemEntity.class, new net.minecraft.world.phys.AABB(pos).inflate(3))) {
             if (i.getItem().is(Items.IRON_INGOT)) iron += i.getItem().getCount();
@@ -321,7 +328,7 @@ final class LegacySmokeCombat {
         net.neoforged.neoforge.event.EventHooks.onPlayerClone(again, p, true);
         int kept = again.getInventory().countItem(Items.DIAMOND);
         return iron == 5 && diamond == 0 && deepslate == 6 && kept == 2 && again.getInventory().countItem(Items.IRON_INGOT) == 0 ? "ok"
-                : "FAIL dropped iron " + iron + ", diamonds " + diamond + ", deepslate " + deepslate + "; after the respawn " + kept + " diamonds";
+                : "FAIL dropped iron " + iron + ", diamonds " + diamond + ", deepslate " + deepslate + "; after the respawn " + kept + " diamonds; all drops " + seen + "; still held " + left;
     }
 
     /** The first mod tool some mod item repairs, half worn, on a real anvil: one piece takes a quarter of the wear off. */

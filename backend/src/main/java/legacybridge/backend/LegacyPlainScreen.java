@@ -38,6 +38,7 @@ final class LegacyPlainScreen extends Screen {
             gui = null;
             onClose();
         } finally {
+            legacybridge.facade.client.LegacyWorldRender.endView();
             draw.endScissors();
             NeoForgeBackend.guiDraw = before;
         }
@@ -53,6 +54,7 @@ final class LegacyPlainScreen extends Screen {
     @Override public void extractRenderState(GuiGraphicsExtractor g, int mouseX, int mouseY, float a) {
         super.extractRenderState(g, mouseX, mouseY, a);
         draw.g = g;
+        LegacyScreen.pointer(mouseX, mouseY, width, height);
         legacy("draw", () -> gui.func_73863_a(mouseX, mouseY, a));
         draw.g = null;
     }
@@ -66,28 +68,29 @@ final class LegacyPlainScreen extends Screen {
         legacy("mouse click", () -> {
             try { gui.legacyBridgeMouseClicked((int) e.x(), (int) e.y(), LegacyKeys.legacyButton(e.button())); }
             catch (java.io.IOException ex) { throw new java.io.UncheckedIOException(ex); }
+            LegacyScreen.mouseInput(gui, e.x(), e.y(), width, height, 0, LegacyKeys.legacyButton(e.button()), true);
         });
         return true;
     }
 
     @Override public boolean mouseReleased(net.minecraft.client.input.MouseButtonEvent e) {
-        legacy("mouse release", () -> gui.legacyBridgeMouseReleased((int) e.x(), (int) e.y(), LegacyKeys.legacyButton(e.button())));
+        legacy("mouse release", () -> {
+            gui.legacyBridgeMouseReleased((int) e.x(), (int) e.y(), LegacyKeys.legacyButton(e.button()));
+            LegacyScreen.mouseInput(gui, e.x(), e.y(), width, height, 0, LegacyKeys.legacyButton(e.button()), false);
+        });
         return true;
     }
 
     @Override public boolean mouseDragged(net.minecraft.client.input.MouseButtonEvent e, double dx, double dy) {
-        legacy("mouse drag", () -> gui.legacyBridgeMouseDragged((int) e.x(), (int) e.y(), LegacyKeys.legacyButton(e.button()), System.currentTimeMillis() - clickedAt));
+        legacy("mouse drag", () -> {
+            gui.legacyBridgeMouseDragged((int) e.x(), (int) e.y(), LegacyKeys.legacyButton(e.button()), System.currentTimeMillis() - clickedAt);
+            LegacyScreen.mouseInput(gui, e.x(), e.y(), width, height, 0, -1, false);
+        });
         return true;
     }
 
     @Override public boolean mouseScrolled(double x, double y, double scrollX, double scrollY) {
-        legacy("mouse wheel", () -> {
-            var mc = legacybridge.v1122.net.minecraft.client.Minecraft.func_71410_x();
-            legacybridge.v1122.org.lwjgl.input.Mouse.legacyBridgeEvent((int) (x * mc.field_71443_c / width), mc.field_71440_d - 1 - (int) (y * mc.field_71440_d / height), (int) (scrollY * 120));
-            try { gui.legacyBridgeMouseInput(); }
-            catch (java.io.IOException ex) { throw new java.io.UncheckedIOException(ex); }
-            finally { legacybridge.v1122.org.lwjgl.input.Mouse.legacyBridgeEvent(0, 0, 0); }
-        });
+        legacy("mouse wheel", () -> LegacyScreen.mouseInput(gui, x, y, width, height, (int) (scrollY * 120), -1, false));
         return true;
     }
 

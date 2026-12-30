@@ -34,10 +34,8 @@ public class Minecraft implements legacybridge.v1122.net.minecraft.util.IThreadL
     }
     /** isGuiEnabled */
     public static boolean func_71382_s() { return true; }
-    public static boolean func_71379_u() {
-        legacybridge.facade.Stub.hit("Minecraft.func_71379_u()Z");
-        return false;
-    }
+    /** isAmbientOcclusionEnabled: always, as code that asks shades its own corners */
+    public static boolean func_71379_u() { return true; }
     private static Minecraft instance;
     /** getMinecraft: the client's legacy face (D17): textures, fonts and items draw into the window being drawn. */
     public static synchronized legacybridge.v1122.net.minecraft.client.Minecraft func_71410_x() {
@@ -189,5 +187,16 @@ public class Minecraft implements legacybridge.v1122.net.minecraft.util.IThreadL
     }
     public void func_181537_a(boolean p0) {
         legacybridge.facade.Stub.hit("Minecraft.func_181537_a(Z)V");
+    }
+    // ---- added by tools/stubgen --merge
+    /** isIntegratedServerRunning: this game hosts the world itself */
+    public boolean func_71387_A() { return func_71401_C() != null; }
+    /** getIntegratedServer. shortcut: null, so a mod treats a single-player world like a server's; upgrade when a mod needs its own world's server on the client */
+    public legacybridge.v1122.net.minecraft.server.integrated.IntegratedServer func_71401_C() { return null; }
+    /** isFancyGraphicsEnabled */
+    public static boolean func_71375_t() { return true; }
+    // ---- added by tools/stubgen --merge
+    public void func_71403_a(legacybridge.v1122.net.minecraft.client.multiplayer.WorldClient p0) {
+        legacybridge.facade.Stub.hit("Minecraft.func_71403_a(Lnet/minecraft/client/multiplayer/WorldClient;)V");
     }
 }

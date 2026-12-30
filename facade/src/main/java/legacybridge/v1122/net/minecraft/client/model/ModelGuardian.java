@@ -5,5 +5,5 @@ package legacybridge.v1122.net.minecraft.client.model;
 @SuppressWarnings({"all", "unchecked", "rawtypes"})
 public class ModelGuardian extends legacybridge.v1122.net.minecraft.client.model.ModelBase {
     public legacybridge.v1122.net.minecraft.client.model.ModelRenderer field_178710_a;
-    protected ModelGuardian() {}
+    public ModelGuardian() {}
 }

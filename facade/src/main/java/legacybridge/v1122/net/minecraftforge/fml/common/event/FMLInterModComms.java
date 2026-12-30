@@ -33,6 +33,10 @@ public class FMLInterModComms {
         return enqueue(modId, key, new FunctionName(functionClassName));
     }
 
+    public static void sendRuntimeMessage(Object sender, String modId, String key, NBTTagCompound value) { enqueue(modId, key, value); }
+    public static void sendRuntimeMessage(Object sender, String modId, String key, String value) { enqueue(modId, key, value); }
+    public static void sendRuntimeMessage(Object sender, String modId, String key, ItemStack value) { enqueue(modId, key, value); }
+
     /** Messages for this mod (its @Mod instance) that arrived since its IMCEvent or its last fetch. */
     public static ImmutableList fetchRuntimeMessages(Object modInstance) {
         for (Object c : Loader.instance().getModList())

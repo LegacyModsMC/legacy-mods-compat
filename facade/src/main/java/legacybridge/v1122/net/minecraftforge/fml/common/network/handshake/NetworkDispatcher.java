@@ -37,8 +37,7 @@ public class NetworkDispatcher extends io.netty.channel.SimpleChannelInboundHand
         return false;
     }
     public legacybridge.v1122.net.minecraft.network.INetHandler getNetHandler() {
-        legacybridge.facade.Stub.hit("NetworkDispatcher.getNetHandler()Lnet/minecraft/network/INetHandler;");
-        return null;
+        return player == null ? null : legacybridge.v1122.net.minecraft.network.NetHandlerPlayServer.legacyBridgeFor(player);
     }
     public java.util.Map getModList() {
         legacybridge.facade.Stub.hit("NetworkDispatcher.getModList()Ljava/util/Map;");
@@ -65,9 +64,8 @@ public class NetworkDispatcher extends io.netty.channel.SimpleChannelInboundHand
         legacybridge.facade.Stub.hit("NetworkDispatcher.handleServerSideCustomPacket(Lnet/minecraft/network/play/client/CPacketCustomPayload;Lio/netty/channel/ChannelHandlerContext;)Z");
         return false;
     }
-    public void sendProxy(legacybridge.v1122.net.minecraftforge.fml.common.network.internal.FMLProxyPacket p0) {
-        legacybridge.facade.Stub.hit("NetworkDispatcher.sendProxy(Lnet/minecraftforge/fml/common/network/internal/FMLProxyPacket;)V");
-    }
+    /** to the player this connection is for */
+    public void sendProxy(legacybridge.v1122.net.minecraftforge.fml.common.network.internal.FMLProxyPacket p0) { if (player instanceof legacybridge.facade.world.BridgedPlayer bp) legacybridge.facade.backend.Backend.Holder.get().sendToClients(p0.channel(), p0.legacyBridgeBytes(), bp.legacyBridgeId()); }
     public void rejectHandshake(java.lang.String p0) {
         legacybridge.facade.Stub.hit("NetworkDispatcher.rejectHandshake(Ljava/lang/String;)V");
     }
@@ -126,4 +124,8 @@ public class NetworkDispatcher extends io.netty.channel.SimpleChannelInboundHand
     public enum ConnectionType {
         MODDED, BUKKIT, VANILLA;
     }
+    // ---- added by tools/stubgen --merge
+    public static io.netty.util.AttributeKey FML_DISPATCHER = io.netty.util.AttributeKey.valueOf("fml:dispatcher");
+    private legacybridge.v1122.net.minecraft.entity.player.EntityPlayerMP player;
+    public static NetworkDispatcher legacyBridgeFor(legacybridge.v1122.net.minecraft.entity.player.EntityPlayerMP player) { var d = new NetworkDispatcher(); d.player = player; return d; }
 }

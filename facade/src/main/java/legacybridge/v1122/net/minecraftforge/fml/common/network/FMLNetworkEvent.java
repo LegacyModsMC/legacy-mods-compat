@@ -6,14 +6,12 @@ package legacybridge.v1122.net.minecraftforge.fml.common.network;
 public class FMLNetworkEvent extends legacybridge.v1122.net.minecraftforge.fml.common.eventhandler.Event {
     legacybridge.v1122.net.minecraft.network.INetHandler legacyBridgeHandler;
     public legacybridge.v1122.net.minecraft.network.INetHandler getHandler() { return legacyBridgeHandler; }
-    public legacybridge.v1122.net.minecraft.network.NetworkManager getManager() {
-        legacybridge.facade.Stub.hit("FMLNetworkEvent.getManager()Lnet/minecraft/network/NetworkManager;");
-        return null;
-    }
+    legacybridge.v1122.net.minecraft.network.NetworkManager legacyBridgeManager;
+    public legacybridge.v1122.net.minecraft.network.NetworkManager getManager() { return legacyBridgeManager; }
     protected FMLNetworkEvent() {}
 
     public static class ClientConnectedToServerEvent extends legacybridge.v1122.net.minecraftforge.fml.common.network.FMLNetworkEvent {
-        protected ClientConnectedToServerEvent() {}
+        public ClientConnectedToServerEvent() { legacyBridgeManager = legacybridge.v1122.net.minecraft.network.NetworkManager.legacyBridgeClient(); }
     }
 
     public static class ClientCustomPacketEvent extends legacybridge.v1122.net.minecraftforge.fml.common.network.FMLNetworkEvent.CustomPacketEvent {
@@ -23,7 +21,7 @@ public class FMLNetworkEvent extends legacybridge.v1122.net.minecraftforge.fml.c
     }
 
     public static class ClientDisconnectionFromServerEvent extends legacybridge.v1122.net.minecraftforge.fml.common.network.FMLNetworkEvent {
-        protected ClientDisconnectionFromServerEvent() {}
+        public ClientDisconnectionFromServerEvent() {}
     }
 
     public static abstract class CustomPacketEvent extends legacybridge.v1122.net.minecraftforge.fml.common.network.FMLNetworkEvent {
@@ -39,5 +37,10 @@ public class FMLNetworkEvent extends legacybridge.v1122.net.minecraftforge.fml.c
     public static class ServerCustomPacketEvent extends legacybridge.v1122.net.minecraftforge.fml.common.network.FMLNetworkEvent.CustomPacketEvent {
         protected ServerCustomPacketEvent() {}
         public ServerCustomPacketEvent(legacybridge.v1122.net.minecraftforge.fml.common.network.internal.FMLProxyPacket packet, legacybridge.v1122.net.minecraft.network.NetHandlerPlayServer handler) { super(packet, handler); }
+    }
+    // ---- added by tools/stubgen --merge
+    public static class ServerConnectionFromClientEvent extends legacybridge.v1122.net.minecraftforge.fml.common.network.FMLNetworkEvent {
+        public ServerConnectionFromClientEvent() {}
+        public ServerConnectionFromClientEvent(legacybridge.v1122.net.minecraft.network.INetHandler handler) { this.legacyBridgeHandler = handler; }
     }
 }

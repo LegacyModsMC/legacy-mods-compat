@@ -57,7 +57,7 @@ public class TileEntityHopper extends legacybridge.v1122.net.minecraft.tileentit
         func_145887_i();
     }
     /** updateHopper */
-    protected boolean func_145887_i() {
+    public boolean func_145887_i() {
         int meta = func_145832_p();
         if ((meta & 8) != 0) return false; // switched off by redstone
         boolean moved = !func_191420_l() && pushOut(legacybridge.v1122.net.minecraft.util.EnumFacing.func_82600_a(meta & 7));

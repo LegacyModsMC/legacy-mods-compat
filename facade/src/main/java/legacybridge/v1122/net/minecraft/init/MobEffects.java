@@ -51,4 +51,6 @@ public class MobEffects {
     public static legacybridge.v1122.net.minecraft.potion.Potion field_188423_x;
     // ---- added by tools/stubgen --merge
     public static legacybridge.v1122.net.minecraft.potion.Potion field_76427_o;
+    // ---- added by tools/stubgen --merge
+    public static legacybridge.v1122.net.minecraft.potion.Potion field_76443_y;
 }

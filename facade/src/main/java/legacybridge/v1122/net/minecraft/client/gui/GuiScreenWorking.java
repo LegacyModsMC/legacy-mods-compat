@@ -4,5 +4,5 @@ package legacybridge.v1122.net.minecraft.client.gui;
 
 @SuppressWarnings({"all", "unchecked", "rawtypes"})
 public class GuiScreenWorking extends legacybridge.v1122.net.minecraft.client.gui.GuiScreen implements legacybridge.v1122.net.minecraft.util.IProgressUpdate {
-    protected GuiScreenWorking() {}
+    public GuiScreenWorking() {}
 }

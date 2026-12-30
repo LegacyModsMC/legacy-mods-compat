@@ -4,7 +4,7 @@ package legacybridge.v1122.net.minecraft.tileentity;
 
 @SuppressWarnings({"all", "unchecked", "rawtypes"})
 public abstract class TileEntityLockableLoot extends legacybridge.v1122.net.minecraft.tileentity.TileEntityLockable implements legacybridge.v1122.net.minecraft.world.storage.loot.ILootContainer {
-    protected TileEntityLockableLoot() {}
+    public TileEntityLockableLoot() {}
     // ---- added by tools/stubgen --merge
     protected java.lang.String field_190577_o; // customName
     /** setCustomName */

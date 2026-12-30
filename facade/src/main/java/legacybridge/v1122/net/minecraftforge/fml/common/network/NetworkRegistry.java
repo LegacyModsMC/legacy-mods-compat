@@ -81,6 +81,18 @@ public enum NetworkRegistry {
     public static io.netty.util.AttributeKey FML_CHANNEL = io.netty.util.AttributeKey.valueOf("fml:channelName");
     public static io.netty.util.AttributeKey CHANNEL_SOURCE = io.netty.util.AttributeKey.valueOf("fml:channelSource"); // the side a channel lives on (CodeChickenLib picks its handler by it)
     private final Map<String, java.util.EnumMap<legacybridge.v1122.net.minecraftforge.fml.relauncher.Side, FMLEmbeddedChannel>> embedded = new ConcurrentHashMap<>();
+    /**
+     * FML told each raw channel's server side when a client's connection was ready (CodeChickenLib's handshake handlers:
+     * ForgeMultipart sends its part types then, without them the client can't read a single part).
+     */
+    public void legacyBridgeHandshake(legacybridge.v1122.net.minecraft.entity.player.EntityPlayerMP player) {
+        for (var sides : embedded.values()) {
+            var ch = sides.get(legacybridge.v1122.net.minecraftforge.fml.relauncher.Side.SERVER);
+            ch.attr(FMLOutboundHandler.FML_MESSAGETARGETARGS).set(legacybridge.v1122.net.minecraftforge.fml.common.network.handshake.NetworkDispatcher.legacyBridgeFor(player));
+            ch.pipeline().fireUserEventTriggered(new NetworkHandshakeEstablished());
+            ch.attr(FMLOutboundHandler.FML_MESSAGETARGETARGS).set(null);
+        }
+    }
     public legacybridge.v1122.net.minecraftforge.fml.common.network.FMLEmbeddedChannel getChannel(java.lang.String p0, legacybridge.v1122.net.minecraftforge.fml.relauncher.Side p1) {
         var m = embedded.get(p0);
         return m == null ? null : m.get(p1);

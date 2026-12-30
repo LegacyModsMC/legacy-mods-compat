@@ -4,5 +4,5 @@ package legacybridge.v1122.net.minecraft.client.gui;
 
 @SuppressWarnings({"all", "unchecked", "rawtypes"})
 public class GuiIngameMenu extends legacybridge.v1122.net.minecraft.client.gui.GuiScreen {
-    protected GuiIngameMenu() {}
+    public GuiIngameMenu() {}
 }

@@ -9,4 +9,17 @@ public class AnvilChunkLoader implements legacybridge.v1122.net.minecraft.world.
         return null;
     }
     protected AnvilChunkLoader() {}
+    // ---- added by tools/stubgen --merge
+    public java.io.File field_75825_d;
+    public AnvilChunkLoader(java.io.File p0, legacybridge.v1122.net.minecraft.util.datafix.DataFixer p1) {
+        legacybridge.facade.Stub.hit("AnvilChunkLoader.<init>(Ljava/io/File;Lnet/minecraft/util/datafix/DataFixer;)V");
+    }
+    public boolean chunkExists(legacybridge.v1122.net.minecraft.world.World p0, int p1, int p2) {
+        legacybridge.facade.Stub.hit("AnvilChunkLoader.chunkExists(Lnet/minecraft/world/World;II)Z");
+        return false;
+    }
+    public legacybridge.v1122.net.minecraft.world.chunk.Chunk func_75815_a(legacybridge.v1122.net.minecraft.world.World p0, int p1, int p2) {
+        legacybridge.facade.Stub.hit("AnvilChunkLoader.func_75815_a(Lnet/minecraft/world/World;II)Lnet/minecraft/world/chunk/Chunk;");
+        return null;
+    }
 }

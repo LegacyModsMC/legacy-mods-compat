@@ -4,5 +4,5 @@ package legacybridge.v1122.net.minecraft.tileentity;
 
 @SuppressWarnings({"all", "unchecked", "rawtypes"})
 public class TileEntitySign extends legacybridge.v1122.net.minecraft.tileentity.TileEntity {
-    protected TileEntitySign() {}
+    public TileEntitySign() {}
 }

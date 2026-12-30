@@ -15,4 +15,8 @@ public abstract class BlockRedstoneDiode extends legacybridge.v1122.net.minecraf
         legacybridge.facade.Stub.hit("BlockRedstoneDiode.func_149667_c(Lnet/minecraft/block/Block;)Z");
         return false;
     }
+    /** isFullCube */
+    public boolean func_149686_d(legacybridge.v1122.net.minecraft.block.state.IBlockState p0) { return false; }
+    /** isOpaqueCube */
+    public boolean func_149662_c(legacybridge.v1122.net.minecraft.block.state.IBlockState p0) { return false; }
 }

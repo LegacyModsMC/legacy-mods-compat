@@ -8,4 +8,10 @@ public class GuiYesNo extends legacybridge.v1122.net.minecraft.client.gui.GuiScr
         legacybridge.facade.Stub.hit("GuiYesNo.<init>(Lnet/minecraft/client/gui/GuiYesNoCallback;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;I)V");
     }
     protected GuiYesNo() {}
+    // ---- added by tools/stubgen --merge
+    public java.lang.String field_146352_g;
+    public java.lang.String field_146356_h;
+    public GuiYesNo(legacybridge.v1122.net.minecraft.client.gui.GuiYesNoCallback p0, java.lang.String p1, java.lang.String p2, int p3) {
+        legacybridge.facade.Stub.hit("GuiYesNo.<init>(Lnet/minecraft/client/gui/GuiYesNoCallback;Ljava/lang/String;Ljava/lang/String;I)V");
+    }
 }

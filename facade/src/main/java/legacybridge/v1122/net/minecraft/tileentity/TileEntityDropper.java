@@ -4,5 +4,5 @@ package legacybridge.v1122.net.minecraft.tileentity;
 
 @SuppressWarnings({"all", "unchecked", "rawtypes"})
 public class TileEntityDropper extends legacybridge.v1122.net.minecraft.tileentity.TileEntityDispenser {
-    protected TileEntityDropper() {}
+    public TileEntityDropper() {}
 }

@@ -18,6 +18,15 @@ public class RegistryBuilder<T> {
         if (name == null || type == null) throw new IllegalStateException("RegistryBuilder needs a name and a type");
         var reg = new LegacyRegistry<>(name.toString(), type);
         ForgeRegistries.MOD_REGISTRIES.add(reg);
+        reg.setCallbacks(callbacks);
         return reg;
     }
+    private final java.util.List<Object> callbacks = new java.util.ArrayList<>();
+    /** One object may be several of IForgeRegistry's callback kinds: Forge calls it for each. */
+    public RegistryBuilder addCallback(java.lang.Object callback) { callbacks.add(callback); return this; }
+    /** Mod registries aren't saved here anyway. */
+    public RegistryBuilder disableSaving() { return this; }
+    // ---- added by tools/stubgen --merge
+    public RegistryBuilder add(legacybridge.v1122.net.minecraftforge.registries.IForgeRegistry.AddCallback callback) { return addCallback(callback); }
+    public RegistryBuilder allowModification() { return this; } // the bridge's mod registries take changes anyway
 }

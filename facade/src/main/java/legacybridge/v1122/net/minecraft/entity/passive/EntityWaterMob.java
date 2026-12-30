@@ -4,5 +4,8 @@ package legacybridge.v1122.net.minecraft.entity.passive;
 
 @SuppressWarnings({"all", "unchecked", "rawtypes"})
 public abstract class EntityWaterMob extends legacybridge.v1122.net.minecraft.entity.EntityLiving implements legacybridge.v1122.net.minecraft.entity.passive.IAnimals {
+    public EntityWaterMob(legacybridge.v1122.net.minecraft.world.World p0) {
+        super(p0);
+    }
     protected EntityWaterMob() {}
 }

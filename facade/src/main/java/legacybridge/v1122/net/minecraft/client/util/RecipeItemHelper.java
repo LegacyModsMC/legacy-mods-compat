@@ -10,7 +10,7 @@ public class RecipeItemHelper {
         int meta = item.func_77614_k() ? stack.func_77960_j() : 0;
         return legacybridge.v1122.net.minecraft.item.Item.func_150891_b(item) << 16 | meta & 65535;
     }
-    protected RecipeItemHelper() {}
+    public RecipeItemHelper() {}
     // ---- added by tools/stubgen --merge
     public void func_194112_a(legacybridge.v1122.net.minecraft.item.ItemStack p0) {
         legacybridge.facade.Stub.hit("RecipeItemHelper.func_194112_a(Lnet/minecraft/item/ItemStack;)V");

@@ -5,5 +5,5 @@ package legacybridge.v1122.net.minecraft.block;
 @SuppressWarnings({"all", "unchecked", "rawtypes"})
 public class BlockStoneBrick extends legacybridge.v1122.net.minecraft.block.Block {
     public static int field_176250_M;
-    protected BlockStoneBrick() {}
+    public BlockStoneBrick() {}
 }

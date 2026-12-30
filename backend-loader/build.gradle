@@ -20,6 +20,8 @@ dependencies {
 // The jar carries :core and Gson; ASM is provided by FML itself.
 tasks.named('jar', Jar) {
     archiveBaseName = 'legacy-mods-compat-loader'
+    def b = rootProject.project(':backend')
+    archiveVersion = "${b.minecraft_version}-${b.mod_version}" // the same as the main jar's: people can see the two match
     into('META-INF/licenses') { from rootProject.files('LICENSE', 'licenses/gson-Apache-2.0.txt') }
     dependsOn configurations.bundled   // rebuild :core first (a stale core jar caused NoSuchMethodError)
     inputs.files configurations.bundled

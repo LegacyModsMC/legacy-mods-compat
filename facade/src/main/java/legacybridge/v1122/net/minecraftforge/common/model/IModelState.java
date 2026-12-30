@@ -6,7 +6,6 @@ package legacybridge.v1122.net.minecraftforge.common.model;
 public interface IModelState {
     // ---- added by tools/stubgen --merge
     default java.util.Optional apply(java.util.Optional p0) {
-        legacybridge.facade.Stub.hit("IModelState.apply(Ljava/util/Optional;)Ljava/util/Optional;");
-        return null;
+        return java.util.Optional.empty();
     }
 }

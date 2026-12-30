@@ -79,7 +79,7 @@ public class FontRenderer implements legacybridge.v1122.net.minecraft.client.res
         return 0;
     }
     // ---- added by tools/stubgen --merge
-    protected float func_78277_a(char p0, boolean p1) {
+    public float func_78277_a(char p0, boolean p1) {
         legacybridge.facade.Stub.hit("FontRenderer.func_78277_a(CZ)F");
         return 0F;
     }
@@ -110,5 +110,10 @@ public class FontRenderer implements legacybridge.v1122.net.minecraft.client.res
             else if ("klmnor".indexOf(c) >= 0) s += "\u00a7" + c;
         }
         return s;
+    }
+    // ---- added by tools/stubgen --merge
+    public float func_78266_a(int p0, boolean p1) {
+        legacybridge.facade.Stub.hit("FontRenderer.func_78266_a(IZ)F");
+        return 0F;
     }
 }

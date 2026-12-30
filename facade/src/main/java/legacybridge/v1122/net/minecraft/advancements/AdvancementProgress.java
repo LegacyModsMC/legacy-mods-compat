@@ -20,5 +20,5 @@ public class AdvancementProgress implements java.lang.Comparable<legacybridge.v1
         legacybridge.facade.Stub.hit("AdvancementProgress.compareTo(Lnet/minecraft/advancements/AdvancementProgress;)I");
         return 0;
     }
-    protected AdvancementProgress() {}
+    public AdvancementProgress() {}
 }

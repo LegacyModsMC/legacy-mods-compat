@@ -4,5 +4,5 @@ package legacybridge.v1122.net.minecraft.realms;
 
 @SuppressWarnings({"all", "unchecked", "rawtypes"})
 public class RealmsScreen {
-    protected RealmsScreen() {}
+    public RealmsScreen() {}
 }

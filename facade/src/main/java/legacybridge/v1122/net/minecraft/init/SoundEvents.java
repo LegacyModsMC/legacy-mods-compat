@@ -4,6 +4,9 @@ package legacybridge.v1122.net.minecraft.init;
 
 @SuppressWarnings({"all", "unchecked", "rawtypes"})
 public class SoundEvents {
+    public static legacybridge.v1122.net.minecraft.util.SoundEvent field_187745_eA;
+    public static legacybridge.v1122.net.minecraft.util.SoundEvent field_187883_gR;
+    public static legacybridge.v1122.net.minecraft.util.SoundEvent field_187885_gS;
     public static legacybridge.v1122.net.minecraft.util.SoundEvent field_187737_v;
     public static legacybridge.v1122.net.minecraft.util.SoundEvent field_187651_T;
     public static legacybridge.v1122.net.minecraft.util.SoundEvent field_187657_V;
@@ -180,4 +183,16 @@ public class SoundEvents {
     public static legacybridge.v1122.net.minecraft.util.SoundEvent field_187856_fd;
     public static legacybridge.v1122.net.minecraft.util.SoundEvent field_187864_fh;
     public static legacybridge.v1122.net.minecraft.util.SoundEvent field_187868_fj;
+    // ---- added by tools/stubgen --merge
+    public static legacybridge.v1122.net.minecraft.util.SoundEvent field_187692_g;
+    // ---- added by tools/stubgen --merge
+    public static legacybridge.v1122.net.minecraft.util.SoundEvent field_187606_E;
+    public static legacybridge.v1122.net.minecraft.util.SoundEvent field_187528_aR;
+    public static legacybridge.v1122.net.minecraft.util.SoundEvent field_187533_aW;
+    public static legacybridge.v1122.net.minecraft.util.SoundEvent field_187547_bF;
+    public static legacybridge.v1122.net.minecraft.util.SoundEvent field_189105_bM;
+    public static legacybridge.v1122.net.minecraft.util.SoundEvent field_191255_dF;
+    public static legacybridge.v1122.net.minecraft.util.SoundEvent field_187936_hj;
+    // ---- added by tools/stubgen --merge
+    public static legacybridge.v1122.net.minecraft.util.SoundEvent field_187754_de = new legacybridge.v1122.net.minecraft.util.SoundEvent(new legacybridge.v1122.net.minecraft.util.ResourceLocation("minecraft", "entity.lightning_bolt.thunder")); // ENTITY_LIGHTNING_THUNDER
 }

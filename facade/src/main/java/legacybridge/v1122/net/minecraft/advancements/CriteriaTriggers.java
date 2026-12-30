@@ -10,7 +10,7 @@ public class CriteriaTriggers {
     public static legacybridge.v1122.net.minecraft.advancements.critereon.PlacedBlockTrigger field_193137_x = new legacybridge.v1122.net.minecraft.advancements.critereon.PlacedBlockTrigger() {};
     protected CriteriaTriggers() {}
     /** register: mods reach it by reflection (The Aether). Same duplicate rule as 1.12.2. */
-    private static legacybridge.v1122.net.minecraft.advancements.ICriterionTrigger func_192118_a(legacybridge.v1122.net.minecraft.advancements.ICriterionTrigger t) {
+    public static legacybridge.v1122.net.minecraft.advancements.ICriterionTrigger func_192118_a(legacybridge.v1122.net.minecraft.advancements.ICriterionTrigger t) {
         if (REGISTRY.containsKey(t.func_192163_a())) throw new IllegalArgumentException("Duplicate criterion id " + t.func_192163_a());
         REGISTRY.put(t.func_192163_a(), t);
         return t;

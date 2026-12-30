@@ -1149,6 +1149,8 @@ kind	field	name
 blocksField	field_185780_dg	minecraft:air
 blocksField	field_150350_a	minecraft:air
 blocksField	field_150348_b	minecraft:stone
+blocksField	field_150476_ad	minecraft:oak_stairs
+blocksField	field_180413_ao	minecraft:wooden_door
 blocksField	field_150349_c	minecraft:grass
 blocksField	field_150346_d	minecraft:dirt
 blocksField	field_150347_e	minecraft:cobblestone

@@ -103,7 +103,11 @@ public class Block extends legacybridge.v1122.net.minecraftforge.registries.IFor
     /** causesSuffocation */
     public boolean func_176214_u(legacybridge.v1122.net.minecraft.block.state.IBlockState p0) { return field_149764_J.func_76230_c() && func_176223_P().func_185917_h(); }
     /** isFullCube */
-    public boolean func_149686_d(legacybridge.v1122.net.minecraft.block.state.IBlockState p0) { return true; }
+    public boolean func_149686_d(legacybridge.v1122.net.minecraft.block.state.IBlockState p0) { return !legacyBridgeThin(); }
+    /** The game's own thin blocks that have no 1.12.2 class of their own here. */
+    private static final java.util.Set<String> LEGACY_BRIDGE_THIN = java.util.Set.of("chorus_plant", "chorus_flower", "structure_void", "web", "dragon_egg", "cake", "flower_pot", "tripwire", "brewing_stand", "enchanting_table", "grass_path", "end_portal",
+            "stone_button", "wooden_button", "wooden_pressure_plate", "stone_pressure_plate", "light_weighted_pressure_plate", "heavy_weighted_pressure_plate");
+    private boolean legacyBridgeThin() { return getClass() == Block.class && getRegistryName() != null && getRegistryName().func_110624_b().equals("minecraft") && LEGACY_BRIDGE_THIN.contains(getRegistryName().func_110623_a()); }
     /** isPassable */
     public boolean func_176205_b(legacybridge.v1122.net.minecraft.world.IBlockAccess p0, legacybridge.v1122.net.minecraft.util.math.BlockPos p1) { return !field_149764_J.func_76230_c(); }
     /** isReplaceable: by material, as Forge 1.12.2 */
@@ -135,9 +139,15 @@ public class Block extends legacybridge.v1122.net.minecraftforge.registries.IFor
     public legacybridge.v1122.net.minecraft.util.math.AxisAlignedBB func_185496_a(legacybridge.v1122.net.minecraft.block.state.IBlockState p0, legacybridge.v1122.net.minecraft.world.IBlockAccess p1, legacybridge.v1122.net.minecraft.util.math.BlockPos p2) {
         return field_185505_j;
     }
+    /** shouldSideBeRendered: not where its box ends at the block's edge and the neighbour hides that side */
     public boolean func_176225_a(legacybridge.v1122.net.minecraft.block.state.IBlockState p0, legacybridge.v1122.net.minecraft.world.IBlockAccess p1, legacybridge.v1122.net.minecraft.util.math.BlockPos p2, legacybridge.v1122.net.minecraft.util.EnumFacing p3) {
-        legacybridge.facade.Stub.hit("Block.func_176225_a(Lnet/minecraft/block/state/IBlockState;Lnet/minecraft/world/IBlockAccess;Lnet/minecraft/util/math/BlockPos;Lnet/minecraft/util/EnumFacing;)Z");
-        return false;
+        var box = p0.func_185900_c(p1, p2);
+        boolean inside = switch (p3) {
+            case DOWN -> box.field_72338_b > 0; case UP -> box.field_72337_e < 1; case NORTH -> box.field_72339_c > 0;
+            case SOUTH -> box.field_72334_f < 1; case WEST -> box.field_72340_a > 0; case EAST -> box.field_72336_d < 1;
+        };
+        var next = p2.func_177972_a(p3);
+        return inside || !p1.func_180495_p(next).doesSideBlockRendering(p1, next, p3.func_176734_d());
     }
     /** getBlockFaceShape: SOLID unless the block says otherwise (1.12.2) */
     public legacybridge.v1122.net.minecraft.block.state.BlockFaceShape func_193383_a(legacybridge.v1122.net.minecraft.world.IBlockAccess world, legacybridge.v1122.net.minecraft.block.state.IBlockState state, legacybridge.v1122.net.minecraft.util.math.BlockPos pos, legacybridge.v1122.net.minecraft.util.EnumFacing face) {
@@ -155,8 +165,11 @@ public class Block extends legacybridge.v1122.net.minecraftforge.registries.IFor
     protected static void func_185492_a(legacybridge.v1122.net.minecraft.util.math.BlockPos p0, legacybridge.v1122.net.minecraft.util.math.AxisAlignedBB p1, java.util.List p2, legacybridge.v1122.net.minecraft.util.math.AxisAlignedBB p3) {
         if (p3 != null) { var box = p3.func_186670_a(p0); if (p1.func_72326_a(box)) p2.add(box); }
     }
-    /** getCollisionBoundingBox: the bounding box (null = no collision) */
+    /** getCollisionBoundingBox: the bounding box (null = no collision: air, liquids, and the vanilla stand-ins nothing bumps into, as 1.12's BlockAir/BlockLiquid/BlockBush) */
     public legacybridge.v1122.net.minecraft.util.math.AxisAlignedBB func_180646_a(legacybridge.v1122.net.minecraft.block.state.IBlockState p0, legacybridge.v1122.net.minecraft.world.IBlockAccess p1, legacybridge.v1122.net.minecraft.util.math.BlockPos p2) {
+        var material = field_149764_J;
+        if (material == legacybridge.v1122.net.minecraft.block.material.Material.field_151579_a || material != null && (material.func_76224_d()
+                || !material.func_76230_c() && getRegistryName() != null && getRegistryName().func_110624_b().equals("minecraft"))) return null;
         return func_185496_a(p0, p1, p2);
     }
     /** getSelectedBoundingBox: the bounding box, in the world */
@@ -164,7 +177,7 @@ public class Block extends legacybridge.v1122.net.minecraftforge.registries.IFor
         return func_185496_a(p0, p1, p2).func_186670_a(p2);
     }
     /** isOpaqueCube */
-    public boolean func_149662_c(legacybridge.v1122.net.minecraft.block.state.IBlockState p0) { return true; }
+    public boolean func_149662_c(legacybridge.v1122.net.minecraft.block.state.IBlockState p0) { return !legacyBridgeThin(); }
     /** canCollideCheck: ray traces may hit it (isCollidable); never air, as 1.12's BlockAir */
     public boolean func_176209_a(legacybridge.v1122.net.minecraft.block.state.IBlockState p0, boolean p1) {
         return p0 == null || p0.func_185904_a() != legacybridge.v1122.net.minecraft.block.material.Material.field_151579_a;
@@ -312,7 +325,7 @@ public class Block extends legacybridge.v1122.net.minecraftforge.registries.IFor
     protected void func_180632_j(legacybridge.v1122.net.minecraft.block.state.IBlockState p0) { field_176228_M = p0; }
     /** getDefaultState */
     public legacybridge.v1122.net.minecraft.block.state.IBlockState func_176223_P() { return field_176228_M; }
-    public int getLightValue(legacybridge.v1122.net.minecraft.block.state.IBlockState p0, legacybridge.v1122.net.minecraft.world.IBlockAccess p1, legacybridge.v1122.net.minecraft.util.math.BlockPos p2) { return field_149784_t; }
+    public int getLightValue(legacybridge.v1122.net.minecraft.block.state.IBlockState p0, legacybridge.v1122.net.minecraft.world.IBlockAccess p1, legacybridge.v1122.net.minecraft.util.math.BlockPos p2) { return func_149750_m(p0); }
     public boolean isLadder(legacybridge.v1122.net.minecraft.block.state.IBlockState p0, legacybridge.v1122.net.minecraft.world.IBlockAccess p1, legacybridge.v1122.net.minecraft.util.math.BlockPos p2, legacybridge.v1122.net.minecraft.entity.EntityLivingBase p3) {
         return false;
     }
@@ -345,18 +358,9 @@ public class Block extends legacybridge.v1122.net.minecraftforge.registries.IFor
         func_176208_a(world, pos, state, player);
         return world.func_180501_a(pos, legacybridge.v1122.net.minecraft.init.Blocks.field_150350_a.func_176223_P(), world.field_72995_K ? 11 : 3);
     }
-    public int getFlammability(legacybridge.v1122.net.minecraft.world.IBlockAccess p0, legacybridge.v1122.net.minecraft.util.math.BlockPos p1, legacybridge.v1122.net.minecraft.util.EnumFacing p2) {
-        legacybridge.facade.Stub.hit("Block.getFlammability(Lnet/minecraft/world/IBlockAccess;Lnet/minecraft/util/math/BlockPos;Lnet/minecraft/util/EnumFacing;)I");
-        return 0;
-    }
-    public boolean isFlammable(legacybridge.v1122.net.minecraft.world.IBlockAccess p0, legacybridge.v1122.net.minecraft.util.math.BlockPos p1, legacybridge.v1122.net.minecraft.util.EnumFacing p2) {
-        legacybridge.facade.Stub.hit("Block.isFlammable(Lnet/minecraft/world/IBlockAccess;Lnet/minecraft/util/math/BlockPos;Lnet/minecraft/util/EnumFacing;)Z");
-        return false;
-    }
-    public int getFireSpreadSpeed(legacybridge.v1122.net.minecraft.world.IBlockAccess p0, legacybridge.v1122.net.minecraft.util.math.BlockPos p1, legacybridge.v1122.net.minecraft.util.EnumFacing p2) {
-        legacybridge.facade.Stub.hit("Block.getFireSpreadSpeed(Lnet/minecraft/world/IBlockAccess;Lnet/minecraft/util/math/BlockPos;Lnet/minecraft/util/EnumFacing;)I");
-        return 0;
-    }
+    public int getFlammability(legacybridge.v1122.net.minecraft.world.IBlockAccess p0, legacybridge.v1122.net.minecraft.util.math.BlockPos p1, legacybridge.v1122.net.minecraft.util.EnumFacing p2) { return legacybridge.v1122.net.minecraft.block.BlockFire.legacyBridgeFire(this)[1]; }
+    public boolean isFlammable(legacybridge.v1122.net.minecraft.world.IBlockAccess p0, legacybridge.v1122.net.minecraft.util.math.BlockPos p1, legacybridge.v1122.net.minecraft.util.EnumFacing p2) { return getFlammability(p0, p1, p2) > 0; }
+    public int getFireSpreadSpeed(legacybridge.v1122.net.minecraft.world.IBlockAccess p0, legacybridge.v1122.net.minecraft.util.math.BlockPos p1, legacybridge.v1122.net.minecraft.util.EnumFacing p2) { return legacybridge.v1122.net.minecraft.block.BlockFire.legacyBridgeFire(this)[0]; }
     /** Forge: a block has a tile entity if it implements ITileEntityProvider (subclasses override) */
     public boolean hasTileEntity(legacybridge.v1122.net.minecraft.block.state.IBlockState p0) { return isTileProvider; }
     /** getDrops (Forge, deprecated list form): the NonNullList form, as Forge 1.12.2 */
@@ -527,18 +531,15 @@ public class Block extends legacybridge.v1122.net.minecraftforge.registries.IFor
     public void func_190948_a(legacybridge.v1122.net.minecraft.item.ItemStack stack, legacybridge.v1122.net.minecraft.world.World world, java.util.List tooltip, legacybridge.v1122.net.minecraft.client.util.ITooltipFlag flag) {}
     // ---- added by tools/stubgen --merge
     public static legacybridge.v1122.net.minecraft.util.math.AxisAlignedBB field_185506_k;
-    public void func_180655_c(legacybridge.v1122.net.minecraft.block.state.IBlockState p0, legacybridge.v1122.net.minecraft.world.World p1, legacybridge.v1122.net.minecraft.util.math.BlockPos p2, java.util.Random p3) {
-        legacybridge.facade.Stub.hit("Block.func_180655_c(Lnet/minecraft/block/state/IBlockState;Lnet/minecraft/world/World;Lnet/minecraft/util/math/BlockPos;Ljava/util/Random;)V");
-    }
+    /** randomDisplayTick */
+    public void func_180655_c(legacybridge.v1122.net.minecraft.block.state.IBlockState p0, legacybridge.v1122.net.minecraft.world.World p1, legacybridge.v1122.net.minecraft.util.math.BlockPos p2, java.util.Random p3) {}
     /** getSilkTouchDrop */
     protected legacybridge.v1122.net.minecraft.item.ItemStack func_180643_i(legacybridge.v1122.net.minecraft.block.state.IBlockState p0) {
         var item = legacybridge.v1122.net.minecraft.item.Item.func_150898_a(this);
         return new legacybridge.v1122.net.minecraft.item.ItemStack(item, 1, item.func_77614_k() ? func_176201_c(p0) : 0);
     }
-    public boolean func_189539_a(legacybridge.v1122.net.minecraft.block.state.IBlockState p0, legacybridge.v1122.net.minecraft.world.World p1, legacybridge.v1122.net.minecraft.util.math.BlockPos p2, int p3, int p4) {
-        legacybridge.facade.Stub.hit("Block.func_189539_a(Lnet/minecraft/block/state/IBlockState;Lnet/minecraft/world/World;Lnet/minecraft/util/math/BlockPos;II)Z");
-        return false;
-    }
+    /** eventReceived */
+    public boolean func_189539_a(legacybridge.v1122.net.minecraft.block.state.IBlockState p0, legacybridge.v1122.net.minecraft.world.World p1, legacybridge.v1122.net.minecraft.util.math.BlockPos p2, int p3, int p4) { return false; }
     public void func_180658_a(legacybridge.v1122.net.minecraft.world.World p0, legacybridge.v1122.net.minecraft.util.math.BlockPos p1, legacybridge.v1122.net.minecraft.entity.Entity p2, float p3) {
         p2.func_180430_e(p3, 1.0F); // onFallenUpon: an ordinary block takes nothing off the fall
     }
@@ -582,10 +583,8 @@ public class Block extends legacybridge.v1122.net.minecraftforge.registries.IFor
     public boolean func_189872_a(legacybridge.v1122.net.minecraft.block.state.IBlockState p0, legacybridge.v1122.net.minecraft.entity.Entity p1) {
         return true;
     }
-    public int func_149750_m(legacybridge.v1122.net.minecraft.block.state.IBlockState p0) {
-        legacybridge.facade.Stub.hit("Block.func_149750_m(Lnet/minecraft/block/state/IBlockState;)I");
-        return 0;
-    }
+    /** getLightValue, of a state */
+    public int func_149750_m(legacybridge.v1122.net.minecraft.block.state.IBlockState p0) { return field_149784_t; }
     /** canSilkHarvest: a full cube without a tile entity */
     protected boolean func_149700_E() { return func_176223_P().func_185917_h() && !hasTileEntity(func_176223_P()); }
     public boolean func_149698_L() {
@@ -613,10 +612,8 @@ public class Block extends legacybridge.v1122.net.minecraftforge.registries.IFor
         return 0;
     }
     // ---- added by tools/stubgen --merge
-    public float func_185485_f(legacybridge.v1122.net.minecraft.block.state.IBlockState p0) {
-        legacybridge.facade.Stub.hit("Block.func_185485_f(Lnet/minecraft/block/state/IBlockState;)F");
-        return 0F;
-    }
+    /** getAmbientOcclusionLightValue */
+    public float func_185485_f(legacybridge.v1122.net.minecraft.block.state.IBlockState p0) { return p0.func_185904_a().func_76230_c() && p0.func_185917_h() ? 0.2F : 1.0F; }
     /** isCollidable */
     public boolean func_149703_v() { return true; }
     // ---- added by tools/stubgen --merge
@@ -627,4 +624,32 @@ public class Block extends legacybridge.v1122.net.minecraftforge.registries.IFor
         legacybridge.facade.Stub.hit("Block.isBed(Lnet/minecraft/block/state/IBlockState;Lnet/minecraft/world/IBlockAccess;Lnet/minecraft/util/math/BlockPos;Lnet/minecraft/entity/Entity;)Z");
         return false;
     }
+    // ---- added by tools/stubgen --merge
+    /** isFertile, as Forge: wet farmland */
+    public boolean isFertile(legacybridge.v1122.net.minecraft.world.World world, legacybridge.v1122.net.minecraft.util.math.BlockPos pos) {
+        return this == legacybridge.v1122.net.minecraft.init.Blocks.field_150458_ak && world.func_180495_p(pos).func_177229_b(legacybridge.v1122.net.minecraft.block.BlockFarmland.field_176531_a) instanceof Integer wet && wet > 0;
+    }
+    // ---- added by tools/stubgen --merge
+    /** isExceptionBlockForAttaching: blocks nothing hangs on though they are full */
+    protected static boolean func_193384_b(legacybridge.v1122.net.minecraft.block.Block p0) {
+        return p0 instanceof BlockShulkerBox || p0 instanceof BlockLeaves || p0 instanceof BlockTrapDoor
+            || java.util.Set.of("beacon", "cauldron", "glass", "glowstone", "ice", "sea_lantern", "stained_glass").stream().anyMatch(n -> ("minecraft:" + n).equals(String.valueOf(p0.getRegistryName())));
+    }
+    public float getSlipperiness(legacybridge.v1122.net.minecraft.block.state.IBlockState p0, legacybridge.v1122.net.minecraft.world.IBlockAccess p1, legacybridge.v1122.net.minecraft.util.math.BlockPos p2, legacybridge.v1122.net.minecraft.entity.Entity p3) { return field_149765_K; }
+    public boolean isBurning(legacybridge.v1122.net.minecraft.world.IBlockAccess p0, legacybridge.v1122.net.minecraft.util.math.BlockPos p1) { return false; }
+    public boolean isFireSource(legacybridge.v1122.net.minecraft.world.World p0, legacybridge.v1122.net.minecraft.util.math.BlockPos p1, legacybridge.v1122.net.minecraft.util.EnumFacing p2) { return p2 == legacybridge.v1122.net.minecraft.util.EnumFacing.UP && (this == legacybridge.v1122.net.minecraft.init.Blocks.field_150424_aL || this == legacybridge.v1122.net.minecraft.init.Blocks.field_189877_df); }
+    // ---- added by tools/stubgen --merge
+    public legacybridge.v1122.net.minecraft.util.math.Vec3d getFogColor(legacybridge.v1122.net.minecraft.world.World p0, legacybridge.v1122.net.minecraft.util.math.BlockPos p1, legacybridge.v1122.net.minecraft.block.state.IBlockState p2, legacybridge.v1122.net.minecraft.entity.Entity p3, legacybridge.v1122.net.minecraft.util.math.Vec3d p4, float p5) {
+        legacybridge.facade.Stub.hit("Block.getFogColor(Lnet/minecraft/world/World;Lnet/minecraft/util/math/BlockPos;Lnet/minecraft/block/state/IBlockState;Lnet/minecraft/entity/Entity;Lnet/minecraft/util/math/Vec3d;F)Lnet/minecraft/util/math/Vec3d;");
+        return null;
+    }
+    /** Forge: whether comparators also hear of this block through one block. shortcut: not asked */
+    public boolean getWeakChanges(legacybridge.v1122.net.minecraft.world.IBlockAccess p0, legacybridge.v1122.net.minecraft.util.math.BlockPos p1) { return false; }
+    /** Forge: null leaves the answer to the material. shortcut: not asked */
+    public java.lang.Boolean isAABBInsideMaterial(legacybridge.v1122.net.minecraft.world.World p0, legacybridge.v1122.net.minecraft.util.math.BlockPos p1, legacybridge.v1122.net.minecraft.util.math.AxisAlignedBB p2, legacybridge.v1122.net.minecraft.block.material.Material p3) { return null; }
+    /** hasCustomBreakingProgress */
+    public boolean func_190946_v(legacybridge.v1122.net.minecraft.block.state.IBlockState p0) { return false; }
+    public boolean isFoliage(legacybridge.v1122.net.minecraft.world.IBlockAccess p0, legacybridge.v1122.net.minecraft.util.math.BlockPos p1) { return false; }
+    /** fillWithRain. shortcut: not called */
+    public void func_176224_k(legacybridge.v1122.net.minecraft.world.World p0, legacybridge.v1122.net.minecraft.util.math.BlockPos p1) {}
 }

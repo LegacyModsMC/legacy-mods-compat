@@ -174,7 +174,7 @@ final class LegacyEntityRenderer extends EntityRenderer<LegacyBridgeEntity, Lega
     }
 
     /** 1.12.2 TransformType -> modern display context (same names but for the hands). */
-    private static ItemDisplayContext display(String t) {
+    static ItemDisplayContext display(String t) {
         return switch (t) {
             case "GROUND" -> ItemDisplayContext.GROUND;
             case "FIXED" -> ItemDisplayContext.FIXED;

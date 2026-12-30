@@ -27,4 +27,11 @@ public class ContextCapabilities {
     public boolean GL_ARB_texture_rectangle;
     public boolean GL_EXT_abgr;
     public boolean GL_EXT_texture_rectangle;
+    // ---- added by tools/stubgen --merge
+    public boolean GL_ARB_fragment_shader;
+    public boolean GL_ARB_instanced_arrays;
+    public boolean GL_ARB_shader_objects;
+    public boolean GL_ARB_vertex_array_object;
+    public boolean GL_ARB_vertex_shader;
+    public boolean GL_EXT_framebuffer_blit;
 }

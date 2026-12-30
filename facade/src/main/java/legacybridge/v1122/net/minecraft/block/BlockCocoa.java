@@ -8,5 +8,9 @@ public class BlockCocoa extends legacybridge.v1122.net.minecraft.block.BlockHori
         legacybridge.facade.Stub.hit("BlockCocoa.func_176499_e(Lnet/minecraft/world/World;Lnet/minecraft/util/math/BlockPos;Lnet/minecraft/block/state/IBlockState;)Z");
         return false;
     }
-    protected BlockCocoa() {}
+    public BlockCocoa() {}
+    /** isFullCube */
+    public boolean func_149686_d(legacybridge.v1122.net.minecraft.block.state.IBlockState p0) { return false; }
+    /** isOpaqueCube */
+    public boolean func_149662_c(legacybridge.v1122.net.minecraft.block.state.IBlockState p0) { return false; }
 }

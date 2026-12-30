@@ -20,4 +20,6 @@ public abstract class TileEntitySpecialRenderer<T> {
     public legacybridge.v1122.net.minecraft.client.gui.FontRenderer func_147498_b() { return legacybridge.v1122.net.minecraft.client.Minecraft.func_71410_x().field_71466_p; }
     // ---- added by tools/stubgen --merge
     public static legacybridge.v1122.net.minecraft.util.ResourceLocation[] field_178460_a = java.util.stream.IntStream.range(0, 10).mapToObj(i -> new legacybridge.v1122.net.minecraft.util.ResourceLocation("textures/blocks/destroy_stage_" + i + ".png")).toArray(legacybridge.v1122.net.minecraft.util.ResourceLocation[]::new); // DESTROY_STAGES
+    /** Forge: a renderer writing into the one buffer all of its kind share. shortcut: never called (Forge Multipart's moving parts) */
+    public void renderTileEntityFast(legacybridge.v1122.net.minecraft.tileentity.TileEntity te, double x, double y, double z, float partialTicks, int destroyStage, float partial, legacybridge.v1122.net.minecraft.client.renderer.BufferBuilder buffer) {}
 }

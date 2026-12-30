@@ -5,5 +5,5 @@ package legacybridge.v1122.net.minecraft.tileentity;
 @SuppressWarnings({"all", "unchecked", "rawtypes"})
 public class TileEntityNote extends legacybridge.v1122.net.minecraft.tileentity.TileEntity {
     public byte field_145879_a;
-    protected TileEntityNote() {}
+    public TileEntityNote() {}
 }

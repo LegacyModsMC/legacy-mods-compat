@@ -10,5 +10,5 @@ public class MouseHelper {
     public void func_74373_b() {
         legacybridge.facade.Stub.hit("MouseHelper.func_74373_b()V");
     }
-    protected MouseHelper() {}
+    public MouseHelper() {}
 }

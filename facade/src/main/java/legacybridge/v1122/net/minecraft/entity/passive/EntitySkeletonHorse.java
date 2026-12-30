@@ -4,5 +4,8 @@ package legacybridge.v1122.net.minecraft.entity.passive;
 
 @SuppressWarnings({"all", "unchecked", "rawtypes"})
 public class EntitySkeletonHorse extends legacybridge.v1122.net.minecraft.entity.passive.AbstractHorse {
+    public EntitySkeletonHorse(legacybridge.v1122.net.minecraft.world.World p0) {
+        super(p0);
+    }
     protected EntitySkeletonHorse() {}
 }

@@ -8,4 +8,9 @@ public class Util {
         legacybridge.facade.Stub.hit("Util.checkGLError()V");
     }
     protected Util() {}
+    // ---- added by tools/stubgen --merge
+    public static java.lang.String translateGLErrorString(int p0) {
+        legacybridge.facade.Stub.hit("Util.translateGLErrorString(I)Ljava/lang/String;");
+        return null;
+    }
 }

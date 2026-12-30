@@ -4,5 +4,5 @@ package legacybridge.v1122.net.minecraft.client.renderer.chunk;
 
 @SuppressWarnings({"all", "unchecked", "rawtypes"})
 public class SetVisibility {
-    protected SetVisibility() {}
+    public SetVisibility() {}
 }

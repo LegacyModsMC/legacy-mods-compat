@@ -19,6 +19,33 @@ class ItemStackTest {
         assertTrue(new ItemStack(Blocks.field_150480_ab).func_190926_b()); // fire has no item: AIR
     }
 
+    /** An item model's overrides: the last whose values are all reached, as 1.12.2. */
+    @Test
+    void modelOverrides() {
+        var key = new legacybridge.v1122.net.minecraft.util.ResourceLocation("tt:level");
+        var list = new legacybridge.v1122.net.minecraft.client.renderer.block.model.ItemOverrideList(java.util.List.of(new legacybridge.v1122.net.minecraft.client.renderer.block.model.ItemOverride(new legacybridge.v1122.net.minecraft.util.ResourceLocation("tt:low"), java.util.Map.of(key, 1F)),
+                new legacybridge.v1122.net.minecraft.client.renderer.block.model.ItemOverride(new legacybridge.v1122.net.minecraft.util.ResourceLocation("tt:high"), java.util.Map.of(key, 5F))));
+        float[] level = {0};
+        var item = new Item();
+        item.func_185043_a(key, new legacybridge.v1122.net.minecraft.item.IItemPropertyGetter() {
+            @Override public float func_185085_a(ItemStack s, legacybridge.v1122.net.minecraft.world.World w, legacybridge.v1122.net.minecraft.entity.EntityLivingBase e) { return level[0]; }
+        });
+        var stack = new ItemStack(item);
+        assertNull(list.func_188021_a(stack, null, null));
+        level[0] = 3;
+        assertEquals("tt:low", list.func_188021_a(stack, null, null).toString());
+        level[0] = 5;
+        assertEquals("tt:high", list.func_188021_a(stack, null, null).toString());
+    }
+
+    @Test
+    void aGivenNameShows() {
+        ItemStack s = new ItemStack(Items.field_151034_e);
+        assertEquals("Lunch", s.func_151001_c("Lunch").func_82833_r());
+        s.func_135074_t();
+        assertFalse(s.func_82837_s());
+    }
+
     @Test
     void countDamageSplitCopy() {
         ItemStack s = new ItemStack(Blocks.field_150348_b, 10, 3);
@@ -66,5 +93,17 @@ class ItemStackTest {
         assertTrue(anyStone.apply(new ItemStack(Blocks.field_150348_b, 1, 3)));   // wildcard meta
         assertFalse(anyStone.apply(new ItemStack(Items.field_151034_e)));
         assertTrue(anyStone.isSimple());
+    }
+
+    @Test
+    void stackLimits() {
+        assertEquals(1, new ItemStack(new Item().func_77625_d(1)).func_77976_d());
+        assertEquals(1, new ItemStack(new Item() { @Override public int func_77639_j() { return 1; } }).func_77976_d(), "the old getItemStackLimit()");
+    }
+
+    @Test
+    void linkQueries() {
+        var pairs = legacybridge.v1122.org.apache.http.client.utils.URLEncodedUtils.parse("a=1%202&b&c=", java.nio.charset.StandardCharsets.UTF_8);
+        assertEquals("[a=1 2, b=null, c=]", pairs.stream().map(p -> p.getName() + "=" + p.getValue()).toList().toString());
     }
 }

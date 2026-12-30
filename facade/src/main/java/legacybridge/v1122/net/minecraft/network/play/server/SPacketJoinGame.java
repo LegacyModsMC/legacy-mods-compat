@@ -4,5 +4,5 @@ package legacybridge.v1122.net.minecraft.network.play.server;
 
 @SuppressWarnings({"all", "unchecked", "rawtypes"})
 public class SPacketJoinGame implements legacybridge.v1122.net.minecraft.network.Packet {
-    protected SPacketJoinGame() {}
+    public SPacketJoinGame() {}
 }

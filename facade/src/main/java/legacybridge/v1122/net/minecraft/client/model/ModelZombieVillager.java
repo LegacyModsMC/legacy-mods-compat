@@ -4,5 +4,5 @@ package legacybridge.v1122.net.minecraft.client.model;
 
 @SuppressWarnings({"all", "unchecked", "rawtypes"})
 public class ModelZombieVillager extends legacybridge.v1122.net.minecraft.client.model.ModelBiped {
-    protected ModelZombieVillager() {}
+    public ModelZombieVillager() {}
 }

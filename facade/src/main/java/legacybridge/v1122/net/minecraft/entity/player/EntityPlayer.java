@@ -225,7 +225,7 @@ public abstract class EntityPlayer extends legacybridge.v1122.net.minecraft.enti
     /** getTeam. shortcut: scoreboard teams aren't asked (canAttackPlayer) */
     public legacybridge.v1122.net.minecraft.scoreboard.Team func_96124_cp() { return null; }
     /** getUUID: the profile's, else the offline one */
-    public static java.util.UUID func_146094_a(com.mojang.authlib.GameProfile p0) { return p0.id() != null ? p0.id() : java.util.UUID.nameUUIDFromBytes(("OfflinePlayer:" + p0.name()).getBytes(java.nio.charset.StandardCharsets.UTF_8)); }
+    public static java.util.UUID func_146094_a(com.mojang.authlib.GameProfile p0) { return legacybridge.facade.Compat.gameProfileId(p0) != null ? p0.id() : java.util.UUID.nameUUIDFromBytes(("OfflinePlayer:" + p0.name()).getBytes(java.nio.charset.StandardCharsets.UTF_8)); }
     // ---- added by tools/stubgen --merge
     public int field_71090_bL;
     /** getArmorVisibility: the part of the armour slots in use */
@@ -317,4 +317,6 @@ public abstract class EntityPlayer extends legacybridge.v1122.net.minecraft.enti
     @Override public float func_70689_ay() { return func_70051_ag() ? 0.13F : 0.1F; }
     // ---- added by tools/stubgen --merge
     public legacybridge.v1122.net.minecraft.entity.projectile.EntityFishHook field_71104_cf;
+    // ---- added by tools/stubgen --merge
+    public float field_71082_cx;
 }

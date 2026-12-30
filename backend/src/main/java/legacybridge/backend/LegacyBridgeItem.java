@@ -18,6 +18,10 @@ public class LegacyBridgeItem extends Item {
 
     public legacybridge.v1122.net.minecraft.item.Item legacy() { return legacy; }
 
+    /** How many of it go in one slot: the legacy item's own limit (tools and batteries: 1). */
+    @Override
+    public int getMaxStackSize(net.minecraft.world.item.ItemStack stack) { return LegacyStacks.limit(stack, legacy); }
+
     /** Right-click on a block runs the legacy item's onItemUse (IC2 cables place this way). */
     @Override
     public net.minecraft.world.InteractionResult useOn(net.minecraft.world.item.context.UseOnContext ctx) {
@@ -32,6 +36,7 @@ public class LegacyBridgeItem extends Item {
 
     // ---- behaviour: the legacy item's own code, where its mod overrides the 1.12.2 default (else the modern default)
 
+    /** Answers of {@link #overrides}; a hook that failed is set to false, so it is not called again. */
     private final java.util.Map<String, Boolean> overrides = new java.util.concurrent.ConcurrentHashMap<>();
     /** Legacy item code that failed, by item id and what was asked: the first error each (the smoke test reports them). */
     static final java.util.Map<String, String> FAILURES = new java.util.concurrent.ConcurrentHashMap<>();
@@ -39,12 +44,8 @@ public class LegacyBridgeItem extends Item {
 
     /** Whether the item's class, or a 1.12.2 class between it and Item, declares that method. */
     boolean overrides(String method) {
-        return overrides.computeIfAbsent(method, m -> {
-            // the mod's classes and the 1.12.2 subclasses they build on (ItemTool, ItemSword...), not Item's own defaults
-            for (Class<?> c = legacy.getClass(); c != null && c != legacybridge.v1122.net.minecraft.item.Item.class; c = c.getSuperclass())
-                for (var d : c.getDeclaredMethods()) if (d.getName().equals(m)) return true;
-            return false;
-        });
+        // the mod's classes and the 1.12.2 subclasses they build on (ItemTool, ItemSword...), not Item's own defaults
+        return overrides.computeIfAbsent(method, m -> legacybridge.facade.Overrides.has(legacy.getClass(), legacybridge.v1122.net.minecraft.item.Item.class, m));
     }
 
     /** The legacy stack's changes back into the modern stack it was made from. */
@@ -52,8 +53,15 @@ public class LegacyBridgeItem extends Item {
         if (legacybridge.v1122.net.minecraft.item.ItemStack.func_77989_b(before, after)) return;
         ItemStack m = LegacyStacks.toModern(after);
         if (m.isEmpty() || m.getItem() != stack.getItem()) { stack.setCount(0); return; } // used up (shortcut: an item that turns into another one in place is lost; see use() for the held case)
-        stack.applyComponents(m.getComponentsPatch());
+        var now = m.getComponentsPatch();
+        for (var c : java.util.List.copyOf(stack.getComponentsPatch().keySet())) if (!now.isPatched(c)) reset(stack, c); // what the mod took off, too: a net let its animal out
+        stack.applyComponents(now);
         stack.setCount(m.getCount());
+    }
+
+    private static <T> void reset(ItemStack stack, net.minecraft.core.component.DataComponentType<T> type) {
+        T own = stack.getPrototype().get(type);
+        if (own == null) stack.remove(type); else stack.set(type, own);
     }
 
     /** Right-click in the air: the legacy onItemRightClick (server side; the client runs it too, for the mod's sounds, and the server decides). */
@@ -203,6 +211,32 @@ public class LegacyBridgeItem extends Item {
         }
     }
 
+    /** Forge's onUsingTick, both sides as 1.12.2 (OpenBlocks' crane pays out its rope while the control is held). */
+    @Override public void onUseTick(net.minecraft.world.level.Level level, net.minecraft.world.entity.LivingEntity entity, ItemStack stack, int remaining) {
+        if (!overrides("onUsingTick") || !(entity instanceof net.minecraft.world.entity.player.Player player)) return;
+        var lp = level.isClientSide() ? legacybridge.v1122.net.minecraft.client.Minecraft.func_71410_x().field_71439_g : LegacyMenus.player(player);
+        var l = LegacyStacks.toLegacy(stack);
+        if (lp == null || l == null) return;
+        try { legacy.onUsingTick(l, lp, remaining); }
+        catch (RuntimeException | LinkageError e) { failed("using tick", e); }
+    }
+
+    /** Forge's onEntitySwing (the crane's control switches its magnet on a left click); true stops the swing. */
+    @Override public boolean onEntitySwing(ItemStack stack, net.minecraft.world.entity.LivingEntity entity, net.minecraft.world.InteractionHand hand) {
+        if (!overrides("onEntitySwing") || !(entity instanceof net.minecraft.world.entity.player.Player player) || player.level().isClientSide()) return false;
+        return withHeld(stack, player, "swing", (l, lp) -> legacy.onEntitySwing(lp, l));
+    }
+
+    /** Forge's doesSneakBypassUse: a sneaking player holding it still reaches the block's own right-click (OpenBlocks' wrench). */
+    @Override public boolean doesSneakBypassUse(ItemStack stack, net.minecraft.world.level.LevelReader level, net.minecraft.core.BlockPos pos, net.minecraft.world.entity.player.Player player) {
+        if (!overrides("doesSneakBypassUse") || !(level instanceof net.minecraft.world.level.Level l)) return false;
+        try {
+            var held = LegacyStacks.toLegacy(stack);
+            var lp = l.isClientSide() ? legacybridge.v1122.net.minecraft.client.Minecraft.func_71410_x().field_71439_g : LegacyMenus.player(player);
+            return held != null && lp != null && legacy.doesSneakBypassUse(held, LegacyWorlds.get(l), new legacybridge.v1122.net.minecraft.util.math.BlockPos(pos.getX(), pos.getY(), pos.getZ()), lp);
+        } catch (RuntimeException | LinkageError e) { failed("sneak bypass", e); return false; }
+    }
+
     @Override public boolean releaseUsing(ItemStack stack, net.minecraft.world.level.Level level, net.minecraft.world.entity.LivingEntity entity, int timeLeft) {
         if (!overrides("func_77615_a") || !(level instanceof net.minecraft.server.level.ServerLevel sl) || !(entity instanceof net.minecraft.world.entity.player.Player player)) return false;
         // the whole inventory, as 1.12.2: a bow takes its arrow from any slot
@@ -268,11 +302,18 @@ public class LegacyBridgeItem extends Item {
         var motion = player.getDeltaMovement();
         float fall = (float) player.fallDistance;
         LegacyPlayerTick.in(player, lp, motion, fall); // the player's fall distance and motion as legacy code reads them (ProjectE's gem boots zero the fall distance here)
+        var carried = LegacyMenus.lend(player, lp);
         try {
             legacy.onArmorTick(LegacyWorlds.get(level), lp, l);
+            carried.run();
             LegacyPlayerTick.out(player, lp, motion, fall, false);
             // every worn piece goes back, not only this one: a piece may charge the others (CompactSolars' solar hat)
-            for (int i = 0; i < 4; i++) LegacyPlayerTick.back(i == index ? stack : player.getItemBySlot(LegacyPlayerTick.WORN[i]), before[i], (legacybridge.v1122.net.minecraft.item.ItemStack) armor.get(i));
+            for (int i = 0; i < 4; i++) {
+                var now = (legacybridge.v1122.net.minecraft.item.ItemStack) armor.get(i);
+                // another item in the slot (the sleeping bag hands the chestplate back): the slot takes it, a write into the old stack would lose it
+                if (now.func_77973_b() != before[i].func_77973_b()) player.setItemSlot(LegacyPlayerTick.WORN[i], now.func_190926_b() ? ItemStack.EMPTY : LegacyStacks.toModern(now));
+                else LegacyPlayerTick.back(i == index ? stack : player.getItemBySlot(LegacyPlayerTick.WORN[i]), before[i], now);
+            }
         } catch (RuntimeException | LinkageError e) {
             failed("armour tick", e);
             if (overrides.put("onArmorTick", false) != Boolean.FALSE) LegacyBridgeMod.LOG.error("legacy armour tick of {} failed; it no longer ticks", legacy.getRegistryName(), e);
@@ -367,6 +408,13 @@ public class LegacyBridgeItem extends Item {
         }
     }
 
+    @Override public boolean canEquip(ItemStack stack, net.minecraft.world.entity.EquipmentSlot slot, net.minecraft.world.entity.LivingEntity entity) {
+        var own = LegacyItemHooks.validArmor(legacy, stack, slot, entity);
+        return own != null ? own : super.canEquip(stack, slot, entity);
+    }
+
+    @Override public boolean onEntityItemUpdate(ItemStack stack, net.minecraft.world.entity.item.ItemEntity entity) { return LegacyItemHooks.droppedTick(legacy, entity); }
+
     // ---- durability / charge bar from the legacy item (IC2's electric tools show charge this way)
 
     @Override public boolean isBarVisible(ItemStack stack) { return LegacyMachines.bar(stack, legacy) != null; }
@@ -387,13 +435,8 @@ public class LegacyBridgeItem extends Item {
         } catch (RuntimeException | LinkageError e) { return null; }
     }
 
-    private Boolean namesItself;
     private boolean namesItself() {
-        if (namesItself == null) {
-            try { namesItself = legacy.getClass().getMethod("func_77653_i", legacybridge.v1122.net.minecraft.item.ItemStack.class).getDeclaringClass() != legacybridge.v1122.net.minecraft.item.Item.class; }
-            catch (NoSuchMethodException e) { namesItself = false; }
-        }
-        return namesItself;
+        return overrides("func_77653_i");
     }
 
     /** getEntityLifespan: how long it lies on the ground (Thaumcraft's bath salts dissolve after 10 s). */
@@ -420,7 +463,7 @@ public class LegacyBridgeItem extends Item {
         String own = ownName(stack);
         if (own != null) return Component.literal(own);
         String key = LegacyContent.keyOf(stack);
-        if (key != null) return Component.literal(LegacyContent.nameOfKey(key, path)); // an NBT variant (tin cable)
-        return LegacyContent.coloured(LegacyContent.name(legacy, namespace, path, LegacyContent.metaOf(stack)), legacy, stack);
+        if (key != null) return Component.literal(LegacyNames.readable(LegacyContent.nameOfKey(key, path))); // an NBT variant (tin cable)
+        return LegacyContent.coloured(LegacyNames.readable(LegacyContent.name(legacy, namespace, path, LegacyContent.metaOf(stack))), legacy, stack);
     }
 }

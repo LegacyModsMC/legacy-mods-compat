@@ -19,6 +19,14 @@ final class LegacyNames {
         return key.endsWith(".name") ? key.substring(0, key.length() - 5) : key;
     }
 
+    /** A name to show: a raw key the mod's language files lack (BuildCraft's "item.globOil") as words, "Glob Oil"; anything else as it is. */
+    static String readable(String name) {
+        if (name == null || !name.matches("(item|tile)\\.[\\w.:]+")) return name;
+        var out = new StringBuilder();
+        for (String word : strip(name).split("[._:]+|(?<=[a-z0-9])(?=[A-Z])")) if (!word.isEmpty()) out.append(out.isEmpty() ? "" : " ").append(Character.toUpperCase(word.charAt(0))).append(word.substring(1));
+        return out.toString();
+    }
+
     /** The forms a lang file might use for a key, most specific first. */
     static List<String> keyForms(String key) {
         List<String> out = new ArrayList<>();

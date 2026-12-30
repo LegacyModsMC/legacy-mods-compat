@@ -98,11 +98,7 @@ final class LegacyParticles {
             /** Particle classes with drawing code of their own (renderParticle overridden outside the facade). */
             private static final ClassValue<Boolean> DRAWS = new ClassValue<>() {
                 @Override protected Boolean computeValue(Class<?> c) {
-                    try {
-                        for (; !c.getName().startsWith("legacybridge.v1122."); c = c.getSuperclass())
-                            for (var m : c.getDeclaredMethods()) if (m.getName().equals("func_180434_a")) return true;
-                    } catch (LinkageError e) { return true; } // it names a class of a mod that isn't here: try it
-                    return false;
+                    return legacybridge.facade.Overrides.has(c, null, "func_180434_a");
                 }
             };
 

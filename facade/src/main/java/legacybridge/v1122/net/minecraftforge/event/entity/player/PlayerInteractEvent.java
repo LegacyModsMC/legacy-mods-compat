@@ -36,22 +36,32 @@ public class PlayerInteractEvent extends legacybridge.v1122.net.minecraftforge.e
             this.hitVec = hitVec;
         }
         protected RightClickBlock() {}
+        private legacybridge.v1122.net.minecraftforge.fml.common.eventhandler.Event.Result useBlock = legacybridge.v1122.net.minecraftforge.fml.common.eventhandler.Event.Result.DEFAULT, useItem = legacybridge.v1122.net.minecraftforge.fml.common.eventhandler.Event.Result.DEFAULT;
+        /** whether the block, and the held item, get the click: DEFAULT as the game would */
+        public legacybridge.v1122.net.minecraftforge.fml.common.eventhandler.Event.Result getUseBlock() { return useBlock; }
+        public legacybridge.v1122.net.minecraftforge.fml.common.eventhandler.Event.Result getUseItem() { return useItem; }
+        public void setUseBlock(legacybridge.v1122.net.minecraftforge.fml.common.eventhandler.Event.Result p0) { useBlock = p0; }
+        public void setUseItem(legacybridge.v1122.net.minecraftforge.fml.common.eventhandler.Event.Result p0) { useItem = p0; }
+        @Override public void setCanceled(boolean p0) {
+            super.setCanceled(p0);
+            if (p0) useBlock = useItem = legacybridge.v1122.net.minecraftforge.fml.common.eventhandler.Event.Result.DENY;
+        }
         public legacybridge.v1122.net.minecraft.util.math.Vec3d getHitVec() { return hitVec; }
-        public void setUseBlock(legacybridge.v1122.net.minecraftforge.fml.common.eventhandler.Event.Result p0) {
-            legacybridge.facade.Stub.hit("PlayerInteractEvent$RightClickBlock.setUseBlock(Lnet/minecraftforge/fml/common/eventhandler/Event$Result;)V");
-        }
-        public void setUseItem(legacybridge.v1122.net.minecraftforge.fml.common.eventhandler.Event.Result p0) {
-            legacybridge.facade.Stub.hit("PlayerInteractEvent$RightClickBlock.setUseItem(Lnet/minecraftforge/fml/common/eventhandler/Event$Result;)V");
-        }
     }
 
     public static class LeftClickBlock extends legacybridge.v1122.net.minecraftforge.event.entity.player.PlayerInteractEvent {
         public LeftClickBlock(legacybridge.v1122.net.minecraft.entity.player.EntityPlayer player, legacybridge.v1122.net.minecraft.util.math.BlockPos pos, legacybridge.v1122.net.minecraft.util.EnumFacing face) { super(player, legacybridge.v1122.net.minecraft.util.EnumHand.MAIN_HAND, pos, face); }
-        public legacybridge.v1122.net.minecraftforge.fml.common.eventhandler.Event.Result getUseItem() {
-            legacybridge.facade.Stub.hit("PlayerInteractEvent$LeftClickBlock.getUseItem()Lnet/minecraftforge/fml/common/eventhandler/Event$Result;");
-            return null;
-        }
         protected LeftClickBlock() {}
+        private legacybridge.v1122.net.minecraftforge.fml.common.eventhandler.Event.Result useBlock = legacybridge.v1122.net.minecraftforge.fml.common.eventhandler.Event.Result.DEFAULT, useItem = legacybridge.v1122.net.minecraftforge.fml.common.eventhandler.Event.Result.DEFAULT;
+        /** whether the block, and the held item, get the click: DEFAULT as the game would */
+        public legacybridge.v1122.net.minecraftforge.fml.common.eventhandler.Event.Result getUseBlock() { return useBlock; }
+        public legacybridge.v1122.net.minecraftforge.fml.common.eventhandler.Event.Result getUseItem() { return useItem; }
+        public void setUseBlock(legacybridge.v1122.net.minecraftforge.fml.common.eventhandler.Event.Result p0) { useBlock = p0; }
+        public void setUseItem(legacybridge.v1122.net.minecraftforge.fml.common.eventhandler.Event.Result p0) { useItem = p0; }
+        @Override public void setCanceled(boolean p0) {
+            super.setCanceled(p0);
+            if (p0) useBlock = useItem = legacybridge.v1122.net.minecraftforge.fml.common.eventhandler.Event.Result.DENY;
+        }
     }
 
     public static class LeftClickEmpty extends legacybridge.v1122.net.minecraftforge.event.entity.player.PlayerInteractEvent {
@@ -68,5 +78,15 @@ public class PlayerInteractEvent extends legacybridge.v1122.net.minecraftforge.e
         }
         public legacybridge.v1122.net.minecraft.entity.Entity getTarget() { return target; }
         protected EntityInteractSpecific() {}
+    }
+    // ---- added by tools/stubgen --merge
+    @legacybridge.v1122.net.minecraftforge.fml.common.eventhandler.Cancelable
+    public static class RightClickItem extends legacybridge.v1122.net.minecraftforge.event.entity.player.PlayerInteractEvent {
+        public RightClickItem(legacybridge.v1122.net.minecraft.entity.player.EntityPlayer player, legacybridge.v1122.net.minecraft.util.EnumHand hand) { super(player, hand, new legacybridge.v1122.net.minecraft.util.math.BlockPos(player), null); }
+        protected RightClickItem() {}
+    }
+    // ---- added by tools/stubgen --merge
+    public void setCancellationResult(legacybridge.v1122.net.minecraft.util.EnumActionResult p0) {
+        legacybridge.facade.Stub.hit("PlayerInteractEvent.setCancellationResult(Lnet/minecraft/util/EnumActionResult;)V");
     }
 }

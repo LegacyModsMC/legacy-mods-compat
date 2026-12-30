@@ -20,9 +20,15 @@ final class LegacyShowcase {
         if (!Boolean.getBoolean("legacybridge.showcase")) return;
         ServerLevel level = server.overworld();
         server.getCommands().performPrefixedCommand(server.createCommandSourceStack().withSuppressedOutput(), "time set noon"); // screenshots in daylight
+        server.getCommands().performPrefixedCommand(server.createCommandSourceStack().withSuppressedOutput(), "weather clear");
         BlockPos spawn = level.getRespawnData().pos();
+        // the world is kept between runs: clear what earlier runs built (their fluids flooded the camera) and lay a floor (a quarry took the ground)
+        for (BlockPos p : BlockPos.betweenClosed(spawn.offset(-14, 0, -14), spawn.offset(14, 0, 14))) {
+            for (int y = level.getHeight(Heightmap.Types.WORLD_SURFACE, p.getX(), p.getZ()); y >= spawn.getY(); y--) level.setBlock(p.atY(y), net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(), 2);
+            level.setBlock(p.below(), net.minecraft.world.level.block.Blocks.SMOOTH_STONE.defaultBlockState(), 2);
+        }
         List<net.minecraft.world.level.block.state.BlockState> states = new ArrayList<>();
-        for (LegacyRegistration.Bridged b : LegacyRegistration.bridgedItems()) {
+        if (!Boolean.getBoolean("legacybridge.showcaseWindow")) for (LegacyRegistration.Bridged b : LegacyRegistration.bridgedItems()) { // the IC2 scene stands alone
             if (!(b.modern() instanceof BlockItem bi)) continue;
             for (LegacyContent.Variant v : LegacyContent.variants(b.legacy(), b.id().getNamespace(), b.id().getPath()))
                 if (bi.getBlock() instanceof LegacyBridgeBlock lb && v.meta() <= lb.maxMeta())
@@ -39,7 +45,7 @@ final class LegacyShowcase {
                 int y = level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, p.getX(), p.getZ());
                 level.setBlock(new BlockPos(p.getX(), Math.max(y, spawn.getY()) + layer, p.getZ()), states.get(i++), 3);
             }
-        center = new BlockPos(spawn.getX(), level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, spawn.getX(), spawn.getZ()), spawn.getZ());
+        center = spawn;
         if (Boolean.getBoolean("legacybridge.showcaseTree")) tree(level);
         LegacyBridgeMod.LOG.info("showcase: placed {} of {} bridged block variants around {}", i, states.size(), spawn);
     }
@@ -54,7 +60,7 @@ final class LegacyShowcase {
         sp.connection.teleport(center.getX() + 0.5, center.getY(), center.getZ() + 0.5, 180F, 15F);
         // with -Dlegacybridge.showcaseWindow: a running generator and macerator beside the player, whose window the client opens (D17)
         if (Boolean.getBoolean("legacybridge.showcaseTree")) sp.connection.teleport(center.getX() + 0.5, center.getY() + 40, center.getZ() + 2.5, 180F, 10F);
-        if (Boolean.getBoolean("legacybridge.showcaseWindow")) { // the basic IC2 setup in front of the player; the client opens two of its windows
+        if (Boolean.getBoolean("legacybridge.showcaseWindow") && net.minecraft.core.registries.BuiltInRegistries.ITEM.containsKey(net.minecraft.resources.Identifier.fromNamespaceAndPath("ic2", "te"))) { // the basic IC2 setup in front of the player; the client opens two of its windows
             BlockPos o = center.offset(-3, 0, -3);
             LegacySmokeNetwork.start(sp.level(), o);
             LegacySmokeNetwork.cableKinds(o); // a row of cable kinds in front of the machines

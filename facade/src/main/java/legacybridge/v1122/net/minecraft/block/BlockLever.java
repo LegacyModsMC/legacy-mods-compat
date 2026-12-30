@@ -7,6 +7,8 @@ import legacybridge.v1122.net.minecraft.util.EnumFacing;
 public class BlockLever extends legacybridge.v1122.net.minecraft.block.Block {
     /** FACING */
     public static legacybridge.v1122.net.minecraft.block.properties.PropertyEnum field_176360_a = legacybridge.v1122.net.minecraft.block.properties.PropertyEnum.func_177709_a("facing", EnumOrientation.class);
+    /** POWERED */
+    public static legacybridge.v1122.net.minecraft.block.properties.PropertyBool field_176359_b = legacybridge.v1122.net.minecraft.block.properties.PropertyBool.func_177716_a("powered");
     protected BlockLever() {}
 
     public enum EnumOrientation implements legacybridge.v1122.net.minecraft.util.IStringSerializable {
@@ -46,4 +48,8 @@ public class BlockLever extends legacybridge.v1122.net.minecraft.block.Block {
             throw new IllegalArgumentException("Invalid entityFacing " + f + " for facing " + x.facing);
         }
     }
+    /** isFullCube */
+    public boolean func_149686_d(legacybridge.v1122.net.minecraft.block.state.IBlockState p0) { return false; }
+    /** isOpaqueCube */
+    public boolean func_149662_c(legacybridge.v1122.net.minecraft.block.state.IBlockState p0) { return false; }
 }

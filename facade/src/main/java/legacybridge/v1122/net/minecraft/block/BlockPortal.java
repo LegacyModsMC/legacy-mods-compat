@@ -8,7 +8,7 @@ public class BlockPortal extends legacybridge.v1122.net.minecraft.block.BlockBre
     private static final legacybridge.v1122.net.minecraft.util.math.AxisAlignedBB Z_AABB = new legacybridge.v1122.net.minecraft.util.math.AxisAlignedBB(0.375D, 0.0D, 0.0D, 0.625D, 1.0D, 1.0D);
     private static final legacybridge.v1122.net.minecraft.util.math.AxisAlignedBB Y_AABB = new legacybridge.v1122.net.minecraft.util.math.AxisAlignedBB(0.375D, 0.0D, 0.375D, 0.625D, 1.0D, 0.625D);
 
-    protected BlockPortal() {
+    public BlockPortal() {
         super(legacybridge.v1122.net.minecraft.block.material.Material.field_151567_E, false);
         func_180632_j(field_176227_L.func_177621_b().func_177226_a(field_176550_a, legacybridge.v1122.net.minecraft.util.EnumFacing.Axis.X));
         func_149675_a(true);

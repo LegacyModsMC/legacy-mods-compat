@@ -5,7 +5,7 @@ package legacybridge.v1122.net.minecraft.client.renderer.block.statemap;
 public abstract class StateMapperBase implements IStateMapper {
     protected java.util.Map<legacybridge.v1122.net.minecraft.block.state.IBlockState, legacybridge.v1122.net.minecraft.client.renderer.block.model.ModelResourceLocation> field_178133_b = new java.util.LinkedHashMap<>(); // mapStateModelLocations
 
-    protected StateMapperBase() {}
+    public StateMapperBase() {}
 
     /** getPropertyString */
     public String func_178131_a(java.util.Map values) {

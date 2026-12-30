@@ -1,9 +1,16 @@
-// GENERATED STUB by tools/stubgen from the 1.12.2 API surface used by the target mods.
-// Edit freely: stubgen never overwrites an existing file. Unimplemented members call Stub.hit(...).
+// Forge 1.12.2's two states, one after the other (hand-written).
 package legacybridge.v1122.net.minecraftforge.client.model;
 
+import java.util.Optional;
+import legacybridge.v1122.net.minecraftforge.common.model.IModelState;
+import legacybridge.v1122.net.minecraftforge.common.model.TRSRTransformation;
+
 @SuppressWarnings({"all", "unchecked", "rawtypes"})
-public class ModelStateComposition implements legacybridge.v1122.net.minecraftforge.common.model.IModelState {
-    public ModelStateComposition(legacybridge.v1122.net.minecraftforge.common.model.IModelState p0, legacybridge.v1122.net.minecraftforge.common.model.IModelState p1) { } // the state is not read (PerspectiveMapWrapper.getTransforms)
-    protected ModelStateComposition() {}
+public class ModelStateComposition implements IModelState {
+    private final IModelState first, second;
+    public ModelStateComposition(IModelState first, IModelState second) { this.first = first; this.second = second; }
+    @Override public Optional apply(Optional part) {
+        Optional<TRSRTransformation> a = first.apply(part), b = second.apply(part);
+        return a.isPresent() && b.isPresent() ? Optional.of(a.get().compose(b.get())) : a.isPresent() ? a : b;
+    }
 }

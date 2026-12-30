@@ -1,28 +1,31 @@
-// GENERATED STUB by tools/stubgen from the 1.12.2 API surface used by the target mods.
-// Edit freely: stubgen never overwrites an existing file. Unimplemented members call Stub.hit(...).
 package legacybridge.v1122.net.minecraft.server.management;
 
+import com.mojang.authlib.GameProfile;
+import legacybridge.facade.backend.Backend;
+
+/** 1.12.2's remembered player names and ids (CodeChickenLib asks whether an absent player is an operator), answered by today's cache. */
 @SuppressWarnings({"all", "unchecked", "rawtypes"})
 public class PlayerProfileCache {
-    public java.util.Map field_152661_c;
-    public PlayerProfileCache(com.mojang.authlib.GameProfileRepository p0, java.io.File p1) {
-        legacybridge.facade.Stub.hit("PlayerProfileCache.<init>(Lcom/mojang/authlib/GameProfileRepository;Ljava/io/File;)V");
-    }
-    public com.mojang.authlib.GameProfile func_152655_a(java.lang.String p0) {
-        legacybridge.facade.Stub.hit("PlayerProfileCache.func_152655_a(Ljava/lang/String;)Lcom/mojang/authlib/GameProfile;");
-        return null;
-    }
-    public com.mojang.authlib.GameProfile func_152652_a(java.util.UUID p0) {
-        legacybridge.facade.Stub.hit("PlayerProfileCache.func_152652_a(Ljava/util/UUID;)Lcom/mojang/authlib/GameProfile;");
-        return null;
-    }
+    public static final PlayerProfileCache LEGACY_BRIDGE = new PlayerProfileCache();
+    /** usernameToProfileEntryMap: lower-case name to entry, only names already known. shortcut: lookups only, going through it finds nothing */
+    public java.util.Map field_152661_c = new java.util.HashMap<Object, Object>() {
+        @Override public Object get(Object name) {
+            GameProfile p = Backend.Holder.get().profile((String) name, false);
+            return p == null ? null : new ProfileEntry(p);
+        }
+        @Override public boolean containsKey(Object name) { return get(name) != null; }
+    };
+    public PlayerProfileCache(com.mojang.authlib.GameProfileRepository p0, java.io.File p1) {}
     protected PlayerProfileCache() {}
+    /** getGameProfileForUsername: asks Mojang for a name not seen before, as 1.12.2 did */
+    public GameProfile func_152655_a(String name) { return Backend.Holder.get().profile(name, true); }
+    /** getProfileByUUID: known players only */
+    public GameProfile func_152652_a(java.util.UUID id) { return Backend.Holder.get().profile(id); }
 
     public static class ProfileEntry {
-        public com.mojang.authlib.GameProfile func_152668_a() {
-            legacybridge.facade.Stub.hit("PlayerProfileCache$ProfileEntry.func_152668_a()Lcom/mojang/authlib/GameProfile;");
-            return null;
-        }
-        protected ProfileEntry() {}
+        private final GameProfile profile;
+        ProfileEntry(GameProfile profile) { this.profile = profile; }
+        protected ProfileEntry() { this(null); }
+        public GameProfile func_152668_a() { return profile; }
     }
 }

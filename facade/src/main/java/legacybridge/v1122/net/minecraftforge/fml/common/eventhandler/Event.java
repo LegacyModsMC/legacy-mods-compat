@@ -36,4 +36,9 @@ public class Event {
     @java.lang.annotation.Target({java.lang.annotation.ElementType.TYPE})
     public @interface HasResult {
     }
+    // ---- added by tools/stubgen --merge
+    public legacybridge.v1122.net.minecraftforge.fml.common.eventhandler.ListenerList getListenerList() {
+        legacybridge.facade.Stub.hit("Event.getListenerList()Lnet/minecraftforge/fml/common/eventhandler/ListenerList;");
+        return null;
+    }
 }

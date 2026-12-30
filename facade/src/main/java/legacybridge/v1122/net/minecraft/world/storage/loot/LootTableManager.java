@@ -4,7 +4,7 @@ package legacybridge.v1122.net.minecraft.world.storage.loot;
 @SuppressWarnings({"all", "unchecked", "rawtypes"})
 public class LootTableManager {
     private static final java.util.List<ClassLoader> LOADERS = new java.util.concurrent.CopyOnWriteArrayList<>();
-    private final java.util.Map<legacybridge.v1122.net.minecraft.util.ResourceLocation, LootTable> tables = new java.util.concurrent.ConcurrentHashMap<>();
+    private final java.util.Map<legacybridge.v1122.net.minecraft.util.ResourceLocation, LootTable> tables = new java.util.concurrent.ConcurrentHashMap<>(), additions = new java.util.concurrent.ConcurrentHashMap<>();
     /** The one vanilla mob table a target mod's mob uses (small slimes): 0 to 2 slime balls, looting adds. shortcut: other vanilla tables are empty, add them when a mod's mob names one */
     private static final String SLIME = """
             {"pools":[{"rolls":1,"entries":[{"name":"minecraft:slime_ball","functions":[
@@ -26,10 +26,36 @@ public class LootTableManager {
                 }
             }
             if (k.toString().equals("minecraft:entities/slime")) return LootTable.legacyBridgeParse(com.google.gson.JsonParser.parseString(SLIME).getAsJsonObject(), this);
-            return new LootTable();
+            return standIn(k);
         };
-        var table = read.apply(id);
-        var first = tables.putIfAbsent(id, table);
-        return first != null ? first : table;
+        return loaded(tables, id, read.apply(id));
+    }
+    /**
+     * What mods add to a vanilla table the game rolls itself: an empty stand-in (none of the bridge's own vanilla contents, such as
+     * the slime balls above) that LootTableLoadEvent has been posted for.
+     */
+    public LootTable legacyBridgeAdditions(legacybridge.v1122.net.minecraft.util.ResourceLocation id) {
+        var known = additions.get(id);
+        return known != null ? known : loaded(additions, id, standIn(id));
+    }
+    /** A vanilla chest is rolled by the game; what is here stands in for it, so mods can add to it (Mystcraft adds to its "main" pool). */
+    private static LootTable standIn(legacybridge.v1122.net.minecraft.util.ResourceLocation id) {
+        var empty = new LootTable();
+        // shortcut: that pool is nothing, at weight 100 over two rolls, so an added entry comes about as often as beside vanilla's own, not exactly
+        if (id.func_110624_b().equals("minecraft") && id.func_110623_a().startsWith("chests/"))
+            empty.addPool(new LootPool(new LootEntry[] {new LootEntry(100, 0, null, "vanilla") {
+                @Override public void legacyBridgeAdd(java.util.List<legacybridge.v1122.net.minecraft.item.ItemStack> out, java.util.Random rand, boolean byPlayer, int looting) {}
+            }}, null, new RandomValueRange(2F), null, "main"));
+        return empty;
+    }
+    private LootTable loaded(java.util.Map<legacybridge.v1122.net.minecraft.util.ResourceLocation, LootTable> into, legacybridge.v1122.net.minecraft.util.ResourceLocation id, LootTable table) {
+        var first = into.putIfAbsent(id, table);
+        if (first != null) return first;
+        try { // 1.12.2 posted this for every table it loaded: mods add their pools here
+            legacybridge.v1122.net.minecraftforge.common.MinecraftForge.EVENT_BUS.post(new legacybridge.v1122.net.minecraftforge.event.LootTableLoadEvent(id, table, this));
+        } catch (RuntimeException | LinkageError e) {
+            org.apache.logging.log4j.LogManager.getLogger("LegacyBridge").error("a mod failed on loading loot table {}", id, e);
+        }
+        return table;
     }
 }

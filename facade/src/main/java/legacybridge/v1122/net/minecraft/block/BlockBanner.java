@@ -9,10 +9,14 @@ public class BlockBanner extends legacybridge.v1122.net.minecraft.block.BlockCon
     protected BlockBanner() {}
 
     public static class BlockBannerHanging extends legacybridge.v1122.net.minecraft.block.BlockBanner {
-        protected BlockBannerHanging() {}
+        public BlockBannerHanging() {}
     }
 
     public static class BlockBannerStanding extends legacybridge.v1122.net.minecraft.block.BlockBanner {
-        protected BlockBannerStanding() {}
+        public BlockBannerStanding() {}
     }
+    /** isFullCube */
+    public boolean func_149686_d(legacybridge.v1122.net.minecraft.block.state.IBlockState p0) { return false; }
+    /** isOpaqueCube */
+    public boolean func_149662_c(legacybridge.v1122.net.minecraft.block.state.IBlockState p0) { return false; }
 }

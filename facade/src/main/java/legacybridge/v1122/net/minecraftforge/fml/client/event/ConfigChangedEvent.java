@@ -13,4 +13,8 @@ public class ConfigChangedEvent extends legacybridge.v1122.net.minecraftforge.fm
     public static class OnConfigChangedEvent extends legacybridge.v1122.net.minecraftforge.fml.client.event.ConfigChangedEvent {
         protected OnConfigChangedEvent() {}
     }
+    // ---- added by tools/stubgen --merge
+    public static class PostConfigChangedEvent extends legacybridge.v1122.net.minecraftforge.fml.client.event.ConfigChangedEvent {
+        protected PostConfigChangedEvent() {}
+    }
 }

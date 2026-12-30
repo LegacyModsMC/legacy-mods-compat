@@ -6,10 +6,10 @@ package legacybridge.v1122.net.minecraft.client.renderer;
 public class EntityRenderer implements legacybridge.v1122.net.minecraft.client.resources.IResourceManagerReloadListener {
     public static boolean field_78517_a;
     public void func_175072_h() {
-        // disableLightmap: the emulation lights its quads itself
+        legacybridge.facade.client.LegacyWorldRender.lightmapOn(false); // disableLightmap
     }
     public void func_180436_i() {
-        // enableLightmap
+        legacybridge.facade.client.LegacyWorldRender.lightmapOn(true); // enableLightmap
     }
     protected EntityRenderer() {}
     // ---- added by tools/stubgen --merge
@@ -52,4 +52,14 @@ public class EntityRenderer implements legacybridge.v1122.net.minecraft.client.r
     public void func_191514_d(boolean p0) {
         legacybridge.facade.Stub.hit("EntityRenderer.func_191514_d(Z)V");
     }
+    public legacybridge.v1122.net.minecraft.client.gui.MapItemRenderer mapItemRenderer = new legacybridge.v1122.net.minecraft.client.gui.MapItemRenderer();
+    /** getMapItemRenderer */
+    public legacybridge.v1122.net.minecraft.client.gui.MapItemRenderer func_147701_i() { return mapItemRenderer; }
+    public static int field_78515_b;
+    /** setupCameraTransform. shortcut: the bridge sets the camera itself where mods draw in the world; Logistics Pipes' HUD glasses set it up from a frame tick and need this */
+    public void func_78479_a(float p0, int p1) {
+        legacybridge.facade.Stub.hit("EntityRenderer.func_78479_a(FI)V");
+    }
+    /** setupOverlayRendering: windows and overlays are drawn that way already */
+    public void func_78478_c() {}
 }

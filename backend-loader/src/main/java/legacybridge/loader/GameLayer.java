@@ -35,6 +35,8 @@ final class GameLayer {
         Method proxy = lc.getMethod("addProxy", String.class, String.class, String.class, String.class, String.class);
         Method subscriber = lc.getMethod("addSubscriber", String.class, String.class, String.class);
         Method annotated = lc.getMethod("addAnnotatedClass", String.class, String.class, String.class);
+        Method annotation = lc.getMethod("addAnnotation", String.class, String.class, String.class, String.class, java.util.Map.class);
+        java.util.Map<String, String> plugins = new java.util.TreeMap<>();
         Method capInject = lc.getMethod("addCapabilityInject", String.class, String.class, String.class, boolean.class);
         for (var e : LegacyJars.BY_MOD_ID.entrySet()) {
             String modId = e.getKey();
@@ -57,6 +59,9 @@ final class GameLayer {
             if (primary) {
                 for (var a : scan.classAnnotations().entrySet())
                     for (String cls : a.getValue()) annotated.invoke(null, modId, a.getKey(), cls);
+                for (var a : scan.annotationTable().entrySet())
+                    for (var u : a.getValue()) annotation.invoke(null, modId, a.getKey(), u.ownerClass(), u.member(), u.values());
+                scan.loadingPlugin().ifPresent(p -> plugins.put(p, scan.jar().toAbsolutePath().toString()));
                 for (var ci : scan.capabilityInjects()) capInject.invoke(null, modId, ci.ownerClass(), ci.memberName(), ci.method());
             }
         }
@@ -65,6 +70,19 @@ final class GameLayer {
         // Initialise both here, before any legacy mod code runs, single-threaded and in a fixed order.
         Class.forName("legacybridge.v1122.net.minecraft.init.Blocks", true, game);
         Class.forName("legacybridge.v1122.net.minecraft.init.Items", true, game);
+        // class bytes a mod reads get the names the classes load with (Forge Multipart builds new classes from them)
+        java.util.function.BiFunction<String, byte[], byte[]> relocator = (name, bytes) -> LegacyJars.isLegacyClass(name) ? legacybridge.core.remap.LegacyRelocator.transform(bytes) : bytes;
+        var launch = Class.forName("legacybridge.v1122.net.minecraft.launchwrapper.Launch", true, game).getField("classLoader").get(null);
+        launch.getClass().getField("legacyBridgeRelocator").set(launch, relocator);
+        java.util.function.BiPredicate<String, byte[]> made = LegacyClassProcessor::make;
+        launch.getClass().getField("legacyBridgeMade").set(launch, made);
+        if (!plugins.isEmpty()) { // the mods' loading plugins, before the first mod class: their transformers change the others
+            Class<?> coremods = Class.forName("legacybridge.facade.lifecycle.LegacyCoremods", true, game);
+            @SuppressWarnings("unchecked")
+            var patcher = (java.util.function.BiFunction<String, byte[], byte[]>) coremods.getMethod("transformer").invoke(null);
+            LegacyClassProcessor.patcher = patcher;
+            coremods.getMethod("start", java.util.Map.class).invoke(null, plugins);
+        }
         initialized = true;
     }
 

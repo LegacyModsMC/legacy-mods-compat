@@ -25,7 +25,7 @@ public final class LegacyRegistry<V extends IForgeRegistryEntry> extends legacyb
     private final ResourceLocation name;
     private final Class<V> type;
     private final Map<ResourceLocation, V> byName = new LinkedHashMap<>();
-    /** 1.12.2 numeric ids, by name in registration order (an override keeps the name's id). A joining client takes the server's ({@link #useIds}). shortcut: not saved with the world. */
+    /** 1.12.2 numeric ids, by name in registration order (an override keeps the name's id). A world keeps its own and a joining client takes the server's ({@link #useIds}). */
     private final Map<ResourceLocation, Integer> ids = new java.util.HashMap<>();
     private final List<ResourceLocation> idNames = new java.util.ArrayList<>();
     private final Map<V, ResourceLocation> byValue = new IdentityHashMap<>();
@@ -77,7 +77,7 @@ public final class LegacyRegistry<V extends IForgeRegistryEntry> extends legacyb
         byValue.put(v, key);
         if (ids.putIfAbsent(key, idNames.size()) == null) idNames.add(key);
         owners.put(key, mc == null ? key.func_110624_b() : mc.getModId());
-        onAdd.accept(v);
+        added(v, old);
     }
 
     @Override public void registerAll(IForgeRegistryEntry[] values) { for (IForgeRegistryEntry v : values) register(v); }
@@ -90,7 +90,7 @@ public final class LegacyRegistry<V extends IForgeRegistryEntry> extends legacyb
     public String registryName() { return name.toString(); }
     /** Every name in the order of its numeric id. */
     public synchronized List<String> idNames() { return idNames.stream().map(ResourceLocation::toString).toList(); }
-    /** A client on a server: its ids (Forge 1.12.2's registry snapshot). Names only this side has come after them. Returns how many changed. */
+    /** The world's or, for a client, the server's ids (Forge 1.12.2's registry snapshot). Names only this side has come after them. Returns how many changed. */
     public synchronized int useIds(List<String> theirs) {
         var before = new HashMap<>(ids);
         var order = new java.util.LinkedHashSet<ResourceLocation>();
@@ -98,6 +98,10 @@ public final class LegacyRegistry<V extends IForgeRegistryEntry> extends legacyb
         order.addAll(idNames);
         idNames.clear(); ids.clear();
         for (ResourceLocation name : order) { ids.put(name, idNames.size()); idNames.add(name); }
+        if (!callbacks.isEmpty()) { // what they keep by id is out of date
+            for (Object c : callbacks) if (c instanceof ClearCallback clear) clear.onClear(this, null);
+            for (ResourceLocation name : idNames) if (byName.get(name) != null) added(byName.get(name), null);
+        }
         return (int) before.entrySet().stream().filter(e -> !e.getValue().equals(ids.get(e.getKey()))).count();
     }
     @Override public synchronized boolean containsValue(IForgeRegistryEntry value) { return byValue.containsKey(value); }
@@ -110,10 +114,19 @@ public final class LegacyRegistry<V extends IForgeRegistryEntry> extends legacyb
     @Override public synchronized Set getEntries() { return Collections.unmodifiableSet(new LinkedHashSet<>(byName.entrySet())); }
     @Override public synchronized Iterator iterator() { return List.copyOf(byName.values()).iterator(); }
 
-    @Override
-    public Object getSlaveMap(ResourceLocation slaveMapName, Class type) {
-        legacybridge.facade.Stub.hit("IForgeRegistry.getSlaveMap(Lnet/minecraft/util/ResourceLocation;Ljava/lang/Class;)Ljava/lang/Object;");
-        return null;
+    private final Map<ResourceLocation, Object> slaveMaps = new HashMap<>();
+    @Override public Object getSlaveMap(ResourceLocation slaveMapName, Class type) { return slaveMaps.get(slaveMapName); }
+    @Override public void setSlaveMap(ResourceLocation slaveMapName, Object map) { slaveMaps.put(slaveMapName, map); }
+
+    private List<Object> callbacks = List.of();
+    /** A mod's own registry callbacks (RegistryBuilder.addCallback). The registry manager they are given is null: there are no staged registries here. */
+    public void setCallbacks(List<Object> callbacks) {
+        this.callbacks = List.copyOf(callbacks);
+        for (Object c : callbacks) if (c instanceof CreateCallback create) create.onCreate(this, null);
+    }
+    private void added(V v, V old) {
+        onAdd.accept(v);
+        for (Object c : callbacks) if (c instanceof AddCallback add) add.onAdd(this, null, idOf(v), v, old);
     }
 
     @Override public synchronized void clear() { checkMutable(); byName.clear(); byValue.clear(); owners.clear(); }

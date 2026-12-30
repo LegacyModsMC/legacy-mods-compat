@@ -2,6 +2,7 @@ package legacybridge.core.remap;
 
 import org.objectweb.asm.ClassReader;
 import org.objectweb.asm.ClassWriter;
+import org.objectweb.asm.Opcodes;
 import org.objectweb.asm.commons.ClassRemapper;
 import org.objectweb.asm.commons.Remapper;
 import org.objectweb.asm.tree.ClassNode;
@@ -53,8 +54,10 @@ public final class LegacyRelocator {
             "org/lwjgl/util/",
             "org/lwjgl/Sys",
             "org/lwjgl/LWJGLException",
+            "org/apache/http/NameValuePair",
+            "org/apache/http/client/utils/URLEncodedUtils",
             "paulscode/",
-            "scala/NotImplementedError", // Scala's, thrown by Thaumcraft's OBJ MeshLoader; the game has no Scala
+            "jline/internal/Log", // the console library's own logger, gone from today's (OpenModsLib writes to it)
             "mezz/jei/");
 
     private static final Remapper REMAPPER = new Remapper() {
@@ -118,10 +121,16 @@ public final class LegacyRelocator {
      */
     public static void transformInPlace(ClassNode node) {
         stripOptional(node);
+        if (node.visibleAnnotations != null) node.visibleAnnotations.forEach(ScalaNames::relocate);
         ClassNode out = new ClassNode();
         node.accept(new ClassRemapper(out, REMAPPER));
         Java25Fixes.apply(out);
-        // copy every public field of the remapped node back into the caller's node
+        eventConstructor(out);
+        copy(out, node);
+    }
+
+    /** Replace everything in {@code node} with what {@code out} holds. */
+    public static void copy(ClassNode out, ClassNode node) {
         for (java.lang.reflect.Field f : ClassNode.class.getFields()) {
             if (java.lang.reflect.Modifier.isStatic(f.getModifiers())) continue;
             try { f.set(node, f.get(out)); } catch (IllegalAccessException e) { throw new IllegalStateException(e); }
@@ -141,6 +150,26 @@ public final class LegacyRelocator {
 
     /** Is a mod with this id present? Set by the loader; null = unknown, so FML's @Optional stripping is skipped. */
     public static volatile Predicate<String> modPresent;
+
+    /** Mod class -> the class it extends, filled by the jar scan (classes that extend nothing are left out). */
+    public static final java.util.Map<String, String> PARENTS = new java.util.concurrent.ConcurrentHashMap<>();
+
+    /** Forge 1.12.2 gave every event class a public no-argument constructor as it loaded; OpenModsLib makes its network events with it. */
+    static void eventConstructor(ClassNode node) {
+        String top = node.superName;
+        for (int i = 0; i < 20 && top != null && PARENTS.containsKey(top); i++) top = PARENTS.get(top);
+        top = relocate(top);
+        // Forge's event classes: all in an event package or named so
+        if (top == null || !top.startsWith(FACADE_ROOT + "net/minecraftforge/") || !(top.contains("/event/") || top.contains("Event"))) return;
+        if ((node.access & Opcodes.ACC_INTERFACE) != 0 || node.name.contains("$") && node.innerClasses.stream().anyMatch(c -> c.name.equals(node.name) && c.outerName == null)) return; // an anonymous class
+        for (var m : node.methods) if (m.name.equals("<init>") && m.desc.equals("()V")) return;
+        var made = new org.objectweb.asm.tree.MethodNode(Opcodes.ACC_PUBLIC, "<init>", "()V", null, null);
+        made.visitVarInsn(Opcodes.ALOAD, 0);
+        made.visitMethodInsn(Opcodes.INVOKESPECIAL, node.superName, "<init>", "()V", false);
+        made.visitInsn(Opcodes.RETURN);
+        made.visitMaxs(1, 1);
+        node.methods.add(made);
+    }
 
     private static final String OPT_IFACE = "Lnet/minecraftforge/fml/common/Optional$Interface;";
     private static final String OPT_LIST = "Lnet/minecraftforge/fml/common/Optional$InterfaceList;";

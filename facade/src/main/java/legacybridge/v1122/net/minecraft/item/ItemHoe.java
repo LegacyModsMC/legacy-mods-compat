@@ -15,10 +15,12 @@ public class ItemHoe extends legacybridge.v1122.net.minecraft.item.Item {
         }
         return m;
     }
-    /** onItemUse, as 1.12.2: grass, path and dirt become farmland, coarse dirt becomes dirt. shortcut: UseHoeEvent isn't posted; add when a mod listens */
+    /** onItemUse, as 1.12.2: grass, path and dirt become farmland, coarse dirt becomes dirt. */
     @Override public legacybridge.v1122.net.minecraft.util.EnumActionResult func_180614_a(legacybridge.v1122.net.minecraft.entity.player.EntityPlayer player, legacybridge.v1122.net.minecraft.world.World world, legacybridge.v1122.net.minecraft.util.math.BlockPos pos, legacybridge.v1122.net.minecraft.util.EnumHand hand, legacybridge.v1122.net.minecraft.util.EnumFacing face, float x, float y, float z) {
         var stack = player.func_184586_b(hand);
         if (!player.func_175151_a(pos.func_177972_a(face), face, stack)) return legacybridge.v1122.net.minecraft.util.EnumActionResult.FAIL;
+        int hook = legacybridge.v1122.net.minecraftforge.event.ForgeEventFactory.onHoeUse(stack, player, world, pos);
+        if (hook != 0) return hook > 0 ? legacybridge.v1122.net.minecraft.util.EnumActionResult.SUCCESS : legacybridge.v1122.net.minecraft.util.EnumActionResult.FAIL;
         if (face == legacybridge.v1122.net.minecraft.util.EnumFacing.DOWN || !world.func_175623_d(pos.func_177984_a())) return legacybridge.v1122.net.minecraft.util.EnumActionResult.PASS;
         var state = world.func_180495_p(pos);
         var block = state.func_177230_c();

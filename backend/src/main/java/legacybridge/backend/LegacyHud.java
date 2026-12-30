@@ -54,12 +54,13 @@ final class LegacyHud {
     private static float fovReal;
 
     /**
-     * Forge 1.12.2's RenderTickEvent: START from RenderFrameEvent.Pre, END from the GUI layer (LegacyHud.render). GameSettings.fovSetting and
+     * Forge 1.12.2's RenderTickEvent: START from the frame's first field-of-view question (frameStart), END from the GUI layer (LegacyHud.render). GameSettings.fovSetting and
      * mouseSensitivity read the real options before the listeners run; what they write after is applied. The fov goes through
      * ViewportEvent.ComputeFov (Portal Gun zooms to ~7 degrees, below the options slider's 30), the mouse sensitivity into the option.
      * shortcut: both phases only while a world is open (1.12.2 also posted on the title screen).
      */
     static void renderTick(boolean start, DeltaTracker delta) {
+        legacybridge.v1122.net.minecraftforge.client.model.animation.Animation.setClientPartialTickTime(delta.getGameTimeDeltaPartialTick(false));
         var mc = net.minecraft.client.Minecraft.getInstance();
         if (mc.level == null || mc.player == null) { fovOverride = 0; return; }
         var gs = legacybridge.v1122.net.minecraft.client.Minecraft.func_71410_x().field_71474_y;
@@ -74,7 +75,21 @@ final class LegacyHud {
         if (Math.abs(gs.field_74341_c - mouse) > 1e-4f) mc.options.sensitivity().set((double) Math.max(0f, Math.min(1f, gs.field_74341_c)));
     }
 
+    private static boolean started;
+
+    /**
+     * Once a frame, before anything is prepared for drawing: RenderFrameEvent.Pre comes after that today, so mods drew with the last frame's
+     * partial tick (CodeChickenLib's clock jumped ahead and back at every tick: twitching ChickenChunks lasers). It stays the fallback.
+     */
+    static void frameStart(DeltaTracker delta) {
+        if (started) return;
+        started = true;
+        renderTick(true, delta);
+    }
+    static void frameEnd() { started = false; }
+
     static void computeFov(net.neoforged.neoforge.client.event.ViewportEvent.ComputeFov e) {
+        frameStart(net.minecraft.client.Minecraft.getInstance().getDeltaTracker());
         if (fovOverride > 0 && fovReal > 0) e.setFOV(e.getFOV() * fovOverride / fovReal); // keeps the sprint/effects scaling
     }
 

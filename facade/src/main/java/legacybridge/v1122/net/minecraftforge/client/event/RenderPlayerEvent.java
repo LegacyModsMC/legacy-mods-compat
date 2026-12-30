@@ -19,4 +19,6 @@ public abstract class RenderPlayerEvent extends legacybridge.v1122.net.minecraft
         protected Pre() {}
         public Pre(legacybridge.v1122.net.minecraft.entity.player.EntityPlayer player) { super(player); }
     }
+    // ---- added by tools/stubgen --merge
+    public float getPartialRenderTick() { return legacybridge.v1122.net.minecraft.client.Minecraft.func_71410_x().func_184121_ak(); }
 }

@@ -123,14 +123,23 @@ final class LegacyPlayerLooks {
         LegacyEntityRenderer.submitQuads(quads, e.getPoseStack(), e.getSubmitNodeCollector(), state.lightCoords);
     }
 
+    private static legacybridge.v1122.net.minecraft.item.ItemStack inHand(net.minecraft.world.item.ItemStack s) {
+        var l = LegacyStacks.toLegacy(s);
+        return l == null ? legacybridge.v1122.net.minecraft.item.ItemStack.field_190927_a : l;
+    }
+
     static void hand(RenderHandEvent e) {
         var lp = legacy();
         if (lp == null) return;
         var mc = Minecraft.getInstance();
         lp.legacyBridgeSkinType = mc.player.getSkin().model() == net.minecraft.world.entity.player.PlayerModelType.SLIM ? "slim" : "default";
+        var legacy = LegacyStacks.toLegacy(e.getItemStack());
         var event = new legacybridge.v1122.net.minecraftforge.client.event.RenderSpecificHandEvent(
                 e.getHand() == net.minecraft.world.InteractionHand.MAIN_HAND ? legacybridge.v1122.net.minecraft.util.EnumHand.MAIN_HAND : legacybridge.v1122.net.minecraft.util.EnumHand.OFF_HAND,
-                e.getPartialTick(), e.getInterpolatedPitch(), e.getSwingProgress(), e.getEquipProgress(), LegacyStacks.toLegacy(e.getItemStack()));
+                e.getPartialTick(), e.getInterpolatedPitch(), e.getSwingProgress(), e.getEquipProgress(), legacy == null ? legacybridge.v1122.net.minecraft.item.ItemStack.field_190927_a : legacy); // never null in 1.12.2
+        var held = legacybridge.v1122.net.minecraft.client.Minecraft.func_71410_x().func_175597_ag(); // what 1.12.2 kept in hand: never null (CodeChickenLib's held maps read it)
+        held.field_187467_d = inHand(mc.player.getMainHandItem());
+        held.field_187468_e = inHand(mc.player.getOffhandItem());
         LegacyWorldRender.begin();
         java.util.List<LegacyWorldRender.Quad> quads;
         try {

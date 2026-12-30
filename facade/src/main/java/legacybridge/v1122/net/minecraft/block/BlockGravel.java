@@ -4,5 +4,5 @@ package legacybridge.v1122.net.minecraft.block;
 
 @SuppressWarnings({"all", "unchecked", "rawtypes"})
 public class BlockGravel extends legacybridge.v1122.net.minecraft.block.BlockFalling {
-    protected BlockGravel() {}
+    public BlockGravel() {}
 }

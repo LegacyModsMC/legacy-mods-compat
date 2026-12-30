@@ -45,7 +45,7 @@ final class LegacyMultiplayerTest {
 
 
     /** Where each part starts, the same on both sides; a part whose mod is missing takes no time. */
-    static int baseEnd, bcAt, peAt, pgAt, cbAt, jeAt, aeAt, maAt, abAt, alAt, apAt, lbAt, moAt, endAt;
+    static int baseEnd, bcAt, peAt, pgAt, cbAt, jeAt, aeAt, maAt, abAt, alAt, apAt, lbAt, moAt, obAt, msAt, cbnAt, lpAt, endAt;
     private static LegacyMpTimeline timeline;
     static LegacyMpTimeline timeline() {
         if (timeline != null) return timeline;
@@ -62,7 +62,11 @@ final class LegacyMultiplayerTest {
         apAt = alAt + (LegacyMpAetherLords.loaded() ? LegacyMpAetherLords.LENGTH : 0); // its accessories and mounts
         lbAt = apAt + (LegacyMpAetherPlayer.loaded() ? LegacyMpAetherPlayer.LENGTH : 0); // labels on what is looked at
         moAt = lbAt + (LegacyMpLabels.loaded() ? LegacyMpLabels.LENGTH : 0); // Mo' Creatures' pets
-        endAt = moAt + (LegacyMpMoCreatures.loaded() ? LegacyMpMoCreatures.LENGTH : 0);
+        obAt = moAt + (LegacyMpMoCreatures.loaded() ? LegacyMpMoCreatures.LENGTH : 0); // OpenBlocks
+        msAt = obAt + (LegacyMpOpenBlocks.loaded() ? LegacyMpOpenBlocks.LENGTH : 0); // Mystcraft's books
+        cbnAt = msAt + (LegacyMpMystcraft.loaded() ? LegacyMpMystcraft.LENGTH : 0); // ChickenBones
+        lpAt = cbnAt + (LegacyMpBones.loaded() ? LegacyMpBones.LENGTH : 0); // Logistics Pipes
+        endAt = lpAt + (LegacyMpLogistics.loaded() ? LegacyMpLogistics.LENGTH : 0);
         return timeline = new LegacyMpTimeline(LegacyMpTimeline.PARTS).part("base", 0, baseEnd, endAt).part("chickens", baseEnd, bcAt - baseEnd, endAt)
                 .part("buildcraft", bcAt, peAt - bcAt, endAt).part("projecte", peAt, pgAt - peAt, endAt).part("portalgun", pgAt, cbAt - pgAt, endAt)
                 .part("combat", cbAt, jeAt - cbAt, endAt).part("jei", jeAt, aeAt - jeAt, endAt).part("aether", aeAt, maAt - aeAt, endAt).part("aetherMachines", maAt, abAt - maAt, endAt)
@@ -70,11 +74,16 @@ final class LegacyMultiplayerTest {
                 .part("aetherLords", alAt, apAt - alAt, endAt)
                 .part("aetherPlayer", apAt, lbAt - apAt, endAt)
                 .part("labels", lbAt, moAt - lbAt, endAt)
-                .part("mocreatures", moAt, endAt - moAt, endAt);
+                .part("mocreatures", moAt, obAt - moAt, endAt)
+                .part("openblocks", obAt, msAt - obAt, endAt)
+                .part("mystcraft", msAt, cbnAt - msAt, endAt)
+                .part("bones", cbnAt, lpAt - cbnAt, endAt)
+                .part("logistics", lpAt, endAt - lpAt, endAt);
     }
 
     // ---- server (dedicated) ----
     private static java.util.UUID player;
+    private static boolean away;
     private static int played, ticks; // ticks: the schedule's, which jumps over parts left out
     private static final Map<String, Object> SERVER = new LinkedHashMap<>();
     private static Object batbox;
@@ -130,12 +139,18 @@ final class LegacyMultiplayerTest {
     static void onServerTick(net.minecraft.server.MinecraftServer server) {
         if (player == null) return;
         var sp = server.getPlayerList().getPlayer(player);
-        if (sp == null) { if (!SERVER.containsKey("left")) SERVER.put("left", ticks); return; }
+        if (sp == null) { if (!SERVER.containsKey("left")) SERVER.put("left", ticks); away = ticks > 0; return; }
+        if (away && !sp.isShiftKeyDown()) return; // logged out and in again: the client holds sneak once its world is drawn
+        away = false;
         // count from when the client has its world loaded, not from the join: a slow software-rendered client can still be
         // on the loading screen for a while, and the steps (window, boat) then ran before it could take part.
         // Not hasClientLoaded(): that turns true after a 60-tick timeout too; the client holds sneak once its screen is gone
         if (ticks == 0 && !(settled(sp) && sp.isShiftKeyDown())) return;
         ticks = LegacySmokeIc2Classic.loaded() ? ++played : timeline().tick(++played);
+        if (played == 1) { // no weather in the whole run: snow on the floor stopped a block being placed (29 Dec), rain puts fires out
+            server.setWeatherParameters(6000, 0, false, false);
+            server.overworld().getGameRules().set(net.minecraft.world.level.gamerules.GameRules.ADVANCE_WEATHER, false, server);
+        }
         if (played > 40 && played % 5 == 0) sp.sendOverlayMessage(net.minecraft.network.chat.Component.literal(BEAT + played));
         windowLog(SERVER, ticks, sp.containerMenu == sp.inventoryMenu ? "none" : sp.containerMenu.getClass().getSimpleName() + " " + LegacyMenus.player(sp).field_71070_bA.getClass().getSimpleName());
         if (LegacySmokeIc2Classic.loaded()) { classicTick(sp); return; }
@@ -232,6 +247,10 @@ final class LegacyMultiplayerTest {
             if (runs("aetherPlayer", LegacyMpAetherPlayer.loaded(), apAt)) LegacyMpAetherPlayer.server(sp, ticks - apAt, SERVER);
             if (runs("labels", LegacyMpLabels.loaded(), lbAt)) LegacyMpLabels.server(sp, ticks - lbAt, SERVER);
             if (runs("mocreatures", LegacyMpMoCreatures.loaded(), moAt)) LegacyMpMoCreatures.server(sp, ticks - moAt, SERVER);
+            if (runs("openblocks", LegacyMpOpenBlocks.loaded(), obAt)) LegacyMpOpenBlocks.server(sp, ticks - obAt, SERVER);
+            if (runs("mystcraft", LegacyMpMystcraft.loaded(), msAt)) LegacyMpMystcraft.server(sp, ticks - msAt, SERVER);
+            if (runs("bones", LegacyMpBones.loaded(), cbnAt)) LegacyMpBones.server(sp, ticks - cbnAt, SERVER);
+            if (runs("logistics", LegacyMpLogistics.loaded(), lpAt)) LegacyMpLogistics.server(sp, ticks - lpAt, SERVER);
             if (ticks == endAt) finish(sp);
         } catch (Throwable t) {
             LegacyBridgeMod.LOG.error("MP: server step at tick {} failed", ticks, t);
@@ -431,7 +450,7 @@ final class LegacyMultiplayerTest {
         if (t == 136) SERVER.put("takenIron", LegacySmokeChickens.mpCount(sp, "minecraft", "iron_ingot"));
         if (t == 145) SERVER.put("breedSpawn", String.valueOf(LegacySmokeChickens.mpBreedSpawn(sp, BREED_A, BREED_B))); // client feeds both at 150
         if (t == 175) SERVER.put("breedInLove", LegacySmokeChickens.mpBreedInLove(sp));
-        if (t == 310) { SERVER.put("breedBaby", LegacySmokeChickens.mpBreedBaby()); if (thaumcraft()) SERVER.put("stateSpawn", String.valueOf(LegacySmokeThaumcraft.mpStateSpawn(sp.level(), CHICKEN_AT))); }
+        if (t == 310) { SERVER.put("breedBaby", LegacySmokeChickens.mpBreedBaby(sp)); if (thaumcraft()) SERVER.put("stateSpawn", String.valueOf(LegacySmokeThaumcraft.mpStateSpawn(sp.level(), CHICKEN_AT))); }
         if (t == 319) SERVER.put("stateSent", LegacySmokeChickens.mpHurtParent() + (thaumcraft() ? LegacySmokeThaumcraft.mpStateSend() : "")); // the client copies must show it: hurt chicken, digging bore
     }
 
@@ -461,14 +480,23 @@ final class LegacyMultiplayerTest {
         private static int keyFrom = -1, flyFrom = -1;
         private static double jetFrom = 1e6; // never set: the rise comes out negative and the check fails
         private static final java.util.Set<Integer> reached = new java.util.HashSet<>();
-        private static boolean done;
+        private static boolean done, leaving;
+
+        /** The client is about to log out and join again: its clock is set afresh by the server's next BEAT. */
+        static void leaving() { leaving = true; joinedAt = -1; }
 
         /** The server's tick-40 message arrived: the schedule's clock starts here (40 ticks in). */
         static void chat(net.neoforged.neoforge.client.event.ClientChatReceivedEvent.System e) {
             var mc = net.minecraft.client.Minecraft.getInstance();
             String said = e.getMessage().getString();
             if (joinedAt < 0 && mc.level != null && SYNC.equals(said)) joinedAt = mc.level.getGameTime() - 40;
+            if (!said.startsWith(BEAT) && !said.equals(SYNC)) REPORT.put("lastChat", said);
             if (said.startsWith(BEAT)) { heard = Integer.parseInt(said.substring(BEAT.length())); e.setCanceled(true); }
+            if (leaving && joinedAt < 0 && mc.level != null && said.startsWith(BEAT)) {
+                leaving = false;
+                joinedAt = mc.level.getGameTime() - heard;
+                net.minecraft.client.KeyMapping.set(mc.options.keyShift.getKey(), false);
+            }
         }
 
         /** True once, the first client tick at or after that server time. */
@@ -484,16 +512,19 @@ final class LegacyMultiplayerTest {
         private static final Map<String, Object> REPORT = new LinkedHashMap<>();
         /** A legacy mod's RenderTickEvent listener: sees START and END each frame, and GameSettings fov/mouse as the real options. */
         public static final class RenderTickProbe {
-            static volatile int starts, ends, undrawn, lastTick; static volatile float fov, mouse; // undrawn: client ticks that passed without a frame
+            static volatile StringBuilder trace; // tick:partial=fov of every frame, while a test wants it
+            static volatile int starts, ends, undrawn, lastTick, stale; static volatile float fov, mouse, part; // undrawn: client ticks that passed without a frame
             @legacybridge.v1122.net.minecraftforge.fml.common.eventhandler.SubscribeEvent
             public void onRender(legacybridge.v1122.net.minecraftforge.fml.common.gameevent.TickEvent.RenderTickEvent e) {
                 if (e.phase == legacybridge.v1122.net.minecraftforge.fml.common.gameevent.TickEvent.Phase.START) {
                     starts++;
+                    part = e.renderTickTime;
                     undrawn += Math.max(0, clientTicks - lastTick - 1);
                     lastTick = clientTicks;
                     var gs = legacybridge.v1122.net.minecraft.client.Minecraft.func_71410_x().field_71474_y;
                     fov = gs.field_74334_X; mouse = gs.field_74341_c;
-                } else ends++;
+                    if (trace != null && trace.length() < 4000) trace.append(clientTicks).append(':').append(e.renderTickTime).append('=').append(fov).append(' ');
+                } else { ends++; if (part != e.renderTickTime) stale++; } // drawn with another frame's partial tick
             }
         }
         private static java.util.Set<Integer> dynamiteSeen = new java.util.HashSet<>();
@@ -743,6 +774,7 @@ final class LegacyMultiplayerTest {
             if (at(485)) { // jump held 30 ticks with IC2's jetpack on: a plain jump peaks at 1.25 blocks
                 net.minecraft.client.KeyMapping.set(mc.options.keyJump.getKey(), false);
                 REPORT.put("jetpackRise", mc.player.getY() - jetFrom);
+                REPORT.put("renderTickStale", RenderTickProbe.stale);
                 REPORT.put("renderTick", RenderTickProbe.starts + "/" + RenderTickProbe.ends + " fov " + RenderTickProbe.fov + " mouse " + RenderTickProbe.mouse + " real " + mc.options.fov().get() + "/" + mc.options.sensitivity().get().floatValue());
                 REPORT.put("jetpackChest", String.valueOf(mc.player.getItemBySlot(net.minecraft.world.entity.EquipmentSlot.CHEST)));
             }
@@ -825,19 +857,30 @@ final class LegacyMultiplayerTest {
             if (LegacyMpAetherPlayer.loaded()) part(apAt, LegacyMpAetherPlayer.LENGTH, t -> LegacyMpAetherPlayer.Client.client(mc, t, REPORT));
             if (LegacyMpLabels.loaded()) part(lbAt, LegacyMpLabels.LENGTH, t -> LegacyMpLabels.Client.client(mc, t, REPORT));
             if (LegacyMpMoCreatures.loaded()) part(moAt, LegacyMpMoCreatures.LENGTH, t -> LegacyMpMoCreatures.Client.client(mc, t, REPORT));
-            if (endAt > baseEnd ? at(endAt - 5) : gs ? REPORT.containsKey("graviHover") || at(700) : at(585)) { REPORT.put("stillConnected", mc.getConnection() != null && mc.player != null); memoryAndPacks(mc); finish(mc); }
+            if (LegacyMpOpenBlocks.loaded()) part(obAt, LegacyMpOpenBlocks.LENGTH, t -> LegacyMpOpenBlocks.Client.client(mc, t, REPORT));
+            if (LegacyMpMystcraft.loaded()) part(msAt, LegacyMpMystcraft.LENGTH, t -> LegacyMpMystcraft.Client.client(mc, t, REPORT));
+            if (LegacyMpBones.loaded()) part(cbnAt, LegacyMpBones.LENGTH, t -> LegacyMpBones.Client.client(mc, t, REPORT));
+            if (LegacyMpLogistics.loaded()) part(lpAt, LegacyMpLogistics.LENGTH, t -> LegacyMpLogistics.Client.client(mc, t, REPORT));
+            if (endAt > baseEnd ? at(endAt - 5) : gs ? REPORT.containsKey("graviHover") || at(700) : at(585)) { REPORT.put("stillConnected", mc.getConnection() != null && mc.player != null); memoryAndPacks(mc); }
         }
 
         /** Legacy worlds of levels this client has left are gone; a rescan of the resource packs (the pack screen, a language change) doesn't make the assets again. */
         private static void memoryAndPacks(net.minecraft.client.Minecraft mc) throws java.io.IOException {
             REPORT.put("legacyMods", LegacyStatus.snapshot());
             REPORT.put("legacyWorlds", LegacyWorlds.count());
+            REPORT.put("iconless", LegacyIconCheck.run(mc));
             var marker = net.neoforged.fml.loading.FMLPaths.GAMEDIR.get().resolve("legacybridge").resolve("generated-assets").resolve("mp-marker");
             java.nio.file.Files.writeString(marker, "");
             long from = System.nanoTime();
             mc.getResourcePackRepository().reload();
             REPORT.put("packRescanMs", (System.nanoTime() - from) / 1_000_000);
             REPORT.put("packRescan", java.nio.file.Files.deleteIfExists(marker) ? "kept" : "made again");
+            done = true;
+            mc.reloadResourcePacks().whenCompleteAsync((r, e) -> { // as a language change or a new resource pack does: every picture must still be there
+                if (e != null) REPORT.put("iconlessAfterReload", e.toString());
+                else try { REPORT.put("iconlessAfterReload", LegacyIconCheck.run(mc)); } catch (RuntimeException x) { REPORT.put("iconlessAfterReload", x.toString()); }
+                finish(mc);
+            }, mc);
         }
 
         /** The stack's tooltip lines as the inventory screen would show them. */
@@ -928,6 +971,7 @@ final class LegacyMultiplayerTest {
             REPORT.put("clientTicks", clientTicks); // fewer than ticks: the client dropped ticks (a slow frame rate)
             REPORT.put("stubHits", legacybridge.facade.Stub.hits().size());
             write(REPORT, "legacybridge-mp-client.json");
+            mc.stop(); // multiplayer.sh sees whether the game really ends
         }
     }
 

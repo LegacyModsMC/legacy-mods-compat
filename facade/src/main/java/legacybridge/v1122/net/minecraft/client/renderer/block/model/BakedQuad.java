@@ -4,9 +4,9 @@ package legacybridge.v1122.net.minecraft.client.renderer.block.model;
 
 @SuppressWarnings({"all", "unchecked", "rawtypes"})
 public class BakedQuad implements legacybridge.v1122.net.minecraftforge.client.model.pipeline.IVertexProducer {
-    private legacybridge.v1122.net.minecraft.client.renderer.vertex.VertexFormat format; private boolean diffuse; private int[] vertexData; private int tintIndex; private legacybridge.v1122.net.minecraft.util.EnumFacing face; private legacybridge.v1122.net.minecraft.client.renderer.texture.TextureAtlasSprite sprite;
+    protected legacybridge.v1122.net.minecraft.client.renderer.vertex.VertexFormat format; private boolean diffuse; private int[] vertexData; private int tintIndex; private legacybridge.v1122.net.minecraft.util.EnumFacing face; private legacybridge.v1122.net.minecraft.client.renderer.texture.TextureAtlasSprite sprite;
     public BakedQuad(int[] p0, int p1, legacybridge.v1122.net.minecraft.util.EnumFacing p2, legacybridge.v1122.net.minecraft.client.renderer.texture.TextureAtlasSprite p3, boolean p4, legacybridge.v1122.net.minecraft.client.renderer.vertex.VertexFormat p5) {
-        vertexData = p0; tintIndex = p1; face = p2; sprite = p3; diffuse = p4; format = p5;
+        vertexData = p0; tintIndex = p1; face = p2; sprite = p3; diffuse = p4; format = p5 != null ? p5 : legacybridge.v1122.net.minecraft.client.renderer.vertex.DefaultVertexFormats.field_176599_b; // ITEM: what vanilla's own quads are
     }
     /** getSprite */
     public legacybridge.v1122.net.minecraft.client.renderer.texture.TextureAtlasSprite func_187508_a() { return sprite; }

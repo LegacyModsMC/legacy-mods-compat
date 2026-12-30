@@ -6,7 +6,7 @@ package legacybridge.v1122.net.minecraft.block;
 public class BlockDoublePlant extends legacybridge.v1122.net.minecraft.block.BlockBush implements legacybridge.v1122.net.minecraft.block.IGrowable, legacybridge.v1122.net.minecraftforge.common.IShearable {
     public static final legacybridge.v1122.net.minecraft.block.properties.PropertyEnum field_176493_a = legacybridge.v1122.net.minecraft.block.properties.PropertyEnum.func_177709_a("variant", BlockDoublePlant.EnumPlantType.class);
     public static final legacybridge.v1122.net.minecraft.block.properties.PropertyEnum field_176492_b = legacybridge.v1122.net.minecraft.block.properties.PropertyEnum.func_177709_a("half", BlockDoublePlant.EnumBlockHalf.class);
-    protected BlockDoublePlant() {}
+    public BlockDoublePlant() {}
 
     public enum EnumBlockHalf implements legacybridge.v1122.net.minecraft.util.IStringSerializable {
         UPPER, LOWER;

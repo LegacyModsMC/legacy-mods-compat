@@ -67,6 +67,7 @@ final class LegacySmokeDimensions {
             if (unlike != null) { fail(unlike); return; }
             String why = !"com.gildedgames.the_aether.world.AetherWorldProvider".equals(RESULT.get("provider")) ? "not the mod's world provider"
                     : !Integer.valueOf(AETHER).equals(RESULT.get("legacyId")) ? "legacy id wrong"
+                    : !level.getChunkSource().getGeneratorState().possibleStructureSets().isEmpty() ? "the game's own structures would be placed in a mod dimension"
                     : aether < 1000 ? "too few Aether blocks generated (" + aether + ")"
                     : !String.valueOf(RESULT.get("biome")).startsWith("aether_legacy:") ? "biome not the Aether's"
                     : !"ok".equals(SPAWN.get("status")) ? "natural spawn: " + SPAWN.get("status")

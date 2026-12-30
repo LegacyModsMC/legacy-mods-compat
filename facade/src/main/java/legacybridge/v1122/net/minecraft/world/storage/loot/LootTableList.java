@@ -21,4 +21,6 @@ public class LootTableList {
     protected LootTableList() {}
     // ---- added by tools/stubgen --merge
     public static legacybridge.v1122.net.minecraft.util.ResourceLocation field_186422_d = func_186375_a(new legacybridge.v1122.net.minecraft.util.ResourceLocation("chests/simple_dungeon"));
+    // ---- added by tools/stubgen --merge
+    public static legacybridge.v1122.net.minecraft.util.ResourceLocation field_186426_h = func_186375_a(new legacybridge.v1122.net.minecraft.util.ResourceLocation("chests/stronghold_library"));
 }

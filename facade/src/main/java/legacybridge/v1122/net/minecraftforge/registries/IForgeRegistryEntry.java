@@ -18,6 +18,12 @@ public interface IForgeRegistryEntry<T> {
 
     /** Base of Block, Item, Potion...: holds the registry name, set once, prefixed like 1.12.2. */
     public static class Impl<T> implements legacybridge.v1122.net.minecraftforge.registries.IForgeRegistryEntry {
+        /** The registry's base class: the one that extends Impl itself (Block, Item, a mod's own). */
+        @Override public java.lang.Class getRegistryType() {
+            Class<?> c = getClass();
+            while (c.getSuperclass() != Impl.class) c = c.getSuperclass();
+            return c;
+        }
         private legacybridge.v1122.net.minecraft.util.ResourceLocation registryName;
 
         public legacybridge.v1122.net.minecraftforge.registries.IForgeRegistryEntry setRegistryName(java.lang.String p0) {

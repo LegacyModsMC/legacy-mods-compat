@@ -16,8 +16,15 @@ public abstract class GuiContainer extends legacybridge.v1122.net.minecraft.clie
     /** drawScreen: background, buttons, then the foreground translated to the window's corner (1.12.2). */
     public void func_73863_a(int mouseX, int mouseY, float pt) {
         legacyBridgeCornerX = field_147003_i; legacyBridgeCornerY = field_147009_r; legacyBridgeW = field_146999_f; legacyBridgeH = field_147000_g; // multi-module windows (Tinkers) widen guiLeft/xSize around their modules; the main panel's own corner is what the slots are placed from
+        field_147006_u = null;
+        if (field_147002_h != null) for (Object o : field_147002_h.field_75151_b) {
+            var s = (legacybridge.v1122.net.minecraft.inventory.Slot) o;
+            if (func_146978_c(s.field_75223_e, s.field_75221_f, 16, 16, mouseX, mouseY)) field_147006_u = s;
+        }
+        legacyBridgeContainerDrawn = false;
         func_146976_a(pt, mouseX, mouseY);
         super.func_73863_a(mouseX, mouseY, pt);
+        legacyBridgeContainerDrawn = true;
         if (legacyBridgeInScreen) return; // the modern screen runs the foreground in its labels pass, where tooltips get the window's place
         var d = legacybridge.facade.client.LegacyRender.draw();
         if (d != null) { d.push(); d.translate(field_147003_i, field_147009_r); }
@@ -38,7 +45,8 @@ public abstract class GuiContainer extends legacybridge.v1122.net.minecraft.clie
         if (p != null && field_147002_h != null) { field_147002_h.func_75134_a(p); if (p.field_71070_bA == field_147002_h) p.field_71070_bA = p.field_71069_bz; }
     }
     public void func_73876_c() {}
-    public legacybridge.v1122.net.minecraft.inventory.Slot getSlotUnderMouse() { return null; }
+    public legacybridge.v1122.net.minecraft.inventory.Slot getSlotUnderMouse() { return field_147006_u; }
+    public legacybridge.v1122.net.minecraft.inventory.Slot field_147006_u; // hoveredSlot
     public int getGuiLeft() { return field_147003_i; }
     public int getGuiTop() { return field_147009_r; }
     protected GuiContainer() {}
@@ -52,6 +60,8 @@ public abstract class GuiContainer extends legacybridge.v1122.net.minecraft.clie
 
     // ---- for the modern screen wrapping this window (D17)
     private boolean legacyBridgeInScreen;
+    /** 1.12.2's drawScreen would have drawn the slots by now: what the window draws after clearing the depth buffer lies over them. */
+    public boolean legacyBridgeContainerDrawn;
     public int legacyBridgeCornerX, legacyBridgeCornerY, legacyBridgeW, legacyBridgeH;
     /** The modern screen's background pass: the mod's drawScreen (background and buttons, and whatever the mod draws on top), once per frame. */
     public void legacyBridgeBackground(float pt, int mouseX, int mouseY) {

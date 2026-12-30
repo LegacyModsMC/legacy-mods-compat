@@ -4,5 +4,5 @@ package legacybridge.v1122.net.minecraft.item;
 
 @SuppressWarnings({"all", "unchecked", "rawtypes"})
 public class ItemShears extends legacybridge.v1122.net.minecraft.item.Item {
-    protected ItemShears() {}
+    public ItemShears() {}
 }

@@ -139,13 +139,16 @@ final class LegacyMpPortalGun {
             zoomDue = clientTicks + ZOOM_WAIT[zoomStep];
             var pick = mc.options.keyPickItem.getKey();
             switch (zoomStep++) {
-                case 0, 3 -> net.minecraft.client.KeyMapping.set(pick, true);
+                case 0 -> net.minecraft.client.KeyMapping.set(pick, true);
+                case 3 -> { net.minecraft.client.KeyMapping.set(pick, true); LegacyMultiplayerTest.Client.RenderTickProbe.trace = new StringBuilder(); zoomUndrawn = LegacyMultiplayerTest.Client.RenderTickProbe.undrawn; }
                 case 1 -> net.minecraft.client.KeyMapping.set(pick, false);
-                case 4 -> { net.minecraft.client.KeyMapping.set(pick, false); zoomUndrawn = LegacyMultiplayerTest.Client.RenderTickProbe.undrawn; }
+                case 4 -> net.minecraft.client.KeyMapping.set(pick, false);
                 case 2 -> out.put("pgZoomIn", LegacyHud.fovOverride + "/" + mc.options.fov().get());
                 default -> {}
             }
             if (zoomStep < ZOOM_WAIT.length) return;
+            out.put("pgZoomFrames", String.valueOf(LegacyMultiplayerTest.Client.RenderTickProbe.trace));
+            LegacyMultiplayerTest.Client.RenderTickProbe.trace = null;
             out.put("pgZoomOut", LegacyHud.fovOverride + "/" + mc.options.fov().get());
             try {
                 var gun = (LegacyBridgeItem) BuiltInRegistries.ITEM.getValue(Identifier.fromNamespaceAndPath("portalgun", "item_portalgun"));

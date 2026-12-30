@@ -49,7 +49,7 @@ public abstract class GuiScreen extends legacybridge.v1122.net.minecraft.client.
         legacybridge.facade.Stub.hit("GuiScreen.func_175278_g(I)Z");
         return false;
     }
-    protected GuiScreen() {}
+    public GuiScreen() {}
     // the bridge's screens send input in (the methods themselves are protected, as 1.12.2's)
     public void legacyBridgeMouseClicked(int x, int y, int button) throws java.io.IOException { func_73864_a(x, y, button); }
     public void legacyBridgeMouseReleased(int x, int y, int button) { func_146286_b(x, y, button); }
@@ -145,4 +145,9 @@ public abstract class GuiScreen extends legacybridge.v1122.net.minecraft.client.
         int key = legacybridge.v1122.org.lwjgl.input.Keyboard.getEventKey();
         if (legacybridge.v1122.org.lwjgl.input.Keyboard.getEventKeyState() || key == 0 && legacyBridgeTyped >= ' ') func_73869_a(legacyBridgeTyped, key);
     }
+    // ---- added by tools/stubgen --merge
+    public void func_73878_a(boolean p0, int p1) {
+        legacybridge.facade.Stub.hit("GuiScreen.func_73878_a(ZI)V");
+    }
+    public java.net.URI field_175286_t; // clickedLinkURI
 }

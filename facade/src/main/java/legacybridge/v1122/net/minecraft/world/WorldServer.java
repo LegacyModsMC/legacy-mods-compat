@@ -67,11 +67,6 @@ public class WorldServer extends legacybridge.facade.world.BridgedWorld implemen
         legacybridge.facade.Stub.hit("WorldServer.func_72866_a(Lnet/minecraft/entity/Entity;Z)V");
     }
     // ---- added by tools/stubgen --merge
-    public legacybridge.v1122.net.minecraft.entity.Entity func_175733_a(java.util.UUID p0) {
-        legacybridge.facade.Stub.hit("WorldServer.func_175733_a(Ljava/util/UUID;)Lnet/minecraft/entity/Entity;");
-        return null;
-    }
-    // ---- added by tools/stubgen --merge
     // ---- added by tools/stubgen --merge
     public boolean func_73056_e() {
         // areAllPlayersAsleep
@@ -86,4 +81,5 @@ public class WorldServer extends legacybridge.facade.world.BridgedWorld implemen
     public legacybridge.v1122.net.minecraft.util.math.BlockPos func_180504_m() {
         return field_73011_w.func_177496_h(); // getSpawnCoordinate
     }
+    // ---- added by tools/stubgen --merge
 }

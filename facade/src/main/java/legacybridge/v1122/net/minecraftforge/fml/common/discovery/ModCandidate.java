@@ -6,4 +6,13 @@ public class ModCandidate {
     ModCandidate(java.io.File file) { this.file = file; }
     protected ModCandidate() { this(null); }
     public java.io.File getModContainer() { return file; }
+    // ---- added by tools/stubgen --merge
+    public java.util.Set getClassList() {
+        legacybridge.facade.Stub.hit("ModCandidate.getClassList()Ljava/util/Set;");
+        return null;
+    }
+    public java.util.List getContainedMods() {
+        legacybridge.facade.Stub.hit("ModCandidate.getContainedMods()Ljava/util/List;");
+        return null;
+    }
 }

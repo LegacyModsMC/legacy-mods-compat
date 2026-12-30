@@ -8,5 +8,5 @@ public class MapGenNetherBridge extends legacybridge.v1122.net.minecraft.world.g
         legacybridge.facade.Stub.hit("MapGenNetherBridge.func_75059_a()Ljava/util/List;");
         return null;
     }
-    protected MapGenNetherBridge() {}
+    public MapGenNetherBridge() {}
 }

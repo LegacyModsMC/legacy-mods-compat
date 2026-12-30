@@ -4,6 +4,10 @@ package legacybridge.v1122.net.minecraft.entity.passive;
 
 @SuppressWarnings({"all", "unchecked", "rawtypes"})
 public class EntityBat extends legacybridge.v1122.net.minecraft.entity.passive.EntityAmbientCreature {
+    public EntityBat(legacybridge.v1122.net.minecraft.world.World p0) {
+        super(p0);
+        func_70105_a(0.5F, 0.9F);
+    }
     protected EntityBat() {}
     // ---- added by tools/stubgen --merge
     public boolean func_82235_h() {

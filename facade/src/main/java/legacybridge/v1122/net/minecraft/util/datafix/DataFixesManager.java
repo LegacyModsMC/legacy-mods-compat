@@ -4,9 +4,8 @@ package legacybridge.v1122.net.minecraft.util.datafix;
 
 @SuppressWarnings({"all", "unchecked", "rawtypes"})
 public class DataFixesManager {
-    public static legacybridge.v1122.net.minecraft.nbt.NBTTagCompound func_188278_b(legacybridge.v1122.net.minecraft.util.datafix.IDataFixer p0, legacybridge.v1122.net.minecraft.nbt.NBTTagCompound p1, int p2, java.lang.String p3) {
-        legacybridge.facade.Stub.hit("DataFixesManager.func_188278_b(Lnet/minecraft/util/datafix/IDataFixer;Lnet/minecraft/nbt/NBTTagCompound;ILjava/lang/String;)Lnet/minecraft/nbt/NBTTagCompound;");
-        return null;
-    }
-    protected DataFixesManager() {}
+    public static legacybridge.v1122.net.minecraft.nbt.NBTTagCompound func_188278_b(legacybridge.v1122.net.minecraft.util.datafix.IDataFixer p0, legacybridge.v1122.net.minecraft.nbt.NBTTagCompound p1, int p2, java.lang.String p3) { return p1; }
+    public DataFixesManager() {}
+    // ---- added by tools/stubgen --merge
+    public static legacybridge.v1122.net.minecraft.nbt.NBTTagCompound func_188277_a(legacybridge.v1122.net.minecraft.util.datafix.IDataFixer p0, legacybridge.v1122.net.minecraft.nbt.NBTTagCompound p1, int p2, java.lang.String p3) { return p1; }
 }

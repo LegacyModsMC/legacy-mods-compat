@@ -20,6 +20,7 @@ public class RandomPositionGenerator {
             if (ox * dx + oz * dz < 0) continue; // the other way
             var at = new legacybridge.v1122.net.minecraft.util.math.BlockPos(Math.floor(e.field_70165_t) + ox, Math.floor(e.field_70163_u) + oy, Math.floor(e.field_70161_v) + oz);
             if (e.func_110175_bO() && !e.func_180485_d(at)) continue; // hasHome, isWithinHomeDistance
+            if (!e.func_70661_as().func_188555_b(at)) continue; // canEntityStandOnPos
             float weight = e.func_180484_a(at);
             if (weight > most) { most = weight; best = new legacybridge.v1122.net.minecraft.util.math.Vec3d(at.func_177958_n() + 0.5, at.func_177956_o(), at.func_177952_p() + 0.5); }
         }

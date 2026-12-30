@@ -79,4 +79,33 @@ public class WorldInfo {
     public long func_82573_f() {
         return legacyBridgeAccess == null ? 0L : legacyBridgeAccess.gameTime(); // getWorldTotalTime
     }
+    // ---- added by tools/stubgen --merge
+    public legacybridge.v1122.net.minecraft.world.EnumDifficulty func_176130_y() {
+        legacybridge.facade.Stub.hit("WorldInfo.func_176130_y()Lnet/minecraft/world/EnumDifficulty;");
+        return null;
+    }
+    public void func_176144_a(legacybridge.v1122.net.minecraft.world.EnumDifficulty p0) {
+        legacybridge.facade.Stub.hit("WorldInfo.func_176144_a(Lnet/minecraft/world/EnumDifficulty;)V");
+    }
+    public void setAdditionalProperties(java.util.Map p0) {
+        legacybridge.facade.Stub.hit("WorldInfo.setAdditionalProperties(Ljava/util/Map;)V");
+    }
+    public legacybridge.v1122.net.minecraft.nbt.NBTBase getAdditionalProperty(java.lang.String p0) {
+        legacybridge.facade.Stub.hit("WorldInfo.getAdditionalProperty(Ljava/lang/String;)Lnet/minecraft/nbt/NBTBase;");
+        return null;
+    }
+    private int legacyBridgeSpawn(int axis) { return legacyBridgeAccess == null ? 0 : legacyBridgeAccess.worldSpawn()[axis]; }
+    /** getSpawnX/Y/Z */
+    public int func_76079_c() { return legacyBridgeSpawn(0); }
+    public int func_76075_d() { return legacyBridgeSpawn(1); }
+    public int func_76074_e() { return legacyBridgeSpawn(2); }
+    // shortcut: rain and thunder counters read 0, and the spawn, total time and command setting can't be changed from here.
+    public int func_76071_n() { return 0; }
+    public int func_76083_p() { return 0; }
+    public void func_82572_b(long time) {}
+    public void func_176143_a(legacybridge.v1122.net.minecraft.util.math.BlockPos spawn) {}
+    public boolean func_76089_r() { return false; }
+    /** setTerrainType */
+    public void func_76085_a(legacybridge.v1122.net.minecraft.world.WorldType type) { legacyBridgeType = type; }
+    public legacybridge.v1122.net.minecraft.world.GameRules func_82574_x() { return new legacybridge.v1122.net.minecraft.world.GameRules(legacyBridgeAccess); }
 }

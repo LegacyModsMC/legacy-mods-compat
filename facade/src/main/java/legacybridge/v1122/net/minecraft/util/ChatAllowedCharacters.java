@@ -12,5 +12,5 @@ public class ChatAllowedCharacters {
         for (char c : p0.toCharArray()) if (func_71566_a(c)) out.append(c);
         return out.toString();
     }
-    protected ChatAllowedCharacters() {}
+    public ChatAllowedCharacters() {}
 }

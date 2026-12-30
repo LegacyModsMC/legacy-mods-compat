@@ -4,14 +4,9 @@ package legacybridge.v1122.net.minecraft.client.renderer.entity;
 
 @SuppressWarnings({"all", "unchecked", "rawtypes"})
 public abstract class RenderLiving<T> extends legacybridge.v1122.net.minecraft.client.renderer.entity.RenderLivingBase<T> {
-    protected boolean func_177070_b(legacybridge.v1122.net.minecraft.entity.EntityLiving p0) {
-        legacybridge.facade.Stub.hit("RenderLiving.func_177070_b(Lnet/minecraft/entity/EntityLiving;)Z");
-        return false;
-    }
-    protected boolean func_177070_b(legacybridge.v1122.net.minecraft.entity.EntityLivingBase p0) {
-        legacybridge.facade.Stub.hit("RenderLiving.func_177070_b(Lnet/minecraft/entity/EntityLivingBase;)Z");
-        return false;
-    }
+    /** canRenderName: only the one looked at */
+    protected boolean func_177070_b(legacybridge.v1122.net.minecraft.entity.EntityLiving p0) { return p0.func_145818_k_() && p0 == field_76990_c.field_147941_i; }
+    protected boolean func_177070_b(legacybridge.v1122.net.minecraft.entity.EntityLivingBase p0) { return p0 instanceof legacybridge.v1122.net.minecraft.entity.EntityLiving e && func_177070_b(e); }
     protected RenderLiving() {}
     public RenderLiving(RenderManager manager, legacybridge.v1122.net.minecraft.client.model.ModelBase model, float shadowSize) { super(manager, model, shadowSize); } // shortcut: no leash drawing
     // doRender as 1.12.2's generic RenderLiving<T extends EntityLiving> compiles: the EntityLiving overload, reached from the EntityLivingBase one (javac's bridge).

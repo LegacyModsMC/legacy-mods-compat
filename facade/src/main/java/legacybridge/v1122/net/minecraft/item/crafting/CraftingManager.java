@@ -18,7 +18,7 @@ public class CraftingManager {
                     return all.iterator();
                 }
             };
-    protected CraftingManager() {}
+    public CraftingManager() {}
     /** findMatchingRecipe: the first legacy recipe the grid matches. shortcut: legacy recipes only (vanilla's own are modern, outside this registry) */
     public static legacybridge.v1122.net.minecraft.item.crafting.IRecipe func_192413_b(legacybridge.v1122.net.minecraft.inventory.InventoryCrafting grid, legacybridge.v1122.net.minecraft.world.World world) {
         for (Object o : legacybridge.v1122.net.minecraftforge.fml.common.registry.ForgeRegistries.RECIPES.getValuesCollection()) {

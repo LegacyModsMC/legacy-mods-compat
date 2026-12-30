@@ -14,5 +14,5 @@ public class EmptyHandler implements legacybridge.v1122.net.minecraftforge.items
     public int getSlotLimit(int slot) { return 0; }
     public boolean isItemValid(int slot, ItemStack stack) { return false; }
     // ---- added by tools/stubgen --merge
-    public static legacybridge.v1122.net.minecraftforge.items.IItemHandler INSTANCE;
+    public static legacybridge.v1122.net.minecraftforge.items.IItemHandler INSTANCE = new EmptyHandler();
 }

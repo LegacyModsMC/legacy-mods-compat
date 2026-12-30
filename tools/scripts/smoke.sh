@@ -7,7 +7,17 @@ S=build/script-logs; mkdir -p $S
 rm -f backend/run-smoke/legacybridge-smoke.json # a stale report must not pass
 # force-loaded chunks left over from earlier runs: sections force their own, and 10976 stale ones made startup take 22 min (17 Dec)
 rm -f backend/run-smoke/{,classic-universe/}world/dimensions/minecraft/*/data/minecraft/chunk_tickets.dat
-timeout 1700 ./gradlew :backend:smokeTest -q "$@" > $S/smoke.log 2>&1; r=$?; echo "smoke exit $r"
+# old Mystcraft Ages: each run writes about five. Keep the newest five
+SW=backend/run-smoke/world
+for n in $(ls -t $SW/dimensions/legacybridge/mystcraft 2>/dev/null | tail -n +6); do rm -r "$SW/dimensions/legacybridge/mystcraft/$n"; rm -f $SW/data/legacybridge/global/agedata_$n.dat; done
+# a new checkout: a port nobody else uses, never paused, no watchdog
+P=backend/run-smoke/server.properties; [ -f $P ] || { mkdir -p backend/run-smoke; printf '%s\n' server-port=25597 query.port=25597 max-tick-time=-1 pause-when-empty-seconds=-1 > $P; }
+timeout ${SMOKE_LIMIT:-1700} ./gradlew :backend:smokeTest -q "$@" > $S/smoke.log 2>&1; r=$?; echo "smoke exit $r"
+# out of time: `timeout` stops gradlew only; the frozen game (Gradle's child) lived on. Say where it hung, then stop this checkout's own.
+[ $r = 124 ] && for p in $(pgrep -u "$(id -u)" java); do
+  [ "$(readlink /proc/$p/cwd)" = "$PWD/backend/run-smoke" ] || continue
+  timeout 40 jstack $p > $S/smoke-hang.txt 2>&1; echo "smoke: the game froze, stopped it; where: $S/smoke-hang.txt"; grep -A25 '"Server thread"' $S/smoke-hang.txt; kill -9 $p
+done
 grep -E "error:" $S/smoke.log | head -5
 python3 -I -c "
 import json;d=json.load(open('backend/run-smoke/legacybridge-smoke.json'))

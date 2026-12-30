@@ -4,5 +4,5 @@ package legacybridge.v1122.net.minecraft.tileentity;
 
 @SuppressWarnings({"all", "unchecked", "rawtypes"})
 public class TileEntityBeacon extends legacybridge.v1122.net.minecraft.tileentity.TileEntityLockable implements legacybridge.v1122.net.minecraft.util.ITickable, legacybridge.v1122.net.minecraft.inventory.ISidedInventory {
-    protected TileEntityBeacon() {}
+    public TileEntityBeacon() {}
 }

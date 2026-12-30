@@ -73,4 +73,24 @@ public abstract class CommandBase implements legacybridge.v1122.net.minecraft.co
     }
     /** notifyCommandListener: the result is told to the sender. shortcut: other operators aren't told */
     public static void func_152373_a(legacybridge.v1122.net.minecraft.command.ICommandSender p0, legacybridge.v1122.net.minecraft.command.ICommand p1, java.lang.String p2, java.lang.Object[] p3) { p0.func_145747_a(new legacybridge.v1122.net.minecraft.util.text.TextComponentTranslation(p2, p3)); }
+    // ---- added by tools/stubgen --merge
+    /** convertArgToBlockState: "facing=north,half=top", or old metadata */
+    public static legacybridge.v1122.net.minecraft.block.state.IBlockState func_190794_a(legacybridge.v1122.net.minecraft.block.Block p0, java.lang.String p1) {
+        var s = p0.func_176223_P();
+        if (p1.equals("*") || p1.equals("default")) return s;
+        if (p1.matches("\\d+")) return p0.func_176203_a(Integer.parseInt(p1));
+        for (String part : p1.split(",")) {
+            String[] kv = part.split("=", 2);
+            var property = kv.length < 2 ? null : p0.func_176194_O().func_185920_a(kv[0]);
+            var value = property == null ? null : property.func_185929_b(kv[1]);
+            if (value == null || !value.isPresent()) throw new java.lang.IllegalArgumentException("Unknown block state " + p1);
+            s = s.func_177226_a(property, (java.lang.Comparable) value.get());
+        }
+        return s;
+    }
+    // ---- added by tools/stubgen --merge
+    public static double func_175765_c(java.lang.String p0) {
+        legacybridge.facade.Stub.hit("CommandBase.func_175765_c(Ljava/lang/String;)D");
+        return 0D;
+    }
 }

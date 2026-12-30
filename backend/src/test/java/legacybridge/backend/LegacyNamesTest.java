@@ -19,6 +19,13 @@ class LegacyNamesTest {
             "assets/gravisuite/models/item/advanced_drill.json");
 
     @Test
+    void aRawKeyIsShownAsWords() {
+        assertEquals("Glob Oil", LegacyNames.readable("item.globOil"));
+        assertEquals("Mymod Copper Wire", LegacyNames.readable("tile.mymod:copper_wire.name"));
+        assertEquals("Oil Bucket", LegacyNames.readable("Oil Bucket"));
+    }
+
+    @Test
     void findsModelsByTheMods1122Names() {
         assertEquals("ic2:block/resource/copper_ore", LegacyNames.model(ENTRIES, "ic2", "ic2.resource.copper_ore", "resource", true));
         assertEquals("ic2:block/resource/rubber_sapling", LegacyNames.model(ENTRIES, "ic2", "ic2.sapling.rubber", "sapling", true));

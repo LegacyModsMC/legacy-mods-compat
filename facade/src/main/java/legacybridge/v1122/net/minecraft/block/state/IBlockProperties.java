@@ -103,6 +103,11 @@ public interface IBlockProperties {
         return 0;
     }
     // ---- added by tools/stubgen --merge
+    /** getLightValue, without a place */
+    default int func_185906_d() {
+        legacybridge.facade.Stub.hit("IBlockProperties.func_185906_d()I");
+        return 0;
+    }
     default int getLightValue(legacybridge.v1122.net.minecraft.world.IBlockAccess p0, legacybridge.v1122.net.minecraft.util.math.BlockPos p1) {
         legacybridge.facade.Stub.hit("IBlockProperties.getLightValue(Lnet/minecraft/world/IBlockAccess;Lnet/minecraft/util/math/BlockPos;)I");
         return 0;
@@ -134,5 +139,14 @@ public interface IBlockProperties {
     default legacybridge.v1122.net.minecraft.util.math.Vec3d func_191059_e(legacybridge.v1122.net.minecraft.world.IBlockAccess p0, legacybridge.v1122.net.minecraft.util.math.BlockPos p1) {
         legacybridge.facade.Stub.hit("IBlockProperties.func_191059_e(Lnet/minecraft/world/IBlockAccess;Lnet/minecraft/util/math/BlockPos;)Lnet/minecraft/util/math/Vec3d;");
         return null;
+    }
+    // ---- added by tools/stubgen --merge
+    default int func_185893_b(legacybridge.v1122.net.minecraft.world.IBlockAccess p0, legacybridge.v1122.net.minecraft.util.math.BlockPos p1, legacybridge.v1122.net.minecraft.util.EnumFacing p2) {
+        legacybridge.facade.Stub.hit("IBlockProperties.func_185893_b(Lnet/minecraft/world/IBlockAccess;Lnet/minecraft/util/math/BlockPos;Lnet/minecraft/util/EnumFacing;)I");
+        return 0;
+    }
+    /** addCollisionBoxToList */
+    default void func_185908_a(legacybridge.v1122.net.minecraft.world.World p0, legacybridge.v1122.net.minecraft.util.math.BlockPos p1, legacybridge.v1122.net.minecraft.util.math.AxisAlignedBB p2, java.util.List p3, legacybridge.v1122.net.minecraft.entity.Entity p4, boolean p5) {
+        if (this instanceof IBlockState s && s.func_185904_a() != null && s.func_185904_a().func_76230_c()) s.func_177230_c().func_185477_a(s, p0, p1, p2, p3, p4, p5);
     }
 }

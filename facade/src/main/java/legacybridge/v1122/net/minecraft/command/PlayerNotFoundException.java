@@ -10,4 +10,8 @@ public class PlayerNotFoundException extends legacybridge.v1122.net.minecraft.co
     }
     protected PlayerNotFoundException() {}
     public PlayerNotFoundException(String message, Object... args) { super(message, args); }
+    // ---- added by tools/stubgen --merge
+    public PlayerNotFoundException(java.lang.String p0) {
+        legacybridge.facade.Stub.hit("PlayerNotFoundException.<init>(Ljava/lang/String;)V");
+    }
 }

@@ -4,5 +4,8 @@ package legacybridge.v1122.net.minecraft.entity.passive;
 
 @SuppressWarnings({"all", "unchecked", "rawtypes"})
 public class EntityMule extends legacybridge.v1122.net.minecraft.entity.passive.AbstractChestHorse {
+    public EntityMule(legacybridge.v1122.net.minecraft.world.World p0) {
+        super(p0);
+    }
     protected EntityMule() {}
 }

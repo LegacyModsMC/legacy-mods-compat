@@ -5,7 +5,7 @@ package legacybridge.v1122.net.minecraft.client.settings;
 @SuppressWarnings({"all", "unchecked", "rawtypes"})
 public class KeyBinding implements java.lang.Comparable<legacybridge.v1122.net.minecraft.client.settings.KeyBinding> {
     private final String field_74515_c;   // keyDescription
-    private final int field_151472_e;     // keyCodeDefault
+    private int field_151472_e;     // keyCodeDefault
     private final String field_151471_f;  // keyCategory
     /** The modern key mapping behind it (null until registered, or on a server). */
     public Object legacyBridgeHandle;
@@ -73,9 +73,14 @@ public class KeyBinding implements java.lang.Comparable<legacybridge.v1122.net.m
     }
     protected KeyBinding() { this("", 0, ""); }
     // ---- added by tools/stubgen --merge
+    /** setKeyCode. shortcut: a key the game lists in its controls keeps the player's choice */
+    public void func_151462_b(int p0) { field_151472_e = p0; }
     /** getKeyCode: the key it is bound to now */
     public int func_151463_i() { return legacyBridgeHandle == null ? field_151472_e : legacybridge.facade.backend.Backend.Holder.get().keyCode(legacyBridgeHandle, field_151472_e); }
     // ---- added by tools/stubgen --merge
     /** Forge's (description, conflict context, key, category); shortcut: the context is ignored */
     public KeyBinding(java.lang.String p0, legacybridge.v1122.net.minecraftforge.client.settings.IKeyConflictContext p1, int p2, java.lang.String p3) { this(p0, p2, p3); }
+    // ---- added by tools/stubgen --merge
+    /** setKeyBindState */
+    public static void func_74510_a(int p0, boolean p1) { legacybridge.facade.backend.Backend.Holder.get().setKeyDown(p0, p1); }
 }

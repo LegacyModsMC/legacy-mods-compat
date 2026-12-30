@@ -5,7 +5,7 @@ import legacybridge.v1122.net.minecraft.item.ItemStack;
 
 @SuppressWarnings({"all", "unchecked", "rawtypes"})
 public class EnchantmentHelper {
-    protected EnchantmentHelper() {}
+    public EnchantmentHelper() {}
 
     /** getEnchantmentLevel */
     public static int func_77506_a(Enchantment ench, ItemStack stack) {
@@ -106,28 +106,39 @@ public class EnchantmentHelper {
     public static int func_90036_a(legacybridge.v1122.net.minecraft.entity.EntityLivingBase p0) { return func_185284_a(Enchantment.func_180305_b("fire_aspect"), p0); }
     /** getEfficiencyModifier */
     public static int func_185293_e(legacybridge.v1122.net.minecraft.entity.EntityLivingBase p0) { return func_185284_a(Enchantment.func_180305_b("efficiency"), p0); }
-    /** addRandomEnchantment(random, stack, level, allowTreasure), by 1.12.2's rolls. shortcut: a book stays a book (no mod here enchants one this way) */
+    /** addRandomEnchantment(random, stack, level, allowTreasure); a book becomes an enchanted book */
     public static ItemStack func_77504_a(java.util.Random rand, ItemStack stack, int level, boolean treasure) {
-        int able = stack.func_77973_b().getItemEnchantability(stack);
-        if (able <= 0) return stack;
-        level += 1 + rand.nextInt(able / 4 + 1) + rand.nextInt(able / 4 + 1);
-        level = Math.max(1, Math.round(level + level * (rand.nextFloat() + rand.nextFloat() - 1F) * 0.15F));
-        var choice = new java.util.ArrayList<EnchantmentData>();
-        for (Object o : Enchantment.field_185264_b) {
-            var e = (Enchantment) o;
-            if (e.func_185261_e() && !treasure || !e.canApplyAtEnchantingTable(stack)) continue;
-            for (int l = e.func_77325_b(); l >= e.func_77319_d(); l--)
-                if (level >= e.func_77321_a(l) && level <= e.func_77317_b(l)) { choice.add(new EnchantmentData(e, l)); break; }
-        }
-        while (!choice.isEmpty()) {
-            var pick = (EnchantmentData) legacybridge.v1122.net.minecraft.util.WeightedRandom.func_76271_a(rand, choice);
-            stack.func_77966_a(pick.field_76302_b, pick.field_76303_c);
-            choice.removeIf(d -> !pick.field_76302_b.func_191560_c(d.field_76302_b));
-            if (rand.nextInt(50) > level) break;
-            level /= 2;
-        }
+        java.util.List<EnchantmentData> picks = func_77513_b(rand, stack, level, treasure);
+        boolean book = stack.func_77973_b() == legacybridge.v1122.net.minecraft.init.Items.field_151122_aG;
+        if (book) stack = new ItemStack(legacybridge.v1122.net.minecraft.init.Items.field_151134_bR);
+        for (var pick : picks) if (book) legacybridge.v1122.net.minecraft.item.ItemEnchantedBook.func_92115_a(stack, pick); else stack.func_77966_a(pick.field_76302_b, pick.field_76303_c);
         return stack;
     }
     /** getDepthStriderModifier */
     public static int func_185294_d(legacybridge.v1122.net.minecraft.entity.EntityLivingBase p0) { return func_185284_a(Enchantment.func_180305_b("depth_strider"), p0); }
+    // ---- added by tools/stubgen --merge
+    /** calcItemStackEnchantability: the level one of the table's three slots asks for */
+    public static int func_77514_a(java.util.Random p0, int p1, int p2, legacybridge.v1122.net.minecraft.item.ItemStack p3) { int able = p3.func_77973_b().getItemEnchantability(p3); if (able <= 0) return 0; int power = Math.min(p2, 15), roll = p0.nextInt(8) + 1 + (power >> 1) + p0.nextInt(power + 1); return p1 == 0 ? Math.max(roll / 3, 1) : p1 == 1 ? roll * 2 / 3 + 1 : Math.max(roll, power * 2); }
+    /** buildEnchantmentList, by 1.12.2's rolls */
+    public static java.util.List func_77513_b(java.util.Random p0, legacybridge.v1122.net.minecraft.item.ItemStack p1, int p2, boolean p3) { var out = new java.util.ArrayList<EnchantmentData>(); int able = p1.func_77973_b().getItemEnchantability(p1);
+        if (able <= 0) return out;
+        int level = p2 + 1 + p0.nextInt(able / 4 + 1) + p0.nextInt(able / 4 + 1);
+        level = Math.max(1, Math.round(level + level * (p0.nextFloat() + p0.nextFloat() - 1F) * 0.15F));
+        java.util.List<EnchantmentData> choice = func_185291_a(level, p1, p3);
+        while (!choice.isEmpty()) {
+            var pick = (EnchantmentData) legacybridge.v1122.net.minecraft.util.WeightedRandom.func_76271_a(p0, choice);
+            out.add(pick);
+            choice.removeIf(d -> !pick.field_76302_b.func_191560_c(d.field_76302_b));
+            if (p0.nextInt(50) > level) break;
+            level /= 2;
+        }
+        return out; }
+    /** getEnchantmentDatas: what that level can give the stack */
+    public static java.util.List func_185291_a(int p0, legacybridge.v1122.net.minecraft.item.ItemStack p1, boolean p2) { var out = new java.util.ArrayList<EnchantmentData>(); boolean book = p1.func_77973_b() == legacybridge.v1122.net.minecraft.init.Items.field_151122_aG;
+        for (Object o : Enchantment.field_185264_b) {
+            var e = (Enchantment) o;
+            if (e.func_185261_e() && !p2 || !(e.canApplyAtEnchantingTable(p1) || book && e.isAllowedOnBooks())) continue;
+            for (int l = e.func_77325_b(); l >= e.func_77319_d(); l--) if (p0 >= e.func_77321_a(l) && p0 <= e.func_77317_b(l)) { out.add(new EnchantmentData(e, l)); break; }
+        }
+        return out; }
 }

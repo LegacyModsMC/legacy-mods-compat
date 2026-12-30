@@ -9,4 +9,5 @@ public class FMLFingerprintViolationEvent extends legacybridge.v1122.net.minecra
         return null;
     }
     protected FMLFingerprintViolationEvent() {}
+    public java.lang.String getExpectedFingerprint() { return ""; } // never sent: the bridge doesn't check jar signatures
 }

@@ -4,7 +4,11 @@ package legacybridge.v1122.net.minecraft.tileentity;
 
 @SuppressWarnings({"all", "unchecked", "rawtypes"})
 public abstract class TileEntity implements legacybridge.v1122.net.minecraftforge.common.capabilities.ICapabilitySerializable {
-    private boolean legacyBridgeInvalid; // tileEntityInvalid
+    public boolean field_145846_f; // tileEntityInvalid
+    /** REGISTRY: id to class. Forge Multipart puts its own in its place, which also knows the classes it makes. */
+    public static volatile legacybridge.v1122.net.minecraft.util.registry.RegistryNamespaced field_190562_f = new legacybridge.v1122.net.minecraft.util.registry.RegistryNamespaced() {
+        @Override protected java.util.Map func_148740_a() { return new java.util.concurrent.ConcurrentHashMap(); }
+    };
 
     public legacybridge.v1122.net.minecraft.world.World field_145850_b;
     public legacybridge.v1122.net.minecraft.util.math.BlockPos field_174879_c;
@@ -21,7 +25,9 @@ public abstract class TileEntity implements legacybridge.v1122.net.minecraftforg
         field_174879_c = new legacybridge.v1122.net.minecraft.util.math.BlockPos(p0.func_74762_e("x"), p0.func_74762_e("y"), p0.func_74762_e("z"));
         if (p0.func_74764_b("ForgeData")) customTileData = p0.func_74775_l("ForgeData");
     }
-    public legacybridge.v1122.net.minecraft.nbt.NBTTagCompound func_189515_b(legacybridge.v1122.net.minecraft.nbt.NBTTagCompound p0) {
+    public legacybridge.v1122.net.minecraft.nbt.NBTTagCompound func_189515_b(legacybridge.v1122.net.minecraft.nbt.NBTTagCompound p0) { return func_189516_d(p0); }
+    /** writeInternal: what every tile entity has, never the mod's own data */
+    private legacybridge.v1122.net.minecraft.nbt.NBTTagCompound func_189516_d(legacybridge.v1122.net.minecraft.nbt.NBTTagCompound p0) {
         String id = legacybridge.v1122.net.minecraftforge.fml.common.registry.GameRegistry.legacyBridgeTileEntityId(getClass());
         if (id != null) p0.func_74778_a("id", id);
         if (customTileData != null) p0.func_74782_a("ForgeData", customTileData);
@@ -41,16 +47,16 @@ public abstract class TileEntity implements legacybridge.v1122.net.minecraftforg
         return null;
     }
     public legacybridge.v1122.net.minecraft.nbt.NBTTagCompound func_189517_E_() {
-        return func_189515_b(new legacybridge.v1122.net.minecraft.nbt.NBTTagCompound());
+        return func_189516_d(new legacybridge.v1122.net.minecraft.nbt.NBTTagCompound());
     }
     public boolean func_145837_r() {
-        return legacyBridgeInvalid;
+        return field_145846_f;
     }
     public void func_145843_s() {
-        legacyBridgeInvalid = true;
+        field_145846_f = true;
     }
     public void func_145829_t() {
-        legacyBridgeInvalid = false;
+        field_145846_f = false;
     }
     public void func_174878_a(legacybridge.v1122.net.minecraft.util.math.BlockPos p0) {
         field_174879_c = p0.func_185334_h();
@@ -147,4 +153,12 @@ public abstract class TileEntity implements legacybridge.v1122.net.minecraftforg
     }
     // ---- added by tools/stubgen --merge
     public boolean shouldRenderInPass(int p0) { return p0 == 0; } // Forge default
+    // ---- added by tools/stubgen --merge
+    /** updateContainingBlockInfo */
+    public void func_145836_u() { field_145854_h = null; }
+    // ---- added by tools/stubgen --merge
+    /** mirror (a structure placed mirrored) */
+    public void func_189668_a(legacybridge.v1122.net.minecraft.util.Mirror p0) {}
+    /** addInfoToCrashReport */
+    public void func_145828_a(legacybridge.v1122.net.minecraft.crash.CrashReportCategory p0) {}
 }

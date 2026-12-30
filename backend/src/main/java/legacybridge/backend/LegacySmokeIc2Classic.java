@@ -88,6 +88,8 @@ final class LegacySmokeIc2Classic {
         RESULT.put("gravisuitItems", all);
         for (String id : new String[] {"gravisuit", "advanceddrill", "advancedlappack", "vajra", "gravitool"})
             if (!all.contains(id + " (")) return "missing gravisuit:" + id;
+        for (var b : LegacyRegistration.bridgedItems()) // the mod's own answer: a raw key is shown as words
+            if (b.legacy().getRegistryName().toString().startsWith("gravisuit:") && new legacybridge.v1122.net.minecraft.item.ItemStack(b.legacy()).func_82833_r().matches("(item|tile)\\..*")) return "unnamed " + b.legacy().getRegistryName();
         return all.contains("item.") || all.contains("gravisuit.") || all.contains("tile.") ? "unnamed gravisuit item" : null;
     }
 

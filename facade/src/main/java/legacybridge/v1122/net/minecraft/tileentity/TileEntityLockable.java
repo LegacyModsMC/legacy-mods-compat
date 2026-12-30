@@ -4,7 +4,7 @@ package legacybridge.v1122.net.minecraft.tileentity;
 
 @SuppressWarnings({"all", "unchecked", "rawtypes"})
 public abstract class TileEntityLockable extends legacybridge.v1122.net.minecraft.tileentity.TileEntity implements legacybridge.v1122.net.minecraft.world.ILockableContainer {
-    protected TileEntityLockable() {}
+    public TileEntityLockable() {}
     // ---- added by tools/stubgen --merge
     /** isLocked. shortcut: no lock codes */
     public boolean func_174893_q_() { return false; }

@@ -9,7 +9,7 @@ public class JsonToNBT {
     private final String s;
     private int i;
 
-    private JsonToNBT(String s) { this.s = s; }
+    public JsonToNBT(String s) { this.s = s; }
 
     /** getTagFromJson */
     public static NBTTagCompound func_180713_a(String text) throws NBTException {
@@ -126,5 +126,5 @@ public class JsonToNBT {
         return new NBTTagString(w);
     }
 
-    protected JsonToNBT() { this(""); }
+    public JsonToNBT() { this(""); }
 }

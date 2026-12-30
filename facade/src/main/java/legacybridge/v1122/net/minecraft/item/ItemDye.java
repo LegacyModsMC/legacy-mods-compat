@@ -6,7 +6,7 @@ package legacybridge.v1122.net.minecraft.item;
 public class ItemDye extends legacybridge.v1122.net.minecraft.item.Item {
     /** dyeColors: black (0) to white (15), 1.12.2's values. */
     public static int[] field_150922_c = {1973019, 11743532, 3887386, 5320730, 2437522, 8073150, 2651799, 11250603, 4408131, 14188952, 4312372, 14602026, 6719955, 12801229, 15435844, 15790320};
-    protected ItemDye() {}
+    public ItemDye() {}
     /** getSubItems: the 16 dyes */
     @Override public void func_150895_a(legacybridge.v1122.net.minecraft.creativetab.CreativeTabs tab, legacybridge.v1122.net.minecraft.util.NonNullList items) { if (func_194125_a(tab)) for (int m = 0; m < 16; m++) items.add(new legacybridge.v1122.net.minecraft.item.ItemStack(this, 1, m)); }
     /** a mod's own plant grows by its rules, any other the modern way; one bone meal is used up */
@@ -30,4 +30,7 @@ public class ItemDye extends legacybridge.v1122.net.minecraft.item.Item {
     public static void func_180617_a(legacybridge.v1122.net.minecraft.world.World p0, legacybridge.v1122.net.minecraft.util.math.BlockPos p1, int p2) {
         legacybridge.facade.Stub.hit("ItemDye.func_180617_a(Lnet/minecraft/world/World;Lnet/minecraft/util/math/BlockPos;I)V");
     }
+    // ---- added by tools/stubgen --merge
+    /** applyBonemeal without a player (dispensers, machines) */
+    public static boolean func_179234_a(legacybridge.v1122.net.minecraft.item.ItemStack stack, legacybridge.v1122.net.minecraft.world.World world, legacybridge.v1122.net.minecraft.util.math.BlockPos pos) { return applyBonemeal(stack, world, pos, null, null); }
 }

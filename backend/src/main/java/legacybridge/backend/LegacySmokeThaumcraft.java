@@ -414,6 +414,9 @@ final class LegacySmokeThaumcraft {
             level.setBlock(seedPos.offset(dx, -1, dz), net.minecraft.world.level.block.Blocks.STONE.defaultBlockState(), 2);
             for (int dy = 0; dy <= 3; dy++) level.setBlock(seedPos.offset(dx, dy, dz), net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(), 2);
         }
+        // every run adds 40 flux to this kept spot: at 138 a flux rift opened beside the seed and swallowed it (30 Dec). Start clean, last run's rift and seed gone
+        level.getEntitiesOfClass(LegacyBridgeEntity.class, new net.minecraft.world.phys.AABB(seedPos).inflate(24)).forEach(net.minecraft.world.entity.Entity::discard);
+        call(cls("thaumcraft.api.aura.AuraHelper"), "drainFlux", LegacyWorlds.get(level), toLegacy(seedPos), 10000F, false);
         fluxBefore = ((Number) call(cls("thaumcraft.api.aura.AuraHelper"), "getFlux", LegacyWorlds.get(level), toLegacy(seedPos))).floatValue();
         call(cls("thaumcraft.api.aura.AuraHelper"), "polluteAura", LegacyWorlds.get(level), toLegacy(seedPos), 40F, false); // flux: the spread rate follows the chunk's flux
         seed = spawnMob("thaumcraft.common.entities.monster.tainted.EntityTaintSeed", seedPos);
@@ -427,7 +430,7 @@ final class LegacySmokeThaumcraft {
         float flux = ((Number) call(cls("thaumcraft.api.aura.AuraHelper"), "getFlux", LegacyWorlds.get(level), toLegacy(seedPos))).floatValue();
         int taint = taintBlocks();
         RESULT.put("taint", "seed ticks " + seed.field_70173_aa + " (alive " + !seed.field_70128_L + "), flux " + fluxBefore + " -> " + flux + ", taint blocks around it " + taint + " (fibre, rock, soil...), floor under the seed now " + level.getBlockState(seedPos.below()).getBlock());
-        if (seed.field_70128_L || seed.field_70173_aa < 100) return "the taint seed was removed or did not tick";
+        if (seed.field_70128_L || seed.field_70173_aa < 100) return "the taint seed was removed or did not tick (" + LegacySmokeChickens.state(seed) + ")";
         return taint > 0 ? null : "no taint spread from the seed";
     }
 

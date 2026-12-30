@@ -64,4 +64,5 @@ public class EntityPlayerMP extends legacybridge.v1122.net.minecraft.entity.play
     // ---- added by tools/stubgen --merge
     /** sendAllContents */
     public void func_71110_a(legacybridge.v1122.net.minecraft.inventory.Container p0, legacybridge.v1122.net.minecraft.util.NonNullList p1) { legacybridge.facade.backend.Backend.Holder.get().resendInventory(this); }
+    public boolean field_71137_h; // isChangingQuantityOnly
 }

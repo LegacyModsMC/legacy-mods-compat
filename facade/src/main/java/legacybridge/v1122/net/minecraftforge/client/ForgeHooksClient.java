@@ -49,4 +49,11 @@ public class ForgeHooksClient {
         legacybridge.facade.Stub.hit("ForgeHooksClient.renderMainMenu(Lnet/minecraft/client/gui/GuiMainMenu;Lnet/minecraft/client/gui/FontRenderer;IILjava/lang/String;)Ljava/lang/String;");
         return null;
     }
+    /** getDamageModel. shortcut: the block's own look, not the cracks; the modern game draws its own cracks */
+    public static legacybridge.v1122.net.minecraft.client.renderer.block.model.IBakedModel getDamageModel(legacybridge.v1122.net.minecraft.client.renderer.block.model.IBakedModel model, legacybridge.v1122.net.minecraft.client.renderer.texture.TextureAtlasSprite cracks, legacybridge.v1122.net.minecraft.block.state.IBlockState state, legacybridge.v1122.net.minecraft.world.IBlockAccess world, legacybridge.v1122.net.minecraft.util.math.BlockPos pos) { return model; }
+    /** The model and its camera transform for that perspective (null: none) */
+    public static org.apache.commons.lang3.tuple.Pair handlePerspective(legacybridge.v1122.net.minecraft.client.renderer.block.model.IBakedModel p0, legacybridge.v1122.net.minecraft.client.renderer.block.model.ItemCameraTransforms.TransformType p1) {
+        var transforms = p0.func_177552_f();
+        return legacybridge.v1122.net.minecraftforge.client.model.PerspectiveMapWrapper.handlePerspective(p0, transforms == null ? null : legacybridge.v1122.net.minecraftforge.client.model.PerspectiveMapWrapper.getTransforms(transforms), p1);
+    }
 }

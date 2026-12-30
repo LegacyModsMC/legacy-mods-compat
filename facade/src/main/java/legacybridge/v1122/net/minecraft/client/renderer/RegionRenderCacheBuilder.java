@@ -12,5 +12,5 @@ public class RegionRenderCacheBuilder {
         legacybridge.facade.Stub.hit("RegionRenderCacheBuilder.func_179039_a(I)Lnet/minecraft/client/renderer/BufferBuilder;");
         return null;
     }
-    protected RegionRenderCacheBuilder() {}
+    public RegionRenderCacheBuilder() {}
 }

@@ -7,7 +7,7 @@ public class Gui {
     public float field_73735_i;
     public Gui() {}
     /** drawRect */
-    public static void func_73734_a(int l, int t, int r, int b, int color) { var d = legacybridge.facade.client.LegacyRender.draw(); if (d != null) d.fill(Math.min(l, r), Math.min(t, b), Math.max(l, r), Math.max(t, b), color); }
+    public static void func_73734_a(int l, int t, int r, int b, int color) { var d = legacybridge.facade.client.LegacyRender.draw(); if (d != null && !legacybridge.facade.client.LegacyRender.colorOff) d.fill(Math.min(l, r), Math.min(t, b), Math.max(l, r), Math.max(t, b), color); }
     /** drawString (with shadow) */
     /** drawCenteredString */
     public void func_73732_a(legacybridge.v1122.net.minecraft.client.gui.FontRenderer f, java.lang.String s, int x, int y, int color) { if (s != null) f.func_175063_a(s, x - f.func_78256_a(s) / 2, y, color); }

@@ -11,13 +11,6 @@ public class LegacyBridgeEntityBlock extends LegacyBridgeBlock implements Entity
         super(properties, legacy);
     }
 
-    /** Block events (addBlockEvent) go to the tile entity's receiveClientEvent, as vanilla's chests do. */
-    @Override
-    protected boolean triggerEvent(BlockState state, net.minecraft.world.level.Level level, net.minecraft.core.BlockPos pos, int id, int param) {
-        var be = level.getBlockEntity(pos);
-        return be != null && be.triggerEvent(id, param);
-    }
-
     @Override
     protected net.minecraft.world.phys.shapes.VoxelShape getOcclusionShape(BlockState state) {
         return state.getValue(OCCLUDES) ? super.getOcclusionShape(state) : net.minecraft.world.phys.shapes.Shapes.empty();
@@ -50,7 +43,10 @@ public class LegacyBridgeEntityBlock extends LegacyBridgeBlock implements Entity
     @Override
     protected net.minecraft.world.InteractionResult useWithoutItem(BlockState state, net.minecraft.world.level.Level level, BlockPos pos,
             net.minecraft.world.entity.player.Player player, net.minecraft.world.phys.BlockHitResult hit) {
-        if (!(player instanceof net.minecraft.server.level.ServerPlayer sp)) return net.minecraft.world.InteractionResult.SUCCESS; // the server decides
+        if (!(player instanceof net.minecraft.server.level.ServerPlayer sp)) {
+            if (level.isClientSide() && activates()) LegacyPlayerTick.Client.activate(player, this, state, pos, hit);
+            return net.minecraft.world.InteractionResult.SUCCESS; // the server decides
+        }
         return LegacyMenus.open(sp, pos, hit.getDirection(), hit.getLocation()) ? net.minecraft.world.InteractionResult.SUCCESS_SERVER : net.minecraft.world.InteractionResult.PASS;
     }
 
@@ -80,27 +76,6 @@ public class LegacyBridgeEntityBlock extends LegacyBridgeBlock implements Entity
         } finally {
             NeoForgeWorldAccess.BREAKING.remove();
         }
-    }
-
-    /** A cable joins towards each neighbour that is a legacy tile entity block (a machine or another cable). */
-    @Override
-    protected BlockState updateShape(BlockState state, net.minecraft.world.level.LevelReader level, net.minecraft.world.level.ScheduledTickAccess ticks, BlockPos pos,
-            net.minecraft.core.Direction dir, BlockPos neighbourPos, BlockState neighbourState, net.minecraft.util.RandomSource random) {
-        if (!isCable(state)) return state;
-        return state.setValue(net.minecraft.world.level.block.PipeBlock.PROPERTY_BY_DIRECTION.get(dir), neighbourState.getBlock() instanceof LegacyBridgeEntityBlock);
-    }
-
-    boolean isCable(BlockState state) { return connects() && state.getValue(meta()) == LegacyClientAssets.IC2_CABLE; }
-
-    /**
-     * The state with every side's join worked out (a cable just placed). shortcut: joins towards any legacy
-     * tile entity block, whether or not IC2 would connect there; ask IC2's cable connectivity when that matters.
-     */
-    BlockState withJoins(net.minecraft.world.level.LevelReader level, BlockPos pos, BlockState state) {
-        if (!isCable(state)) return state;
-        for (var e : net.minecraft.world.level.block.PipeBlock.PROPERTY_BY_DIRECTION.entrySet())
-            state = state.setValue(e.getValue(), level.getBlockState(pos.relative(e.getKey())).getBlock() instanceof LegacyBridgeEntityBlock);
-        return state;
     }
 
     @Override

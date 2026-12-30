@@ -12,7 +12,7 @@ public class TileEntityFurnace extends legacybridge.v1122.net.minecraft.tileenti
         int vanilla = legacybridge.facade.vanilla.VanillaContent.burnTime(stack.func_77973_b(), stack.func_77960_j());
         return vanilla > 0 ? vanilla : legacybridge.v1122.net.minecraftforge.fml.common.registry.GameRegistry.getFuelValue(stack);
     }
-    protected TileEntityFurnace() {}
+    public TileEntityFurnace() {}
     /** isItemFuel */
     public static boolean func_145954_b(legacybridge.v1122.net.minecraft.item.ItemStack p0) { return func_145952_a(p0) > 0; }
     // ---- added by tools/stubgen --merge

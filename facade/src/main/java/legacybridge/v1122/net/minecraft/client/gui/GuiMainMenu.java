@@ -4,7 +4,7 @@ package legacybridge.v1122.net.minecraft.client.gui;
 
 @SuppressWarnings({"all", "unchecked", "rawtypes"})
 public class GuiMainMenu extends legacybridge.v1122.net.minecraft.client.gui.GuiScreen {
-    protected GuiMainMenu() {}
+    public GuiMainMenu() {}
     // ---- added by tools/stubgen --merge
     public void func_73878_a(boolean p0, int p1) {
         legacybridge.facade.Stub.hit("GuiMainMenu.func_73878_a(ZI)V");

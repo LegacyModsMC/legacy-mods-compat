@@ -8,8 +8,8 @@ public abstract class EntityAgeable extends legacybridge.v1122.net.minecraft.ent
     public EntityAgeable(legacybridge.v1122.net.minecraft.world.World world) { super(world); }
     /** Breeding age: negative = baby, positive = breeding cooldown (1.12.2 growingAge). */
     protected int growingAge;
-    @Override protected void func_70014_b(legacybridge.v1122.net.minecraft.nbt.NBTTagCompound nbt) { super.func_70014_b(nbt); nbt.func_74768_a("Age", func_70874_b()); }
-    @Override protected void func_70037_a(legacybridge.v1122.net.minecraft.nbt.NBTTagCompound nbt) { super.func_70037_a(nbt); func_70873_a(nbt.func_74762_e("Age")); }
+    @Override public void func_70014_b(legacybridge.v1122.net.minecraft.nbt.NBTTagCompound nbt) { super.func_70014_b(nbt); nbt.func_74768_a("Age", func_70874_b()); }
+    @Override public void func_70037_a(legacybridge.v1122.net.minecraft.nbt.NBTTagCompound nbt) { super.func_70037_a(nbt); func_70873_a(nbt.func_74762_e("Age")); }
     @Override public boolean func_70631_g_() { return growingAge < 0; }
     /** onLivingUpdate, server: a baby grows up and a parent's breeding cooldown runs out, one tick at a time (as 1.12.2) */
     @Override public void func_70636_d() {
@@ -25,4 +25,10 @@ public abstract class EntityAgeable extends legacybridge.v1122.net.minecraft.ent
     // ---- added by tools/stubgen --merge
     /** createChild: abstract in 1.12.2; null = no baby (each animal class makes its own) */
     public legacybridge.v1122.net.minecraft.entity.EntityAgeable func_90011_a(legacybridge.v1122.net.minecraft.entity.EntityAgeable mate) { return null; }
+    // ---- added by tools/stubgen --merge
+    /** ageUp by that many seconds; a baby stops at grown up. shortcut: no "forced age" sparkles */
+    public void func_175501_a(int seconds, boolean updateForcedAge) {
+        int age = func_70874_b() + seconds * 20;
+        func_70873_a(func_70874_b() < 0 && age > 0 ? 0 : age);
+    }
 }

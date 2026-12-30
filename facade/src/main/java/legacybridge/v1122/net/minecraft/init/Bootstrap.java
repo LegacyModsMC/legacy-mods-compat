@@ -5,7 +5,7 @@ package legacybridge.v1122.net.minecraft.init;
 @SuppressWarnings({"all", "unchecked", "rawtypes"})
 public class Bootstrap {
     public static java.io.PrintStream field_179872_a;
-    protected Bootstrap() {}
+    public Bootstrap() {}
     // ---- added by tools/stubgen --merge
     public static boolean func_179869_a() {
         return true; // isRegistered

@@ -15,7 +15,7 @@ public class BiomeDecorator {
     public int field_76802_A = 2; // flowersPerChunk
     public int field_76803_B = 1; // grassPerChunk
     public int field_76798_D; // mushroomsPerChunk
-    protected BiomeDecorator() {}
+    public BiomeDecorator() {}
     public BiomeDecorator(boolean unused) {}
 
     /**

@@ -11,8 +11,8 @@ import org.objectweb.asm.tree.*;
 final class Java25Fixes {
     private Java25Fixes() {}
 
-    /** authlib GameProfile (a record since 2025): 1.12.2 getter -> record accessor, same descriptor. */
-    private static final java.util.Map<String, String> GAME_PROFILE = java.util.Map.of("getName", "name", "getId", "id", "getProperties", "properties");
+
+    private static final String LAUNCH_LOADER = LegacyRelocator.FACADE_ROOT + "net/minecraft/launchwrapper/LaunchClassLoader";
 
     static void apply(ClassNode node) {
         for (MethodNode m : node.methods)
@@ -30,6 +30,25 @@ final class Java25Fixes {
                     call.desc = "(Ljava/lang/Class;" + call.desc.substring(1);
                     call.owner = "legacybridge/facade/Compat";
                 }
+                // a mod that makes classes reflects on ClassLoader.defineClass, closed since JDK 16: the facade answers with its own
+                else if (insn instanceof MethodInsnNode call && call.getOpcode() == Opcodes.INVOKEVIRTUAL && call.owner.equals("java/lang/Class") && call.name.equals("getDeclaredMethod")) {
+                    call.setOpcode(Opcodes.INVOKESTATIC);
+                    call.desc = "(Ljava/lang/Class;" + call.desc.substring(1);
+                    call.owner = "legacybridge/facade/Compat";
+                }
+                // ASM 5 took any text for a type's descriptor, today's throws (Forge Multipart asks with bare class names)
+                else if (insn instanceof MethodInsnNode call && call.getOpcode() == Opcodes.INVOKESTATIC && call.owner.equals("org/objectweb/asm/Type") && call.name.equals("getType") && call.desc.startsWith("(Ljava/lang/String;)")) {
+                    call.owner = "legacybridge/facade/Compat";
+                    call.name = "asmType";
+                }
+                // 1.12.2's loader called every failed load "class not found", which mods catch when trying for an optional class
+                else if (insn instanceof MethodInsnNode call && call.getOpcode() == Opcodes.INVOKESTATIC && call.owner.equals("java/lang/Class") && call.name.equals("forName")
+                        && (call.desc.startsWith("(Ljava/lang/String;)") || call.desc.startsWith("(Ljava/lang/String;ZLjava/lang/ClassLoader;)"))) {
+                    call.owner = "legacybridge/facade/Compat";
+                }
+                // 1.12.2's class loader was a LaunchClassLoader; mods cast theirs to it
+                else if (insn instanceof TypeInsnNode cast && cast.getOpcode() == Opcodes.CHECKCAST && cast.desc.equals(LAUNCH_LOADER))
+                    m.instructions.set(insn, new MethodInsnNode(Opcodes.INVOKESTATIC, "legacybridge/facade/Compat", "launchLoader", "(Ljava/lang/Object;)L" + LAUNCH_LOADER + ";", false));
                 // authlib's UUIDTypeAdapter lost its static helpers (ProjectEX's sharing book); UndashedUuid is their replacement
                 else if (insn instanceof MethodInsnNode call && call.owner.equals("com/mojang/util/UUIDTypeAdapter") && call.getOpcode() == Opcodes.INVOKESTATIC
                         && (call.name.equals("fromUUID") || call.name.equals("fromString"))) {
@@ -48,14 +67,25 @@ final class Java25Fixes {
                     call.name = "threadStop";
                     call.desc = "(Ljava/lang/Thread;Ljava/lang/Throwable;)V";
                 }
+                else if (insn instanceof MethodInsnNode call && call.owner.equals("com/mojang/authlib/properties/Property") && call.desc.equals("()Ljava/lang/String;") && call.name.startsWith("get"))
+                    call.name = call.name.substring(3).toLowerCase(java.util.Locale.ROOT); // a record now: getValue -> value
                 else if (insn instanceof MethodInsnNode call && call.owner.equals("com/mojang/authlib/GameProfile") && call.desc.startsWith("()")) {
-                    if (GAME_PROFILE.containsKey(call.name)) call.name = GAME_PROFILE.get(call.name);
-                    else if (call.name.equals("isComplete") && call.desc.equals("()Z")) { // gone: same test in the facade
+                    // a record since 2025 that refuses a missing name or id; the facade gives 1.12.2's answers
+                    if (call.name.equals("getProperties")) call.name = "properties";
+                    else if (call.name.equals("isComplete") || call.name.equals("getName") || call.name.equals("getId")) {
                         call.setOpcode(Opcodes.INVOKESTATIC);
                         call.owner = "legacybridge/facade/Compat";
-                        call.name = "gameProfileComplete";
-                        call.desc = "(Lcom/mojang/authlib/GameProfile;)Z";
+                        call.name = "gameProfile" + call.name.replaceFirst("^(get|is)", "");
+                        call.desc = "(Lcom/mojang/authlib/GameProfile;" + call.desc.substring(1);
                     }
+                }
+                else if (insn instanceof MethodInsnNode call && call.owner.equals("com/mojang/authlib/GameProfile") && call.name.equals("<init>") && call.desc.equals("(Ljava/util/UUID;Ljava/lang/String;)V")) {
+                    InsnList i = new InsnList(); // id, name -> neither null
+                    i.add(new MethodInsnNode(Opcodes.INVOKESTATIC, "legacybridge/facade/Compat", "someName", "(Ljava/lang/String;)Ljava/lang/String;", false));
+                    i.add(new org.objectweb.asm.tree.InsnNode(Opcodes.SWAP));
+                    i.add(new MethodInsnNode(Opcodes.INVOKESTATIC, "legacybridge/facade/Compat", "someId", "(Ljava/util/UUID;)Ljava/util/UUID;", false));
+                    i.add(new org.objectweb.asm.tree.InsnNode(Opcodes.SWAP));
+                    m.instructions.insertBefore(call, i);
                 }
         // 1.12.2 code writes static final fields by reflection, which Java 25 refuses: Forge's EnumHelper (an enum's values array) and @ObjectHolder,
         // GraviSuite (IC2's list of keys), any mod that unlocks another's. So they lose FINAL, but for constants (inlined by javac), enum constants,

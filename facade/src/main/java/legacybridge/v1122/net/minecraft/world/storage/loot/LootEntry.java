@@ -14,5 +14,15 @@ public abstract class LootEntry {
     public int legacyBridgeWeight(float luck) { return Math.max(0, (int) Math.floor(field_186364_c + field_186365_d * luck)); }
     public boolean legacyBridgeTest(java.util.Random rand, boolean byPlayer, int looting) { for (var c : conditions) if (!c.legacyBridgeTest(rand, byPlayer, looting)) return false; return true; }
     /** the stacks this entry makes when picked */
-    public abstract void legacyBridgeAdd(java.util.List<legacybridge.v1122.net.minecraft.item.ItemStack> out, java.util.Random rand, boolean byPlayer, int looting);
+    public void legacyBridgeAdd(java.util.List<legacybridge.v1122.net.minecraft.item.ItemStack> out, java.util.Random rand, boolean byPlayer, int looting) {
+        func_186363_a(out, rand, new LootContext()); // a mod's own entry class
+    }
+    // ---- added by tools/stubgen --merge
+    /** addLoot: what a mod's own entry overrides */
+    public void func_186363_a(java.util.Collection p0, java.util.Random p1, legacybridge.v1122.net.minecraft.world.storage.loot.LootContext p2) {
+        legacybridge.facade.Stub.hit("LootEntry.func_186363_a(Ljava/util/Collection;Ljava/util/Random;Lnet/minecraft/world/storage/loot/LootContext;)V");
+    }
+    protected void func_186362_a(com.google.gson.JsonObject p0, com.google.gson.JsonSerializationContext p1) {
+        legacybridge.facade.Stub.hit("LootEntry.func_186362_a(Lcom/google/gson/JsonObject;Lcom/google/gson/JsonSerializationContext;)V");
+    }
 }

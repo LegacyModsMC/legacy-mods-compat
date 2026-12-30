@@ -8,4 +8,9 @@ public class WorldSettings {
         legacybridge.facade.Stub.hit("WorldSettings.<init>(JLnet/minecraft/world/GameType;ZZLnet/minecraft/world/WorldType;)V");
     }
     protected WorldSettings() {}
+    // ---- added by tools/stubgen --merge
+    public legacybridge.v1122.net.minecraft.world.WorldSettings func_77166_b() {
+        legacybridge.facade.Stub.hit("WorldSettings.func_77166_b()Lnet/minecraft/world/WorldSettings;");
+        return this;
+    }
 }

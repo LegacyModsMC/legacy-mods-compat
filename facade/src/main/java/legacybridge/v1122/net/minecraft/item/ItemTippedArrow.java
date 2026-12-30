@@ -4,5 +4,5 @@ package legacybridge.v1122.net.minecraft.item;
 
 @SuppressWarnings({"all", "unchecked", "rawtypes"})
 public class ItemTippedArrow extends legacybridge.v1122.net.minecraft.item.ItemArrow {
-    protected ItemTippedArrow() {}
+    public ItemTippedArrow() {}
 }

@@ -26,6 +26,16 @@ class GlStateTest {
         return quads.get(quads.size() - 1);
     }
 
+    /** Mods turn the light map off by switching to its unit first: the picture stays. */
+    @Test void lightMapUnitLeavesThePictureAlone() {
+        GlStateManager.func_179138_g(legacybridge.v1122.net.minecraft.client.renderer.OpenGlHelper.field_77476_b);
+        GlStateManager.func_179090_x();
+        GlStateManager.func_179138_g(legacybridge.v1122.net.minecraft.client.renderer.OpenGlHelper.field_77478_a);
+        assertFalse(LegacyRender.textureOff);
+        GlStateManager.func_179090_x();
+        assertTrue(LegacyRender.textureOff);
+    }
+
     @Test void rawBlendIsGlStateManagersAndDoesNotLeak() {
         GL11.glEnable(BLEND);
         GL11.glBlendFunc(770, 771);

@@ -3,7 +3,7 @@
 package legacybridge.v1122.net.minecraftforge.registries;
 
 @SuppressWarnings({"all", "unchecked", "rawtypes"})
-public interface IForgeRegistryModifiable extends legacybridge.v1122.net.minecraftforge.registries.IForgeRegistry {
+public interface IForgeRegistryModifiable<V> extends legacybridge.v1122.net.minecraftforge.registries.IForgeRegistry {
     default void clear() {
         legacybridge.facade.Stub.hit("IForgeRegistryModifiable.clear()V");
     }

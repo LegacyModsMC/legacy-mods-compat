@@ -4,9 +4,19 @@ package legacybridge.v1122.net.minecraftforge.fml.common;
 
 @SuppressWarnings({"all", "unchecked", "rawtypes"})
 public class DummyModContainer implements legacybridge.v1122.net.minecraftforge.fml.common.ModContainer {
-    protected DummyModContainer() {}
+    private final ModMetadata metadata;
+    public DummyModContainer() { this(new ModMetadata()); }
     // ---- added by tools/stubgen --merge
     public DummyModContainer(legacybridge.v1122.net.minecraftforge.fml.common.ModMetadata p0) {
-        legacybridge.facade.Stub.hit("DummyModContainer.<init>(Lnet/minecraftforge/fml/common/ModMetadata;)V");
+        metadata = p0;
     }
+    @Override public String getModId() { return metadata.modId; }
+    @Override public String getName() { return metadata.name; }
+    public String getVersion() { return metadata.version; }
+    @Override public String getDisplayVersion() { return metadata.version; }
+    @Override public ModMetadata getMetadata() { return metadata; }
+    @Override public Object getMod() { return null; }
+    @Override public java.io.File getSource() { return null; }
+    /** Subscribe to the container's own bus; false = this container takes no events. */
+    public boolean registerBus(com.google.common.eventbus.EventBus bus, LoadController controller) { return false; }
 }

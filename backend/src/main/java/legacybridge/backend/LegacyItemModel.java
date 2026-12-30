@@ -14,11 +14,10 @@ import net.minecraft.world.item.ItemStack;
  * item is drawn. The generated item definition names it {"type": "legacybridge:legacy_custom", "look": "custom|..."}.
  * Held, dropped and GUI placement: vanilla's item/generated transforms, which 1.12.2's flat mod items inherited.
  * A model that gives its own 1.12.2 transforms (getItemCameraTransforms: BuildCraft's engines, drawn as angled blocks) uses those.
- * shortcut: a model that only overrides Forge's handlePerspective (a matrix) isn't asked; ask it when such a mod's item sits wrong.
  */
 final class LegacyItemModel implements ItemModel {
     static final net.minecraft.resources.Identifier GENERATED = net.minecraft.resources.Identifier.withDefaultNamespace("item/generated");
-    static final net.minecraft.resources.Identifier TYPE = net.minecraft.resources.Identifier.fromNamespaceAndPath("legacybridge", "legacy_custom");
+    static final net.minecraft.resources.Identifier TYPE = net.minecraft.resources.Identifier.parse(LegacyClientAssets.CUSTOM_TYPE);
 
     record Unbaked(String look) implements ItemModel.Unbaked {
         static final MapCodec<Unbaked> CODEC = RecordCodecBuilder.mapCodec(i -> i.group(Codec.STRING.fieldOf("look").forGetter(Unbaked::look)).apply(i, Unbaked::new));
@@ -69,7 +68,7 @@ final class LegacyItemModel implements ItemModel {
                 boolean all = true;
                 for (var p : overrides.get(i).getKey().entrySet()) {
                     var getter = legacy.func_77973_b().func_185045_a(new legacybridge.v1122.net.minecraft.util.ResourceLocation(p.getKey()));
-                    try { all &= getter != null && getter.func_185085_a(legacy, legacybridge.v1122.net.minecraft.client.Minecraft.func_71410_x().field_71441_e, null) >= p.getValue(); }
+                    try { all &= getter != null && getter.func_185085_a(legacy, legacybridge.v1122.net.minecraft.client.Minecraft.func_71410_x().field_71441_e, holder(owner)) >= p.getValue(); }
                     catch (RuntimeException e) { all = false; }
                 }
                 if (all) { pick = overrides.get(i).getValue(); break; }
@@ -78,7 +77,7 @@ final class LegacyItemModel implements ItemModel {
         }
     }
 
-    static final net.minecraft.resources.Identifier MESH_TYPE = net.minecraft.resources.Identifier.fromNamespaceAndPath("legacybridge", "legacy_mesh");
+    static final net.minecraft.resources.Identifier MESH_TYPE = net.minecraft.resources.Identifier.parse(LegacyClientAssets.MESH_TYPE);
 
     /** An item whose mod's mesh definition picks its model per stack: the models it can name, by their 1.12.2 location. */
     static final class Mesh implements ItemModel {
@@ -113,7 +112,8 @@ final class LegacyItemModel implements ItemModel {
     private final String look;
     private final org.joml.Matrix4fc transform;
     private final net.minecraft.client.resources.model.cuboid.ItemTransforms transforms;
-    private boolean failed;
+    /** Stacks whose model threw (each logged once): one bad cover mustn't blank every other (Multipart's microblocks). */
+    private final java.util.Set<String> failed = java.util.concurrent.ConcurrentHashMap.newKeySet();
     /** A resource reload makes a new model, so sprites never go stale. */
     private final LegacyLooks.KnownQuads known = new LegacyLooks.KnownQuads();
 
@@ -122,32 +122,61 @@ final class LegacyItemModel implements ItemModel {
     @Override
     public void update(ItemStackRenderState state, ItemStack stack, net.minecraft.client.renderer.item.ItemModelResolver resolver, net.minecraft.world.item.ItemDisplayContext context,
                        net.minecraft.client.multiplayer.ClientLevel level, net.minecraft.world.entity.ItemOwner owner, int seed) {
-        if (failed) return;
+        var legacyStack = LegacyStacks.toLegacy(stack);
+        if (legacyStack == null) return;
+        String kind = context + " " + legacyStack.func_77960_j() + " " + legacyStack.func_77978_p();
+        if (failed.contains(kind)) return;
         try {
             var model = LegacyLooks.customModel(look);
-            var legacyStack = LegacyStacks.toLegacy(stack);
-            if (model == null || legacyStack == null) return;
+            if (model == null) return;
             var mc = legacybridge.v1122.net.minecraft.client.Minecraft.func_71410_x();
             var overrides = model.func_188617_f();
-            var forStack = overrides == null ? model : overrides.handleItemState(model, legacyStack, mc.field_71441_e, null);
+            var forStack = overrides == null ? model : overrides.handleItemState(model, legacyStack, mc.field_71441_e, holder(owner));
             if (forStack == null) forStack = model;
+            if (forStack.func_188618_c()) { LegacyBuiltinItem.byModel(state, this, legacyStack, forStack, context, transform); return; }
+            var own = ownTransform(forStack, context);
+            org.joml.Matrix4f local = null;
+            try { // always asked, as Forge did (iChunUtil's models remember the view); its matrix counts for a model that gives no camera transforms (Logistics Pipes' blocks)
+                var placed = forStack.handlePerspective(legacybridge.v1122.net.minecraft.client.renderer.block.model.ItemCameraTransforms.TransformType.valueOf(context.name()));
+                if (own == null) local = byPerspective(placed, context);
+                if (local != null && placed.getLeft() instanceof legacybridge.v1122.net.minecraft.client.renderer.block.model.IBakedModel m) forStack = m;
+            } catch (IllegalArgumentException newer) { } // views newer than 1.12.2 (on a shelf)
             var quads = new java.util.ArrayList<net.minecraft.client.resources.model.geometry.BakedQuad>();
             var colours = new it.unimi.dsi.fastutil.ints.IntArrayList();
-            for (int i = 0; i < 7; i++)
-                quads.addAll(LegacyLooks.convert(forStack.func_188616_a(null, i < 6 ? legacybridge.v1122.net.minecraft.util.EnumFacing.values()[i] : null, 0L), com.mojang.blaze3d.platform.Transparency.TRANSLUCENT, colours, known.ifUseful()));
+            java.util.List<legacybridge.facade.client.LegacyWorldRender.Quad> drawn;
+            var buffer = legacybridge.v1122.net.minecraft.client.renderer.Tessellator.func_178181_a().func_178180_c();
+            legacybridge.facade.client.LegacyWorldRender.begin();
+            buffer.func_181668_a(7, legacybridge.v1122.net.minecraft.client.renderer.vertex.DefaultVertexFormats.field_176599_b); // 1.12.2 was collecting the item's quads now; iChunUtil's models draw themselves by hand only then
+            try {
+                for (int i = 0; i < 7; i++)
+                    quads.addAll(LegacyLooks.convert(forStack.func_188616_a(null, i < 6 ? legacybridge.v1122.net.minecraft.util.EnumFacing.values()[i] : null, 0L), com.mojang.blaze3d.platform.Transparency.TRANSLUCENT, colours, known.ifUseful()));
+            } finally {
+                buffer.func_178977_d();
+                drawn = legacybridge.facade.client.LegacyWorldRender.end();
+            }
+            if (!drawn.isEmpty()) LegacyBuiltinItem.layer(state, this, legacyStack, drawn, local != null ? new org.joml.Matrix4f(local).mul(transform) : transform, own != null ? own : local != null ? net.minecraft.client.resources.model.cuboid.ItemTransform.NO_TRANSFORM : transforms.getTransform(context));
             state.appendModelIdentityElement(this);
             state.appendModelIdentityElement(legacyStack.func_77978_p() == null ? "" : legacyStack.func_77978_p().toString()); // re-drawn when the stack's data changes
             var layer = state.newLayer();
             layer.setQuads(ItemQuads.split(quads));
-            var own = ownTransform(forStack, context);
-            layer.setUsesBlockLight(own != null && gui3d(forStack)); // 1.12.2 lit 3D items (isGui3d) like blocks
-            layer.setLocalTransform(transform);
-            layer.setItemTransform(own != null ? own : transforms.getTransform(context));
+            layer.setUsesBlockLight((own != null || local != null) && gui3d(forStack)); // 1.12.2 lit 3D items (isGui3d) like blocks
+            layer.setLocalTransform(local != null ? local.mul(transform) : transform);
+            layer.setItemTransform(own != null ? own : local != null ? net.minecraft.client.resources.model.cuboid.ItemTransform.NO_TRANSFORM : transforms.getTransform(context));
             layer.tintLayers().addAll(colours);
         } catch (RuntimeException | LinkageError e) {
-            failed = true;
-            LegacyBridgeMod.LOG.error("legacy item model {} failed to draw; drawing nothing from now on", look, e);
+            if (failed.add(kind)) LegacyBridgeMod.LOG.error("legacy item model {} failed to draw {}; this one stays blank", look, kind, e);
         }
+    }
+
+    /** Who holds the stack, as 1.12.2 told the model (Portal Gun asks which hand); null for one nobody holds. */
+    private static legacybridge.v1122.net.minecraft.entity.EntityLivingBase holder(net.minecraft.world.entity.ItemOwner owner) {
+        return owner != null && owner.asLivingEntity() != null && LegacyBridgeEntity.riderOf(owner.asLivingEntity()) instanceof legacybridge.v1122.net.minecraft.entity.EntityLivingBase l ? l : null;
+    }
+
+    /** A handlePerspective answer as a local transform (1.12.2 applied the matrix, then centred the model), or null when it gives no matrix. */
+    static org.joml.Matrix4f byPerspective(org.apache.commons.lang3.tuple.Pair<?, ?> placed, net.minecraft.world.item.ItemDisplayContext context) {
+        var local = new org.joml.Matrix4f().translation(0.5F, 0.5F, 0.5F);
+        return LegacyBuiltinItem.perspective(local, placed, context) ? local.translate(-0.5F, -0.5F, -0.5F) : null;
     }
 
     /** The 1.12.2 model's own transform for this view, or null when it gives none (or only the identity default). */

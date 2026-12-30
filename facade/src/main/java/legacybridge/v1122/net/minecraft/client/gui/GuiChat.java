@@ -4,5 +4,5 @@ package legacybridge.v1122.net.minecraft.client.gui;
 
 @SuppressWarnings({"all", "unchecked", "rawtypes"})
 public class GuiChat extends legacybridge.v1122.net.minecraft.client.gui.GuiScreen implements legacybridge.v1122.net.minecraft.util.ITabCompleter {
-    protected GuiChat() {}
+    public GuiChat() {}
 }

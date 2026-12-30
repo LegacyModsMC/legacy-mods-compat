@@ -82,6 +82,20 @@ public final class LegacyLifecycle {
                 .add(className.replace('/', '.'));
     }
 
+    /** An annotation in the mod's jar, on a class (member null), field or method. */
+    public static void addAnnotation(String modId, String annotationDesc, String className, String member, Map<String, Object> values) {
+        LegacyModContainer c = Loader.instance().legacyContainer(modId);
+        c.annotationTable.computeIfAbsent(annotationDesc, k -> new ArrayList<>()).add(new AnnotationUse(c, className.replace('/', '.'), member, values));
+    }
+
+    /** Where an annotation is used and with what values, known without loading the classes (FML's ASMDataTable). */
+    public record AnnotationUse(LegacyModContainer mod, String className, String member, Map<String, Object> values) {}
+    public static List<AnnotationUse> annotationUses(String annotationDesc) {
+        List<AnnotationUse> out = new ArrayList<>();
+        for (LegacyModContainer c : orderedMods()) if (c.failedStep == null) out.addAll(c.annotationTable.getOrDefault(annotationDesc, List.of()));
+        return out;
+    }
+
     /** {@code @CapabilityInject} on a static field or method of a class in the mod's jar. */
     public static void addCapabilityInject(String modId, String ownerClass, String member, boolean method) {
         Loader.instance().legacyContainer(modId).capabilityInjects.add(new LegacyModContainer.CapInject(ownerClass.replace('/', '.'), member, method));
@@ -91,7 +105,8 @@ public final class LegacyLifecycle {
     private static void injectCapabilities() {
         // Forge registered its own capabilities at start-up
         for (Class<?> forge : new Class<?>[] {legacybridge.v1122.net.minecraftforge.fluids.capability.CapabilityFluidHandler.class,
-                legacybridge.v1122.net.minecraftforge.items.CapabilityItemHandler.class, legacybridge.v1122.net.minecraftforge.energy.CapabilityEnergy.class})
+                legacybridge.v1122.net.minecraftforge.items.CapabilityItemHandler.class, legacybridge.v1122.net.minecraftforge.energy.CapabilityEnergy.class,
+                legacybridge.v1122.net.minecraftforge.common.model.animation.CapabilityAnimation.class})
             try { Class.forName(forge.getName(), true, forge.getClassLoader()); } catch (ClassNotFoundException e) { throw new IllegalStateException(e); }
         for (LegacyModContainer c : orderedMods()) {
             if (c.mod() == null || c.failedStep != null) continue;
@@ -235,17 +250,26 @@ public final class LegacyLifecycle {
 
     /**
      * Forge's @ObjectHolder: after each registry event, static fields of annotated classes (class value = modid prefix, field
-     * value or name = path) get what the registries hold under that name (Java25Fixes makes those fields non-final).
-     * shortcut: class-level @ObjectHolder only (not annotated fields of other classes); upgrade when a mod needs that.
+     * value or name = path), and annotated fields of any class (value = full name), get what the registries hold under that name
+     * (Java25Fixes makes those fields non-final).
      */
     private static void injectObjectHolders() {
         var holder = legacybridge.v1122.net.minecraftforge.fml.common.registry.GameRegistry.ObjectHolder.class;
-        for (Class<?> c : annotatedClasses("Lnet/minecraftforge/fml/common/registry/GameRegistry$ObjectHolder;")) {
-            String prefix = c.getAnnotation(holder).value();
+        String desc = "Lnet/minecraftforge/fml/common/registry/GameRegistry$ObjectHolder;";
+        Set<Class<?>> classes = new LinkedHashSet<>(annotatedClasses(desc));
+        for (AnnotationUse use : annotationUses(desc)) {
+            if (use.member() == null || use.mod().mod() == null) continue;
+            try { classes.add(Class.forName(use.className(), true, use.mod().mod().getClass().getClassLoader())); }
+            catch (ClassNotFoundException | LinkageError e) { org.apache.logging.log4j.LogManager.getLogger("LegacyBridge").warn("@ObjectHolder class {} not loadable", use.className(), e); }
+        }
+        for (Class<?> c : classes) {
+            var whole = c.getAnnotation(holder);
+            String prefix = whole == null ? "minecraft" : whole.value();
             for (Field f : c.getDeclaredFields()) {
                 int m = f.getModifiers();
                 if (!Modifier.isStatic(m) || Modifier.isFinal(m)) continue;
                 var fh = f.getAnnotation(holder);
+                if (fh == null && whole == null) continue;
                 String name = fh != null ? fh.value() : f.getName();
                 var rl = name.contains(":") ? new legacybridge.v1122.net.minecraft.util.ResourceLocation(name)
                         : new legacybridge.v1122.net.minecraft.util.ResourceLocation(prefix, name);

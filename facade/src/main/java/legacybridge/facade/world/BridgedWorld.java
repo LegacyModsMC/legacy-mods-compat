@@ -33,8 +33,8 @@ public class BridgedWorld extends legacybridge.v1122.net.minecraft.world.World {
         this.field_175730_i = new TickList(); // tickableTileEntities
         // shortcut: legacy code sees no players or entities yet (e.g. IC2 machine sound/animation events reach no one); add legacy player wrappers with GUIs.
         this.field_73010_i = new java.util.ArrayList(); // playerEntities
-        this.field_72996_f = new java.util.ArrayList(); // loadedEntityList
-        this.field_73011_w = provider(access.dimension()); // provider
+        this.field_72996_f = new LoadedEntities(); // loadedEntityList
+        this.field_73011_w = provider(access.dimension()).legacyBridgeAttach(this); // provider
         // a mod's own dimension (D22): its provider class, set up as 1.12.2 did (setWorld -> init makes its biome provider)
         int dim = access.dimension();
         if (legacybridge.v1122.net.minecraftforge.common.DimensionManager.isDimensionRegistered(dim)) {
@@ -43,7 +43,7 @@ public class BridgedWorld extends legacybridge.v1122.net.minecraft.world.World {
                 if (own != null) { this.field_73011_w = own; own.func_76558_a(this); }
             } catch (RuntimeException | LinkageError e) {
                 org.apache.logging.log4j.LogManager.getLogger("LegacyBridge").error("dimension {}: the mod's world provider failed, using the bridge's", dim, e);
-                this.field_73011_w = provider(dim);
+                this.field_73011_w = provider(dim).legacyBridgeAttach(this);
             }
         }
     }
@@ -71,9 +71,7 @@ public class BridgedWorld extends legacybridge.v1122.net.minecraft.world.World {
     /** Asked by every mob every tick, so looked up once per class. */
     private static final ClassValue<Boolean> OWN_SKY = new ClassValue<>() {
         @Override protected Boolean computeValue(Class<?> type) {
-            for (Class<?> c = type; c != legacybridge.v1122.net.minecraft.world.WorldProvider.class; c = c.getSuperclass())
-                for (var m : c.getDeclaredMethods()) if (m.getName().equals("func_76563_a")) return true;
-            return false;
+            return legacybridge.facade.Overrides.has(type, legacybridge.v1122.net.minecraft.world.WorldProvider.class, "func_76563_a");
         }
     };
     /** getCelestialAngle: 1.12.2's own curve over the 24000-tick day (World.func_72929_e makes radians of it) */
@@ -95,6 +93,18 @@ public class BridgedWorld extends legacybridge.v1122.net.minecraft.world.World {
         float eased = 1F - (float) ((Math.cos(f * Math.PI) + 1D) / 2D);
         return f + (eased - f) / 3F;
     }
+    // ---- the sky, as a mod's own sky renderer asks (1.12.2 World handed each of these to the provider)
+    /** getSkyColor */
+    @Override public legacybridge.v1122.net.minecraft.util.math.Vec3d func_72833_a(legacybridge.v1122.net.minecraft.entity.Entity camera, float partialTicks) { return field_73011_w.getSkyColor(camera, partialTicks); }
+    /** getCloudColour */
+    @Override public legacybridge.v1122.net.minecraft.util.math.Vec3d func_72824_f(float partialTicks) { return field_73011_w.getCloudColor(partialTicks); }
+    /** getStarBrightness: none by day, half at most in the night (1.12.2's curve) */
+    @Override public float func_72880_h(float partialTicks) {
+        float f = Math.clamp(1F - ((float) Math.cos(func_72826_c(partialTicks) * Math.PI * 2D) * 2F + 0.25F), 0F, 1F);
+        return f * f * 0.5F;
+    }
+    /** getHorizon */
+    @Override public double func_72919_O() { return field_73011_w.getHorizon(); }
     /** isRaining */
     @Override public boolean func_72896_J() { return access != null && access.raining(); }
     /** isThundering */
@@ -235,11 +245,13 @@ public class BridgedWorld extends legacybridge.v1122.net.minecraft.world.World {
     @Override public void func_175690_a(BlockPos pos, TileEntity te) {
         TileEntity old = func_175625_s(pos);
         if (old != null && old != te) removeLoaded(old);
+        if (te != null) { // before it is stored, as 1.12.2's chunk: storing saves it, and OpenModsLib only has its data once validated
+            te.func_145834_a(this);       // setWorld
+            te.func_174878_a(pos);        // setPos
+            te.func_145829_t();           // validate
+        }
         access.setTileEntity(pos.func_177958_n(), pos.func_177956_o(), pos.func_177952_p(), te);
         if (te == null) return;
-        te.func_145834_a(this);       // setWorld
-        te.func_174878_a(pos);        // setPos
-        te.func_145829_t();           // validate
         if (!field_147482_g.contains(te)) field_147482_g.add(te);
         if (te instanceof ITickable && !field_175730_i.contains(te)) field_175730_i.add(te);
         te.onLoad();
@@ -290,6 +302,11 @@ public class BridgedWorld extends legacybridge.v1122.net.minecraft.world.World {
     @Override public int func_72800_K() { return legacybridge.v1122.net.minecraftforge.fml.common.registry.GameRegistry.GENERATING.get() ? Math.min(256, access.worldHeight()) : access.worldHeight(); }
     /** getHeight(pos): the same x/z at the column's height (BuildCraft's oil lakes sit on the terrain) */
     @Override public BlockPos func_175645_m(BlockPos pos) { return new BlockPos(pos.func_177958_n(), access.height(pos.func_177958_n(), pos.func_177952_p()), pos.func_177952_p()); }
+    /** getHeight(x, z) */
+    @Override public int func_189649_b(int x, int z) { return access.height(x, z); }
+    /** canSnowAt and canBlockFreezeNoWater: a mod's chunk generator lays snow and ice with these. */
+    @Override public boolean func_175708_f(BlockPos p, boolean checkLight) { return access.snows(p.func_177958_n(), p.func_177956_o(), p.func_177952_p()); }
+    @Override public boolean func_175675_v(BlockPos p) { return access.freezes(p.func_177958_n(), p.func_177956_o(), p.func_177952_p()); }
     /** getPrecipitationHeight. shortcut: it is the column height (the world's heightmap), not 1.12.2's rain-blocking and solid-or-liquid refinements */
     @Override public BlockPos func_175725_q(BlockPos pos) { return func_175645_m(pos); }
     @Override public void func_175666_e(BlockPos pos, Block block) {}      // updateComparatorOutputLevel
@@ -374,8 +391,10 @@ public class BridgedWorld extends legacybridge.v1122.net.minecraft.world.World {
         @Override public legacybridge.v1122.net.minecraft.world.chunk.Chunk func_186026_b(int x, int z) { return func_72964_e(x, z); }
     };
 
-    /** getSpawnPoint */
-    @Override public BlockPos func_175694_M() { if (access == null) return BlockPos.field_177992_a; int[] p = access.worldSpawn(); return new BlockPos(p[0], p[1], p[2]); }
+    /** getSpawnPoint: Forge asks the provider (a mod's may search its own dimension for ground, as Mystcraft's ages do) */
+    @Override public BlockPos func_175694_M() { return field_73011_w == null ? legacyBridgeSpawn() : field_73011_w.getSpawnPoint(); }
+    /** The modern world's spawn: what a provider without its own answers. */
+    public BlockPos legacyBridgeSpawn() { if (access == null) return BlockPos.field_177992_a; int[] p = access.worldSpawn(); return new BlockPos(p[0], p[1], p[2]); }
     /** getChunkProvider */
     @Override public legacybridge.v1122.net.minecraft.world.chunk.IChunkProvider func_72863_F() { return chunkProvider; }
 
@@ -387,13 +406,16 @@ public class BridgedWorld extends legacybridge.v1122.net.minecraft.world.World {
             var dir = access == null ? null : access.legacyDataDir();
             info = legacybridge.v1122.net.minecraft.world.storage.WorldInfo.legacyBridge(func_72905_C(), dir == null ? null : dir.getParent());
             info.legacyBridgeAccess = access;
+            field_72986_A = info;
         }
-        return info;
+        return field_72986_A; // a mod may have put its own around it (an age with its own clock and weather)
     }
     @Override public long func_72905_C() { return access == null ? 0L : access.seed(); }
 
     private legacybridge.v1122.net.minecraft.world.gen.IChunkGenerator legacyChunkGenerator;
     private boolean legacyChunkGeneratorMade;
+    /** Held around every run of the generator ({@link GeneratorRuns}). */
+    public final java.util.concurrent.locks.ReentrantLock legacyBridgeGeneratorLock = new java.util.concurrent.locks.ReentrantLock();
     /** A mod dimension's own chunk generator (its provider's createChunkGenerator, made once); null in the vanilla three (D22). */
     public synchronized legacybridge.v1122.net.minecraft.world.gen.IChunkGenerator legacyBridgeChunkGenerator() {
         if (!legacyChunkGeneratorMade) {
@@ -409,8 +431,13 @@ public class BridgedWorld extends legacybridge.v1122.net.minecraft.world.World {
     /** Run the legacy world generators for a newly generated chunk, as 1.12.2 FML did when populating it. */
     public void generate(int cx, int cz) {
         var gen = legacyBridgeChunkGenerator();
-        if (gen != null) synchronized (gen) { // as 1.12.2 did on loading a chunk: structure starts aren't saved, this makes them again (a temple half built at a restart)
-            gen.func_180514_a(func_72964_e(cx, cz), cx, cz);
+        if (gen != null) {
+            legacyBridgeGeneratorLock.lock();
+            // as 1.12.2 did on loading a chunk: structure starts aren't saved, this makes them again (a temple half built at a restart)
+            try { gen.func_180514_a(func_72964_e(cx, cz), cx, cz); }
+            catch (RuntimeException | LinkageError e) { // a mod's fault must not stop the server: the chunk goes without
+                org.apache.logging.log4j.LogManager.getLogger("LegacyBridge").error("dimension {}: the mod's generator failed to populate chunk {},{}", field_73011_w.getDimension(), cx, cz, e);
+            } finally { legacyBridgeGeneratorLock.unlock(); }
         }
         legacybridge.v1122.net.minecraftforge.fml.common.registry.GameRegistry.legacyBridgeGenerate(cx, cz, this, access.seed(), chunkProvider);
     }
@@ -477,13 +504,30 @@ public class BridgedWorld extends legacybridge.v1122.net.minecraft.world.World {
     @Override public void func_72960_a(legacybridge.v1122.net.minecraft.entity.Entity e, byte state) { if (access != null && !field_72995_K && e != null) access.entityState(e, state); }
     /** getEntityByID: among this world's legacy entities and players (the Aether's accessory packet names the player) */
     @Override public legacybridge.v1122.net.minecraft.entity.Entity func_73045_a(int id) {
-        for (Object o : field_72996_f) if (((legacybridge.v1122.net.minecraft.entity.Entity) o).func_145782_y() == id) return (legacybridge.v1122.net.minecraft.entity.Entity) o;
         for (Object o : field_73010_i) if (((legacybridge.v1122.net.minecraft.entity.Entity) o).func_145782_y() == id) return (legacybridge.v1122.net.minecraft.entity.Entity) o;
         if (field_72995_K) { // a client's world doesn't list its own player
             var own = legacybridge.v1122.net.minecraft.client.Minecraft.func_71410_x().field_71439_g;
             if (own != null && own.func_145782_y() == id) return own;
         }
-        return access.itemEntityById(id);
+        return access.entityById(id);
+    }
+    /** getEntityFromUuid (WorldServer) */
+    public legacybridge.v1122.net.minecraft.entity.Entity func_175733_a(java.util.UUID id) { return id == null || access == null ? null : access.entityByUuid(id); }
+    /** loadedEntityList: what is in the world now, read afresh each tick; mods read it (OpenBlocks' bear trap finds its catch), the game keeps it. */
+    private final class LoadedEntities extends java.util.AbstractList<legacybridge.v1122.net.minecraft.entity.Entity> {
+        private java.util.List<legacybridge.v1122.net.minecraft.entity.Entity> now = java.util.List.of();
+        private long at = Long.MIN_VALUE;
+        private java.util.List<legacybridge.v1122.net.minecraft.entity.Entity> now() {
+            if (access == null) return now;
+            long t = func_82737_E();
+            if (t != at) { at = t; now = java.util.List.copyOf(access.allEntities()); }
+            return now;
+        }
+        @Override public legacybridge.v1122.net.minecraft.entity.Entity get(int i) { return now().get(i); }
+        @Override public int size() { return now().size(); }
+        @Override public java.util.Iterator<legacybridge.v1122.net.minecraft.entity.Entity> iterator() { at = Long.MIN_VALUE; return now().iterator(); }
+        @Override public void add(int i, legacybridge.v1122.net.minecraft.entity.Entity e) {} // spawnEntity adds, setDead takes away
+        @Override public boolean remove(Object e) { return false; }
     }
     /** getCollisionBoxes: the block boxes in the way, then GetCollisionBoxesEvent as Forge (mods may remove boxes). shortcut: no world border or other entities' boxes */
     @Override public java.util.List func_184144_a(legacybridge.v1122.net.minecraft.entity.Entity e, legacybridge.v1122.net.minecraft.util.math.AxisAlignedBB b) {
@@ -496,7 +540,10 @@ public class BridgedWorld extends legacybridge.v1122.net.minecraft.world.World {
     /** rayTraceBlocks: the modern game's ray trace over the blocks' shapes (a mod's block: its legacy boxes, D20 "shapes"). shortcut: returnLastUncollidableBlock is ignored */
     @Override public legacybridge.v1122.net.minecraft.util.math.RayTraceResult func_147447_a(legacybridge.v1122.net.minecraft.util.math.Vec3d a, legacybridge.v1122.net.minecraft.util.math.Vec3d b, boolean liquids, boolean ignoreNoBox, boolean returnLast) {
         if (a == null || b == null || Double.isNaN(a.field_72450_a + a.field_72448_b + a.field_72449_c + b.field_72450_a + b.field_72448_b + b.field_72449_c)) return null;
-        double[] h = access.rayTrace(a.field_72450_a, a.field_72448_b, a.field_72449_c, b.field_72450_a, b.field_72448_b, b.field_72449_c, liquids, ignoreNoBox);
+        double drop = 0;
+        if (field_73010_i != null) for (Object o : field_73010_i) if (drop == 0 && o instanceof BridgedPlayer p)
+            drop = BridgedPlayer.eyeDrop(a.field_72450_a, a.field_72448_b, a.field_72449_c, p.field_70165_t, p.field_70163_u, p.field_70161_v, p.func_70093_af(), p.func_70047_e());
+        double[] h = access.rayTrace(a.field_72450_a, a.field_72448_b - drop, a.field_72449_c, b.field_72450_a, b.field_72448_b - drop, b.field_72449_c, liquids, ignoreNoBox);
         if (h == null) return null;
         return new legacybridge.v1122.net.minecraft.util.math.RayTraceResult(new legacybridge.v1122.net.minecraft.util.math.Vec3d(h[0], h[1], h[2]),
                 legacybridge.v1122.net.minecraft.util.EnumFacing.func_82600_a((int) h[6]), new BlockPos((int) h[3], (int) h[4], (int) h[5]));

@@ -38,6 +38,10 @@ public class DummyConfigElement implements legacybridge.v1122.net.minecraftforge
         public DummyCategoryElement(java.lang.String p0, java.lang.String p1, java.util.List p2) {
             legacybridge.facade.Stub.hit("DummyConfigElement$DummyCategoryElement.<init>(Ljava/lang/String;Ljava/lang/String;Ljava/util/List;)V");
         }
+        public DummyCategoryElement(java.lang.String p0, java.lang.String p1, java.util.List p2, java.lang.Class p3) {
+            this(p0, p1, p2);
+            configEntryClass = p3;
+        }
         protected DummyCategoryElement() {}
     }
 
@@ -51,4 +55,9 @@ public class DummyConfigElement implements legacybridge.v1122.net.minecraftforge
     public boolean isProperty;
     public java.util.List childElements;
     public java.lang.Class configEntryClass;
+    // ---- added by tools/stubgen --merge
+    public java.lang.String getComment() {
+        legacybridge.facade.Stub.hit("DummyConfigElement.getComment()Ljava/lang/String;");
+        return null;
+    }
 }

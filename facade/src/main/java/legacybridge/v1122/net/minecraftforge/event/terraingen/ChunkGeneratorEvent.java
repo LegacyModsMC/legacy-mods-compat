@@ -28,4 +28,11 @@ public class ChunkGeneratorEvent extends legacybridge.v1122.net.minecraftforge.f
         public int getSizeY() { return sizeY; }
         public int getSizeZ() { return sizeZ; }
     }
+    // ---- added by tools/stubgen --merge
+    public static class ReplaceBiomeBlocks extends legacybridge.v1122.net.minecraftforge.event.terraingen.ChunkGeneratorEvent {
+        public ReplaceBiomeBlocks(legacybridge.v1122.net.minecraft.world.gen.IChunkGenerator p0, int p1, int p2, legacybridge.v1122.net.minecraft.world.chunk.ChunkPrimer p3, legacybridge.v1122.net.minecraft.world.World p4) {
+            legacybridge.facade.Stub.hit("ChunkGeneratorEvent$ReplaceBiomeBlocks.<init>(Lnet/minecraft/world/gen/IChunkGenerator;IILnet/minecraft/world/chunk/ChunkPrimer;Lnet/minecraft/world/World;)V");
+        }
+        protected ReplaceBiomeBlocks() {}
+    }
 }

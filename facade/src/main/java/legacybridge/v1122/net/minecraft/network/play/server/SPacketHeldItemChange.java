@@ -7,5 +7,5 @@ public class SPacketHeldItemChange implements legacybridge.v1122.net.minecraft.n
     public SPacketHeldItemChange(int p0) {
         legacybridge.facade.Stub.hit("SPacketHeldItemChange.<init>(I)V");
     }
-    protected SPacketHeldItemChange() {}
+    public SPacketHeldItemChange() {}
 }

@@ -2,7 +2,7 @@
 package legacybridge.v1122.net.minecraft.entity.ai;
 
 /** An animal in love walks to the nearest one of its kind also in love; after 3 seconds close by they make a baby (createChild).
- * shortcut: no BabyEntitySpawnEvent, breeding stats, advancement or XP orbs */
+ * shortcut: no breeding stats, advancement or XP orbs */
 @SuppressWarnings({"all", "unchecked", "rawtypes"})
 public class EntityAIMate extends EntityAIBase {
     private final legacybridge.v1122.net.minecraft.entity.passive.EntityAnimal field_75390_d; // animal
@@ -38,7 +38,13 @@ public class EntityAIMate extends EntityAIBase {
     }
     /** spawnBaby */
     protected void func_75388_i() {
-        var child = field_75390_d.func_90011_a(field_75391_e);
+        var event = new legacybridge.v1122.net.minecraftforge.event.entity.living.BabyEntitySpawnEvent(field_75390_d, field_75391_e, field_75390_d.func_90011_a(field_75391_e));
+        if (legacybridge.v1122.net.minecraftforge.common.ForgeHooks.legacyBridgePost(event)) { // cancelled: the parents still rest, as Forge
+            field_75390_d.func_70873_a(6000); field_75391_e.func_70873_a(6000);
+            field_75390_d.func_70875_t(); field_75391_e.func_70875_t();
+            return;
+        }
+        var child = event.getChild();
         if (child == null) return;
         field_75390_d.func_70873_a(6000); field_75391_e.func_70873_a(6000);
         field_75390_d.func_70875_t(); field_75391_e.func_70875_t();

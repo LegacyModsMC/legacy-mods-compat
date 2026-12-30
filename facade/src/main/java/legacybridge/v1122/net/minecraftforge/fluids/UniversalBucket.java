@@ -74,4 +74,6 @@ public class UniversalBucket extends legacybridge.v1122.net.minecraft.item.Item 
     @Override public legacybridge.v1122.net.minecraftforge.common.capabilities.ICapabilityProvider initCapabilities(legacybridge.v1122.net.minecraft.item.ItemStack stack, legacybridge.v1122.net.minecraft.nbt.NBTTagCompound nbt) {
         return new legacybridge.v1122.net.minecraftforge.fluids.capability.wrappers.FluidBucketWrapper(stack);
     }
+    // ---- added by tools/stubgen --merge
+    public static legacybridge.v1122.net.minecraft.item.ItemStack getFilledBucket(UniversalBucket item, Fluid fluid) { return filled(fluid); }
 }

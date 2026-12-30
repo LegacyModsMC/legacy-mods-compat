@@ -8,5 +8,5 @@ public abstract class Team {
         legacybridge.facade.Stub.hit("Team.func_96661_b()Ljava/lang/String;");
         return null;
     }
-    protected Team() {}
+    public Team() {}
 }

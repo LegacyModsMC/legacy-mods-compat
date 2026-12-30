@@ -5,7 +5,7 @@ package legacybridge.v1122.net.minecraft.network.datasync;
 @SuppressWarnings({"all", "unchecked", "rawtypes"})
 public class DataSerializers {
     public static legacybridge.v1122.net.minecraft.network.datasync.DataSerializer field_187192_b;
-    protected DataSerializers() {}
+    public DataSerializers() {}
     // ---- added by tools/stubgen --merge
     public static legacybridge.v1122.net.minecraft.network.datasync.DataSerializer field_187193_c;
     public static legacybridge.v1122.net.minecraft.network.datasync.DataSerializer field_187196_f;

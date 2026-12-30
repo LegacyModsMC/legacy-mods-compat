@@ -12,6 +12,8 @@ public interface IBakedModel {
         legacybridge.facade.Stub.hit("IBakedModel.func_177555_b()Z");
         return false;
     }
+    /** Forge: ambient occlusion for that state; the model's own answer unless overridden */
+    default boolean isAmbientOcclusion(legacybridge.v1122.net.minecraft.block.state.IBlockState p0) { return func_177555_b(); }
     default boolean func_177556_c() {
         legacybridge.facade.Stub.hit("IBakedModel.func_177556_c()Z");
         return false;
@@ -32,8 +34,8 @@ public interface IBakedModel {
         legacybridge.facade.Stub.hit("IBakedModel.func_188617_f()Lnet/minecraft/client/renderer/block/model/ItemOverrideList;");
         return null;
     }
+    /** Forge's default: this model with no matrix of its own (its camera transforms are read through func_177552_f). */
     default org.apache.commons.lang3.tuple.Pair handlePerspective(legacybridge.v1122.net.minecraft.client.renderer.block.model.ItemCameraTransforms.TransformType p0) {
-        legacybridge.facade.Stub.hit("IBakedModel.handlePerspective(Lnet/minecraft/client/renderer/block/model/ItemCameraTransforms$TransformType;)Lorg/apache/commons/lang3/tuple/Pair;");
-        return null;
+        return org.apache.commons.lang3.tuple.Pair.of(this, null);
     }
 }

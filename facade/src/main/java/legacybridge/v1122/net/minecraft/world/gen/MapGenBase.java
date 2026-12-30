@@ -6,7 +6,7 @@ public class MapGenBase {
     protected int field_75040_a = 8;
     public java.util.Random field_75038_b = new java.util.Random();
     public legacybridge.v1122.net.minecraft.world.World field_75039_c;
-    protected MapGenBase() {}
+    public MapGenBase() {}
     /** generate: runs recursiveGenerate for every chunk within range of (x,z), each with its own per-chunk seed */
     public void func_186125_a(legacybridge.v1122.net.minecraft.world.World world, int x, int z, legacybridge.v1122.net.minecraft.world.chunk.ChunkPrimer primer) {
         int r = field_75040_a;

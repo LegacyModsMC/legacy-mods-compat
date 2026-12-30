@@ -30,5 +30,15 @@ public class GLU {
     public static String gluErrorString(int code) { return "GLU error " + code; }
     // shortcut: no matrix maths (BuildCraft's zone planner / snapshot GUIs only), until the rendering foundation phase.
     public static void gluPerspective(float fovy, float aspect, float zNear, float zFar) {}
+    /** read by hand: JOML crashes Java itself on a buffer that isn't native memory */
+    private static org.joml.Matrix4f matrix(java.nio.FloatBuffer from) { float[] a = new float[16]; from.get(from.position(), a); return new org.joml.Matrix4f().set(a); }
+    /** where a point lands on the screen; false if it is in the eye itself */
+    public static boolean gluProject(float x, float y, float z, java.nio.FloatBuffer model, java.nio.FloatBuffer proj, java.nio.IntBuffer view, java.nio.FloatBuffer out) {
+        var p = matrix(proj).mul(matrix(model)).transform(new org.joml.Vector4f(x, y, z, 1));
+        if (p.w == 0) return false;
+        int o = out.position(), v = view.position();
+        out.put(o, view.get(v) + view.get(v + 2) * (p.x / p.w + 1) / 2).put(o + 1, view.get(v + 1) + view.get(v + 3) * (p.y / p.w + 1) / 2).put(o + 2, (p.z / p.w + 1) / 2);
+        return true;
+    }
     public static boolean gluUnProject(float winX, float winY, float winZ, java.nio.FloatBuffer model, java.nio.FloatBuffer proj, java.nio.IntBuffer view, java.nio.FloatBuffer out) { return false; }
 }

@@ -40,4 +40,9 @@ public class BiomeProvider {
     public legacybridge.v1122.net.minecraft.world.biome.Biome func_190943_d() {
         return null;
     }
+    // ---- added by tools/stubgen --merge
+    public float func_76939_a(float p0, int p1) {
+        legacybridge.facade.Stub.hit("BiomeProvider.func_76939_a(FI)F");
+        return 0F;
+    }
 }

@@ -67,6 +67,7 @@ final class LegacyPlayerTick {
     static void withWriteBack(net.minecraft.server.MinecraftServer server, Runnable task) {
         var players = new java.util.ArrayList<>(server.getPlayerList().getPlayers());
         var snaps = new java.util.ArrayList<legacybridge.v1122.net.minecraft.item.ItemStack[]>();
+        var cursors = new java.util.ArrayList<Runnable>();
         for (var sp : players) {
             var inv = LegacyMenus.player(sp).field_71071_by;
             var b = new legacybridge.v1122.net.minecraft.item.ItemStack[6];
@@ -75,10 +76,12 @@ final class LegacyPlayerTick {
             b[5] = stack(inv.field_184439_c.get(0)).func_77946_l();
             snaps.add(b);
             LegacyMenus.open(sp, LegacyMenus.existing(sp), b);
+            cursors.add(LegacyMenu.holdCursor(sp, LegacyMenus.existing(sp)));
         }
         fromClient = true;
         try { task.run(); } finally {
             fromClient = false;
+            cursors.forEach(Runnable::run);
             for (int n = 0; n < players.size(); n++) {
                 var sp = players.get(n);
                 var inv = LegacyMenus.existing(sp).field_71071_by; // not player(): that copies the real items in again, dropping what the task did
@@ -133,6 +136,7 @@ final class LegacyPlayerTick {
         lp.field_191988_bg = p.zza; lp.field_70702_br = p.xxa; // moveForward/moveStrafing: legacy boots act only while the player walks (Thaumcraft's Traveller boots)
         lp.legacyBridgeSneaking = sneaking(p);
         lp.legacyBridgeSprinting = p.isSprinting();
+        if (lp instanceof legacybridge.facade.world.BridgedPlayer) lp.legacyBridgeEyeHeight = p.getEyeHeight();
         lp.legacyBridgeSpectator = p.isSpectator();
     }
 
@@ -176,6 +180,7 @@ final class LegacyPlayerTick {
             lp.field_71158_b.field_78902_a = move.x;
             lp.field_71158_b.field_192832_b = move.y;
             lp.field_71158_b.field_78901_c = e.getInput().keyPresses.jump();
+            lp.field_71158_b.field_78899_d = e.getInput().keyPresses.shift();
             try { ForgeHooks.legacyBridgePost(new legacybridge.v1122.net.minecraftforge.client.event.InputUpdateEvent(lp, lp.field_71158_b)); }
             catch (RuntimeException | LinkageError t) { LegacyBridgeMod.LOG.error("legacy input event failed", t); }
         }
@@ -184,11 +189,26 @@ final class LegacyPlayerTick {
             var lp = legacybridge.v1122.net.minecraft.client.Minecraft.func_71410_x().field_71439_g;
             if (p != net.minecraft.client.Minecraft.getInstance().player || lp == null || lp.field_70170_p == null) return;
             var at = hit.getLocation();
+            look(p, lp);
             try {
                 block.legacy().func_180639_a(lp.field_70170_p, new legacybridge.v1122.net.minecraft.util.math.BlockPos(pos.getX(), pos.getY(), pos.getZ()), block.legacyState(state), lp,
                         legacybridge.v1122.net.minecraft.util.EnumHand.MAIN_HAND, legacybridge.v1122.net.minecraft.util.EnumFacing.values()[hit.getDirection().ordinal()],
                         (float) (at.x - pos.getX()), (float) (at.y - pos.getY()), (float) (at.z - pos.getZ()));
             } catch (RuntimeException | LinkageError e) { LegacyBridgeMod.LOG.error("client onBlockActivated of {} failed", block.legacy().getRegistryName(), e); }
+            finally { lp.legacyBridgeGui = null; } // windows with slots are opened by the server
+        }
+
+        /** 1.12.2's player turned with the mouse; the copy is per tick, so a click takes the view as it is now (mods trace their own ray). */
+        static void look(Player p, legacybridge.v1122.net.minecraft.entity.player.EntityPlayer lp) {
+            lp.field_70177_z = p.getYRot(); lp.field_70125_A = p.getXRot();
+        }
+
+        /** The client's own player as mods see it, looking where it looks now; null for anyone else. */
+        static legacybridge.v1122.net.minecraft.entity.player.EntityPlayer looking(Player p) {
+            var lp = legacybridge.v1122.net.minecraft.client.Minecraft.func_71410_x().field_71439_g;
+            if (p != net.minecraft.client.Minecraft.getInstance().player || lp == null || lp.field_70170_p == null) return null;
+            look(p, lp);
+            return lp;
         }
 
         /** Entities mods spawned on this client only: never drawn, ticked with the player. shortcut: capped at 64 */

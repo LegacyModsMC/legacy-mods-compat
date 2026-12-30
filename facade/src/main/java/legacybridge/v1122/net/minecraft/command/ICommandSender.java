@@ -12,4 +12,5 @@ public interface ICommandSender {
     /** getEntityWorld */ default legacybridge.v1122.net.minecraft.world.World func_130014_f_() { return null; }
     /** getServer */ default legacybridge.v1122.net.minecraft.server.MinecraftServer func_184102_h() { return legacybridge.facade.world.BridgedWorld.server(); }
     /** getPosition */ default legacybridge.v1122.net.minecraft.util.math.BlockPos func_180425_c() { return new legacybridge.v1122.net.minecraft.util.math.BlockPos(0, 0, 0); }
+    /** getDisplayName */ default legacybridge.v1122.net.minecraft.util.text.ITextComponent func_145748_c_() { return new legacybridge.v1122.net.minecraft.util.text.TextComponentString(func_70005_c_()); }
 }

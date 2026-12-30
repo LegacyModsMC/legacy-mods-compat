@@ -38,4 +38,9 @@ public enum ModelRotation implements legacybridge.v1122.net.minecraftforge.commo
         if (f.func_176740_k() == legacybridge.v1122.net.minecraft.util.EnumFacing.Axis.Y) i = (i + legacyBridgeQuartersY()) % 4;
         return i;
     }
+    // ---- added by tools/stubgen --merge
+    public legacybridge.v1122.org.lwjgl.util.vector.Matrix4f func_177525_a() {
+        legacybridge.facade.Stub.hit("ModelRotation.func_177525_a()Lorg/lwjgl/util/vector/Matrix4f;");
+        return null;
+    }
 }

@@ -38,6 +38,28 @@ final class LegacyScreen extends AbstractContainerScreen<LegacyMenu> {
         e.register(LegacyMenu.TYPE, LegacyScreen::create);
     }
 
+    /** The mod's own window button (1.12.2's enchant packet): LegacyMenu.clickMenuButton on the server. */
+    static void clickButton(int button) {
+        var mc = net.minecraft.client.Minecraft.getInstance();
+        if (mc.player != null && mc.player.containerMenu instanceof LegacyMenu m) mc.gameMode.handleInventoryButtonClick(m.containerId, button);
+    }
+    /** windowClick from the mod's own window code: the slot by its number in the mod's container. */
+    static void clickSlot(int legacySlot, int button, String type) {
+        var mc = net.minecraft.client.Minecraft.getInstance();
+        if (mc.player == null || !(mc.player.containerMenu instanceof LegacyMenu m)) return;
+        mc.gameMode.handleContainerInput(m.containerId, m.modernSlot(legacySlot), button, net.minecraft.world.inventory.ContainerInput.valueOf(type), mc.player);
+    }
+    static void sendChat(String text) {
+        var c = net.minecraft.client.Minecraft.getInstance().getConnection();
+        if (c == null || text == null || text.isBlank()) return;
+        if (text.startsWith("/")) c.sendCommand(text.substring(1)); else c.sendChat(text);
+    }
+    private static net.minecraft.client.gui.components.ChatComponent chat() { return net.minecraft.client.Minecraft.getInstance().gui.hud.getChat(); }
+    static void clearChat(boolean sentToo) { chat().clearMessages(sentToo); }
+    static java.util.List<String> sentChat() { return new java.util.ArrayList<>(chat().getRecentChat()); }
+    static void addSentChat(String line) { chat().addRecentChat(line); }
+    static void nowPlaying(String text) { net.minecraft.client.Minecraft.getInstance().gui.hud.setNowPlaying(net.minecraft.network.chat.Component.literal(text)); }
+
     static LegacyScreen create(LegacyMenu menu, Inventory inv, Component title) {
         return new LegacyScreen(menu, inv, title, legacyGui(menu));
     }
@@ -73,7 +95,9 @@ final class LegacyScreen extends AbstractContainerScreen<LegacyMenu> {
         if (gui == null) return;
         NeoForgeBackend.guiDraw = draw;
         try {
+            holding(menu.getCarried()); // 1.12.2 widgets ask the player what is on the cursor (Mystcraft's page strip takes it)
             r.run();
+            legacybridge.facade.client.LegacyWorldRender.endView(); // a view the mod never switched back from
             draw.endScissors(); // a scissor the mod left on mustn't clip the rest of the screen
         } catch (RuntimeException | LinkageError e) {
             draw.endScissors();
@@ -82,11 +106,30 @@ final class LegacyScreen extends AbstractContainerScreen<LegacyMenu> {
         }
     }
 
+    private static void holding(net.minecraft.world.item.ItemStack carried) {
+        var p = legacybridge.v1122.net.minecraft.client.Minecraft.func_71410_x().field_71439_g;
+        if (p == null) return;
+        var held = LegacyStacks.toLegacy(carried);
+        p.field_71071_by.func_70437_b(held == null ? legacybridge.v1122.net.minecraft.item.ItemStack.field_190927_a : held);
+    }
+
     @Override
     protected void init() {
         super.init();
         if (gui != null) legacybridge.v1122.net.minecraft.client.Minecraft.func_71410_x().field_71462_r = gui; // currentScreen: packet handlers (Tinkers' tool selection) look for their GuiScreen there
         legacy("init", () -> { gui.func_146280_a(legacybridge.v1122.net.minecraft.client.Minecraft.func_71410_x(), width, height); LegacyClientEvents.initGui(gui); });
+        if (gui != null) { // a mod may size its window only now (Mystcraft's desk and book): clicks outside and JEI's list go by these
+            size("imageWidth", gui.getXSize());
+            size("imageHeight", gui.getYSize());
+        }
+    }
+
+    private void size(String field, int value) {
+        try {
+            var f = AbstractContainerScreen.class.getDeclaredField(field);
+            f.setAccessible(true);
+            f.setInt(this, value);
+        } catch (ReflectiveOperationException e) { throw new IllegalStateException(e); }
     }
 
     @Override
@@ -99,13 +142,38 @@ final class LegacyScreen extends AbstractContainerScreen<LegacyMenu> {
             for (var s : menu.slots) g.fill(leftPos + s.x - 1, topPos + s.y - 1, leftPos + s.x + 17, topPos + s.y + 17, 0xFF8B8B8B);
             return;
         }
+        covered = false;
+        draw.underneath = () -> drawUnderneath(g, mouseX, mouseY);
         legacy("background", () -> gui.legacyBridgeBackground(a, mouseX, mouseY));
+        draw.underneath = null;
         if (gui != null) { leftPos = gui.legacyBridgeCornerX; topPos = gui.legacyBridgeCornerY; } // the window's own corner: the slots and labels are placed from it
+    }
+
+    private boolean covered; // the slots and labels went in under the window's popup this frame
+
+    /** The window cleared the depth buffer to draw over itself (Logistics Pipes' popups): slots and labels first, as 1.12.2 had them. */
+    private void drawUnderneath(GuiGraphicsExtractor g, int mouseX, int mouseY) {
+        if (covered || !(gui instanceof legacybridge.v1122.net.minecraft.client.gui.inventory.GuiContainer c) || !c.legacyBridgeContainerDrawn) return;
+        g.pose().pushMatrix();
+        g.pose().translate(c.legacyBridgeCornerX, c.legacyBridgeCornerY);
+        leftPos = c.legacyBridgeCornerX;
+        topPos = c.legacyBridgeCornerY;
+        extractLabels(g, mouseX, mouseY);
+        super.extractSlots(g, mouseX, mouseY);
+        g.pose().popMatrix();
+        covered = true;
+    }
+
+    @Override
+    protected void extractSlots(GuiGraphicsExtractor g, int mouseX, int mouseY) {
+        if (!covered) super.extractSlots(g, mouseX, mouseY);
     }
 
     @Override
     protected void extractLabels(GuiGraphicsExtractor g, int mouseX, int mouseY) {
+        if (covered) return;
         draw.g = g;
+        pointer(mouseX, mouseY, width, height);
         draw.originX = leftPos; // labels are drawn translated to the window's corner
         draw.originY = topPos;
         legacy("foreground", () -> gui.legacyBridgeForeground(mouseX, mouseY));
@@ -130,37 +198,52 @@ final class LegacyScreen extends AbstractContainerScreen<LegacyMenu> {
         super.slotClicked(slot, slotId, button, input);
     }
 
+    static void pointer(int x, int y, int width, int height) {
+        var mc = legacybridge.v1122.net.minecraft.client.Minecraft.func_71410_x();
+        legacybridge.v1122.org.lwjgl.input.Mouse.legacyBridgePointer(x * mc.field_71443_c / width, mc.field_71440_d - 1 - y * mc.field_71440_d / height);
+    }
+
+    /** A mouse event to the window's handleMouseInput, as 1.12.2 gave it every one (Logistics Pipes' 3D side view is worked from there). */
+    static void mouseInput(legacybridge.v1122.net.minecraft.client.gui.GuiScreen gui, double x, double y, int width, int height, int wheel, int button, boolean down) {
+        var mc = legacybridge.v1122.net.minecraft.client.Minecraft.func_71410_x(); // 1.12.2 windows scale the event themselves from window pixels
+        legacybridge.v1122.org.lwjgl.input.Mouse.legacyBridgeEvent((int) (x * mc.field_71443_c / width), mc.field_71440_d - 1 - (int) (y * mc.field_71440_d / height), wheel, button, down);
+        try { gui.legacyBridgeMouseInput(); }
+        catch (java.io.IOException ex) { throw new java.io.UncheckedIOException(ex); }
+        finally { legacybridge.v1122.org.lwjgl.input.Mouse.legacyBridgeEventDone(); }
+    }
+
     @Override
     public boolean mouseClicked(net.minecraft.client.input.MouseButtonEvent e, boolean doubleClick) {
         clickedAt = System.currentTimeMillis();
         legacy("mouse click", () -> {
             try { gui.legacyBridgeMouseClicked((int) e.x(), (int) e.y(), LegacyKeys.legacyButton(e.button())); }
             catch (java.io.IOException ex) { throw new java.io.UncheckedIOException(ex); }
+            mouseInput(gui, e.x(), e.y(), width, height, 0, LegacyKeys.legacyButton(e.button()), true);
         });
         return super.mouseClicked(e, doubleClick);
     }
 
     @Override
     public boolean mouseReleased(net.minecraft.client.input.MouseButtonEvent e) {
-        legacy("mouse release", () -> gui.legacyBridgeMouseReleased((int) e.x(), (int) e.y(), LegacyKeys.legacyButton(e.button())));
+        legacy("mouse release", () -> {
+            gui.legacyBridgeMouseReleased((int) e.x(), (int) e.y(), LegacyKeys.legacyButton(e.button()));
+            mouseInput(gui, e.x(), e.y(), width, height, 0, LegacyKeys.legacyButton(e.button()), false);
+        });
         return super.mouseReleased(e);
     }
 
     @Override
     public boolean mouseDragged(net.minecraft.client.input.MouseButtonEvent e, double dx, double dy) {
-        legacy("mouse drag", () -> gui.legacyBridgeMouseDragged((int) e.x(), (int) e.y(), LegacyKeys.legacyButton(e.button()), System.currentTimeMillis() - clickedAt));
+        legacy("mouse drag", () -> {
+            gui.legacyBridgeMouseDragged((int) e.x(), (int) e.y(), LegacyKeys.legacyButton(e.button()), System.currentTimeMillis() - clickedAt);
+            mouseInput(gui, e.x(), e.y(), width, height, 0, -1, false);
+        });
         return super.mouseDragged(e, dx, dy);
     }
 
     @Override
     public boolean mouseScrolled(double x, double y, double scrollX, double scrollY) {
-        legacy("mouse wheel", () -> {
-            var mc = legacybridge.v1122.net.minecraft.client.Minecraft.func_71410_x(); // 1.12.2 windows scale the event themselves from window pixels
-            legacybridge.v1122.org.lwjgl.input.Mouse.legacyBridgeEvent((int) (x * mc.field_71443_c / width), mc.field_71440_d - 1 - (int) (y * mc.field_71440_d / height), (int) (scrollY * 120));
-            try { gui.legacyBridgeMouseInput(); }
-            catch (java.io.IOException ex) { throw new java.io.UncheckedIOException(ex); }
-            finally { legacybridge.v1122.org.lwjgl.input.Mouse.legacyBridgeEvent(0, 0, 0); }
-        });
+        legacy("mouse wheel", () -> mouseInput(gui, x, y, width, height, (int) (scrollY * 120), -1, false));
         return super.mouseScrolled(x, y, scrollX, scrollY);
     }
 
@@ -298,6 +381,7 @@ final class LegacyScreen extends AbstractContainerScreen<LegacyMenu> {
     @Override
     public void removed() {
         legacy("close", () -> gui.func_146281_b());
+        holding(net.minecraft.world.item.ItemStack.EMPTY);
         var mc = legacybridge.v1122.net.minecraft.client.Minecraft.func_71410_x();
         if (mc.field_71462_r == gui) mc.field_71462_r = null;
         if (NeoForgeBackend.guiDraw == draw) NeoForgeBackend.guiDraw = null;

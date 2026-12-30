@@ -58,8 +58,6 @@ final class LegacySmokeNetwork {
             level.setBlock(o.east(2).above(), net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(), 3);
             level.setBlock(o.east(2).above(), net.minecraft.world.level.block.Blocks.REDSTONE_BLOCK.defaultBlockState(), 3);
             var cbe = level.getBlockEntity(o.east());
-            RESULT.put("cableJoins", level.getBlockState(o.east()).toString().replaceAll(".*\\[|\\]", ""));
-            RESULT.put("cableVariant", String.valueOf(NeoForgeWorldAccess.ic2Variant(cbe instanceof LegacyBridgeBlockEntity be0 ? be0.legacy() : null)));
             RESULT.put("cables", level.getBlockState(o.east()) + " be=" + cbe + " legacy=" + (cbe instanceof LegacyBridgeBlockEntity be ? be.legacy() : null)
                     + " world=" + LegacyWorlds.get(level).func_175625_s(new legacybridge.v1122.net.minecraft.util.math.BlockPos(o.east().getX(), o.east().getY(), o.east().getZ())));
             put(TE.get("generator"), "fuelSlot", new legacybridge.v1122.net.minecraft.item.ItemStack(legacybridge.v1122.net.minecraft.init.Items.field_151044_h, 16));

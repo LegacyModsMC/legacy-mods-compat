@@ -10,7 +10,7 @@ public abstract class AbstractAttributeMap {
     public void func_111147_b(com.google.common.collect.Multimap p0) {
         legacybridge.facade.Stub.hit("AbstractAttributeMap.func_111147_b(Lcom/google/common/collect/Multimap;)V");
     }
-    protected AbstractAttributeMap() {}
+    public AbstractAttributeMap() {}
     // ---- added by tools/stubgen --merge
     public legacybridge.v1122.net.minecraft.entity.ai.attributes.IAttributeInstance func_111150_b(legacybridge.v1122.net.minecraft.entity.ai.attributes.IAttribute p0) {
         legacybridge.facade.Stub.hit("AbstractAttributeMap.func_111150_b(Lnet/minecraft/entity/ai/attributes/IAttribute;)Lnet/minecraft/entity/ai/attributes/IAttributeInstance;");

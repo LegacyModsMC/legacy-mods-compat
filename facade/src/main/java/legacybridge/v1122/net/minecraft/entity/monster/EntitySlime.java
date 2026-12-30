@@ -33,7 +33,7 @@ public class EntitySlime extends legacybridge.v1122.net.minecraft.entity.EntityL
         private int field_179924_h;   // jumpDelay
         private final EntitySlime field_179925_i;
         private boolean field_179923_j; // isAggressive
-        SlimeMoveHelper(EntitySlime slime) { super(slime); field_179925_i = slime; field_179922_g = 180.0F * slime.field_70177_z / (float) Math.PI; }
+        public SlimeMoveHelper(EntitySlime slime) { super(slime); field_179925_i = slime; field_179922_g = 180.0F * slime.field_70177_z / (float) Math.PI; }
         /** setDirection */
         public void func_179920_a(float yaw, boolean aggressive) { field_179922_g = yaw; field_179923_j = aggressive; }
         /** setSpeed */
@@ -56,7 +56,7 @@ public class EntitySlime extends legacybridge.v1122.net.minecraft.entity.EntityL
     }
     static class AISlimeFloat extends legacybridge.v1122.net.minecraft.entity.ai.EntityAIBase {
         private final EntitySlime slime;
-        AISlimeFloat(EntitySlime s) { slime = s; func_75248_a(5); }
+        public AISlimeFloat(EntitySlime s) { slime = s; func_75248_a(5); }
         @Override public boolean func_75250_a() { return slime.func_70090_H() || slime.func_180799_ab(); }
         @Override public void func_75246_d() {
             if (slime.func_70681_au().nextFloat() < 0.8F) slime.field_70703_bu = true;
@@ -67,7 +67,7 @@ public class EntitySlime extends legacybridge.v1122.net.minecraft.entity.EntityL
     static class AISlimeAttack extends legacybridge.v1122.net.minecraft.entity.ai.EntityAIBase {
         private final EntitySlime slime;
         private int growTieredTimer;
-        AISlimeAttack(EntitySlime s) { slime = s; func_75248_a(2); }
+        public AISlimeAttack(EntitySlime s) { slime = s; func_75248_a(2); }
         @Override public boolean func_75250_a() {
             var t = slime.func_70638_az();
             return t != null && t.func_70089_S() && !(t instanceof legacybridge.v1122.net.minecraft.entity.player.EntityPlayer p && p.field_71075_bZ.field_75102_a);
@@ -83,7 +83,7 @@ public class EntitySlime extends legacybridge.v1122.net.minecraft.entity.EntityL
         private final EntitySlime slime;
         private float chosenDegrees;
         private int nextRandomizeTime;
-        AISlimeFaceRandom(EntitySlime s) { slime = s; func_75248_a(2); }
+        public AISlimeFaceRandom(EntitySlime s) { slime = s; func_75248_a(2); }
         @Override public boolean func_75250_a() { return slime.func_70638_az() == null && (slime.field_70122_E || slime.func_70090_H() || slime.func_180799_ab()); }
         @Override public void func_75246_d() {
             if (--nextRandomizeTime <= 0) { nextRandomizeTime = 40 + slime.func_70681_au().nextInt(60); chosenDegrees = slime.func_70681_au().nextInt(360); }
@@ -92,7 +92,7 @@ public class EntitySlime extends legacybridge.v1122.net.minecraft.entity.EntityL
     }
     static class AISlimeHop extends legacybridge.v1122.net.minecraft.entity.ai.EntityAIBase {
         private final EntitySlime slime;
-        AISlimeHop(EntitySlime s) { slime = s; func_75248_a(5); }
+        public AISlimeHop(EntitySlime s) { slime = s; func_75248_a(5); }
         @Override public boolean func_75250_a() { return true; }
         @Override public void func_75246_d() { ((SlimeMoveHelper) slime.field_70765_h).func_179921_a(1.0D); }
     }

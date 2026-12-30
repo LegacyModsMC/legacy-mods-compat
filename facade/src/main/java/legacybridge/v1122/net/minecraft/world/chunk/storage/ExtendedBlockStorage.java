@@ -15,4 +15,9 @@ public class ExtendedBlockStorage {
     public legacybridge.v1122.net.minecraft.block.state.IBlockState func_177485_a(int x, int y, int z) { return chunk.func_177412_p().func_180495_p(at(x, y, z)); }
     /** getYLocation */
     public int func_76662_d() { return bottom; }
+    // ---- added by tools/stubgen --merge
+    public boolean func_76675_b() {
+        legacybridge.facade.Stub.hit("ExtendedBlockStorage.func_76675_b()Z");
+        return false;
+    }
 }

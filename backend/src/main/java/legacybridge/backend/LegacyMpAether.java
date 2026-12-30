@@ -15,7 +15,7 @@ final class LegacyMpAether {
     private LegacyMpAether() {}
 
     static final BlockPos FLOOR = LegacyMultiplayerTest.BASE.offset(20, 0, 30);
-    static final int LENGTH = 800; // the server freezes for up to 13 s (260 ticks) on the way in and then catches up
+    static final int LENGTH = 1200; // the server freezes for up to 13 s (260 ticks) on the way in and then catches up
 
     static boolean loaded() { return legacybridge.v1122.net.minecraftforge.fml.common.Loader.isModLoaded("aether_legacy"); }
 
@@ -75,8 +75,12 @@ final class LegacyMpAether {
         // an Aether animal beside the player there: the client must see it and have a renderer for its late entity type
         if (portalThere != null && outSince >= 0 && t == outSince + 3 && dim.startsWith("legacybridge:")) out.put("aetherMob", mob(sp, outAt.offset(2, 0, 0)));
         if (portalThere != null && outSince >= 0 && t == outSince + 20 && dim.startsWith("legacybridge:")) out.put("aetherSaved", saved(sp));
+        if (portalThere != null && outSince >= 0 && dim.startsWith("legacybridge:")) {
+            if (t == outSince + 25) moving(sp);
+            if (t == outSince + 425) moved(out);
+        }
         // back only once the client has seen the animal (it holds sneak then): a server catching up would be in and out before the client moves
-        if (portalThere != null && !out.containsKey("aetherStepIn") && t >= outSince + 30 && (sp.isShiftKeyDown() || t >= outSince + 350) && dim.startsWith("legacybridge:")) {
+        if (portalThere != null && !out.containsKey("aetherStepIn") && t >= outSince + 430 && (sp.isShiftKeyDown() || t >= outSince + 700) && dim.startsWith("legacybridge:")) {
             out.put("aetherStepIn", t + " cooldown " + LegacyMenus.player(sp).field_71088_bW);
             sp.connection.teleport(portalThere.getX() + 0.5, portalThere.getY(), portalThere.getZ() + 0.5, sp.getYRot(), 0F);
         }
@@ -103,6 +107,33 @@ final class LegacyMpAether {
         }
     }
 
+    private static final Map<net.minecraft.world.entity.Entity, net.minecraft.world.phys.Vec3> FROM = new java.util.LinkedHashMap<>();
+
+    /** The Aether's mobs near the player: a Zephyr in the air, three of each animal on the ground, and what spawned there by itself. */
+    private static void moving(ServerPlayer sp) {
+        FROM.clear();
+        var l = sp.level();
+        spawn(sp, "hostile.EntityZephyr", sp.blockPosition().offset(0, 14, 10));
+        String[] animals = {"passive.EntitySheepuff", "passive.mountable.EntityPhyg", "passive.mountable.EntityFlyingCow", "passive.mountable.EntityMoa"};
+        for (int i = 0; i < 12; i++) {
+            var p = l.getHeightmapPos(net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING, sp.blockPosition().offset(i % 4 * 3 - 5, 0, 4 + i / 4 * 3));
+            if (p.getY() > l.getMinY() + 1) spawn(sp, animals[i % 4], p);
+        }
+        for (var e : l.getEntities((net.minecraft.world.entity.Entity) null, new net.minecraft.world.phys.AABB(sp.blockPosition()).inflate(60), e -> e instanceof LegacyBridgeEntity b && b.legacy() instanceof legacybridge.v1122.net.minecraft.entity.EntityLiving && BuiltInRegistries.ENTITY_TYPE.getKey(e.getType()).getNamespace().equals("aether_legacy")))
+            if (e.distanceToSqr(net.minecraft.world.phys.Vec3.atCenterOf(MARK)) > 9) FROM.put(e, e.position());
+        for (var e : FROM.keySet()) // a walk now, not when its 1 in 120 chance comes up
+            for (Object task : ((legacybridge.v1122.net.minecraft.entity.EntityLiving) ((LegacyBridgeEntity) e).legacy()).field_70714_bg.field_75782_a)
+                if (((legacybridge.v1122.net.minecraft.entity.ai.EntityAITasks.EntityAITaskEntry) task).field_75733_a instanceof legacybridge.v1122.net.minecraft.entity.ai.EntityAIWander wander) wander.func_179480_f();
+    }
+
+    /** How far each went in 20 seconds. */
+    private static void moved(Map<String, Object> out) {
+        var far = new java.util.TreeMap<String, String>();
+        FROM.forEach((e, from) -> far.merge(BuiltInRegistries.ENTITY_TYPE.getKey(e.getType()).getPath(), String.format("%.1f%s", e.position().distanceTo(from), e.isRemoved() ? " gone" : ""), (a, b) -> a + ", " + b));
+        out.put("aetherMoved", far);
+        FROM.keySet().forEach(e -> e.discard());
+    }
+
     static final BlockPos MARK = new BlockPos(20, 80, 20); // fixed, near where the player lands in the Aether (the MP world persists between runs)
 
     /** Save/load across a server restart: what the previous run left at MARK (a holystone block and a Sheepuff in a closed stone cell),
@@ -126,12 +157,16 @@ final class LegacyMpAether {
 
     /** A Sheepuff on a stone block at pos, spawned by the legacy world; returns its modern type id or why not. */
     private static String mob(ServerPlayer sp, BlockPos pos) {
+        if (sp.level().getBlockState(pos.below()).isAir()) sp.level().setBlock(pos.below(), Blocks.STONE.defaultBlockState(), 2);
+        return spawn(sp, "passive.EntitySheepuff", pos);
+    }
+
+    private static String spawn(ServerPlayer sp, String name, BlockPos pos) {
         try {
-            if (sp.level().getBlockState(pos.below()).isAir()) sp.level().setBlock(pos.below(), Blocks.STONE.defaultBlockState(), 2);
             Class<?> type = null;
             for (var r : legacybridge.v1122.net.minecraftforge.fml.common.registry.EntityRegistry.legacyBridgeRegistered())
-                if (r.type().getName().equals("com.gildedgames.the_aether.entities.passive.EntitySheepuff")) type = r.type();
-            if (type == null) return "no Sheepuff registered";
+                if (r.type().getName().equals("com.gildedgames.the_aether.entities." + name)) type = r.type();
+            if (type == null) return "no " + name + " registered";
             var w = LegacyWorlds.get(sp.level());
             var e = (legacybridge.v1122.net.minecraft.entity.Entity) type.getConstructor(legacybridge.v1122.net.minecraft.world.World.class).newInstance(w);
             e.func_70012_b(pos.getX() + 0.5, pos.getY(), pos.getZ() + 0.5, 0F, 0F);
@@ -160,6 +195,7 @@ final class LegacyMpAether {
 
     static final class Client {
         private Client() {}
+        private static final Map<Integer, net.minecraft.world.phys.Vec3> SEEN_FROM = new java.util.HashMap<>();
         static void client(net.minecraft.client.Minecraft mc, int t, Map<String, Object> out) {
             if (mc.level != null && !out.containsKey("aetherClient") && mc.level.dimension().identifier().getNamespace().equals("legacybridge")) out.put("aetherClient", t + " " + mc.level.dimension().identifier());
             if (mc.level != null && !out.containsKey("aetherMobSeen") && out.containsKey("aetherClient") && t % 5 == 0)
@@ -169,6 +205,12 @@ final class LegacyMpAether {
                         out.put("aetherMobSeen", t + " " + BuiltInRegistries.ENTITY_TYPE.getKey(e.getType()) + " renderer " + (r == null ? "none" : r.getClass().getSimpleName()));
                         break;
                     }
+            if (mc.level != null && out.containsKey("aetherClient")) for (var e : mc.level.entitiesForRendering()) // how far each got on this screen
+                if (e instanceof LegacyBridgeEntity b && b.legacy() instanceof legacybridge.v1122.net.minecraft.entity.EntityLiving) {
+                    double far = SEEN_FROM.computeIfAbsent(e.getId(), id -> e.position()).distanceTo(e.position());
+                    @SuppressWarnings("unchecked") var most = (Map<String, Double>) out.computeIfAbsent("aetherSeenMoved", k -> new java.util.TreeMap<String, Double>());
+                    most.merge(BuiltInRegistries.ENTITY_TYPE.getKey(e.getType()).getPath(), far, Math::max);
+                }
             if (out.containsKey("aetherMobSeen")) // sneak tells the server "seen", until the client is back
                 net.minecraft.client.KeyMapping.set(mc.options.keyShift.getKey(), mc.level != null && mc.level.dimension().identifier().getNamespace().equals("legacybridge"));
         }

@@ -25,7 +25,7 @@ public class ForgeRegistries {
 
     /** Registry-event order, as 1.12.2: blocks, items, then the rest by registry name. */
     public static java.util.List<LegacyRegistry<?>> inEventOrder() {
-        var all = new java.util.ArrayList<LegacyRegistry<?>>(java.util.List.of((LegacyRegistry<?>) BLOCKS, (LegacyRegistry<?>) ITEMS, (LegacyRegistry<?>) POTIONS, (LegacyRegistry<?>) SOUND_EVENTS, (LegacyRegistry<?>) ENTITIES, (LegacyRegistry<?>) RECIPES, (LegacyRegistry<?>) BIOMES));
+        var all = new java.util.ArrayList<LegacyRegistry<?>>(java.util.List.of((LegacyRegistry<?>) BLOCKS, (LegacyRegistry<?>) ITEMS, (LegacyRegistry<?>) POTIONS, (LegacyRegistry<?>) SOUND_EVENTS, (LegacyRegistry<?>) ENTITIES, (LegacyRegistry<?>) RECIPES, (LegacyRegistry<?>) BIOMES, (LegacyRegistry<?>) ENCHANTMENTS));
         all.addAll(MOD_REGISTRIES);
         return all;
     }
@@ -48,4 +48,8 @@ public class ForgeRegistries {
     /** shortcut: holds the sounds mods register; they aren't bridged to modern sound events (playback goes by name), vanilla sounds aren't listed. */
     public static final legacybridge.v1122.net.minecraftforge.registries.IForgeRegistry SOUND_EVENTS =
             new LegacyRegistry<>("minecraft:sound_events", legacybridge.v1122.net.minecraft.util.SoundEvent.class);
+    /** 1.12.2's enchantments and the mods' own (the backend writes those as data-pack enchantments). */
+    public static final legacybridge.v1122.net.minecraftforge.registries.IForgeRegistry ENCHANTMENTS =
+            new LegacyRegistry<>("minecraft:enchantments", legacybridge.v1122.net.minecraft.enchantment.Enchantment.class, legacybridge.v1122.net.minecraft.enchantment.Enchantment::legacyBridgeRegister);
+    static { for (Object e : legacybridge.v1122.net.minecraft.enchantment.Enchantment.field_185264_b) ENCHANTMENTS.register((legacybridge.v1122.net.minecraftforge.registries.IForgeRegistryEntry) e); }
 }

@@ -4,5 +4,9 @@ package legacybridge.v1122.net.minecraft.entity.monster;
 
 @SuppressWarnings({"all", "unchecked", "rawtypes"})
 public class EntityPigZombie extends legacybridge.v1122.net.minecraft.entity.monster.EntityZombie {
+    public EntityPigZombie(legacybridge.v1122.net.minecraft.world.World p0) {
+        super(p0);
+        field_70178_ae = true;
+    }
     protected EntityPigZombie() {}
 }

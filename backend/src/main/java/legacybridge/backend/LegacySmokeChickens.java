@@ -60,8 +60,10 @@ final class LegacySmokeChickens {
         for (int cx = (x - 6) >> 4; cx <= (x + 8) >> 4; cx++) for (int cz = (z - 6) >> 4; cz <= (z + 6) >> 4; cz++) force(cx, cz);
         int y = level.getMaxY() - 40;
         for (var e : level.getEntities((net.minecraft.world.entity.Entity) null, new AABB(x, y, z, x, y, z).inflate(10, 8, 10))) if (!(e instanceof net.minecraft.world.entity.player.Player)) e.discard();
-        for (int dx = -6; dx <= 8; dx++) for (int dz = -6; dz <= 6; dz++) for (int dy = -1; dy <= 3; dy++)
+        for (int dx = -6; dx <= 8; dx++) for (int dz = -6; dz <= 6; dz++) for (int dy = -1; dy <= 3; dy++) {
+            level.removeBlockEntity(new BlockPos(x + dx, y + dy, z + dz)); // the last run's henhouse would drop its 576 ingots
             level.setBlockAndUpdate(new BlockPos(x + dx, y + dy, z + dz), (dy < 0 ? net.minecraft.world.level.block.Blocks.STONE : net.minecraft.world.level.block.Blocks.AIR).defaultBlockState());
+        }
         return new BlockPos(x, y, z);
     }
 
@@ -584,6 +586,11 @@ final class LegacySmokeChickens {
             for (var e : level.getEntities((net.minecraft.world.entity.Entity) null, new AABB(breedPos).inflate(10, 6, 10)))
                 if (e instanceof LegacyBridgeEntity b && b.legacy() instanceof legacybridge.v1122.net.minecraft.entity.EntityAgeable ag) { if (ag.func_70631_g_()) babies++; else adults++; }
             RESULT.put("breed", "two white chickens in love mode: " + adults + " adults, " + babies + " babies nearby");
+            if (BuiltInRegistries.ITEM.getOptional(id("hatchery", "hatcheryegg")).isPresent()) { // Hatchery makes every chicken drop its egg instead of a chick
+                long eggs = level.getEntitiesOfClass(ItemEntity.class, new AABB(breedPos).inflate(10, 6, 10), e -> BuiltInRegistries.ITEM.getKey(e.getItem().getItem()).getNamespace().equals("hatchery")).size();
+                RESULT.put("breed", RESULT.get("breed") + ", " + eggs + " Hatchery eggs");
+                return eggs > 0 && babies == 0 ? null : "with Hatchery the chickens in love should drop its egg and no baby";
+            }
             return babies > 0 ? null : "the chickens in love made no baby";
         });
         if (catcher != null) step("catcher", () -> {
@@ -816,17 +823,34 @@ final class LegacySmokeChickens {
         mpBreedAt = a;
         return null;
     }
+    /** Why a mob may be out of the state a check wants. */
+    static String state(legacybridge.v1122.net.minecraft.entity.EntityLivingBase e) {
+        return "health " + e.func_110143_aJ() + ", at " + e.field_70165_t + " " + e.field_70163_u + " " + e.field_70161_v;
+    }
     static String mpBreedInLove(net.minecraft.server.level.ServerPlayer sp) {
         return "seeds used " + (2 - sp.getMainHandItem().getCount()) + ", in love " + ((legacybridge.v1122.net.minecraft.entity.passive.EntityAnimal) mpParents[0]).func_70880_s() + "/" + ((legacybridge.v1122.net.minecraft.entity.passive.EntityAnimal) mpParents[1]).func_70880_s();
     }
     /** Hits a parent: its client copy must show it (entity state 2). */
     static String mpHurtParent() { return "hurt " + mpParents[0].func_70097_a(legacybridge.v1122.net.minecraft.util.DamageSource.field_76377_j, 0.5F); }
-    /** "type gain/growth/strength" of a baby chicken near the parents, or "none". */
-    static String mpBreedBaby() throws Throwable {
+    /** "type gain/growth/strength" of a baby chicken near the parents, or "none". Hatchery makes a pair lay an egg with the baby inside instead (its "Breeding gives Eggs"): "egg " and that baby. */
+    static String mpBreedBaby(net.minecraft.server.level.ServerPlayer sp) throws Throwable {
+        var egg = net.minecraft.core.registries.BuiltInRegistries.ITEM.getOptional(net.minecraft.resources.Identifier.fromNamespaceAndPath("hatchery", "hatcheryegg"));
+        if (egg.isPresent()) {
+            var found = new java.util.ArrayList<net.minecraft.world.item.ItemStack>(sp.getInventory().getNonEquipmentItems()); // the player may have picked it up
+            for (var e : level.getEntitiesOfClass(ItemEntity.class, new AABB(mpBreedAt).inflate(12, 6, 12))) found.add(e.getItem());
+            for (var st : found) if (st.is(egg.get())) return "egg " + LegacyStacks.toLegacy(st).func_77978_p().func_74775_l("storedEntity");
+            return "none; " + parents();
+        }
         for (var e : level.getEntities((net.minecraft.world.entity.Entity) null, new AABB(mpBreedAt).inflate(12, 6, 12)))
             if (e instanceof LegacyBridgeEntity b && b.legacy() instanceof legacybridge.v1122.net.minecraft.entity.EntityAgeable ag && ag.func_70631_g_() && ag != mpParents[0] && ag != mpParents[1])
                 return call(ag, "getChickenTypeInternal") + " " + call(ag, "getGain") + "/" + call(ag, "getGrowth") + "/" + call(ag, "getStrength");
-        return "none";
+        return "none; " + parents();
+    }
+    /** An age above 0: they had their baby (and it went somewhere); no age and no love: something hit them. */
+    private static String parents() {
+        var out = new StringBuilder();
+        for (var p : mpParents) { var a = (legacybridge.v1122.net.minecraft.entity.passive.EntityAnimal) p; out.append("age ").append(a.func_70874_b()).append(", in love ").append(a.func_70880_s()).append(", ").append(state(a)).append("; "); }
+        return out.toString();
     }
     /** The roost's timer set halfway (server progress 500 of 1000), so the client's progress bar has a value to receive before the drop. */
     static String mpRoostHalfway() throws Throwable {
@@ -851,7 +875,7 @@ final class LegacySmokeChickens {
             level = sp.level() instanceof ServerLevel l ? l : null;
             cl = ((LegacyBridgeItem) BuiltInRegistries.ITEM.getValue(id("chickens", "spawn_egg"))).legacy().getClass().getClassLoader();
             roostCl = ((LegacyBridgeBlockItem) BuiltInRegistries.ITEM.getValue(id("roost", "roost"))).legacy().getClass().getClassLoader();
-            showAt = (LegacyShowcase.center() != null ? LegacyShowcase.center() : sp.blockPosition()).offset(-30, 0, -30); // not above(80): that is past the build height here
+            showAt = (LegacyShowcase.center() != null ? LegacyShowcase.center() : sp.blockPosition()).offset(-30, 0, -30).atY(200); // in the open: beside the ring it can be inside a hill
             for (var old : level.getEntitiesOfClass(LegacyBridgeEntity.class, new AABB(showAt).inflate(16))) old.discard();
             for (int dx = -8; dx <= 8; dx++) for (int dz = -8; dz <= 4; dz++) level.setBlock(showAt.offset(dx, -1, dz), net.minecraft.world.level.block.Blocks.STONE.defaultBlockState(), 3);
             String[] names = {"WhiteChicken", "BlackChicken", "IronChicken", "GoldChicken", "RedstoneChicken", "DiamondChicken", "LapisChicken", "CoalChicken", "LavaChicken"};

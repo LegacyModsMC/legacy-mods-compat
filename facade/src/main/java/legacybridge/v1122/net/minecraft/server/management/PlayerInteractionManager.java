@@ -23,8 +23,6 @@ public class PlayerInteractionManager {
     public void func_180784_a(legacybridge.v1122.net.minecraft.util.math.BlockPos p0, legacybridge.v1122.net.minecraft.util.EnumFacing p1) {
         legacybridge.facade.Stub.hit("PlayerInteractionManager.func_180784_a(Lnet/minecraft/util/math/BlockPos;Lnet/minecraft/util/EnumFacing;)V");
     }
-    public legacybridge.v1122.net.minecraft.util.EnumActionResult func_187251_a(legacybridge.v1122.net.minecraft.entity.player.EntityPlayer p0, legacybridge.v1122.net.minecraft.world.World p1, legacybridge.v1122.net.minecraft.item.ItemStack p2, legacybridge.v1122.net.minecraft.util.EnumHand p3, legacybridge.v1122.net.minecraft.util.math.BlockPos p4, legacybridge.v1122.net.minecraft.util.EnumFacing p5, float p6, float p7, float p8) {
-        legacybridge.facade.Stub.hit("PlayerInteractionManager.func_187251_a(Lnet/minecraft/entity/player/EntityPlayer;Lnet/minecraft/world/World;Lnet/minecraft/item/ItemStack;Lnet/minecraft/util/EnumHand;Lnet/minecraft/util/math/BlockPos;Lnet/minecraft/util/EnumFacing;FFF)Lnet/minecraft/util/EnumActionResult;");
-        return null;
-    }
+    /** processRightClickBlock: the click a real player makes with that hand */
+    public legacybridge.v1122.net.minecraft.util.EnumActionResult func_187251_a(legacybridge.v1122.net.minecraft.entity.player.EntityPlayer p0, legacybridge.v1122.net.minecraft.world.World p1, legacybridge.v1122.net.minecraft.item.ItemStack p2, legacybridge.v1122.net.minecraft.util.EnumHand p3, legacybridge.v1122.net.minecraft.util.math.BlockPos p4, legacybridge.v1122.net.minecraft.util.EnumFacing p5, float p6, float p7, float p8) { return legacybridge.facade.backend.Backend.Holder.get().useItemOn(p0, p3, p4, p5, p6, p7, p8); }
 }

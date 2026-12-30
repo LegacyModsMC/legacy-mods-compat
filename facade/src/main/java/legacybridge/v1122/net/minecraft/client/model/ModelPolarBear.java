@@ -4,5 +4,5 @@ package legacybridge.v1122.net.minecraft.client.model;
 
 @SuppressWarnings({"all", "unchecked", "rawtypes"})
 public class ModelPolarBear extends legacybridge.v1122.net.minecraft.client.model.ModelQuadruped {
-    protected ModelPolarBear() {}
+    public ModelPolarBear() {}
 }

@@ -38,13 +38,12 @@ public class TextureAtlasSprite {
     protected static legacybridge.v1122.net.minecraft.client.renderer.texture.TextureAtlasSprite func_176604_a(legacybridge.v1122.net.minecraft.util.ResourceLocation p0) { return new TextureAtlasSprite(p0.toString()); }
     /** copyFrom: the size (the pixels come with the frames) */
     public void func_94217_a(legacybridge.v1122.net.minecraft.client.renderer.texture.TextureAtlasSprite p0) { field_130223_c = p0.field_130223_c; field_130224_d = p0.field_130224_d; }
-    public int func_130010_a() {
-        legacybridge.facade.Stub.hit("TextureAtlasSprite.func_130010_a()I");
-        return 0;
-    }
-    public int func_110967_i() {
-        legacybridge.facade.Stub.hit("TextureAtlasSprite.func_110967_i()I");
-        return 0;
+    /** getOriginX, getOriginY: its place in the atlas, in pixels */
+    public int func_130010_a() { return origin(0); }
+    public int func_110967_i() { return origin(2); }
+    private int origin(int at) {
+        float[] a = legacybridge.facade.backend.Backend.Holder.get().spriteUv(field_110984_i); // u0 u1 v0 v1 width height
+        return a == null ? 0 : Math.round(a[at] * a[4 + at / 2] / (a[at + 1] - a[at]));
     }
     /** getIconWidth */
     public int func_94211_a() { return (int) uv()[4]; }
@@ -98,9 +97,8 @@ public class TextureAtlasSprite {
         legacybridge.facade.Stub.hit("TextureAtlasSprite.func_130098_m()Z");
         return false;
     }
-    public void func_110968_a(java.util.List p0) {
-        legacybridge.facade.Stub.hit("TextureAtlasSprite.func_110968_a(Ljava/util/List;)V");
-    }
+    /** setFramesTextureData */
+    public void func_110968_a(java.util.List p0) { field_110976_a = p0; }
     public java.lang.String toString() {
         legacybridge.facade.Stub.hit("TextureAtlasSprite.toString()Ljava/lang/String;");
         return null;
@@ -134,4 +132,13 @@ public class TextureAtlasSprite {
     public void func_130102_n() {
         legacybridge.facade.Stub.hit("TextureAtlasSprite.func_130102_n()V");
     }
+    // ---- added by tools/stubgen --merge
+    public void func_110966_b(int p0) {
+        legacybridge.facade.Stub.hit("TextureAtlasSprite.func_110966_b(I)V");
+    }
+    public void func_110969_c(int p0) {
+        legacybridge.facade.Stub.hit("TextureAtlasSprite.func_110969_c(I)V");
+    }
+    /** clearFramesTextureData */
+    public void func_130103_l() { field_110976_a = new java.util.ArrayList(); }
 }

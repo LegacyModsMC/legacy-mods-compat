@@ -29,4 +29,6 @@ public enum TextFormatting {
     // ---- added by tools/stubgen --merge
     /** getColorIndex: 0..15 for a colour, -1 for a format code */
     public int func_175746_b() { return func_96302_c() ? ordinal() : -1; }
+    /** isFancyStyling: a style, not a colour or RESET */
+    public boolean func_96301_b() { return ordinal() >= 16 && this != RESET; }
 }

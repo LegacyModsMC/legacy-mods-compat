@@ -7,5 +7,5 @@ public class SPacketEntityEffect implements legacybridge.v1122.net.minecraft.net
     public SPacketEntityEffect(int p0, legacybridge.v1122.net.minecraft.potion.PotionEffect p1) {
         legacybridge.facade.Stub.hit("SPacketEntityEffect.<init>(ILnet/minecraft/potion/PotionEffect;)V");
     }
-    protected SPacketEntityEffect() {}
+    public SPacketEntityEffect() {}
 }

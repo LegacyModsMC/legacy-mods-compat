@@ -8,7 +8,7 @@ public class ItemArrow extends legacybridge.v1122.net.minecraft.item.Item {
         legacybridge.facade.Stub.hit("ItemArrow.func_185052_a(Lnet/minecraft/world/World;Lnet/minecraft/item/ItemStack;Lnet/minecraft/entity/EntityLivingBase;)Lnet/minecraft/entity/projectile/EntityArrow;");
         return null;
     }
-    protected ItemArrow() {}
+    public ItemArrow() {}
     // ---- added by tools/stubgen --merge
     public boolean isInfinite(legacybridge.v1122.net.minecraft.item.ItemStack p0, legacybridge.v1122.net.minecraft.item.ItemStack p1, legacybridge.v1122.net.minecraft.entity.player.EntityPlayer p2) {
         legacybridge.facade.Stub.hit("ItemArrow.isInfinite(Lnet/minecraft/item/ItemStack;Lnet/minecraft/item/ItemStack;Lnet/minecraft/entity/player/EntityPlayer;)Z");

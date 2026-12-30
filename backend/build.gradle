@@ -22,8 +22,8 @@ neoForge {
         smokeServer {
             server()
             programArgument '--nogui'
-            // the Classic set must not touch the main set's smoke world (ic2:* blocks of the two mods differ)
-            if (project.findProperty('legacyDir')?.toString()?.contains('classic')) { programArgument '--universe'; programArgument 'classic-universe' }
+            // another mod set must not touch the main set's smoke world (blocks of missing mods would be lost)
+            if (project.findProperty('legacyDir')) { programArgument '--universe'; programArgument project.findProperty('legacyDir').contains('classic') ? 'classic-universe' : file(project.findProperty('legacyDir')).name + '-universe' }
             gameDirectory = project.file('run-smoke')
             systemProperty 'legacybridge.smokeTest', 'true'
             systemProperty 'legacybridge.smokeSections', project.findProperty('sections') ?: '' // some sections only, while working on a fix
@@ -60,11 +60,19 @@ neoForge {
             systemProperty 'legacybridge.showcaseEnder', project.findProperty('showcaseEnder') ?: 'false'
             systemProperty 'legacybridge.showcaseTinkers', project.findProperty('showcaseTinkers') ?: 'false'
             systemProperty 'legacybridge.showcaseChickens', project.findProperty('showcaseChickens') ?: 'false'
+            systemProperty 'legacybridge.showcaseMystcraft', project.findProperty('showcaseMystcraft') ?: 'false' // LegacyShowcaseMystcraft, SHOTS=13 WAIT=200
+            systemProperty 'legacybridge.showcaseLogisticsPipes', project.findProperty('showcaseLogisticsPipes') ?: 'false'
+            systemProperty 'legacybridge.showcaseWireless', project.findProperty('showcaseWireless') ?: 'false'
+            systemProperty 'legacybridge.showcaseBones', project.findProperty('showcaseBones') ?: 'false'
+            systemProperty 'legacybridge.showcaseHatchery', project.findProperty('showcaseHatchery') ?: 'false'
+            systemProperty 'legacybridge.showcaseTour', project.findProperty('showcaseTour') ?: '' // several of these in one launch: Tinkers:8,Hatchery:12 (name:pictures)
             systemProperty 'legacybridge.showcaseBiome', project.findProperty('showcaseBiome') ?: '' // a biome id: located, flown to, two shots
             systemProperty 'legacybridge.showcaseGaps', project.findProperty('showcaseGaps') ?: 'false' // LegacyShowcaseGaps, SHOTS=12 WAIT=200
             systemProperty 'legacybridge.showcaseAether', project.findProperty('showcaseAether') ?: 'false' // LegacyShowcaseAether, SHOTS=20 WAIT=200
             systemProperty 'legacybridge.showcaseCompare', project.findProperty('showcaseCompare') ?: 'false' // LegacyShowcaseCompare, SHOTS=10
+            systemProperty 'legacybridge.showcaseBlocks', project.findProperty('showcaseBlocks') ?: '' // a mod id: every block of it, placed by the player, ten to a picture
             systemProperty 'legacybridge.showcaseMobs', project.findProperty('showcaseMobs') ?: '' // a mod id: every mob of it, eight to a picture
+            systemProperty 'legacybridge.showcaseMobLife', project.findProperty('showcaseMobLife') ?: '' // a mod id: LegacyShowcaseMobLife, what each of its mobs does (or one mob, aether_legacy:moa, eight times), SHOTS=4 WAIT=400
             systemProperty 'legacybridge.showcaseMob', project.findProperty('showcaseMob') ?: 'false'
             systemProperty 'legacybridge.showcaseTab', project.findProperty('showcaseTab') ?: 'ic2' // creative tab shot at tick 300 (legacybridge:<mod namespace>)
             systemProperty 'legacybridge.looks', project.findProperty('looks') ?: 'true' // D20: blocks drawn as their 1.12.2 actual state
@@ -74,7 +82,7 @@ neoForge {
         mpServer {
             server()
             programArgument '--nogui'
-            if (project.findProperty('legacyDir')?.toString()?.contains('classic')) { programArgument '--universe'; programArgument 'classic-universe' }
+            if (project.findProperty('legacyDir')) { programArgument '--universe'; programArgument project.findProperty('legacyDir').contains('classic') ? 'classic-universe' : file(project.findProperty('legacyDir')).name + '-universe' }
             gameDirectory = project.file('run-mp')
             systemProperty 'legacybridge.mpTest', 'true'
             systemProperty 'legacybridge.mpParts', project.findProperty('parts') ?: '' // some parts only, while working on a fix
@@ -100,7 +108,7 @@ neoForge {
     }
 }
 
-configurations { trove; vecmath }
+configurations { trove; vecmath; scala }
 configurations {
     localRuntime
     runtimeClasspath.extendsFrom localRuntime
@@ -115,6 +123,7 @@ dependencies {
     // Trove4j 3.0.3 (LGPL-2.1): 1.12.2 Minecraft shipped it, modern Minecraft doesn't, IC2 needs it
     // (KNOWN_ISSUES K7, DECISIONS D4 amendment). Shipped unchanged and NOT relocated.
     trove 'net.sf.trove4j:trove4j:3.0.3'
+    scala 'org.scala-lang:scala-library:2.11.1' // Forge 1.12.2 shipped it; Forge Multipart is written in Scala
     vecmath 'javax.vecmath:vecmath:1.5.2' // 1.12.2 shipped it; BuildCraft uses it, modern Minecraft doesn't ship it (D14)
 }
 
@@ -130,11 +139,12 @@ def unpackTrove = tasks.register('unpackTrove', Sync) {
         include 'META-INF/LICENSE*', 'META-INF/COPYRIGHT*'
         eachFile { if (it.path.startsWith('META-INF/')) it.path = 'META-INF/vecmath/' + it.name }
     }
+    from({ configurations.scala.collect { zipTree(it) } }) { include 'scala/**' }
     into layout.buildDirectory.dir('generated/trove')
 }
 sourceSets.main.resources.srcDir(unpackTrove)
 
-// Our licence, the credits and the bundled libraries' licences (Trove LGPL-2.1, vecmath GPLv2+CPE) ship inside the jar.
+// Our licence, the credits and the bundled libraries' licences (Trove LGPL-2.1, vecmath GPLv2+CPE, Scala BSD) ship inside the jar.
 tasks.named('jar') { into('META-INF/licenses') { from rootProject.file('licenses'); from rootProject.files('LICENSE', 'CREDITS.md') } }
 
 // Before a smoke or client run: put the loader (FML early-service jar) into run-smoke/mods and
@@ -147,6 +157,7 @@ def prepareSmokeMods = tasks.register('prepareSmokeMods') {
     def loaderJar = project(':backend-loader').tasks.named('jar').flatMap { it.archiveFile }
     def legacyDir = rootProject.file(project.findProperty('legacyDir') ?: '.')
     def exclude = (project.findProperty('excludeLegacy') ?: '').toString().tokenize(',')
+    def extra = project.findProperty('clientMods') ? new File(project.findProperty('clientMods').toString()) : null // modern mods beside ours, client only (Sodium)
     doLast {
         modsDirs.each { modsDir ->
             modsDir.mkdirs()
@@ -156,6 +167,7 @@ def prepareSmokeMods = tasks.register('prepareSmokeMods') {
                 java.nio.file.Files.createSymbolicLink(new File(modsDir, jar.name).toPath(), jar.toPath())
             }
         }
+        extra?.listFiles()?.findAll { it.name.endsWith('.jar') }?.each { jar -> java.nio.file.Files.createSymbolicLink(new File(project.file('run-client/mods'), jar.name).toPath(), jar.toPath()) }
     }
 }
 tasks.matching { it.name in ['runSmokeServer', 'runClient', 'runClientShowcase', 'runMpServer', 'runClientMp'] }.configureEach { dependsOn prepareSmokeMods }
@@ -207,6 +219,7 @@ tasks.named('jar', Jar) {
     // test and screenshot code: the dev runs load it from the source set, players don't need it
     exclude 'legacybridge/backend/LegacySmoke*', 'legacybridge/backend/LegacyMp*', 'legacybridge/backend/LegacyMultiplayerTest*', 'legacybridge/backend/LegacyShowcase*'
     archiveBaseName = 'legacy-mods-compat'
+    archiveVersion = "${minecraft_version}-${mod_version}"
 }
 
 dependencies {

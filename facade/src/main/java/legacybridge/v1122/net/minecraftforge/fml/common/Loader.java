@@ -43,6 +43,11 @@ public class Loader {
     // shortcut: only legacy mods are listed (not minecraft/forge/FML/mcp containers); add those if a mod looks them up here.
     /** getIndexedModList: mod id -> container */
     public java.util.Map<String, ModContainer> getIndexedModList() { synchronized (mods) { return java.util.Map.copyOf(mods); } }
+    public com.google.common.collect.BiMap getModObjectList() {
+        var out = com.google.common.collect.HashBiMap.<ModContainer, Object>create();
+        for (Object o : getActiveModList()) if (((ModContainer) o).getMod() != null) out.put((ModContainer) o, ((ModContainer) o).getMod());
+        return out;
+    }
     public ModContainer activeModContainer() { return active.get(); }
 
     public void setActiveModContainer(ModContainer p0) {
@@ -82,4 +87,9 @@ public class Loader {
     private final ModClassLoader modClassLoader = new ModClassLoader();
     /** getModClassLoader: a loader over the extra jars a mod adds (addFile); the legacy mods themselves load through the bridge's own loader */
     public legacybridge.v1122.net.minecraftforge.fml.common.ModClassLoader getModClassLoader() { return modClassLoader; }
+    // ---- added by tools/stubgen --merge
+    public legacybridge.v1122.net.minecraftforge.fml.common.MinecraftDummyContainer getMinecraftModContainer() {
+        legacybridge.facade.Stub.hit("Loader.getMinecraftModContainer()Lnet/minecraftforge/fml/common/MinecraftDummyContainer;");
+        return null;
+    }
 }

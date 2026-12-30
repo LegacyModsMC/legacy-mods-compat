@@ -11,5 +11,8 @@ public abstract class EntityMinecartContainer extends legacybridge.v1122.net.min
     public void func_70299_a(int p0, legacybridge.v1122.net.minecraft.item.ItemStack p1) {
         legacybridge.facade.Stub.hit("EntityMinecartContainer.func_70299_a(ILnet/minecraft/item/ItemStack;)V");
     }
+    public EntityMinecartContainer(legacybridge.v1122.net.minecraft.world.World p0) {
+        super(p0);
+    }
     protected EntityMinecartContainer() {}
 }

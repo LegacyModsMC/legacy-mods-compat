@@ -10,7 +10,7 @@ public class TileEntityChest extends legacybridge.v1122.net.minecraft.tileentity
     }
     // 1.12.2's chest inventory, lid and open count (Thaumcraft's hungry chest extends this)
     private legacybridge.v1122.net.minecraft.util.NonNullList field_145985_p = legacybridge.v1122.net.minecraft.util.NonNullList.func_191197_a(27, legacybridge.v1122.net.minecraft.item.ItemStack.field_190927_a); // chestContents
-    protected TileEntityChest() {}
+    public TileEntityChest() {}
     /** getSizeInventory */
     @Override public int func_70302_i_() { return 27; }
     /** isEmpty */

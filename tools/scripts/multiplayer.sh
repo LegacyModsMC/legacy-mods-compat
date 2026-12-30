@@ -1,12 +1,12 @@
 #!/bin/bash
 # Multiplayer test: a dedicated server (backend/run-mp, online-mode=false, port $MP_PORT) and a real game client
 # (backend/run-client, on the X display) that joins it; LegacyMultiplayerTest drives both sides. Exits 1 on any failed check.
-# -Pparts=combat,projecte plays only those parts (base chickens buildcraft projecte portalgun combat jei aether aetherMachines aetherBoss aetherLords aetherPlayer labels mocreatures): for trying a fix, never the merge check.
+# -Pparts=combat,projecte plays only those parts (base chickens buildcraft projecte portalgun combat jei aether aetherMachines aetherBoss aetherLords aetherPlayer labels mocreatures openblocks mystcraft bones logistics): for trying a fix, never the merge check.
 # Extra arguments go to Gradle (-PlegacyDir=legacy-classic runs the IC2 Classic set with its minimal check set, D21).
 # Screenshots and both reports are copied to $MP_OUT (default build/script-logs/mp). Needs an X display (e.g. xvfb-run).
 cd "$(dirname "$0")/../.." || exit 1
 PARTS=; for a in "$@"; do case "$a" in -Pparts=*) PARTS=${a#-Pparts=};; esac; done
-for p in ${PARTS//,/ }; do case " base chickens buildcraft projecte portalgun combat jei aether aetherMachines aetherBoss aetherLords aetherPlayer labels mocreatures " in *" $p "*) ;; *) echo "multiplayer: no part called '$p'"; exit 2;; esac; done
+for p in ${PARTS//,/ }; do case " base chickens buildcraft projecte portalgun combat jei aether aetherMachines aetherBoss aetherLords aetherPlayer labels mocreatures openblocks mystcraft bones logistics " in *" $p "*) ;; *) echo "multiplayer: no part called '$p'"; exit 2;; esac; done
 [ -n "$PARTS" ] && [[ "$*" == *classic* ]] && { echo "multiplayer: the IC2 Classic set has no parts"; exit 2; }
 . tools/scripts/mem_guard.sh
 S=build/script-logs; mkdir -p $S
@@ -15,7 +15,7 @@ SR=backend/run-mp/legacybridge-mp-server.json; CR=backend/run-client/legacybridg
 SL=backend/run-mp/logs/latest.log; CL=backend/run-client/logs/latest.log
 GAME="fml.modFolders=legacybridge%%$PWD/" # this checkout's game JVMs only (another checkout may be running a game too)
 stop() { # both game JVMs (found by their dev-launch classpath) and this checkout's gradle wrappers
-  for p in $(pgrep -f "$GAME"); do kill $p; done
+  for p in $(pgrep -f "$GAME"); do pkill -P $p zenity; kill $p; done # zenity: a failed start's error box, waiting for a click nobody can give
   for p in $(pgrep -f "gradle-wrapper.jar :backend:run(MpServer|ClientMp)"); do [ "$(readlink /proc/$p/cwd)" = "$PWD" ] && kill $p; done
   for i in $(seq 1 120); do pgrep -f "$GAME" >/dev/null || break; sleep 1; done
   for p in $(pgrep -f "$GAME"); do kill -9 $p; done
@@ -32,16 +32,19 @@ rm -rf $SR $CR $SL $CL backend/run-client/screenshots "$OUT"; mkdir -p "$OUT"
 READY="Done ("; [ -d backend/run-mp/world ] && [[ "$*" != *classic* ]] && READY="."
 for i in $(seq 1 600); do sleep 1
   [ -f $SL ] && grep -q "$READY" $SL && break
-  grep -q "BUILD FAILED" $S/mp-server.log && break
+  grep -qi "build failed" $S/mp-server.log && break
 done
 if ! grep -q "$READY" $SL 2>/dev/null; then echo "server did not start"; tail -5 $S/mp-server.log; stop; exit 1; fi
 (./gradlew :backend:runClientMp -x :backend:prepareSmokeMods -PmpPort=$PORT "$@" > $S/mp-client.log 2>&1 &)
-for i in $(seq 1 2400); do sleep 1 # both reports written, or a side died (all parts with the Aether take over 10 minutes)
+for i in $(seq 1 ${MP_LIMIT:-2400}); do sleep 1 # MP_LIMIT: more seconds on a busy machine; both reports written, or a side died (all parts with the Aether take over 10 minutes)
   [ -f $SR ] && [ -f $CR ] && break
   [ -f $CR ] && grep -q '"disconnected"' $CR && break
-  grep -q "BUILD FAILED" $S/mp-client.log $S/mp-server.log && break
-  [ -f $CL ] && grep -qE "Minecraft Crash|Caught error loading resourcepacks" $CL && { echo "client died loading:"; grep -m1 -A25 "Caught error loading resourcepacks" $CL | grep "Caused by" | cut -c1-300; break; } # the second sits on the loading screen for ever
+  grep -qi "build failed" $S/mp-client.log $S/mp-server.log && break
+  [ -f $CL ] && grep -qE "Minecraft Crash|Caught error loading resourcepacks|FATAL.*Preparing crash report" $CL && { echo "client died loading:"; grep -m1 "FATAL" $CL | cut -c1-300; grep -m1 -A25 "Caught error loading resourcepacks" $CL | grep "Caused by" | cut -c1-300; break; } # the second sits on the loading screen for ever
 done
+# the client closes itself when its report is written: 40 s to be gone, mods' leftover threads or not
+CLIENT=$(for p in $(pgrep -f "$GAME"); do [ "$(readlink /proc/$p/cwd)" = "$PWD/backend/run-client" ] && echo $p; done | head -1)
+[ -n "$CLIENT" ] && ! timeout 40 tail --pid=$CLIENT -f /dev/null && export LEFT=1
 sleep 2
 stop
 cp backend/run-client/screenshots/*.png $SR $CR "$OUT"/ 2>/dev/null
@@ -81,6 +84,8 @@ failed = {m: {p: r for p, r in st.items() if r != "ok"} for m, st in (c.get("leg
 failed = {m: r for m, r in failed.items() if r}
 checks["clientModsLoad"] = "ok" if c.get("legacyMods") and not failed else f"{str(failed)[:400]}"
 unmade = sum("Missing block model: legacybridge:" in line for line in open(sys.argv[3].replace("mp-server", "mp-client"), errors="replace")) # a look the bridge names but didn't write, or whose own model has a bad name
+checks["itemPicturesAfterReload"] = "ok" if c.get("iconlessAfterReload") == {} else f"{c.get('iconlessAfterReload')}"
+checks["itemPictures"] = "ok" if c.get("iconless") == {} else f"items without a picture: {c.get('iconless')}"
 checks["modelsMade"] = "ok" if not unmade else f"{unmade} generated block models missing (corner stairs, joined glass): see mp-client.log"
 checks["drillSound"] = "ok" if any("Tools/Drill/Drill" in f for f in c.get("soundsPlayed") or []) else f"drill {c.get('drillStart')}..{c.get('drillLast')} played={c.get('soundsPlayed')}"
 checks["placeSound"] = "ok" if all(c.get("placeSounds_"+n) == ["minecraft:block.stone.place"] for n in ("stone","relay_mk1","collector_mk1")) else f"stone={c.get('placeSounds_stone')} relay={c.get('placeSounds_relay_mk1')} collector={c.get('placeSounds_collector_mk1')}"
@@ -113,7 +118,7 @@ if s.get("chickenCatcher") is not None: # Chickens + Roost loaded: the client ri
     checks["roostTake"] = "ok" if (s.get("takenIron") or 0) > (s.get("ironBefore") or 0) else f"client slots {c.get('roostSlotsSeen')} after take {c.get('roostSlotsAfterTake')} server {s.get('roostAfterTake')}"
     checks["breedSeeds"] = "ok" if str(s.get("breedInLove", "")).startswith("seeds used 2,") else f"clicks {c.get('breedClick-1')} {c.get('breedClick1')} spawn {s.get('breedSpawn')} server {s.get('breedInLove')}"
     checks["breedInLove"] = "ok" if str(s.get("breedInLove", "")).endswith("true/true") else f"server {s.get('breedInLove')}"
-    checks["breedBaby"] = "ok" if s.get("breedBaby") not in (None, "none") else f"no baby chicken ({s.get('breedBaby')})"
+    checks["breedBaby"] = "ok" if "chickens:whitechicken" in str(s.get("breedBaby")) else f"no baby chicken ({s.get('breedBaby')})"
 if s.get("stateSent"): # World.setEntityState: the server's one-byte signals reached the client's own copies (a hurt chicken; Thaumcraft's bore told it digs)
     checks["entityStates"] = "ok" if c.get("stateHurt") and (s.get("stateSpawn") is None or str(c.get("stateBore")).endswith("true")) else f"sent {s.get('stateSent')} spawn {s.get('stateSpawn')} client hurt {c.get('stateHurt')} bore {c.get('stateBore')}"
 if s.get("bcMarkerConnected") is not None: # BuildCraft by the client: a quarry placed on linked Land Marks drops them (lasers gone), the wrench turns an engine
@@ -188,7 +193,7 @@ if "labelLeft" in s: # drawn on what is looked at: a jar's aspect through goggle
     checks["labelTooltip"] = "ok" if re.search(r"\d", str(c.get("labelTooltip"))) else f"amounts in the tooltip {c.get('labelTooltip')}"
     checks["labelHopper"] = "ok" if c.get("labelHopper") == "GuiWoodenHopper 37 slots, first at 80 with 3" else f"Tinkers' wooden hopper window: {c.get('labelHopper')}"
     hung = c.get("labelSpawned") or []
-    checks["labelSpawnData"] = "ok" if any(h.startswith("ARDITE south Diamond Sword") for h in hung) and any(h.startswith("CLEAR south Golden Apple") for h in hung) and any(h.startswith("arrow ") and "Arrow" in h for h in hung) and all("1 items" in h for h in hung) else f"frames and arrow as the client has them: {hung}"
+    checks["labelSpawnData"] = "ok" if any(h.startswith("ARDITE south Diamond Sword") for h in hung) and any(h.startswith("CLEAR south Golden Apple") for h in hung) and any(h.startswith("arrow showcase,") for h in hung) and all("1 items" in h for h in hung) else f"frames and arrow as the client has them: {hung}"
 if s.get("labelFogIn"): # IC2's coolant, over the player's eyes, has a fog of its own
     checks["labelFluidFog"] = "ok" if c.get("labelFogBefore") == 0 and (c.get("labelFog") or 0) > 0 else f"fog density in {s['labelFogIn']}: {c.get('labelFog')}, before {c.get('labelFogBefore')}"
 if c.get("labelDressed"): # what mobs hold and wear, their arm swings, and armour with a shape of its own
@@ -221,6 +226,11 @@ if "lordQueenThere" in s or "lordQueen" in s: # the Aether's Queen and Sun Spiri
     checks["lordQueen"] = "ok" if str(s.get("lordQueen", "")).startswith("beaten") and s.get("lordQueenOpened") and str(s.get("lordQueen", "")).endswith("silver keys 1") and s.get("lordQueenHit") and c.get("lordQueenBar") else f"{s.get('lordQueen')} hit {s.get('lordQueenHit')} bar {c.get('lordQueenBar')} dialogue {c.get('bossDialogue')}"
     sky = [c.get("lordSkyBefore"), c.get("lordSkyAfter"), c.get("lordSkyLater")]
     checks["lordSpirit"] = "ok" if "gold keys 1, eternal day false" in str(s.get("lordSpirit", "")) and s.get("lordSpiritOpened") and c.get("lordSpiritBar") and None not in sky and sky[0] != sky[1] != sky[2] else f"{s.get('lordSpirit')} talked {s.get('lordSpiritTalked')} ice hits {c.get('lordIceHits')} bar {c.get('lordSpiritBar')} sky {sky}"
+if "aetherIn" in s: # its mobs move by themselves near a player: the Zephyr flies, some animal wanders
+    went = {k: [float(x.split()[0]) for x in v.split(", ")] for k, v in (s.get("aetherMoved") or {}).items()}
+    checks["aetherMobsMove"] = "ok" if max(went.get("zephyr", [0])) > 2 and sum(d > 1 for k, v in went.items() if k != "zephyr" for d in v) >= 2 else f"{s.get('aetherMoved')}"
+    seen = c.get("aetherSeenMoved") or {} # and on the player's own screen
+    checks["aetherMobsSeenMoving"] = "ok" if all(seen.get(k, 0) > 1 for k, v in went.items() if any(float(x) > 3 for x in v)) and len(seen) > 1 else f"screen {seen} server {s.get('aetherMoved')}"
 if "aetherPortalBuilt" in s: # the Aether: its portal sends a real player in and back (D22 teleporting)
     checks["aetherPortal"] = "ok" if s.get("aetherIn") and str(s.get("aetherBack", "")).split(" ")[0].isdigit() and c.get("aetherClient") else f"portal {s.get('aetherPortalBuilt')} in {s.get('aetherIn')} portal there {s.get('aetherPortalThere')} shape {s.get('aetherPortalShape')} trace {s.get('aetherTrace')} step in {s.get('aetherStepIn')} back {s.get('aetherBack')} client saw {c.get('aetherClient')}"
     checks["aetherMob"] = "ok" if "renderer none" not in str(c.get("aetherMobSeen", "renderer none")) else f"server {s.get('aetherMob')} client {c.get('aetherMobSeen')}"
@@ -273,6 +283,7 @@ checks["worldsReleased"] = "ok" if c.get("legacyWorlds") == 1 else f"the client 
 checks["packRescan"] = "ok" if c.get("packRescan") == "kept" else f"assets {c.get('packRescan')} in {c.get('packRescanMs')} ms"
 checks["tooltipEU"] = "ok" if any(" EU" in l for l in c.get("batteryTooltip") or []) else f"battery tooltip {c.get('batteryTooltip')}"
 rt = str(c.get("renderTick")).split()
+checks["renderClock"] = "ok" if c.get("renderTickStale", 99) <= 1 else f"{c.get('renderTickStale')} frames drawn with another frame's partial tick; {c.get('renderTick')}"
 checks["renderTick"] = "ok" if len(rt) >= 7 and rt[0].split("/")[0] != "0" and rt[0].split("/")[1] != "0" and abs(float(rt[2]) - float(rt[6].split("/")[0])) < 0.01 and abs(float(rt[4]) - float(rt[6].split("/")[1])) < 1e-3 else f"renderTick {c.get('renderTick')} (want START/END counts > 0, fov and mouse = the real options)"
 checks["jetpack"] = "ok" if (c.get("jetpackRise") or 0) > 2 else f"rise {c.get('jetpackRise')} chest {c.get('jetpackChest')}"
 jei = c.get("jei") or {}
@@ -284,14 +295,40 @@ if s.get("quarry") and "skipped" not in str((s.get("quarry") or {}).get("note", 
 sq, cq = s.get("quarry") or {}, c.get("quarry") or {}
 skipped = "skipped" in str(sq.get("note", ""))
 checks["quarry"] = "ok" if sq.get("status") == "ok" and (skipped or (cq.get("frames", 0) > 0 and cq.get("currentTask") not in (None, "null") and cq.get("drillPos") not in (None, "null"))) else f"server {str(sq)[:200]} client {cq}"
+if any(k.startswith("ob:") for k in s): # OpenBlocks: the server and the client each say ok
+    for n in "window_vacuum_hopper window_block_placer window_item_dropper window_auto_anvil window_auto_enchantment_table window_xp_bottler window_paint_mixer window_sprinkler window_projector window_donation_station window_drawing_table window_big_button xpDrain healer elevatorUp elevatorDown graveMade graveItemsBack bagSleeps bagWakes gliderFlies craneMagnet craneGrabs cannonShoots xpShower".split():
+        a, b = s.get("ob:" + n), c.get("ob:" + n)
+        ok = a == b == "ok"
+        checks["ob" + n[0].upper() + n[1:]] = "ok" if ok else f"server {a}, client {b}"
+if any(k.startswith("bones:") for k in s): # the ChickenBones set, the same way
+    for n in "itemPlaced itemFilter itemSetting itemsMove fluidsMove gridPlaced gridTakenBack gridCrafts loaderPlaced loaderRadius loaderShape spotPlaced loaderReleases wirelessPlaced frequencies unlit leverLights leverOff jammerPlaced remoteFrequency remoteLights remoteOff snifferWindow triangulatorWindow sawCuts coversPlaced breakOne glowingPart mapLand rejoinParts rejoinFilter rejoinFrequencyWindow spotReleases".split():
+        a, b = s.get("bones:" + n), c.get("bones:" + n)
+        if n in ("snifferWindow", "triangulatorWindow", "rejoinFilter", "rejoinFrequencyWindow"): a = "ok" # a window: the client's own
+        checks["bones" + n[0].upper() + n[1:]] = "ok" if a == b == "ok" else f"server {a}, client {b}"
+if any(k.startswith("lp:") for k in s): # Logistics Pipes: what the server saw, and what the client's windows showed
+    for n in "placed powered moduleIn upgradeIn filterSet sideTaken supplierSet extracted supplied ordered received crafted remoteOrdered rejoinSettings supplierTaken rejoinSupplied rejoinOrdered brokeBack".split():
+        checks["lp" + n[0].upper() + n[1:]] = "ok" if s.get("lp:" + n) == "ok" else f"server {s.get('lp:' + n)}; steps {c.get('lpSteps')}"
+    for n in "turned sidePicked filterShown supplierShown recipeImported arrived rejoinFilter rejoinSupplier brokeGot".split():
+        checks["lpSees" + n[0].upper() + n[1:]] = "ok" if c.get("lp:" + n) == "ok" else f"client {c.get('lp:' + n)}; steps {c.get('lpSteps')}"
+    checks["lpSteps"] = "ok" if str(c.get("lpSteps")).endswith("skipped []") else f"{c.get('lpSteps')}"
 stopped = [line.split("legacy tile entity ")[-1][:160] for line in open(sys.argv[3], errors="replace") if "failed to tick; it stops" in line]
 if stopped: checks["machinesKeepRunning"] = str(stopped) # it stops for good
+import os
+checks["clientExits"] = "ok" if not os.environ.get("LEFT") else "the closed game was still running after 40 s"
+if s.get("mystStarted"): # Mystcraft by the client: the binder's window, a void Age by its book, home by a linking book
+    book = str(s.get("mystBook"))
+    checks["mystBook"] = "ok" if 'DisplayName:"Trip"' in book and "terrainvoid" in book and "Generate Platform" in book else f"binder click {c.get('mystBinderClick')} steps {c.get('mystSteps')} book {s.get('mystBook')}"
+    # stone: the block the mod puts under an arrival in mid-air; cobblestone: the platform its generator lays there, sometimes a moment later
+    checks["mystArrive"] = "ok" if re.fullmatch("on minecraft:(cobble)?stone, void true, health full", str(s.get("mystArrived"))) and re.fullmatch("on minecraft:(cobble)?stone, alive true", str(c.get("mystClientArrived"))) and not s.get("mystDied") else f"server {s.get('mystArrived')} client {c.get('mystClientArrived')} died {s.get('mystDied')} steps {c.get('mystSteps')}"
+    checks["mystShift"] = "ok" if c.get("mystShift") else f"a shift-click left no book in the bag; steps {c.get('mystSteps')}"
+    checks["mystTerrain"] = "ok" if s.get("mystTerrain") == "[mystcraft:terrainvoid]" else f"{s.get('mystTerrain')}"
+    checks["mystReturn"] = "ok" if str(s.get("mystBack")) == "minecraft:overworld home" and c.get("mystClientBack") == "minecraft:overworld" else f"server {s.get('mystBack')} client {c.get('mystClientBack')} steps {c.get('mystSteps')}"
 errs = {k: v for d in (s, c) for k, v in d.items() if k.startswith("error@") or k == "missing"}
 if errs: checks["errors"] = str(errs)[:400]
 if sys.argv[4]: # some parts only: judge theirs, and name what was left out
     PART = {"chicken": "chickens", "roost": "chickens", "breed": "chickens", "entityStates": "chickens", "bc": "buildcraft", "density": "projecte", "armour": "projecte", "hungryChest": "projecte",
-            "tcTesr": "projecte", "traveller": "projecte", "gem": "projecte", "torch": "projecte", "quantum": "projecte", "portal": "portalgun", "fight": "combat", "jeiPlus": "jei", "jeiStone": "jei", "jeiTinkers": "jei", "aetherMachine": "aetherMachines", "aether": "aether", "boss": "aetherBoss", "lord": "aetherLords", "ap": "aetherPlayer", "label": "labels", "moc": "mocreatures"}
-    ALWAYS = {"join", "worldsReleased", "packRescan", "clientModsLoad", "errors", "machinesKeepRunning"}
+            "tcTesr": "projecte", "traveller": "projecte", "gem": "projecte", "torch": "projecte", "quantum": "projecte", "portal": "portalgun", "fight": "combat", "jeiPlus": "jei", "jeiStone": "jei", "jeiTinkers": "jei", "aetherMachine": "aetherMachines", "aether": "aether", "boss": "aetherBoss", "lord": "aetherLords", "ap": "aetherPlayer", "label": "labels", "moc": "mocreatures", "ob": "openblocks", "myst": "mystcraft", "bones": "bones", "lp": "logistics"}
+    ALWAYS = {"join", "worldsReleased", "packRescan", "clientModsLoad", "itemPictures", "itemPicturesAfterReload", "clientExits", "errors", "machinesKeepRunning"}
     part = lambda k: next((p for start, p in PART.items() if k.startswith(start)), "base")
     chosen = sys.argv[4].split(",")
     out = [k for k in checks if k not in ALWAYS and part(k) not in chosen]

@@ -15,6 +15,14 @@ public class DimensionManager {
     public static void unregisterDimension(int id) {
         if (DIMENSIONS.remove(id) == null) throw new IllegalArgumentException("Failed to unregister dimension for id " + id + "; No provider registered");
     }
+    /** The lowest id nothing uses. */
+    public static int getNextFreeDimId() {
+        int id = 0;
+        while (DIMENSIONS.containsKey(id)) id++;
+        return id;
+    }
+    /** Only a wish in 1.12.2 too: the backend unloads a dimension once nothing is loaded in it. */
+    public static void unloadWorld(int id) {}
     public static boolean isDimensionRegistered(int id) { return DIMENSIONS.containsKey(id); }
     public static legacybridge.v1122.net.minecraft.world.DimensionType getProviderType(int id) {
         var t = DIMENSIONS.get(id);
@@ -47,21 +55,18 @@ public class DimensionManager {
         return (legacybridge.v1122.net.minecraft.world.WorldServer) legacybridge.facade.backend.Backend.Holder.get().serverWorld(p0);
     }
     public static legacybridge.v1122.net.minecraft.world.WorldServer[] getWorlds() {
-        legacybridge.facade.Stub.hit("DimensionManager.getWorlds()[Lnet/minecraft/world/WorldServer;");
-        return null;
+        return legacybridge.facade.world.BridgedWorld.serverWorlds().toArray(legacybridge.v1122.net.minecraft.world.WorldServer[]::new);
     }
     protected DimensionManager() {}
     // ---- added by tools/stubgen --merge
-    /** The world's save folder (what holds playerdata/ and data/): three levels above the bridge's saved-data folder, null off a server. */
+    /** The world's save folder (what holds playerdata/ and data/), null off a server. */
     public static java.io.File getCurrentSaveRootDirectory() {
-        for (var w : legacybridge.facade.world.BridgedWorld.serverWorlds()) {
-            var dir = w.access() == null ? null : w.access().legacyDataDir();
-            if (dir != null && dir.getParent() != null && dir.getParent().getParent() != null && dir.getParent().getParent().getParent() != null) return dir.getParent().getParent().getParent().toFile();
-        }
-        return null;
+        var root = legacybridge.facade.backend.Backend.Holder.get().saveRoot();
+        return root == null ? null : root.toFile();
     }
     // ---- added by tools/stubgen --merge
+    /** The dimensions loaded now (getStaticDimensionIDs: all there are). */
     public static java.lang.Integer[] getIDs() {
-        return legacybridge.v1122.net.minecraftforge.common.DimensionManager.getStaticDimensionIDs();
+        return DIMENSIONS.keySet().stream().filter(id -> getWorld(id) != null).toArray(Integer[]::new);
     }
 }

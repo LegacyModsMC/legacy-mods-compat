@@ -15,4 +15,6 @@ public interface ISaveFormat {
         legacybridge.facade.Stub.hit("ISaveFormat.func_75802_e(Ljava/lang/String;)Z");
         return false;
     }
+    /** getFile: a file of a world's save (the running one's) */
+    default java.io.File func_186352_b(java.lang.String save, java.lang.String name) { return new java.io.File(legacybridge.v1122.net.minecraftforge.common.DimensionManager.getCurrentSaveRootDirectory(), name); }
 }

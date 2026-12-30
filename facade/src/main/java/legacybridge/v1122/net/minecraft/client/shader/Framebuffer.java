@@ -42,4 +42,12 @@ public class Framebuffer {
     public void func_147615_c(int p0, int p1) {
         legacybridge.facade.Stub.hit("Framebuffer.func_147615_c(II)V");
     }
+    // ---- added by tools/stubgen --merge
+    public int field_147621_c;
+    public int field_147618_d;
+    public void func_147612_c() {
+        legacybridge.facade.Stub.hit("Framebuffer.func_147612_c()V");
+    }
+    /** unbindFramebufferTexture */
+    public void func_147606_d() {}
 }

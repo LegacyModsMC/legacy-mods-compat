@@ -20,6 +20,13 @@ public class ChunkProviderServer implements legacybridge.v1122.net.minecraft.wor
     public legacybridge.v1122.net.minecraft.world.chunk.Chunk func_186025_d(int x, int z) { return world == null ? null : world.func_72964_e(x, z); }
     /** getLoadedChunk: null when it isn't, and never loads it */
     public legacybridge.v1122.net.minecraft.world.chunk.Chunk func_186026_b(int x, int z) { return func_73149_a(x, z) ? world.func_72964_e(x, z) : null; }
+    /** getLoadedChunks */
+    public java.util.Collection func_189548_a() {
+        java.util.List<Object> out = new java.util.ArrayList<>();
+        if (world instanceof legacybridge.facade.world.BridgedWorld w)
+            for (long c : w.access().loadedChunks()) out.add(world.func_72964_e((int) c, (int) (c >> 32)));
+        return out;
+    }
     public boolean func_186027_a(boolean p0) {
         legacybridge.facade.Stub.hit("ChunkProviderServer.func_186027_a(Z)Z");
         return false;
@@ -39,4 +46,25 @@ public class ChunkProviderServer implements legacybridge.v1122.net.minecraft.wor
         return world != null && world.func_175667_e(new legacybridge.v1122.net.minecraft.util.math.BlockPos(x << 4, 0, z << 4)); // chunkExists
     }
     protected ChunkProviderServer() {}
+    // ---- added by tools/stubgen --merge
+    public legacybridge.v1122.net.minecraft.world.chunk.storage.IChunkLoader field_73247_e;
+    public legacybridge.v1122.net.minecraft.world.WorldServer field_73251_h;
+    public void func_189549_a(legacybridge.v1122.net.minecraft.world.chunk.Chunk p0) {
+        legacybridge.facade.Stub.hit("ChunkProviderServer.func_189549_a(Lnet/minecraft/world/chunk/Chunk;)V");
+    }
+    public void func_73240_a() {
+        legacybridge.facade.Stub.hit("ChunkProviderServer.func_73240_a()V");
+    }
+    public legacybridge.v1122.net.minecraft.world.chunk.Chunk func_186028_c(int p0, int p1) {
+        legacybridge.facade.Stub.hit("ChunkProviderServer.func_186028_c(II)Lnet/minecraft/world/chunk/Chunk;");
+        return null;
+    }
+    public boolean func_73157_c() {
+        legacybridge.facade.Stub.hit("ChunkProviderServer.func_73157_c()Z");
+        return false;
+    }
+    public int func_73152_e() {
+        legacybridge.facade.Stub.hit("ChunkProviderServer.func_73152_e()I");
+        return 0;
+    }
 }

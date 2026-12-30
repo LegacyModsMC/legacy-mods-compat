@@ -1,11 +1,19 @@
-// GENERATED STUB by tools/stubgen from the 1.12.2 API surface used by the target mods.
-// Edit freely: stubgen never overwrites an existing file. Unimplemented members call Stub.hit(...).
+// Started as a GENERATED STUB (tools/stubgen); hand-implemented to Forge 1.12.2 semantics.
 package legacybridge.v1122.net.minecraftforge.event.entity.player;
 
+/** Forge 1.12.2: a hoe is used on a block; cancelled = nothing happens, ALLOW = the handler did it (the hoe wears by one). */
+@legacybridge.v1122.net.minecraftforge.fml.common.eventhandler.Cancelable
+@legacybridge.v1122.net.minecraftforge.fml.common.eventhandler.Event.HasResult
 @SuppressWarnings({"all", "unchecked", "rawtypes"})
 public class UseHoeEvent extends legacybridge.v1122.net.minecraftforge.event.entity.player.PlayerEvent {
-    public UseHoeEvent(legacybridge.v1122.net.minecraft.entity.player.EntityPlayer p0, legacybridge.v1122.net.minecraft.item.ItemStack p1, legacybridge.v1122.net.minecraft.world.World p2, legacybridge.v1122.net.minecraft.util.math.BlockPos p3) {
-        legacybridge.facade.Stub.hit("UseHoeEvent.<init>(Lnet/minecraft/entity/player/EntityPlayer;Lnet/minecraft/item/ItemStack;Lnet/minecraft/world/World;Lnet/minecraft/util/math/BlockPos;)V");
+    private legacybridge.v1122.net.minecraft.item.ItemStack current;
+    private legacybridge.v1122.net.minecraft.world.World world;
+    private legacybridge.v1122.net.minecraft.util.math.BlockPos pos;
+    public UseHoeEvent(legacybridge.v1122.net.minecraft.entity.player.EntityPlayer player, legacybridge.v1122.net.minecraft.item.ItemStack current, legacybridge.v1122.net.minecraft.world.World world, legacybridge.v1122.net.minecraft.util.math.BlockPos pos) {
+        super(player); this.current = current; this.world = world; this.pos = pos;
     }
     protected UseHoeEvent() {}
+    public legacybridge.v1122.net.minecraft.item.ItemStack getCurrent() { return current; }
+    public legacybridge.v1122.net.minecraft.world.World getWorld() { return world; }
+    public legacybridge.v1122.net.minecraft.util.math.BlockPos getPos() { return pos; }
 }

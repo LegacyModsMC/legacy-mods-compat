@@ -16,7 +16,8 @@ import java.util.Map;
  * A creature or projectile the game itself runs (not a player), as legacy code sees it on the server: a stand-in of the 1.12.2 class, always the
  * same one for the same creature. Damage, health, fire and effects go straight to the real one (Entity.legacyBridgeVanilla); a motion,
  * place or setDead that legacy code writes into the stand-in's fields goes over at the end of the tick, or when it is next asked for.
- * shortcut: held items, ages and targets legacy code sets on it stay here; add when a mod needs them.
+ * AI tasks a mod adds to it run on the real one ({@link LegacyMobGoals}); an animal's age and love mode go both ways.
+ * shortcut: held items and targets legacy code sets on it stay here; add when a mod needs them.
  */
 final class LegacyMobView {
     private static final Map<Entity, LegacyMobView> VIEWS = new IdentityHashMap<>(); // server thread; dropped when the creature leaves its level
@@ -24,7 +25,7 @@ final class LegacyMobView {
     private final Entity modern;
     private final legacybridge.v1122.net.minecraft.entity.Entity legacy;
     private Vec3 pos, motion; // as last read
-    private int cooldown;
+    private int cooldown, age, love;
     private float fall;
     private final Map<net.minecraft.world.entity.EquipmentSlot, net.minecraft.world.item.ItemStack> worn = new java.util.EnumMap<>(net.minecraft.world.entity.EquipmentSlot.class); // as last converted
 
@@ -69,6 +70,54 @@ final class LegacyMobView {
         return n;
     }
 
+    /** All the game saves of it, but for what belongs to the one standing there now: who it is, where, its lead and riders. */
+    static byte[] save(net.minecraft.world.entity.Mob m) {
+        try {
+            var out = net.minecraft.world.level.storage.TagValueOutput.createWithContext(net.minecraft.util.ProblemReporter.DISCARDING, m.registryAccess());
+            m.saveWithoutId(out);
+            var tag = out.buildResult();
+            for (String k : new String[] {"UUID", "Pos", "Motion", "Rotation", "leash", "Passengers"}) tag.remove(k);
+            tag.putString("id", BuiltInRegistries.ENTITY_TYPE.getKey(m.getType()).toString());
+            var bytes = new java.io.ByteArrayOutputStream();
+            net.minecraft.nbt.NbtIo.write(tag, new java.io.DataOutputStream(bytes)); // bytes: today's lists may mix types, 1.12.2's can't
+            return bytes.toByteArray();
+        } catch (java.io.IOException | RuntimeException e) {
+            LegacyBridgeMod.LOG.error("{} can't be saved for legacy code", m, e);
+            return null;
+        }
+    }
+
+    /** The game's kind for a legacy entity of its own kinds, by today's name; null for a mod's. */
+    static net.minecraft.world.entity.EntityType<?> kindOf(legacybridge.v1122.net.minecraft.entity.Entity e) {
+        var key = legacybridge.v1122.net.minecraft.entity.EntityList.func_191301_a(e);
+        if (key == null) return e instanceof legacybridge.v1122.net.minecraft.entity.item.EntityItem ? net.minecraft.world.entity.EntityTypes.ITEM : null;
+        var path = RENAMED.entrySet().stream().filter(r -> r.getValue().equals(key.func_110623_a()) && !r.getKey().equals("cat")).map(java.util.Map.Entry::getKey).findFirst().orElse(key.func_110623_a());
+        return BuiltInRegistries.ENTITY_TYPE.getOptional(net.minecraft.resources.Identifier.fromNamespaceAndPath(key.func_110624_b(), path)).orElse(null);
+    }
+
+    /** The creature {@link #save} stored, new, not yet in the level; null if the data doesn't read or its kind is gone. */
+    static Entity load(byte[] data, net.minecraft.server.level.ServerLevel level) {
+        try {
+            var tag = net.minecraft.nbt.NbtIo.read(new java.io.DataInputStream(new java.io.ByteArrayInputStream(data)), net.minecraft.nbt.NbtAccounter.unlimitedHeap());
+            var type = BuiltInRegistries.ENTITY_TYPE.getOptional(net.minecraft.resources.Identifier.parse(tag.getStringOr("id", ""))).orElse(null);
+            return type == null ? null : net.minecraft.world.entity.EntityType.create(type, net.minecraft.world.level.storage.TagValueInput.create(net.minecraft.util.ProblemReporter.DISCARDING, level.registryAccess(), tag), level, net.minecraft.world.entity.EntitySpawnReason.LOAD).orElse(null);
+        } catch (java.io.IOException | RuntimeException e) {
+            LegacyBridgeMod.LOG.error("a creature legacy code kept can't be read back", e);
+            return null;
+        }
+    }
+
+    /** A bare stand-in for a creature 1.12.2 never had, by today's id. */
+    static legacybridge.v1122.net.minecraft.entity.Entity newer(String id, legacybridge.v1122.net.minecraft.world.World world) {
+        var key = net.minecraft.resources.Identifier.tryParse(id);
+        var type = key == null ? null : BuiltInRegistries.ENTITY_TYPE.getOptional(key).orElse(null);
+        var level = LegacyWorlds.modern(world);
+        if (type == null || level == null || !(type.create(level, net.minecraft.world.entity.EntitySpawnReason.LOAD) instanceof net.minecraft.world.entity.Mob m)) return null;
+        var e = view(m);
+        e.legacyBridgeNewer = id;
+        return e;
+    }
+
     private static void place(Entity m, legacybridge.v1122.net.minecraft.entity.Entity e) {
         e.func_145769_d(m.getId());
         e.legacyBridgeUuid = m.getUUID();
@@ -83,7 +132,7 @@ final class LegacyMobView {
         e.field_70122_E = m.onGround();
         e.field_70143_R = (float) m.fallDistance;
         e.legacyBridgeNamed(m.hasCustomName() ? m.getCustomName().getString() : "");
-        if (e instanceof legacybridge.v1122.net.minecraft.entity.monster.EntityCreeper c && m instanceof net.minecraft.world.entity.monster.Creeper mc) c.legacyBridgePowered = mc.isPowered();
+        if (e instanceof legacybridge.v1122.net.minecraft.entity.monster.EntityCreeper c && m instanceof net.minecraft.world.entity.monster.Creeper mc) c.legacyBridgePowered(mc.isPowered());
     }
 
     /** The stand-in of a living creature on the server, up to date; null for players, clients and what isn't alive in that sense. */
@@ -95,10 +144,11 @@ final class LegacyMobView {
             if (!(e instanceof legacybridge.v1122.net.minecraft.entity.EntityLivingBase)) return null; // an armour stand 1.12.2 didn't have
             e.legacyBridgeModern = m;
             e.legacyBridgeVanilla = true;
+            if (m instanceof net.minecraft.world.entity.Mob mob && e instanceof legacybridge.v1122.net.minecraft.entity.EntityLiving l) LegacyMobGoals.mind(mob, l);
             LegacyMobEvents.load(living, (legacybridge.v1122.net.minecraft.entity.EntityLivingBase) e);
             v = new LegacyMobView(m, e);
-            // one that isn't in the level (a drop event of a creature already gone) isn't kept: nothing would ever drop it
-            if (level.getEntity(m.getId()) == m) VIEWS.put(m, v);
+            // also one that is only just joining: a mod gives this very stand-in its AI tasks. One that never comes in is dropped by tick
+            if (!m.isRemoved() && level.getServer().isSameThread()) VIEWS.put(m, v);
         } else v.commit();
         v.read(living);
         return (legacybridge.v1122.net.minecraft.entity.EntityLivingBase) v.legacy;
@@ -132,7 +182,14 @@ final class LegacyMobView {
         l.field_70737_aN = m.hurtTime; // a weapon's hitEntity asks whether the hit landed (gravitite sword, candy cane)
         l.field_70725_aQ = m.deathTime;
         l.legacyBridgeBaby = m.isBaby();
-        if (l instanceof legacybridge.v1122.net.minecraft.entity.EntityAgeable a && a.func_70631_g_() != m.isBaby()) a.func_70873_a(m.isBaby() ? -24000 : 0);
+        if (l instanceof legacybridge.v1122.net.minecraft.entity.EntityAgeable a) {
+            if (m instanceof net.minecraft.world.entity.AgeableMob g) { if (a.func_70874_b() != g.getAge()) a.func_70873_a(g.getAge()); age = a.func_70874_b(); }
+            else if (a.func_70631_g_() != m.isBaby()) a.func_70873_a(m.isBaby() ? -24000 : 0);
+        }
+        if (l instanceof legacybridge.v1122.net.minecraft.entity.passive.EntityAnimal a && m instanceof net.minecraft.world.entity.animal.Animal g) {
+            a.field_70881_d = love = g.getInLoveTime();
+            if (love > 0) a.legacyBridgeLoveCause(g.getLoveCause() == null ? null : g.getLoveCause().getUUID());
+        }
         for (var slot : net.minecraft.world.entity.EquipmentSlot.values()) {
             if (slot.getType() == net.minecraft.world.entity.EquipmentSlot.Type.ANIMAL_ARMOR || slot.getType() == net.minecraft.world.entity.EquipmentSlot.Type.SADDLE) continue;
             var s = m.getItemBySlot(slot);
@@ -170,6 +227,8 @@ final class LegacyMobView {
         }
         var l = (legacybridge.v1122.net.minecraft.entity.EntityLivingBase) legacy;
         if (l.field_70143_R != fall) modern.fallDistance = fall = l.field_70143_R;
+        if (l instanceof legacybridge.v1122.net.minecraft.entity.EntityAgeable a && modern instanceof net.minecraft.world.entity.AgeableMob g && a.func_70874_b() != age) g.setAge(age = a.func_70874_b());
+        if (l instanceof legacybridge.v1122.net.minecraft.entity.passive.EntityAnimal a && modern instanceof net.minecraft.world.entity.animal.Animal g && a.field_70881_d != love) g.setInLoveTime(love = a.field_70881_d);
         if (l.field_70172_ad != cooldown) ((LivingEntity) modern).damageCooldownTime = cooldown = l.field_70172_ad; // hurtResistantTime = 0: the next hit counts too (Tinkers)
     }
 
@@ -211,12 +270,18 @@ final class LegacyMobView {
     /** At the end of a level's tick: every write goes over, and the stand-ins legacy code holds on to (a mob's target) are where the creatures are. */
     static void tick(net.minecraft.server.level.ServerLevel level) {
         for (var v : java.util.List.copyOf(VIEWS.values()))
-            if (v.modern.level() == level) { v.commit(); if (!v.modern.isRemoved()) v.read(); }
+            if (v.modern.level() == level) {
+                if (level.getEntity(v.modern.getId()) != v.modern) { left(v.modern); continue; }
+                v.commit();
+                if (!v.modern.isRemoved()) v.read();
+            }
     }
 
     static void left(Entity m) {
         if (m.level().isClientSide()) return;
         var v = VIEWS.remove(m);
-        if (v != null) v.legacy.field_70128_L = true;
+        if (v == null) return;
+        v.legacy.field_70128_L = true;
+        if (m instanceof net.minecraft.world.entity.Mob mob) LegacyMobGoals.clear(mob);
     }
 }

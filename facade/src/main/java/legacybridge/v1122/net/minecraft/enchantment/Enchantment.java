@@ -7,7 +7,7 @@ import legacybridge.v1122.net.minecraft.util.registry.RegistryNamespaced;
 
 @SuppressWarnings({"all", "unchecked", "rawtypes"})
 public abstract class Enchantment extends legacybridge.v1122.net.minecraftforge.registries.IForgeRegistryEntry.Impl {
-    /** REGISTRY: vanilla's enchantments by name and numeric id. shortcut: mods' own enchantments aren't added (none of the targets has any). */
+    /** REGISTRY: enchantments by name and numeric id. shortcut: a mod's own get the next free numbers in registration order, not saved with the world (a stack in a world save keeps its modern name; only a number a mod saved itself could shift when the mods change). */
     public static final RegistryNamespaced field_185264_b = new RegistryNamespaced();
 
     protected String field_77350_z; // name: the translation key without "enchantment."
@@ -43,6 +43,14 @@ public abstract class Enchantment extends legacybridge.v1122.net.minecraftforge.
     }
 
     protected Enchantment() {}
+    /** A mod's enchantment joined Forge's registry: it gets its number here (one that replaces another keeps that one's). */
+    public static void legacyBridgeRegister(Enchantment e) {
+        if (field_185264_b.func_148757_b(e) >= 0) return;
+        var old = (Enchantment) field_185264_b.func_82594_a(e.getRegistryName());
+        int id = 0;
+        if (old != null) id = field_185264_b.func_148757_b(old); else while (field_185264_b.func_148754_a(id) != null || id < 72) id++; // 71 is 1.12.2's last
+        field_185264_b.func_177775_a(id, e.getRegistryName(), e);
+    }
     /** onEntityDamaged: its owner hit somebody. The game's own enchantments do their work in the modern hit. */
     public void func_151368_a(legacybridge.v1122.net.minecraft.entity.EntityLivingBase user, legacybridge.v1122.net.minecraft.entity.Entity target, int level) {}
     /** onUserHurt: its owner was hit */
@@ -88,7 +96,9 @@ public abstract class Enchantment extends legacybridge.v1122.net.minecraftforge.
     /** getMaxEnchantability */
     public int func_77317_b(int p0) { return switch (maxKind) { case 'm' -> func_77321_a(p0) + maxBase; case 'd' -> 1 + p0 * 10 + maxBase; default -> maxBase; }; }
     /** isCompatibleWith */
-    public boolean func_191560_c(legacybridge.v1122.net.minecraft.enchantment.Enchantment p0) { return p0 != this && !conflicts.contains(legacyBridgePath(p0)) && !p0.conflicts.contains(legacyBridgePath(this)); }
+    public boolean func_191560_c(legacybridge.v1122.net.minecraft.enchantment.Enchantment p0) { return func_77326_a(p0) && p0.func_77326_a(this); }
+    /** canApplyTogether */
+    protected boolean func_77326_a(legacybridge.v1122.net.minecraft.enchantment.Enchantment other) { return this != other && !conflicts.contains(legacyBridgePath(other)); }
     /** canApply: at the enchanting table, or by the anvil's extras */
     public boolean func_92089_a(legacybridge.v1122.net.minecraft.item.ItemStack p0) {
         var item = p0.func_77973_b();
@@ -112,4 +122,8 @@ public abstract class Enchantment extends legacybridge.v1122.net.minecraftforge.
     private boolean treasure, curse;
     private java.util.Set<String> conflicts = java.util.Set.of();
     private static String legacyBridgePath(Enchantment e) { return e.getRegistryName() == null ? "" : e.getRegistryName().func_110623_a(); }
+    // ---- added by tools/stubgen --merge
+    protected Enchantment(legacybridge.v1122.net.minecraft.enchantment.Enchantment.Rarity p0, legacybridge.v1122.net.minecraft.enchantment.EnumEnchantmentType p1, legacybridge.v1122.net.minecraft.inventory.EntityEquipmentSlot[] p2) { legacyBridgeRarity = p0; field_77351_y = p1; legacyBridgeSlots = p2; }
+    /** The equipment it works from (applicableEquipmentTypes). */
+    public legacybridge.v1122.net.minecraft.inventory.EntityEquipmentSlot[] legacyBridgeSlots = {};
 }

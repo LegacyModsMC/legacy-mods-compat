@@ -4,8 +4,8 @@ package legacybridge.v1122.net.minecraft.util.text;
 
 @SuppressWarnings({"all", "unchecked", "rawtypes"})
 public class TextComponentTranslation extends legacybridge.v1122.net.minecraft.util.text.TextComponentBase {
-    private final String key;
-    private final Object[] args;
+    final String key;
+    final Object[] args;
     public TextComponentTranslation(java.lang.String key, java.lang.Object[] args) { this.key = key; this.args = args == null ? new Object[0] : args; }
     protected TextComponentTranslation() { this("", null); }
     /** The translated text, with other text components among the arguments as their text. */

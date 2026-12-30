@@ -30,10 +30,14 @@ public final class LegacyModContainer extends legacybridge.v1122.net.minecraftfo
     final List<CapInject> capabilityInjects = new CopyOnWriteArrayList<>();
     /** Class-level annotation descriptor (legacy name) -> classes in this mod's jar carrying it (FML's ASMDataTable). */
     final java.util.Map<String, List<String>> annotated = new java.util.concurrent.ConcurrentHashMap<>();
+    /** Every annotation in the jar by descriptor, with its values. */
+    final java.util.Map<String, List<LegacyLifecycle.AnnotationUse>> annotationTable = new java.util.concurrent.ConcurrentHashMap<>();
     private volatile Object mod;
     /** FML's per-mod Guava bus, found by reflection under this name (Pulsar subscribes its lifecycle handlers to it). */
     private final com.google.common.eventbus.EventBus eventBus = new com.google.common.eventbus.EventBus((e, ctx) -> busFailure = e);
     private volatile Throwable busFailure;
+
+    com.google.common.eventbus.EventBus bus() { return eventBus; }
 
     /** Post a lifecycle event to this mod's bus, after its @Mod.EventHandler methods, as FML did; a subscriber's throw fails the step. */
     public void postToBus(Object event) throws Throwable {
@@ -56,6 +60,7 @@ public final class LegacyModContainer extends legacybridge.v1122.net.minecraftfo
     public String name() { return name; }
     @Override public String getName() { return name; }
     public String version() { return version; }
+    @Override public String getVersion() { return version; }
     public Object mod() { return mod; }
     @Override public Object getMod() { return mod; }
     /** True once a loading step of this mod has failed (or it was never constructed). */

@@ -8,5 +8,5 @@ public class SPacketEntityVelocity implements legacybridge.v1122.net.minecraft.n
         legacyBridgeEntity = p0;
     }
     public legacybridge.v1122.net.minecraft.entity.Entity legacyBridgeEntity;
-    protected SPacketEntityVelocity() {}
+    public SPacketEntityVelocity() {}
 }

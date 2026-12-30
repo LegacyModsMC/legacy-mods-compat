@@ -45,6 +45,12 @@ public class TRSRTransformation implements IModelState, ITransformation {
         return ret;
     }
 
+    /** the whole model moves so; a single part has nothing of its own */
+    @Override public java.util.Optional apply(java.util.Optional part) { return part.isPresent() ? java.util.Optional.empty() : java.util.Optional.of(this); }
+    /** A handlePerspective matrix, column by column (the backend has no javax.vecmath). */
+    public static float[] legacyBridgeColumns(Object matrix) {
+        return matrix instanceof Matrix4f m ? new float[] {m.m00, m.m10, m.m20, m.m30, m.m01, m.m11, m.m21, m.m31, m.m02, m.m12, m.m22, m.m32, m.m03, m.m13, m.m23, m.m33} : null;
+    }
     public Matrix4f getMatrix() { return new Matrix4f(matrix); }
     public boolean isIdentity() { return equals(IDENTITY); }
 
@@ -86,4 +92,7 @@ public class TRSRTransformation implements IModelState, ITransformation {
         ret.mul(tmp);
         return new TRSRTransformation(ret);
     }
+    // ---- added by tools/stubgen --merge
+    public static javax.vecmath.Matrix4f toVecmath(legacybridge.v1122.org.lwjgl.util.vector.Matrix4f p0) { var r = new javax.vecmath.Matrix4f(); r.setColumn(0, p0.m00, p0.m01, p0.m02, p0.m03); r.setColumn(1, p0.m10, p0.m11, p0.m12, p0.m13); r.setColumn(2, p0.m20, p0.m21, p0.m22, p0.m23); r.setColumn(3, p0.m30, p0.m31, p0.m32, p0.m33); return r; }
+    public static legacybridge.v1122.org.lwjgl.util.vector.Matrix4f toLwjgl(javax.vecmath.Matrix4f p0) { var r = new legacybridge.v1122.org.lwjgl.util.vector.Matrix4f(); r.m00 = p0.m00; r.m01 = p0.m10; r.m02 = p0.m20; r.m03 = p0.m30; r.m10 = p0.m01; r.m11 = p0.m11; r.m12 = p0.m21; r.m13 = p0.m31; r.m20 = p0.m02; r.m21 = p0.m12; r.m22 = p0.m22; r.m23 = p0.m32; r.m30 = p0.m03; r.m31 = p0.m13; r.m32 = p0.m23; r.m33 = p0.m33; return r; }
 }

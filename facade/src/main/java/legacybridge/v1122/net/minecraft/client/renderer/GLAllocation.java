@@ -8,14 +8,17 @@ public class GLAllocation {
     public static java.nio.IntBuffer func_74527_f(int n) { return java.nio.ByteBuffer.allocateDirect(n * 4).order(java.nio.ByteOrder.nativeOrder()).asIntBuffer(); }
     protected GLAllocation() {}
     // ---- added by tools/stubgen --merge
-    public static int func_74526_a(int p0) {
-        legacybridge.facade.Stub.hit("GLAllocation.func_74526_a(I)I");
-        return 0;
-    }
+    /** generateDisplayLists */
+    public static int func_74526_a(int p0) { return legacybridge.facade.client.LegacyWorldRender.genLists(p0); }
     public static void func_74523_b(int p0) {
-        legacybridge.facade.Stub.hit("GLAllocation.func_74523_b(I)V");
+        legacybridge.facade.client.LegacyWorldRender.deleteLists(p0, 1); // deleteDisplayLists
     }
     // ---- added by tools/stubgen --merge
     /** createDirectFloatBuffer */
     public static java.nio.FloatBuffer func_74529_h(int n) { return java.nio.ByteBuffer.allocateDirect(n * 4).order(java.nio.ByteOrder.nativeOrder()).asFloatBuffer(); }
+    // ---- added by tools/stubgen --merge
+    public static java.nio.ByteBuffer func_74524_c(int p0) {
+        legacybridge.facade.Stub.hit("GLAllocation.func_74524_c(I)Ljava/nio/ByteBuffer;");
+        return null;
+    }
 }

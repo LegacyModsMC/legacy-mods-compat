@@ -145,7 +145,7 @@ final class LegacyMpLabels {
                 out.put("labelSpawned", List.copyOf(all));
                 LegacyMultiplayerTest.Client.shot(mc);
             }
-            if (t == 294) out.put("labelFogBefore", LegacyClientEvents.fogDensity);
+            if (t == 250) out.put("labelFogBefore", LegacyClientEvents.fogDensity); // well before the coolant (296): a busy machine's client lags the server
             if (t == 315) { out.put("labelFog", LegacyClientEvents.fogDensity); LegacyMultiplayerTest.Client.shot(mc); }
             if (t == 250) {
                 var all = new java.util.TreeMap<String, Object>();

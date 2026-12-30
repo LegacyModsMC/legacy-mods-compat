@@ -7,5 +7,9 @@ public class EntityRabbit extends legacybridge.v1122.net.minecraft.entity.passiv
     public void func_175529_r(int p0) {
         legacybridge.facade.Stub.hit("EntityRabbit.func_175529_r(I)V");
     }
+    public EntityRabbit(legacybridge.v1122.net.minecraft.world.World p0) {
+        super(p0);
+        func_70105_a(0.4F, 0.5F);
+    }
     protected EntityRabbit() {}
 }

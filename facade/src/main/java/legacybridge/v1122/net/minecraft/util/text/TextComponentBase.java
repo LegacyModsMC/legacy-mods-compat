@@ -7,7 +7,8 @@ public abstract class TextComponentBase implements legacybridge.v1122.net.minecr
     // shortcut: siblings are appended to the formatted text with their own colour; click and hover events come when a mod uses them (the generated API has none yet)
     private final java.util.List<legacybridge.v1122.net.minecraft.util.text.ITextComponent> siblings = new java.util.ArrayList<>();
     private legacybridge.v1122.net.minecraft.util.text.Style style;
-    protected TextComponentBase() {}
+    public TextComponentBase() {}
+    java.util.List<legacybridge.v1122.net.minecraft.util.text.ITextComponent> legacyBridgeSiblings() { return siblings; }
     @Override public legacybridge.v1122.net.minecraft.util.text.ITextComponent func_150255_a(legacybridge.v1122.net.minecraft.util.text.Style style) { this.style = style; return this; }
     /** getStyle: created on first ask, as 1.12.2 did. */
     @Override public legacybridge.v1122.net.minecraft.util.text.Style func_150256_b() { if (style == null) style = new legacybridge.v1122.net.minecraft.util.text.Style(); return style; }

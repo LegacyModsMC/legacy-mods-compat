@@ -20,7 +20,7 @@ final class LegacySmokeSavedTiles {
     /** What the mods' own 1.12.2 code writes but doesn't read back (or reads as an empty stack); looked up in each class. */
     private static final java.util.Set<String> ORIGINAL = java.util.Set.of("TileQuarry.currentTaskData", "TileQuarry.currentTaskId", "TileSpringOil.totalSources",
             "TileEntityCompactSolar.Items" /* asks for a list of lists: its batteries are lost on a restart in 1.12.2 too */, "TileEntityStirlingKineticGenerator.kUBuffer",
-            "TileEntityReplicator.pattern", "TileSmeltery.insidePos", "TileSmeltery.currentTank", "TileInfusionMatrix.recipeinput");
+            "TileEntityReplicator.pattern", "TileSmeltery.insidePos", "TileSmeltery.currentTank", "TileInfusionMatrix.recipeinput", "LogisticsCraftingTableTileEntity.placedBy_name" /* read as "" when never placed by a player, then written */);
 
     static Map<String, Object> run(ServerLevel level) {
         Map<String, Object> out = new LinkedHashMap<>();

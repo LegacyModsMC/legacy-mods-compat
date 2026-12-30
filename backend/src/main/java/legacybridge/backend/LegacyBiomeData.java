@@ -79,10 +79,10 @@ final class LegacyBiomeData {
         j.addProperty("downfall", props.rainfall);
         j.addProperty("has_precipitation", props.enableRain);
         JsonObject effects = j.getAsJsonObject("effects"), attributes = j.getAsJsonObject("attributes");
-        if (overrides(b, "func_180627_b", BlockPos.class)) effects.addProperty("grass_color", hex(b.func_180627_b(BlockPos.field_177992_a)));
-        if (overrides(b, "func_180625_c", BlockPos.class)) effects.addProperty("foliage_color", hex(b.func_180625_c(BlockPos.field_177992_a)));
-        if (overrides(b, "getWaterColorMultiplier")) effects.addProperty("water_color", hex(b.getWaterColorMultiplier()));
-        if (overrides(b, "func_76731_a", float.class)) attributes.addProperty("minecraft:visual/sky_color", hex(b.func_76731_a(props.temperature)));
+        if (overrides(b, "func_180627_b")) effects.addProperty("grass_color", hex(b.func_180627_b(BlockPos.field_177992_a)));
+        if (overrides(b, "func_180625_c")) effects.addProperty("foliage_color", hex(b.func_180625_c(BlockPos.field_177992_a)));
+        if (overrides(b, "getWaterColorMultiplier") || props.waterColor != 0xFFFFFF) effects.addProperty("water_color", hex(b.getWaterColorMultiplier()));
+        if (overrides(b, "func_76731_a")) attributes.addProperty("minecraft:visual/sky_color", hex(b.func_76731_a(props.temperature)));
         for (var step : j.getAsJsonArray("features")) {
             var it = step.getAsJsonArray().iterator();
             while (it.hasNext()) if (PLANTS.contains(it.next().getAsString())) it.remove();
@@ -126,8 +126,8 @@ final class LegacyBiomeData {
         return BuiltInRegistries.ENTITY_TYPE.containsKey(id) ? id.toString() : null;
     }
 
-    private static boolean overrides(Biome b, String method, Class<?>... args) {
-        try { return b.getClass().getMethod(method, args).getDeclaringClass() != Biome.class; } catch (NoSuchMethodException e) { return false; }
+    private static boolean overrides(Biome b, String method) {
+        return legacybridge.facade.Overrides.has(b.getClass(), Biome.class, method);
     }
 
     private static String hex(int rgb) { return String.format(Locale.ROOT, "#%06x", rgb & 0xFFFFFF); }

@@ -7,5 +7,5 @@ public abstract class ChunkRenderContainer {
     public void func_178004_a(double p0, double p1, double p2) {
         legacybridge.facade.Stub.hit("ChunkRenderContainer.func_178004_a(DDD)V");
     }
-    protected ChunkRenderContainer() {}
+    public ChunkRenderContainer() {}
 }

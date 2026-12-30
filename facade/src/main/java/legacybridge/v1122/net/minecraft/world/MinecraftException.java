@@ -5,4 +5,8 @@ package legacybridge.v1122.net.minecraft.world;
 @SuppressWarnings({"all", "unchecked", "rawtypes"})
 public class MinecraftException extends java.lang.Exception {
     protected MinecraftException() {}
+    // ---- added by tools/stubgen --merge
+    public MinecraftException(java.lang.String p0) {
+        legacybridge.facade.Stub.hit("MinecraftException.<init>(Ljava/lang/String;)V");
+    }
 }

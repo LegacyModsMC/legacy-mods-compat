@@ -15,4 +15,7 @@ public class CrashReportCategory {
     public static void func_180523_a(legacybridge.v1122.net.minecraft.crash.CrashReportCategory p0, legacybridge.v1122.net.minecraft.util.math.BlockPos p1, legacybridge.v1122.net.minecraft.block.Block p2, int p3) {
         legacybridge.facade.Stub.hit("CrashReportCategory.func_180523_a(Lnet/minecraft/crash/CrashReportCategory;Lnet/minecraft/util/math/BlockPos;Lnet/minecraft/block/Block;I)V");
     }
+    public void func_71499_a(java.lang.String p0, java.lang.Throwable p1) {
+        legacybridge.facade.Stub.hit("CrashReportCategory.func_71499_a(Ljava/lang/String;Ljava/lang/Throwable;)V");
+    }
 }

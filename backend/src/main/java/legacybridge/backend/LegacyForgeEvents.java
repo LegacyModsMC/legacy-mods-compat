@@ -41,6 +41,7 @@ final class LegacyForgeEvents {
         });
         bus.addListener(ItemExpireEvent.class, LegacyForgeEvents::expire);
         bus.addListener(net.neoforged.neoforge.event.CommandEvent.class, LegacyCommands::event);
+        bus.addListener(net.neoforged.neoforge.event.ServerChatEvent.class, LegacyForgeEvents::chat);
         bus.addListener(ItemTossEvent.class, e -> {
             if (!(e.getPlayer() instanceof ServerPlayer sp)) return;
             var view = LegacyItemEntityView.of(LegacyWorlds.get(sp.level()), e.getEntity());
@@ -70,6 +71,15 @@ final class LegacyForgeEvents {
     }
 
     private static EntityPlayer player(ServerPlayer sp) { return LegacyMenus.player(sp); }
+
+    /** A chat line: mods may swallow it (an answer to their own question) or replace it. */
+    private static void chat(net.neoforged.neoforge.event.ServerChatEvent e) {
+        if (!(player(e.getPlayer()) instanceof EntityPlayerMP p)) return;
+        var line = new legacybridge.v1122.net.minecraft.util.text.TextComponentString(e.getMessage().getString());
+        var event = new legacybridge.v1122.net.minecraftforge.event.ServerChatEvent(p, e.getRawText(), line);
+        if (legacyBridgePost(event)) e.setCanceled(true);
+        else if (event.getComponent() != line && event.getComponent() != null) e.setMessage(net.minecraft.network.chat.Component.literal(event.getComponent().func_150254_d()));
+    }
 
     private static float teleport(EntityTeleportEvent e, float damage) {
         if (!(LegacyDamage.legacy(e.getEntity()) instanceof EntityLivingBase who)) return damage;
@@ -123,9 +133,7 @@ final class LegacyForgeEvents {
         var own = l == null ? null : customEntity(l, null, null);
         if (own == null) return true;
         if (own.func_70045_F() && source.is(net.minecraft.tags.DamageTypeTags.IS_FIRE)) return false;
-        for (Class<?> c = own.getClass(); c != EntityItem.class; c = c.getSuperclass())
-            for (var m : c.getDeclaredMethods()) if (m.getName().equals("func_70097_a")) return own.func_70097_a(LegacyDamage.source(source), 0F);
-        return true;
+        return !legacybridge.facade.Overrides.has(own.getClass(), EntityItem.class, "func_70097_a") || own.func_70097_a(LegacyDamage.source(source), 0F);
     }
 
     private static BlockPos pos(net.minecraft.core.BlockPos p) { return new BlockPos(p.getX(), p.getY(), p.getZ()); }

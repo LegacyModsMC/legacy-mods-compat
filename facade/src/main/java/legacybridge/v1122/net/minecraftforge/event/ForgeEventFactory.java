@@ -79,4 +79,17 @@ public class ForgeEventFactory {
     public static void onChunkPopulate(boolean p0, legacybridge.v1122.net.minecraft.world.gen.IChunkGenerator p1, legacybridge.v1122.net.minecraft.world.World p2, java.util.Random p3, int p4, int p5, boolean p6) {
         // the bridge posts its own populate events (LegacyWorldGen)
     }
+    /** onHoeUse: -1 = cancelled, 1 = a handler tilled it itself (the hoe wears), 0 = go on */
+    public static int onHoeUse(legacybridge.v1122.net.minecraft.item.ItemStack stack, legacybridge.v1122.net.minecraft.entity.player.EntityPlayer player, legacybridge.v1122.net.minecraft.world.World world, legacybridge.v1122.net.minecraft.util.math.BlockPos pos) {
+        var event = new legacybridge.v1122.net.minecraftforge.event.entity.player.UseHoeEvent(player, stack, world, pos);
+        if (legacybridge.v1122.net.minecraftforge.common.ForgeHooks.legacyBridgePost(event)) return -1;
+        if (event.getResult() != legacybridge.v1122.net.minecraftforge.fml.common.eventhandler.Event.Result.ALLOW) return 0;
+        stack.func_77972_a(1, player);
+        return 1;
+    }
+    // ---- added by tools/stubgen --merge
+    public static legacybridge.v1122.net.minecraftforge.event.entity.player.ItemTooltipEvent onItemTooltip(legacybridge.v1122.net.minecraft.item.ItemStack p0, legacybridge.v1122.net.minecraft.entity.player.EntityPlayer p1, java.util.List p2, legacybridge.v1122.net.minecraft.client.util.ITooltipFlag p3) {
+        legacybridge.facade.Stub.hit("ForgeEventFactory.onItemTooltip(Lnet/minecraft/item/ItemStack;Lnet/minecraft/entity/player/EntityPlayer;Ljava/util/List;Lnet/minecraft/client/util/ITooltipFlag;)Lnet/minecraftforge/event/entity/player/ItemTooltipEvent;");
+        return null;
+    }
 }

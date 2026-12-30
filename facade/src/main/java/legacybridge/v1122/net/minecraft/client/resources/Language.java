@@ -16,7 +16,7 @@ public class Language implements java.lang.Comparable<Language> {
     public int compareTo(Language o) { return code.compareTo(o.code); }
     // ---- added by tools/stubgen --merge
     public java.util.Locale getJavaLocale() {
-        legacybridge.facade.Stub.hit("Language.getJavaLocale()Ljava/util/Locale;");
-        return null;
+        String[] p = code.split("_", 2); // "en_us"
+        return p.length == 1 ? java.util.Locale.of(p[0]) : java.util.Locale.of(p[0], p[1].toUpperCase(java.util.Locale.ROOT));
     }
 }

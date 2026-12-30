@@ -12,10 +12,11 @@ public abstract class EntityAnimal extends legacybridge.v1122.net.minecraft.enti
         var feet = legacyBridgeFeet();
         return field_70170_p.func_180495_p(feet.func_177977_b()).func_177230_c() == field_175506_bl && field_70170_p.func_175699_k(feet) > 8 && super.func_70601_bi();
     }
-    // ---- love mode and breeding, as 1.12.2 (D21: mob AI). shortcut: no breeding stats, XP or love cause (playerInLove)
+    // ---- love mode and breeding, as 1.12.2 (D21: mob AI). shortcut: no breeding stats or XP
     public int field_70881_d;            // inLove: ticks left
-    @Override protected void func_70014_b(legacybridge.v1122.net.minecraft.nbt.NBTTagCompound nbt) { super.func_70014_b(nbt); nbt.func_74768_a("InLove", field_70881_d); }
-    @Override protected void func_70037_a(legacybridge.v1122.net.minecraft.nbt.NBTTagCompound nbt) { super.func_70037_a(nbt); field_70881_d = nbt.func_74762_e("InLove"); }
+    private java.util.UUID field_146084_br; // playerInLove
+    @Override public void func_70014_b(legacybridge.v1122.net.minecraft.nbt.NBTTagCompound nbt) { super.func_70014_b(nbt); nbt.func_74768_a("InLove", field_70881_d); if (field_146084_br != null) nbt.func_186854_a("LoveCause", field_146084_br); }
+    @Override public void func_70037_a(legacybridge.v1122.net.minecraft.nbt.NBTTagCompound nbt) { super.func_70037_a(nbt); field_70881_d = nbt.func_74762_e("InLove"); field_146084_br = nbt.func_186855_b("LoveCause") ? nbt.func_186857_a("LoveCause") : null; }
     /** getExperiencePoints */
     @Override protected int func_70693_a(legacybridge.v1122.net.minecraft.entity.player.EntityPlayer player) { return 1 + field_70146_Z.nextInt(3); }
     /** canDespawn: animals stay (so a saddled or tamed mount is never lost), as 1.12.2 */
@@ -45,7 +46,7 @@ public abstract class EntityAnimal extends legacybridge.v1122.net.minecraft.enti
     /** consumeItemFromStack */
     protected void consume(legacybridge.v1122.net.minecraft.entity.player.EntityPlayer player, legacybridge.v1122.net.minecraft.item.ItemStack stack) { if (!player.func_184812_l_()) stack.func_190918_g(1); }
     /** setInLove */
-    public void func_146082_f(legacybridge.v1122.net.minecraft.entity.player.EntityPlayer player) { field_70881_d = 600; field_70170_p.func_72960_a(this, (byte) 18); }
+    public void func_146082_f(legacybridge.v1122.net.minecraft.entity.player.EntityPlayer player) { field_70881_d = 600; if (player != null) field_146084_br = player.func_110124_au(); field_70170_p.func_72960_a(this, (byte) 18); }
     /** handleStatusUpdate: 18 = the hearts of love mode */
     @Override public void func_70103_a(byte state) {
         if (state != 18) { super.func_70103_a(state); return; }
@@ -55,6 +56,8 @@ public abstract class EntityAnimal extends legacybridge.v1122.net.minecraft.enti
     }
     /** isInLove */
     public boolean func_70880_s() { return field_70881_d > 0; }
+    /** Who fed the real animal this one stands in for. */
+    public void legacyBridgeLoveCause(java.util.UUID player) { field_146084_br = player; }
     /** resetInLove */
     public void func_70875_t() { field_70881_d = 0; }
     /** canMateWith: another animal of the same class, both in love */
@@ -62,5 +65,10 @@ public abstract class EntityAnimal extends legacybridge.v1122.net.minecraft.enti
     // ---- added by tools/stubgen --merge
     public float func_180484_a(legacybridge.v1122.net.minecraft.util.math.BlockPos p0) {
         return field_70170_p.func_180495_p(p0.func_177977_b()).func_177230_c() == field_175506_bl ? 10F : field_70170_p.func_175724_o(p0) - 0.5F; // grass, else the light
+    }
+    // ---- added by tools/stubgen --merge
+    /** getLoveCause: the player who fed it, while in this world */
+    public legacybridge.v1122.net.minecraft.entity.player.EntityPlayerMP func_191993_do() {
+        return field_146084_br != null && field_70170_p.func_152378_a(field_146084_br) instanceof legacybridge.v1122.net.minecraft.entity.player.EntityPlayerMP p ? p : null;
     }
 }

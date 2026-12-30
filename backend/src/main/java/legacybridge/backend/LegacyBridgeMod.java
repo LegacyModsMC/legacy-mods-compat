@@ -38,11 +38,12 @@ public final class LegacyBridgeMod {
         modBus.addListener(net.neoforged.neoforge.event.AddPackFindersEvent.class, LegacyClientAssets::onAddPackFinders);
         modBus.addListener(net.neoforged.neoforge.event.AddPackFindersEvent.class, LegacyDataPack::onAddPackFinders);
         modBus.addListener(net.neoforged.neoforge.event.ModifyDefaultComponentsEvent.class, LegacyContent::rarities);
+        LegacyLoot.MODIFIERS.register(modBus);
         // Parallel-dispatch phases: legacy code is single-threaded, so run it on the main thread.
         modBus.addListener(FMLCommonSetupEvent.class, e -> e.enqueueWork(() -> { run(Phase.INIT); LegacyRegistration.registerLateEntityTypes(); }));
         modBus.addListener(InterModProcessEvent.class, e -> e.enqueueWork(() -> { run(Phase.POSTINIT); LegacyRegistration.registerLateEntityTypes(); }));
         modBus.addListener(FMLLoadCompleteEvent.class, e -> e.enqueueWork(() -> { run(Phase.LOAD_COMPLETE); LegacyContent.loaded(); LegacyDispense.register(); }));
-        NeoForge.EVENT_BUS.addListener(net.neoforged.neoforge.event.server.ServerAboutToStartEvent.class, e -> { LegacyBiomePlacement.onServerAboutToStart(e.getServer()); run(Phase.SERVER_ABOUT_TO_START); }); // before the levels load (K25)
+        NeoForge.EVENT_BUS.addListener(net.neoforged.neoforge.event.server.ServerAboutToStartEvent.class, e -> { LegacyNetwork.Ids.ofWorld(e.getServer()); LegacyBiomePlacement.onServerAboutToStart(e.getServer()); run(Phase.SERVER_ABOUT_TO_START); }); // before the levels load (K25)
         NeoForge.EVENT_BUS.addListener(net.neoforged.neoforge.event.TagsUpdatedEvent.class, e -> NeoForgeWorldAccess.forgetVanilla());
         NeoForge.EVENT_BUS.addListener(ServerStartingEvent.class, e -> { LegacyEmcRecipes.feed(); run(Phase.SERVER_STARTING); }); // ProjectE maps EMC in its serverStarting
         NeoForge.EVENT_BUS.addListener(ServerStartedEvent.class, e -> run(Phase.SERVER_STARTED)); // before the smoke/showcase listeners below
@@ -82,12 +83,33 @@ public final class LegacyBridgeMod {
             legacybridge.v1122.net.minecraft.world.storage.MapStorage.saveAll();
             if (e.getLevel() instanceof net.minecraft.server.level.ServerLevel sl) LegacyDimensions.save(sl);
         });
+        // 1.12.2's client connect and disconnect (mods make their client-side stores there); before the first client world is bridged
+        if (net.neoforged.fml.loading.FMLEnvironment.getDist() == net.neoforged.api.distmarker.Dist.CLIENT) {
+            boolean[] connected = {false};
+            NeoForge.EVENT_BUS.addListener(net.neoforged.bus.api.EventPriority.HIGH, false, net.neoforged.neoforge.event.level.LevelEvent.Load.class, e -> {
+                if (!e.getLevel().isClientSide() || connected[0]) return;
+                connected[0] = true;
+                legacybridge.v1122.net.minecraftforge.common.ForgeHooks.legacyBridgePost(new legacybridge.v1122.net.minecraftforge.fml.common.network.FMLNetworkEvent.ClientConnectedToServerEvent());
+            });
+            NeoForge.EVENT_BUS.addListener(net.neoforged.neoforge.client.event.ClientPlayerNetworkEvent.LoggingOut.class, e -> {
+                if (!connected[0]) return;
+                connected[0] = false;
+                legacybridge.v1122.net.minecraftforge.common.ForgeHooks.legacyBridgePost(new legacybridge.v1122.net.minecraftforge.fml.common.network.FMLNetworkEvent.ClientDisconnectionFromServerEvent());
+            });
+            NeoForge.EVENT_BUS.addListener(net.neoforged.bus.api.EventPriority.LOW, false, net.neoforged.neoforge.event.level.LevelEvent.Load.class, e -> {
+                if (e.getLevel() instanceof net.minecraft.client.multiplayer.ClientLevel cl) LegacyClientSky.apply(cl);
+            });
+        }
         // 1.12.2's world load: EnderStorage reads its saved inventories, Thaumcraft starts the world's aura
-        NeoForge.EVENT_BUS.addListener(net.neoforged.neoforge.event.level.LevelEvent.Load.class, e -> fireWorld(e.getLevel(), legacybridge.v1122.net.minecraftforge.event.world.WorldEvent.Load::new));
+        NeoForge.EVENT_BUS.addListener(net.neoforged.neoforge.event.level.LevelEvent.Load.class, e -> {
+            if (e.getLevel() instanceof net.minecraft.server.level.ServerLevel sl) legacybridge.v1122.net.minecraftforge.common.ForgeChunkManager.legacyBridgeLoad(LegacyWorlds.get(sl));
+            fireWorld(e.getLevel(), legacybridge.v1122.net.minecraftforge.event.world.WorldEvent.Load::new);
+        });
         // not every stop fires LevelEvent.Save: what a generator still has to place and a mod sky's state are noted while the levels exist, closeAll writes them
         NeoForge.EVENT_BUS.addListener(net.neoforged.neoforge.event.server.ServerStoppingEvent.class, e -> e.getServer().getAllLevels().forEach(l -> { LegacyPendingBlocks.save(l); LegacyDimensions.save(l); }));
         NeoForge.EVENT_BUS.addListener(net.neoforged.neoforge.event.server.ServerStoppedEvent.class, e -> legacybridge.v1122.net.minecraft.world.storage.MapStorage.closeAll());
         NeoForge.EVENT_BUS.addListener(net.neoforged.neoforge.event.level.LevelEvent.Unload.class, e -> {
+            if (e.getLevel() instanceof net.minecraft.server.level.ServerLevel sl) legacybridge.v1122.net.minecraftforge.common.ForgeChunkManager.legacyBridgeUnload(LegacyWorlds.get(sl));
             fireWorld(e.getLevel(), legacybridge.v1122.net.minecraftforge.event.world.WorldEvent.Unload::new);
             if (e.getLevel() instanceof net.minecraft.world.level.Level l) LegacyWorlds.unload(l); // the client's too: each rejoin or dimension change makes a new one
         });
@@ -109,6 +131,13 @@ public final class LegacyBridgeMod {
             if (event.isCanceled() || e.getItemEntity().isRemoved()) e.setCanPickup(net.minecraft.util.TriState.FALSE);
         });
         NeoForge.EVENT_BUS.addListener(net.neoforged.neoforge.event.entity.player.PlayerWakeUpEvent.class, e -> firePlayer(e.getEntity(), legacybridge.v1122.net.minecraftforge.event.entity.player.PlayerWakeUpEvent::new));
+        // 1.12.2's "a client joined" (mods send it their dimensions and settings), before the player events
+        NeoForge.EVENT_BUS.addListener(net.neoforged.neoforge.event.entity.player.PlayerEvent.PlayerLoggedInEvent.class, e -> {
+            if (e.getEntity() instanceof net.minecraft.server.level.ServerPlayer sp)
+                legacybridge.v1122.net.minecraftforge.common.ForgeHooks.legacyBridgePost(new legacybridge.v1122.net.minecraftforge.fml.common.network.FMLNetworkEvent.ServerConnectionFromClientEvent(LegacyMenus.player(sp).field_71135_a));
+            if (e.getEntity() instanceof net.minecraft.server.level.ServerPlayer sp)
+                legacybridge.v1122.net.minecraftforge.fml.common.network.NetworkRegistry.INSTANCE.legacyBridgeHandshake(LegacyMenus.player(sp));
+        });
         // FML's player events (ProjectE sends its EMC values and knowledge at login)
         NeoForge.EVENT_BUS.addListener(net.neoforged.neoforge.event.entity.player.PlayerEvent.PlayerLoggedInEvent.class, e -> firePlayer(e.getEntity(), lp -> new legacybridge.v1122.net.minecraftforge.fml.common.gameevent.PlayerEvent.PlayerLoggedInEvent(lp)));
         NeoForge.EVENT_BUS.addListener(net.neoforged.neoforge.event.entity.player.PlayerEvent.PlayerLoggedOutEvent.class, e -> firePlayer(e.getEntity(), lp -> new legacybridge.v1122.net.minecraftforge.fml.common.gameevent.PlayerEvent.PlayerLoggedOutEvent(lp)));
@@ -144,6 +173,9 @@ public final class LegacyBridgeMod {
             modBus.addListener(net.neoforged.neoforge.client.event.RegisterItemModelsEvent.class, LegacyBuiltinItem::register);
             // D20 TESRs: 1.12.2 tile entity renderers draw the bridge block entities they're bound to
             modBus.addListener(net.neoforged.neoforge.client.event.EntityRenderersEvent.RegisterRenderers.class, LegacyTesr::register);
+            modBus.addListener(net.neoforged.neoforge.client.event.RegisterRenderPipelinesEvent.class, LegacySkyRender::registerPipelines);
+            modBus.addListener(net.neoforged.neoforge.client.event.RegisterPictureInPictureRenderersEvent.class, LegacyViewRender::register);
+            modBus.addListener(net.neoforged.neoforge.client.event.RegisterCustomEnvironmentEffectRendererEvent.class, LegacySkyRender::register);
             container.registerConfig(net.neoforged.fml.config.ModConfig.Type.CLIENT, LegacyPortalView.SPEC); // config/legacybridge-client.toml
             NeoForge.EVENT_BUS.addListener(net.neoforged.neoforge.client.event.FrameGraphSetupEvent.class, LegacyPortalView::setupFrame);
             modBus.addListener(net.neoforged.neoforge.client.event.RegisterGuiLayersEvent.class, e -> e.registerAboveAll(net.minecraft.resources.Identifier.fromNamespaceAndPath("legacybridge", "hud"), LegacyHud::render));
@@ -151,14 +183,16 @@ public final class LegacyBridgeMod {
             NeoForge.EVENT_BUS.addListener(net.neoforged.neoforge.client.event.RenderPlayerEvent.Pre.class, LegacyPlayerLooks::before);
             NeoForge.EVENT_BUS.addListener(net.neoforged.neoforge.client.event.RenderPlayerEvent.Post.class, LegacyPlayerLooks::after);
             NeoForge.EVENT_BUS.addListener(net.neoforged.neoforge.client.event.RenderHandEvent.class, LegacyPlayerLooks::hand);
-            NeoForge.EVENT_BUS.addListener(net.neoforged.neoforge.client.event.RenderFrameEvent.Pre.class, e -> LegacyHud.renderTick(true, e.getPartialTick()));
+            NeoForge.EVENT_BUS.addListener(net.neoforged.neoforge.client.event.RenderFrameEvent.Pre.class, e -> LegacyHud.frameStart(e.getPartialTick()));
+            NeoForge.EVENT_BUS.addListener(net.neoforged.neoforge.client.event.RenderFrameEvent.Post.class, e -> LegacyHud.frameEnd());
+            NeoForge.EVENT_BUS.addListener(net.neoforged.neoforge.client.event.lifecycle.ClientStoppedEvent.class, e -> LegacyExit.onClientStopped());
             NeoForge.EVENT_BUS.addListener(net.neoforged.neoforge.client.event.ViewportEvent.ComputeFov.class, LegacyHud::computeFov);
             NeoForge.EVENT_BUS.addListener(net.neoforged.neoforge.client.event.SubmitCustomGeometryEvent.class, LegacyWorldLast::onSubmit);
             modBus.addListener(net.neoforged.neoforge.client.event.EntityRenderersEvent.RegisterRenderers.class, LegacyEntityRenderer::register);
             // D20: after every client resource load, legacy reload listeners run again (IC2 loads its strings there)
             modBus.addListener(net.neoforged.neoforge.client.event.AddClientReloadListenersEvent.class, e -> e.addListener(
                     net.minecraft.resources.Identifier.fromNamespaceAndPath("legacybridge", "legacy_resources"),
-                    (net.minecraft.server.packs.resources.ResourceManagerReloadListener) rm -> { LegacyClientAssets.rebake(); legacybridge.v1122.net.minecraft.client.Minecraft.func_71410_x().legacyBridgeResourcesReloaded(); LegacyClientAssets.restitch(); }));
+                    (net.minecraft.server.packs.resources.ResourceManagerReloadListener) rm -> { LegacyClientAssets.restitch(); LegacyClientAssets.rebake(); legacybridge.v1122.net.minecraft.client.Minecraft.func_71410_x().legacyBridgeResourcesReloaded(); LegacyClientAssets.restitch(); }));
             NeoForge.EVENT_BUS.addListener(net.neoforged.neoforge.client.event.ClientTickEvent.Pre.class, e -> LegacyNetwork.Client.tick(true));
             NeoForge.EVENT_BUS.addListener(net.neoforged.neoforge.client.event.sound.PlaySoundEvent.class, LegacySounds::onPlay);
             // Forge's KeyInputEvent: ProjectE's armour toggle and other mods read their KeyBinding.isPressed() from it
@@ -188,6 +222,7 @@ public final class LegacyBridgeMod {
         modBus.addListener(net.neoforged.neoforge.network.event.RegisterPayloadHandlersEvent.class, LegacyNetwork::register); // D20 channels
         modBus.addListener(net.neoforged.neoforge.network.event.RegisterConfigurationTasksEvent.class, e -> e.register(new LegacyNetwork.SendIds(e.getListener())));
         modBus.addListener(net.neoforged.neoforge.capabilities.RegisterCapabilitiesEvent.class, LegacyFluidHandler::register); // D20 fluid bridge
+        modBus.addListener(net.neoforged.neoforge.capabilities.RegisterCapabilitiesEvent.class, LegacyItemFluids::register);
         modBus.addListener(net.neoforged.neoforge.capabilities.RegisterCapabilitiesEvent.class, LegacyItemHandler::register); // hoppers and pipes reach legacy machines
         modBus.addListener(net.neoforged.neoforge.capabilities.RegisterCapabilitiesEvent.class, LegacyEnergyHandler::register); // modern cables and machines reach legacy FE blocks
         if (Boolean.getBoolean("legacybridge.smokeTest")) modBus.addListener(net.neoforged.neoforge.capabilities.RegisterCapabilitiesEvent.class, LegacySmokeEnergyConverters::register); // a modern FE machine for the smoke
@@ -223,9 +258,8 @@ public final class LegacyBridgeMod {
             if (LegacyPlayerCaps.SAVED != null && e.getOriginal().hasData(LegacyPlayerCaps.SAVED)) e.getEntity().setData(LegacyPlayerCaps.SAVED, e.getOriginal().getData(LegacyPlayerCaps.SAVED));
             LegacyCombat.cloned(e); // after the copy: the handlers see both
         });
-        // 1.12.2's MinecraftServer.worlds (the Aether's sun altar sets the time on each)
-        NeoForge.EVENT_BUS.addListener(ServerStartedEvent.class, e -> legacybridge.facade.world.BridgedWorld.server().field_71305_c = java.util.stream.StreamSupport.stream(e.getServer().getAllLevels().spliterator(), false)
-                .map(l -> (legacybridge.v1122.net.minecraft.world.WorldServer) LegacyWorlds.get(l)).toArray(legacybridge.v1122.net.minecraft.world.WorldServer[]::new));
+        NeoForge.EVENT_BUS.addListener(ServerStartedEvent.class, e -> LegacyDimensions.started(e.getServer()));
+        NeoForge.EVENT_BUS.addListener(net.neoforged.neoforge.event.tick.ServerTickEvent.Post.class, e -> { if (e.getServer().getTickCount() % 100 == 0) LegacyDimensions.unloadEmpty(e.getServer()); });
         NeoForge.EVENT_BUS.addListener(ServerStoppingEvent.class, e -> run(Phase.SERVER_STOPPING));
         if (Boolean.getBoolean("legacybridge.smokeTest")) {
             NeoForge.EVENT_BUS.addListener(net.neoforged.neoforge.event.server.ServerAboutToStartEvent.class, e -> LegacySpawner.remember());
@@ -353,7 +387,13 @@ public final class LegacyBridgeMod {
         if (smokes("projecte")) LegacySmokeProjectE.run(server.overworld());
         if (smokes("thaumcraft")) LegacySmokeThaumcraft.run(server.overworld());
         if (smokes("chickens")) LegacySmokeChickens.run(server.overworld());
+        if (smokes("hatchery")) LegacySmokeHatchery.run(server.overworld());
+        if (smokes("openblocks")) LegacySmokeOpenBlocks.run(server.overworld());
+        if (smokes("wireless")) LegacySmokeWireless.run(server.overworld());
+        if (smokes("chickenbones")) LegacySmokeChickenBones.run(server.overworld());
+        if (smokes("mystcraft")) LegacySmokeMystcraft.run(server.overworld());
         if (smokes("mocreatures")) LegacySmokeMoCreatures.run(server.overworld());
+        if (smokes("logisticspipes")) LegacySmokeLogisticsPipes.run(server.overworld());
         if (smokes("portalgun")) LegacySmokePortalGun.start(server.overworld());
         if (smokes("dimensions")) LegacySmokeDimensions.start(server);
         if (smokes("aetherItems")) LegacySmokeAetherItems.start(server.overworld());
@@ -380,11 +420,14 @@ public final class LegacyBridgeMod {
                 if (smokes("energyconverters")) LegacySmokeEnergyConverters.tick();
                 if (smokes("projecte")) LegacySmokeProjectE.tick();
                 if (smokes("chickens")) LegacySmokeChickens.tick(ticks[0]);
+                if (smokes("hatchery")) LegacySmokeHatchery.tick();
+                if (smokes("openblocks")) LegacySmokeOpenBlocks.tick(); if (smokes("wireless")) LegacySmokeWireless.tick(); if (smokes("chickenbones")) LegacySmokeChickenBones.tick();
+                if (smokes("logisticspipes")) LegacySmokeLogisticsPipes.tick();
                 if (smokes("portalgun")) LegacySmokePortalGun.tick();
                 if (smokes("aetherItems")) LegacySmokeAetherItems.tick();
                 if (++ticks[0] == LegacySmokeMachines.TICKS || quick && ticks[0] >= 40 && ticks[0] < LegacySmokeMachines.TICKS && server.overworld().isPositionEntityTicking(LegacySmokeDrops.BASE)) {
                     if (quick) ticks[0] = LegacySmokeMachines.TICKS; // once
-                     if (smokes("entities")) LegacySmokeEntities.finish(); if (smokes("mobs")) LegacySmokeMobs.finish(); if (smokes("events")) LegacySmokeEvents.finish(); if (smokes("boats")) LegacySmokeBoats.finish(); if (smokes("fluids")) LegacySmokeFluids.finish(); if (smokes("reactor")) LegacySmokeReactor.finish(); if (smokes("buildcraft")) LegacySmokeBuildCraft.finish(); if (smokes("tinkers")) LegacySmokeTinkers.finish(); if (smokes("machineSweep")) LegacySmokeMachineSweep.finish(); if (smokes("ic2")) LegacySmokeIc2.finish(); if (smokes("compactsolars")) LegacySmokeCompactSolars.finish(); if (smokes("iridiumsource")) LegacySmokeIridium.finish(); if (smokes("enderstorage")) LegacySmokeEnderStorage.finish(); if (smokes("energyconverters")) LegacySmokeEnergyConverters.finish(); if (smokes("projecte")) LegacySmokeProjectE.finish(); if (smokes("machines")) LegacySmokeMachines.finish(); if (smokes("thaumcraft")) LegacySmokeThaumcraft.finish(); if (smokes("chickens")) LegacySmokeChickens.finish(); if (smokes("portalgun")) LegacySmokePortalGun.finish(); if (smokes("dimensions")) LegacySmokeDimensions.finish(); if (smokes("aetherItems")) LegacySmokeAetherItems.finish(); if (smokes("aetherDungeons")) LegacySmokeAetherDungeons.finish(); if (smokes("aetherPlayer")) LegacySmokeAetherPlayer.finish(); if (smokes("drops")) LegacySmokeDrops.finish(server.overworld()); if (smokes("fixes")) LegacySmokeFixes.finish(server.overworld()); if (smokes("network")) LegacySmokeNetwork.finish(); if (smokes("worldgen")) LegacySmokeWorldGen.finish(); if (smokes("recipes")) LegacySmokeRecipes.run(server); writeReport(server, placed); }
+                     if (smokes("entities")) LegacySmokeEntities.finish(); if (smokes("mobs")) LegacySmokeMobs.finish(); if (smokes("events")) LegacySmokeEvents.finish(); if (smokes("boats")) LegacySmokeBoats.finish(); if (smokes("fluids")) LegacySmokeFluids.finish(); if (smokes("reactor")) LegacySmokeReactor.finish(); if (smokes("buildcraft")) LegacySmokeBuildCraft.finish(); if (smokes("tinkers")) LegacySmokeTinkers.finish(); if (smokes("machineSweep")) LegacySmokeMachineSweep.finish(); if (smokes("ic2")) LegacySmokeIc2.finish(); if (smokes("compactsolars")) LegacySmokeCompactSolars.finish(); if (smokes("iridiumsource")) LegacySmokeIridium.finish(); if (smokes("enderstorage")) LegacySmokeEnderStorage.finish(); if (smokes("energyconverters")) LegacySmokeEnergyConverters.finish(); if (smokes("projecte")) LegacySmokeProjectE.finish(); if (smokes("machines")) LegacySmokeMachines.finish(); if (smokes("thaumcraft")) LegacySmokeThaumcraft.finish(); if (smokes("chickens")) LegacySmokeChickens.finish(); if (smokes("hatchery")) LegacySmokeHatchery.finish(); if (smokes("openblocks")) LegacySmokeOpenBlocks.finish(); if (smokes("wireless")) LegacySmokeWireless.finish(); if (smokes("chickenbones")) LegacySmokeChickenBones.finish(); if (smokes("mystcraft")) LegacySmokeMystcraft.finish(server); if (smokes("logisticspipes")) LegacySmokeLogisticsPipes.finish(); if (smokes("portalgun")) LegacySmokePortalGun.finish(); if (smokes("dimensions")) LegacySmokeDimensions.finish(); if (smokes("aetherItems")) LegacySmokeAetherItems.finish(); if (smokes("aetherDungeons")) LegacySmokeAetherDungeons.finish(); if (smokes("aetherPlayer")) LegacySmokeAetherPlayer.finish(); if (smokes("drops")) LegacySmokeDrops.finish(server.overworld()); if (smokes("fixes")) LegacySmokeFixes.finish(server.overworld()); if (smokes("network")) LegacySmokeNetwork.finish(); if (smokes("worldgen")) LegacySmokeWorldGen.finish(); if (smokes("recipes")) LegacySmokeRecipes.run(server); writeReport(server, placed); }
             });
             return;
         }
@@ -428,6 +471,12 @@ public final class LegacyBridgeMod {
         report.add("projecte", gson.toJsonTree(LegacySmokeProjectE.RESULT));
         report.add("thaumcraft", gson.toJsonTree(LegacySmokeThaumcraft.RESULT));
         report.add("chickens", gson.toJsonTree(LegacySmokeChickens.RESULT));
+        report.add("hatchery", gson.toJsonTree(LegacySmokeHatchery.RESULT));
+        report.add("openblocks", gson.toJsonTree(LegacySmokeOpenBlocks.RESULT));
+        report.add("wireless", gson.toJsonTree(LegacySmokeWireless.RESULT));
+        report.add("chickenbones", gson.toJsonTree(LegacySmokeChickenBones.RESULT));
+        report.add("logisticspipes", gson.toJsonTree(LegacySmokeLogisticsPipes.RESULT));
+        report.add("mystcraft", gson.toJsonTree(LegacySmokeMystcraft.RESULT));
         report.add("portalgun", gson.toJsonTree(LegacySmokePortalGun.RESULT));
         report.add("dimensions", gson.toJsonTree(LegacySmokeDimensions.RESULT));
         report.add("aetherItems", gson.toJsonTree(LegacySmokeAetherItems.RESULT));
@@ -445,6 +494,14 @@ public final class LegacyBridgeMod {
             report.add("legacyRecipes", gson.toJsonTree(byClass));
             report.addProperty("legacySmelting", legacybridge.v1122.net.minecraft.item.crafting.FurnaceRecipes.func_77602_a().func_77599_b().size());
         }
+        { // what the run left in memory: a leak shows as chunks or heap that grow from run to run
+            System.gc();
+            var rt = Runtime.getRuntime();
+            var chunks = new java.util.TreeMap<String, Integer>();
+            for (var l : server.getAllLevels()) if (l.getChunkSource().getLoadedChunksCount() > 0) chunks.put(l.dimension().identifier().toString(), l.getChunkSource().getLoadedChunksCount());
+            report.addProperty("heap", (rt.totalMemory() - rt.freeMemory() >> 20) + " MB of " + (rt.maxMemory() >> 20) + ", loaded chunks " + chunks);
+            LOG.info("SMOKE: heap {}", report.get("heap"));
+        }
         try {
             Files.writeString(Path.of("legacybridge-smoke.json"), gson.toJson(report));
         } catch (IOException e) {
@@ -454,10 +511,10 @@ public final class LegacyBridgeMod {
         server.halt(false);
         // UniDict (via WanionLib) runs its integrations on an Executors pool it never shuts down;
         // those non-daemon threads keep this smoke JVM alive past the report, so it would hang until
-        // smoke.sh's 1700s timeout. The report is already on disk. Give the server its graceful
-        // world save (~45s), then force the JVM down. `halt(0)` skips shutdown hooks so it can't hang.
+        // smoke.sh's 1700s timeout. The report is already on disk. Let the server save its world to the end, however long
+        // (cut off, the next run's restart checks read half a world), then force the JVM down. `halt(0)` skips shutdown hooks so it can't hang.
         Thread forceExit = new Thread(() -> {
-            try { Thread.sleep(60000); } catch (InterruptedException ignored) {}
+            try { server.getRunningThread().join(600_000); } catch (InterruptedException ignored) {}
             Runtime.getRuntime().halt(0);
         }, "legacybridge-smoke-exit");
         forceExit.setDaemon(true);

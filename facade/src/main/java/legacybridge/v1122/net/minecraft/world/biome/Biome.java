@@ -38,6 +38,11 @@ public abstract class Biome extends legacybridge.v1122.net.minecraftforge.regist
         public BiomeProperties func_185400_d(float v) { heightVariation = v; return this; }
         /** setRainDisabled */
         public BiomeProperties func_185396_a() { enableRain = false; return this; }
+        /** setSnowEnabled */
+        public BiomeProperties func_185411_b() { enableSnow = true; return this; }
+        public int waterColor = 0xFFFFFF; // white: the water texture's own colour
+        /** setWaterColor */
+        public BiomeProperties func_185402_a(int v) { waterColor = v; return this; }
         protected BiomeProperties() { this(null); }
     }
     // ---- added by tools/stubgen --merge
@@ -126,8 +131,7 @@ public abstract class Biome extends legacybridge.v1122.net.minecraftforge.regist
         return 0;
     }
     public int getWaterColorMultiplier() {
-        legacybridge.facade.Stub.hit("Biome.getWaterColorMultiplier()I");
-        return 0;
+        return props == null ? 0xFFFFFF : props.waterColor;
     }
     // ---- added by tools/stubgen --merge
     public float func_76741_f() {
@@ -149,4 +153,67 @@ public abstract class Biome extends legacybridge.v1122.net.minecraftforge.regist
     }
     // ---- added by tools/stubgen --merge
     public java.lang.String field_76791_y; // biomeName
+    // ---- added by tools/stubgen --merge
+    public boolean func_185363_b() {
+        legacybridge.facade.Stub.hit("Biome.func_185363_b()Z");
+        return false;
+    }
+    public boolean func_76746_c() {
+        legacybridge.facade.Stub.hit("Biome.func_76746_c()Z");
+        return false;
+    }
+    public boolean func_76736_e() {
+        legacybridge.facade.Stub.hit("Biome.func_76736_e()Z");
+        return false;
+    }
+    /** genTerrainBlocks */
+    public void func_180622_a(legacybridge.v1122.net.minecraft.world.World world, java.util.Random rand, legacybridge.v1122.net.minecraft.world.chunk.ChunkPrimer primer, int x, int z, double noise) {
+        func_180628_b(world, rand, primer, x, z, noise);
+    }
+    /** generateBiomeTerrain: the biome's top and filler over stone, water below sea level, bedrock at the bottom. shortcut: no sandstone under sand, no ice. */
+    public final void func_180628_b(legacybridge.v1122.net.minecraft.world.World world, java.util.Random rand, legacybridge.v1122.net.minecraft.world.chunk.ChunkPrimer primer, int x, int z, double noise) {
+        var air = legacybridge.v1122.net.minecraft.init.Blocks.field_150350_a.func_176223_P();
+        var stone = legacybridge.v1122.net.minecraft.init.Blocks.field_150348_b.func_176223_P();
+        var top = field_76752_A;
+        var filler = field_76753_B;
+        int sea = 63, left = -1, depth = (int) (noise / 3D + 3D + rand.nextDouble() * 0.25D);
+        for (int y = 255; y >= 0; y--) {
+            if (y <= rand.nextInt(5)) { primer.func_177855_a(z & 15, y, x & 15, legacybridge.v1122.net.minecraft.init.Blocks.field_150357_h.func_176223_P()); continue; }
+            var here = primer.func_177856_a(z & 15, y, x & 15);
+            if (here.func_177230_c() == legacybridge.v1122.net.minecraft.init.Blocks.field_150350_a) { left = -1; continue; }
+            if (here.func_177230_c() != stone.func_177230_c()) continue;
+            if (left == -1) {
+                if (depth <= 0) { top = air; filler = stone; }
+                else if (y >= sea - 4 && y <= sea + 1) { top = field_76752_A; filler = field_76753_B; }
+                if (y < sea && (top == null || top == air)) top = legacybridge.v1122.net.minecraft.init.Blocks.field_150355_j.func_176223_P();
+                left = depth;
+                if (y >= sea - 1) primer.func_177855_a(z & 15, y, x & 15, top);
+                else if (y < sea - 7 - depth) { top = air; filler = stone; primer.func_177855_a(z & 15, y, x & 15, legacybridge.v1122.net.minecraft.init.Blocks.field_150351_n.func_176223_P()); }
+                else primer.func_177855_a(z & 15, y, x & 15, filler);
+            } else if (left > 0) { left--; primer.func_177855_a(z & 15, y, x & 15, filler); }
+        }
+    }
+    public java.lang.Class func_150562_l() {
+        legacybridge.facade.Stub.hit("Biome.func_150562_l()Ljava/lang/Class;");
+        return null;
+    }
+    public legacybridge.v1122.net.minecraft.world.biome.Biome.TempCategory func_150561_m() {
+        legacybridge.facade.Stub.hit("Biome.func_150561_m()Lnet/minecraft/world/biome/Biome$TempCategory;");
+        return null;
+    }
+    /** getBaseHeight */
+    public float func_185355_j() { return legacyBridgeProperties() == null ? 0.1F : legacyBridgeProperties().baseHeight; }
+    /** getHeightVariation */
+    public float func_185360_m() { return legacyBridgeProperties() == null ? 0.2F : legacyBridgeProperties().heightVariation; }
+    public int getModdedBiomeGrassColor(int p0) {
+        legacybridge.facade.Stub.hit("Biome.getModdedBiomeGrassColor(I)I");
+        return 0;
+    }
+    public int getModdedBiomeFoliageColor(int p0) {
+        legacybridge.facade.Stub.hit("Biome.getModdedBiomeFoliageColor(I)I");
+        return 0;
+    }
+    public enum TempCategory {
+        OCEAN, COLD, MEDIUM, WARM;
+    }
 }

@@ -60,15 +60,12 @@ public class Chunk implements legacybridge.v1122.net.minecraftforge.common.capab
     public legacybridge.v1122.net.minecraft.tileentity.TileEntity func_177424_a(legacybridge.v1122.net.minecraft.util.math.BlockPos p0, legacybridge.v1122.net.minecraft.world.chunk.Chunk.EnumCreateEntityType p1) {
         return legacyBridgeWorld.func_175625_s(p0);
     }
-    public void func_150813_a(legacybridge.v1122.net.minecraft.tileentity.TileEntity p0) {
-        legacybridge.facade.Stub.hit("Chunk.func_150813_a(Lnet/minecraft/tileentity/TileEntity;)V");
-    }
-    public void func_177426_a(legacybridge.v1122.net.minecraft.util.math.BlockPos p0, legacybridge.v1122.net.minecraft.tileentity.TileEntity p1) {
-        legacybridge.facade.Stub.hit("Chunk.func_177426_a(Lnet/minecraft/util/math/BlockPos;Lnet/minecraft/tileentity/TileEntity;)V");
-    }
-    public void func_177425_e(legacybridge.v1122.net.minecraft.util.math.BlockPos p0) {
-        legacybridge.facade.Stub.hit("Chunk.func_177425_e(Lnet/minecraft/util/math/BlockPos;)V");
-    }
+    /** addTileEntity */
+    public void func_150813_a(legacybridge.v1122.net.minecraft.tileentity.TileEntity te) { func_177426_a(te.func_174877_v(), te); }
+    /** addTileEntity: the world keeps them. It also ticks and tells it at once, which 1.12.2 left to the world's own addTileEntity; a second one there does nothing. */
+    public void func_177426_a(legacybridge.v1122.net.minecraft.util.math.BlockPos pos, legacybridge.v1122.net.minecraft.tileentity.TileEntity te) { legacyBridgeWorld.func_175690_a(pos, te); }
+    /** removeTileEntity */
+    public void func_177425_e(legacybridge.v1122.net.minecraft.util.math.BlockPos pos) { legacyBridgeWorld.func_175713_t(pos); }
     public void func_76631_c() {
         legacybridge.facade.Stub.hit("Chunk.func_76631_c()V");
     }
@@ -86,14 +83,9 @@ public class Chunk implements legacybridge.v1122.net.minecraftforge.common.capab
     public boolean func_76601_a(boolean p0) {
         return false; // needsSaving: the modern chunk saves itself
     }
-    public java.util.Random func_76617_a(long p0) {
-        legacybridge.facade.Stub.hit("Chunk.func_76617_a(J)Ljava/util/Random;");
-        return null;
-    }
-    public boolean func_76621_g() {
-        legacybridge.facade.Stub.hit("Chunk.func_76621_g()Z");
-        return false;
-    }
+    /** getRandomWithSeed: slime chunks and the like, the same as 1.12.2 */
+    public java.util.Random func_76617_a(long p0) { return new java.util.Random(legacyBridgeWorld.func_72905_C() + (long) (field_76635_g * field_76635_g * 4987142) + (long) (field_76635_g * 5947611) + (long) (field_76647_h * field_76647_h) * 4392871L + (long) (field_76647_h * 389711) ^ p0); }
+    public boolean func_76621_g() { return false; }
     public void func_186030_a(legacybridge.v1122.net.minecraft.world.chunk.IChunkProvider p0, legacybridge.v1122.net.minecraft.world.gen.IChunkGenerator p1) {
         legacybridge.facade.Stub.hit("Chunk.func_186030_a(Lnet/minecraft/world/chunk/IChunkProvider;Lnet/minecraft/world/gen/IChunkGenerator;)V");
     }
@@ -153,9 +145,17 @@ public class Chunk implements legacybridge.v1122.net.minecraftforge.common.capab
         legacybridge.facade.Stub.hit("Chunk.func_76616_a([B)V");
     }
     // ---- added by tools/stubgen --merge
+    /** getEntityLists: the entities in this chunk now, by 16-block section (a copy) */
     public legacybridge.v1122.net.minecraft.util.ClassInheritanceMultiMap[] func_177429_s() {
-        legacybridge.facade.Stub.hit("Chunk.func_177429_s()[Lnet/minecraft/util/ClassInheritanceMultiMap;");
-        return null;
+        var out = new legacybridge.v1122.net.minecraft.util.ClassInheritanceMultiMap[16];
+        for (int i = 0; i < 16; i++) out[i] = new legacybridge.v1122.net.minecraft.util.ClassInheritanceMultiMap();
+        double x = field_76635_g * 16, z = field_76647_h * 16;
+        for (Object o : legacyBridgeWorld.func_72872_a(legacybridge.v1122.net.minecraft.entity.Entity.class, new legacybridge.v1122.net.minecraft.util.math.AxisAlignedBB(x, 0, z, x + 16, 256, z + 16))) {
+            var e = (legacybridge.v1122.net.minecraft.entity.Entity) o;
+            if (((int) Math.floor(e.field_70165_t) >> 4) == field_76635_g && ((int) Math.floor(e.field_70161_v) >> 4) == field_76647_h)
+                out[Math.clamp((int) Math.floor(e.field_70163_u) >> 4, 0, 15)].add(e);
+        }
+        return out;
     }
     /** getHeight */
     public int func_177433_f(legacybridge.v1122.net.minecraft.util.math.BlockPos p0) { return func_76611_b(p0.func_177958_n() & 15, p0.func_177952_p() & 15); }
@@ -174,5 +174,9 @@ public class Chunk implements legacybridge.v1122.net.minecraftforge.common.capab
             for (int i = 0; i < 16; i++) legacyBridgeSections[i] = new legacybridge.v1122.net.minecraft.world.chunk.storage.ExtendedBlockStorage(this, i * 16);
         }
         return legacyBridgeSections;
+    }
+    // ---- added by tools/stubgen --merge
+    public void func_177446_d(boolean p0) {
+        legacybridge.facade.Stub.hit("Chunk.func_177446_d(Z)V");
     }
 }

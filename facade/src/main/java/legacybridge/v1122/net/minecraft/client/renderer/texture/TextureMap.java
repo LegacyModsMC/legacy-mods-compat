@@ -12,7 +12,7 @@ public class TextureMap extends legacybridge.v1122.net.minecraft.client.renderer
         if (field_110553_a == -1) field_110553_a = legacybridge.facade.client.LegacyRender.idFor(field_110575_b);
         return field_110553_a;
     }
-    private final java.util.Map<String, TextureAtlasSprite> field_110574_e = new java.util.HashMap<>(); // mapRegisteredSprites
+    private final java.util.Map<String, TextureAtlasSprite> field_110574_e = new java.util.concurrent.ConcurrentHashMap<>(); // mapRegisteredSprites (concurrent: chunk threads walk it)
     private final TextureAtlasSprite field_94249_f = new TextureAtlasSprite("missingno"); // missingImage
     private final String field_94254_c; // basePath
 
@@ -40,10 +40,11 @@ public class TextureMap extends legacybridge.v1122.net.minecraft.client.renderer
     // ---- added by tools/stubgen --merge
     public static final legacybridge.v1122.net.minecraft.util.ResourceLocation field_174945_f = new legacybridge.v1122.net.minecraft.util.ResourceLocation("missingno"); // LOCATION_MISSING_TEXTURE, vanilla 1.12.2
     // ---- added by tools/stubgen --merge
-    public java.util.Map field_94252_e;
+    public java.util.Map field_94252_e = field_110574_e; // mapUploadedSprites: CodeChickenLib finds a quad's sprite by its UVs
     public java.lang.String getBasePath() { return field_94254_c; }
-    public int getMipmapLevels() {
-        legacybridge.facade.Stub.hit("TextureMap.getMipmapLevels()I");
-        return 0;
-    }
+    /** setBlurMipmap / restoreLastBlurMipmap. shortcut: ignored, as GL11.glTexParameteri */
+    @Override public void func_174936_b(boolean blur, boolean mipmap) {}
+    @Override public void func_174935_a() {}
+    /** 1.12.2's default setting; the modern atlas keeps its own number */
+    public int getMipmapLevels() { return 4; }
 }

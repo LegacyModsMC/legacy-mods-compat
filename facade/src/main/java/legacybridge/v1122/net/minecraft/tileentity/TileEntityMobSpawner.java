@@ -8,5 +8,5 @@ public class TileEntityMobSpawner extends legacybridge.v1122.net.minecraft.tilee
         legacybridge.facade.Stub.hit("TileEntityMobSpawner.func_145881_a()Lnet/minecraft/tileentity/MobSpawnerBaseLogic;");
         return null;
     }
-    protected TileEntityMobSpawner() {}
+    public TileEntityMobSpawner() {}
 }

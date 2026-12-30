@@ -26,4 +26,7 @@ public class GuiIngame extends legacybridge.v1122.net.minecraft.client.gui.Gui {
         legacybridge.facade.Stub.hit("GuiIngame.func_184046_j()Lnet/minecraft/client/gui/GuiBossOverlay;");
         return null;
     }
+    // ---- added by tools/stubgen --merge
+    /** setRecordPlayingMessage */
+    public void func_73833_a(java.lang.String p0) { legacybridge.facade.backend.Backend.Holder.get().nowPlaying(p0); }
 }

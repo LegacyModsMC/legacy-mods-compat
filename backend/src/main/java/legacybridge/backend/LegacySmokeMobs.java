@@ -109,6 +109,9 @@ final class LegacySmokeMobs {
         }
         for (int cx = 0; cx <= ROW * WIDE >> 4; cx++) for (int cz = 0; cz <= (kinds.size() / ROW + 1) * WIDE >> 4; cz++) level.setChunkForced((base.getX() >> 4) + cx, (base.getZ() >> 4) + cz, false);
         String eggs = eggs();
+        // a type the game never sends the place of stands still on every player's screen (the Aether's, 29 Dec)
+        var unsent = EntityRegistry.legacyBridgeRegistered().stream().filter(r -> r.updateFrequency() < Integer.MAX_VALUE && !LegacyBridgeEntity.typeOf(r.type()).hasUpdateInterval()).map(r -> r.id().toString()).toList();
+        RESULT.put("unsent", unsent.toString());
         RESULT.put("eggs", eggs);
         RESULT.put("mobs", MOBS.size() + " of " + kinds.size());
         RESULT.put("spawnFailed", SPAWN.toString());
@@ -118,7 +121,7 @@ final class LegacySmokeMobs {
         RESULT.put("neverMoved", still.toString());
         RESULT.put("goneEarly", gone.toString());
         RESULT.put("unhurt", unhurt.toString());
-        RESULT.put("status", MOBS.isEmpty() ? "no mob was ever placed" : SPAWN.isEmpty() && ticking.isEmpty() && SAVE.isEmpty() && snappedBack.isEmpty() && !eggs.contains("wrong") ? "ok" : "failed");
+        RESULT.put("status", MOBS.isEmpty() ? "no mob was ever placed" : SPAWN.isEmpty() && ticking.isEmpty() && SAVE.isEmpty() && snappedBack.isEmpty() && unsent.isEmpty() && !eggs.contains("wrong") ? "ok" : "failed");
     }
 
     /** Showcase: page n of a mod's mobs, smallest first (eight, in two rows, the back one on a step, facing the camera, AI off), the page before it cleared away. */

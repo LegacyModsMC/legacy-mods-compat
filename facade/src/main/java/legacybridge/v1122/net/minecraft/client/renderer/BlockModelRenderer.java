@@ -4,10 +4,8 @@ package legacybridge.v1122.net.minecraft.client.renderer;
 
 @SuppressWarnings({"all", "unchecked", "rawtypes"})
 public class BlockModelRenderer {
-    public boolean func_178267_a(legacybridge.v1122.net.minecraft.world.IBlockAccess p0, legacybridge.v1122.net.minecraft.client.renderer.block.model.IBakedModel p1, legacybridge.v1122.net.minecraft.block.state.IBlockState p2, legacybridge.v1122.net.minecraft.util.math.BlockPos p3, legacybridge.v1122.net.minecraft.client.renderer.BufferBuilder p4, boolean p5) {
-        legacybridge.facade.Stub.hit("BlockModelRenderer.func_178267_a(Lnet/minecraft/world/IBlockAccess;Lnet/minecraft/client/renderer/block/model/IBakedModel;Lnet/minecraft/block/state/IBlockState;Lnet/minecraft/util/math/BlockPos;Lnet/minecraft/client/renderer/BufferBuilder;Z)Z");
-        return false;
-    }
+    /** renderModel */
+    public boolean func_178267_a(legacybridge.v1122.net.minecraft.world.IBlockAccess p0, legacybridge.v1122.net.minecraft.client.renderer.block.model.IBakedModel p1, legacybridge.v1122.net.minecraft.block.state.IBlockState p2, legacybridge.v1122.net.minecraft.util.math.BlockPos p3, legacybridge.v1122.net.minecraft.client.renderer.BufferBuilder p4, boolean p5) { return func_187493_a(p0, p1, p2, p3, p4, p5, 0L); }
     protected BlockModelRenderer() {}
     static final BlockModelRenderer LEGACY_BRIDGE = new BlockModelRenderer();
     // ---- added by tools/stubgen --merge
@@ -20,8 +18,23 @@ public class BlockModelRenderer {
         Tessellator.func_178181_a().func_78381_a();
     }
     // ---- added by tools/stubgen --merge
+    /**
+     * renderModel with a random seed: the model's quads into the buffer at the block's place, tinted and lit; whether there were any.
+     * shortcut: one light for the whole block and no corner shadows (the game shades by each quad's direction); add smooth light if a mod's model looks flat.
+     */
     public boolean func_187493_a(legacybridge.v1122.net.minecraft.world.IBlockAccess p0, legacybridge.v1122.net.minecraft.client.renderer.block.model.IBakedModel p1, legacybridge.v1122.net.minecraft.block.state.IBlockState p2, legacybridge.v1122.net.minecraft.util.math.BlockPos p3, legacybridge.v1122.net.minecraft.client.renderer.BufferBuilder p4, boolean p5, long p6) {
-        legacybridge.facade.Stub.hit("BlockModelRenderer.func_187493_a(Lnet/minecraft/world/IBlockAccess;Lnet/minecraft/client/renderer/block/model/IBakedModel;Lnet/minecraft/block/state/IBlockState;Lnet/minecraft/util/math/BlockPos;Lnet/minecraft/client/renderer/BufferBuilder;ZJ)Z");
-        return false;
+        int light = p2.func_185889_a(p0, p3);
+        boolean any = false;
+        for (int i = 0; i <= 6; i++) {
+            var side = i == 6 ? null : legacybridge.v1122.net.minecraft.util.EnumFacing.values()[i];
+            if (side != null && p5 && !p2.func_185894_c(p0, p3, side)) continue;
+            for (Object o : p1.func_188616_a(p2, side, p6)) {
+                var q = (legacybridge.v1122.net.minecraft.client.renderer.block.model.BakedQuad) o;
+                int tint = q.func_178212_b() ? legacybridge.v1122.net.minecraft.client.Minecraft.func_71410_x().func_184125_al().func_186724_a(p2, p0, p3, q.func_178211_c()) : -1;
+                p4.legacyBridgeQuad(q, p3.func_177958_n(), p3.func_177956_o(), p3.func_177952_p(), 0xFF000000 | tint, light);
+                any = true;
+            }
+        }
+        return any;
     }
 }

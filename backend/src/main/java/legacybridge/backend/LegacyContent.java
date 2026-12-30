@@ -221,7 +221,7 @@ public final class LegacyContent {
             if (tex != null) faces = Map.of("front", tex, "side", tex, "top", tex, "bottom", tex);
         }
         if (faces != null) {
-            String id = namespace + ":block/legacybridge/" + name;
+            String id = namespace + ":block/legacybridge/" + name.toLowerCase(java.util.Locale.ROOT); // a 1.12.2 name may have capitals
             GENERATED_MODELS.put(id, faces);
             return id;
         }

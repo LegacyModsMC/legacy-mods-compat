@@ -4,5 +4,5 @@ package legacybridge.v1122.net.minecraft.tileentity;
 
 @SuppressWarnings({"all", "unchecked", "rawtypes"})
 public class TileEntityDispenser extends legacybridge.v1122.net.minecraft.tileentity.TileEntityLockableLoot {
-    protected TileEntityDispenser() {}
+    public TileEntityDispenser() {}
 }

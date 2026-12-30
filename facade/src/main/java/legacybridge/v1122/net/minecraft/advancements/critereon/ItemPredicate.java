@@ -21,5 +21,5 @@ public class ItemPredicate {
         }
         return out;
     }
-    protected ItemPredicate() {}
+    public ItemPredicate() {}
 }

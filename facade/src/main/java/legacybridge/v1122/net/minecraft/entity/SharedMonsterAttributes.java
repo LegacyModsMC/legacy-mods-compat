@@ -6,7 +6,7 @@ package legacybridge.v1122.net.minecraft.entity;
 public class SharedMonsterAttributes {
     public static final legacybridge.v1122.net.minecraft.entity.ai.attributes.IAttribute field_111264_e = new legacybridge.v1122.net.minecraft.entity.ai.attributes.RangedAttribute(null, "generic.attackDamage", 2.0D, 0.0D, 2048.0D); // vanilla 1.12.2
     public static final legacybridge.v1122.net.minecraft.entity.ai.attributes.IAttribute field_188790_f = new legacybridge.v1122.net.minecraft.entity.ai.attributes.RangedAttribute(null, "generic.attackSpeed", 4.0D, 0.0D, 1024.0D).func_111112_a(true); // vanilla 1.12.2
-    protected SharedMonsterAttributes() {}
+    public SharedMonsterAttributes() {}
     // ---- added by tools/stubgen --merge
     public static final legacybridge.v1122.net.minecraft.entity.ai.attributes.IAttribute field_111267_a = new legacybridge.v1122.net.minecraft.entity.ai.attributes.RangedAttribute(null, "generic.maxHealth", 20.0D, 0.0D, 1024.0D).func_111117_a("Max Health").func_111112_a(true); // vanilla 1.12.2
     public static final legacybridge.v1122.net.minecraft.entity.ai.attributes.IAttribute field_111266_c = new legacybridge.v1122.net.minecraft.entity.ai.attributes.RangedAttribute(null, "generic.knockbackResistance", 0.0D, 0.0D, 1.0D).func_111117_a("Knockback Resistance"); // vanilla 1.12.2

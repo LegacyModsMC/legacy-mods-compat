@@ -4,6 +4,9 @@ package legacybridge.v1122.net.minecraft.entity.passive;
 
 @SuppressWarnings({"all", "unchecked", "rawtypes"})
 public class EntityHorse extends legacybridge.v1122.net.minecraft.entity.passive.AbstractHorse {
+    public EntityHorse(legacybridge.v1122.net.minecraft.world.World p0) {
+        super(p0);
+    }
     protected EntityHorse() {}
     // ---- added by tools/stubgen --merge
     public int func_110202_bQ() {

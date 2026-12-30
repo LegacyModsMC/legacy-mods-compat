@@ -87,10 +87,11 @@ public final class LegacyRegistration {
 
     private static net.minecraft.world.entity.EntityType<LegacyBridgeEntity> entityType(legacybridge.v1122.net.minecraftforge.fml.common.registry.EntityRegistry.Registration r) {
         Identifier id = modernId(r.id());
-        var type = net.minecraft.world.entity.EntityType.Builder.<LegacyBridgeEntity>of(LegacyBridgeEntity::new, net.minecraft.world.entity.MobCategory.MISC)
-                .sized(0.5F, 0.5F).clientTrackingRange(Math.max(1, (r.trackingRange() + 15) / 16)).updateInterval(Math.max(1, r.updateFrequency()))
-                .setShouldReceiveVelocityUpdates(r.sendsVelocity())
-                .build(ResourceKey.create(Registries.ENTITY_TYPE, id));
+        var builder = net.minecraft.world.entity.EntityType.Builder.<LegacyBridgeEntity>of(LegacyBridgeEntity::new, net.minecraft.world.entity.MobCategory.MISC)
+                .sized(0.5F, 0.5F).clientTrackingRange(Math.max(1, (r.trackingRange() + 15) / 16)).updateInterval(Math.max(1, r.updateFrequency()));
+        // not setShouldReceiveVelocityUpdates(false): NeoForge 26.3 reads that as "never send its position", and the mob stood still on every screen
+        if (!r.sendsVelocity()) builder.dontTrackDeltas();
+        var type = builder.build(ResourceKey.create(Registries.ENTITY_TYPE, id));
         LegacyBridgeEntity.bind(type, r.type());
         return type;
     }
@@ -130,6 +131,10 @@ public final class LegacyRegistration {
                 if (b.id().getNamespace().equals(ns) && b.legacy().func_77640_w() != null && b.legacy().func_77640_w().func_78021_a() >= 12) counts.merge(b.legacy().func_77640_w(), 1, Integer::sum);
             var tab = counts.entrySet().stream().max(java.util.Map.Entry.comparingByValue()).map(java.util.Map.Entry::getKey).orElse(null);
             var icon = tab == null ? null : tab.func_151244_d();
+            if (icon != null && icon.func_77978_p() == null) { // an item that is only ever listed with data (Roost's chicken without a breed draws as a broken one)
+                var listed = LegacyContent.subItems(icon.func_77973_b());
+                if (!listed.isEmpty() && listed.stream().allMatch(st -> st.func_77978_p() != null)) icon = listed.getFirst();
+            }
             var modern = icon == null || icon.func_190926_b() ? ItemStack.EMPTY : LegacyStacks.toModern(icon);
             // a mod that put its items on another mod's tab (GraviSuite on IC2's) keeps an icon of its own
             return net.minecraft.core.registries.BuiltInRegistries.ITEM.getKey(modern.getItem()).getNamespace().equals(ns) ? modern : ItemStack.EMPTY;
@@ -250,7 +255,7 @@ public final class LegacyRegistration {
                 Identifier id = modernId(e.getKey());
                 var legacy = e.getValue();
                 event.register(Registries.BLOCK, id, () -> {
-                    Block b = LegacyBridgeBlock.create(properties(legacy).setId(ResourceKey.create(Registries.BLOCK, id)), legacy, maxVariant(legacy), id.toString().equals("ic2:te")); // shortcut: IC2 by name, its cables live in ic2:te; ask the block for its extra looks if another mod's block needs them
+                    Block b = LegacyBridgeBlock.create(properties(legacy).setId(ResourceKey.create(Registries.BLOCK, id)), legacy, maxVariant(legacy));
                     BLOCKS.put(legacy, b);
                     return b;
                 });

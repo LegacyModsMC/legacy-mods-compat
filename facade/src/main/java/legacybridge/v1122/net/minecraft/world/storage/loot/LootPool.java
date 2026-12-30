@@ -30,4 +30,6 @@ public class LootPool {
             for (var e : live) { pick -= e.legacyBridgeWeight(0F); if (pick < 0) { e.legacyBridgeAdd(out, rand, byPlayer, looting); break; } }
         }
     }
+    // ---- added by tools/stubgen --merge
+    public void addEntry(legacybridge.v1122.net.minecraft.world.storage.loot.LootEntry p0) { entries.add(p0); }
 }

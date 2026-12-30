@@ -9,4 +9,6 @@ public class MovementInput {
     public MovementInput() {}
     // ---- added by tools/stubgen --merge
     public boolean field_78901_c;
+    // ---- added by tools/stubgen --merge
+    public boolean field_78899_d;
 }

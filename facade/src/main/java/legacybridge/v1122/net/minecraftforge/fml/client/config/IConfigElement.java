@@ -43,4 +43,9 @@ public interface IConfigElement {
         legacybridge.facade.Stub.hit("IConfigElement.getValidationPattern()Ljava/util/regex/Pattern;");
         return null;
     }
+    // ---- added by tools/stubgen --merge
+    default boolean requiresWorldRestart() {
+        legacybridge.facade.Stub.hit("IConfigElement.requiresWorldRestart()Z");
+        return false;
+    }
 }

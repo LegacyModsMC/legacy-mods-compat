@@ -10,6 +10,6 @@ public class GL14 {
     protected GL14() {}
     // ---- added by tools/stubgen --merge
     public static void glBlendColor(float p0, float p1, float p2, float p3) {
-        legacybridge.facade.Stub.hit("GL14.glBlendColor(FFFF)V");
+        legacybridge.facade.client.LegacyRender.whiteBlendColor = p0 >= 1 && p1 >= 1 && p2 >= 1;
     }
 }

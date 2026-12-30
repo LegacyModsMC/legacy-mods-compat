@@ -86,6 +86,22 @@ final class LegacyGuiDraw implements Backend.GuiDraw {
     @Override public void pop() { if (g != null) g.pose().popMatrix(); }
     @Override public void translate(double x, double y) { if (g != null) g.pose().translate((float) x, (float) y); }
     @Override public void scale(double x, double y) { if (g != null) g.pose().scale((float) x, (float) y); }
+    @Override public boolean drawingScreen() { return g != null; }
+    @Override public int windowWidth() { return mc.getWindow().getWidth(); }
+    @Override public int windowHeight() { return mc.getWindow().getHeight(); }
+    /** What 1.12.2 had already drawn under a new layer and the modern screen only draws later (a container's slots). */
+    Runnable underneath;
+    @Override public void newLayer() {
+        if (g == null) return;
+        if (underneath != null) underneath.run();
+        g.nextStratum();
+    }
+    @Override public void view(int x, int y, int width, int height, java.util.List<legacybridge.facade.client.LegacyWorldRender.Quad> quads) {
+        if (g == null) return;
+        double s = mc.getWindow().getGuiScale(), h = mc.getWindow().getHeight();
+        g.submitPictureInPictureRenderState(new LegacyViewRender.State((int) Math.round(x / s), (int) Math.round((h - y - height) / s),
+                (int) Math.round((x + width) / s), (int) Math.round((h - y) / s), g.peekScissorStack(), quads));
+    }
     @Override public int guiWidth() { return mc.getWindow().getGuiScaledWidth(); }
     @Override public int guiHeight() { return mc.getWindow().getGuiScaledHeight(); }
     @Override public int guiScale() { return (int) mc.getWindow().getGuiScale(); }
@@ -131,6 +147,19 @@ final class LegacyGuiDraw implements Backend.GuiDraw {
 
     /** Pixels legacy code uploaded itself (raw GL) as modern dynamic textures. Client only, like this class. */
     static final class Textures {
+        static void paintAtlas(int[][] levels, int width, int height, int x, int y) {
+            LegacyNetwork.Client.runOnClient(() -> {
+                var texture = Minecraft.getInstance().getAtlasManager().getAtlasOrThrow(net.minecraft.data.AtlasIds.BLOCKS).getTexture();
+                for (int l = 0; l < Math.min(levels.length, texture.getMipLevels()); l++) {
+                    int w = width >> l, h = height >> l;
+                    if (w <= 0 || h <= 0 || levels[l] == null || levels[l].length < w * h) break;
+                    try (var image = new com.mojang.blaze3d.platform.NativeImage(w, h, false)) {
+                        for (int py = 0; py < h; py++) for (int px = 0; px < w; px++) image.setPixel(px, py, levels[l][py * w + px]);
+                        com.mojang.blaze3d.systems.RenderSystem.getDevice().createCommandEncoder().writeToTexture(texture, image, l, 0, x >> l, y >> l);
+                    }
+                }
+            });
+        }
         static void upload(String name, int width, int height, int[] argb) {
             LegacyNetwork.Client.runOnClient(() -> {
                 var image = new com.mojang.blaze3d.platform.NativeImage(width, height, false);
