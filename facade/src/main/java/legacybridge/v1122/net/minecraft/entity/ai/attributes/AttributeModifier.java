@@ -1,15 +1,16 @@
 // Started as a GENERATED STUB (tools/stubgen); hand-implemented to 1.12.2's AttributeModifier.
 package legacybridge.v1122.net.minecraft.entity.ai.attributes;
 
-@SuppressWarnings({"all", "unchecked", "rawtypes"})
+import java.util.UUID;
+
 public class AttributeModifier {
     private final double field_111174_a; // amount
     private final int field_111175_b; // operation: 0 add, 1 multiply base, 2 multiply total
     private final String field_111173_c; // name
-    private final java.util.UUID field_111172_d; // id
+    private final UUID field_111172_d; // id
     private boolean field_111171_e = true; // isSaved
 
-    public AttributeModifier(java.util.UUID id, String name, double amount, int operation) {
+    public AttributeModifier(UUID id, String name, double amount, int operation) {
         if (name == null || name.isEmpty()) throw new IllegalArgumentException("Modifier name cannot be empty");
         if (operation < 0 || operation > 2) throw new IllegalArgumentException("Invalid operation");
         this.field_111172_d = id; this.field_111173_c = name; this.field_111174_a = amount; this.field_111175_b = operation;
@@ -17,13 +18,13 @@ public class AttributeModifier {
 
     /** A random id, as 1.12.2's MathHelper.getRandomUUID */
     public AttributeModifier(String name, double amount, int operation) {
-        this(java.util.UUID.randomUUID(), name, amount, operation);
+        this(UUID.randomUUID(), name, amount, operation);
     }
 
-    protected AttributeModifier() { this(java.util.UUID.randomUUID(), "legacybridge", 0, 0); }
+    protected AttributeModifier() { this(UUID.randomUUID(), "legacybridge", 0, 0); }
 
     /** getID */
-    public java.util.UUID func_111167_a() { return field_111172_d; }
+    public UUID func_111167_a() { return field_111172_d; }
     /** getName */
     public String func_111166_b() { return field_111173_c; }
     /** getOperation */

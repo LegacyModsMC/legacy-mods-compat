@@ -1,11 +1,12 @@
 // 1.12.2 EntityAIDoorInteract. shortcut: doors are positions (World.legacyBridgeDoor), not BlockDoor objects.
 package legacybridge.v1122.net.minecraft.entity.ai;
 
+import legacybridge.v1122.net.minecraft.util.math.BlockPos;
+
 /** A mob bumps into a door on its path: the goal holds that door until the mob has passed its middle. */
-@SuppressWarnings({"all", "unchecked", "rawtypes"})
-public abstract class EntityAIDoorInteract extends legacybridge.v1122.net.minecraft.entity.ai.EntityAIBase {
+public abstract class EntityAIDoorInteract extends EntityAIBase {
     protected legacybridge.v1122.net.minecraft.entity.EntityLiving field_75356_a;
-    protected legacybridge.v1122.net.minecraft.util.math.BlockPos field_179507_b;
+    protected BlockPos field_179507_b;
     private boolean passed;
     private float fromX, fromZ;
 
@@ -20,15 +21,15 @@ public abstract class EntityAIDoorInteract extends legacybridge.v1122.net.minecr
         if (path == null || path.func_75879_b()) return false;
         for (int i = 0; i < Math.min(path.func_75873_e() + 2, path.func_75874_d()); i++) {
             var p = path.func_75877_a(i);
-            var pos = new legacybridge.v1122.net.minecraft.util.math.BlockPos(p.field_75839_a, p.field_75837_b + 1, p.field_75838_c);
+            var pos = new BlockPos(p.field_75839_a, p.field_75837_b + 1, p.field_75838_c);
             if (e.func_70092_e(pos.func_177958_n(), e.field_70163_u, pos.func_177952_p()) <= 2.25D && isDoor(pos)) { field_179507_b = pos; return true; }
         }
-        var above = new legacybridge.v1122.net.minecraft.util.math.BlockPos(e).func_177984_a();
+        var above = new BlockPos(e).func_177984_a();
         if (!isDoor(above)) return false;
         field_179507_b = above;
         return true;
     }
-    private boolean isDoor(legacybridge.v1122.net.minecraft.util.math.BlockPos p) { return field_75356_a.field_70170_p.legacyBridgeDoor(p.func_177958_n(), p.func_177956_o(), p.func_177952_p()) >= 0; }
+    private boolean isDoor(BlockPos p) { return field_75356_a.field_70170_p.legacyBridgeDoor(p.func_177958_n(), p.func_177956_o(), p.func_177952_p()) >= 0; }
     /** toggleDoor */
     protected void legacyBridgeToggle(boolean open) { field_75356_a.field_70170_p.legacyBridgeSetDoor(field_179507_b.func_177958_n(), field_179507_b.func_177956_o(), field_179507_b.func_177952_p(), open); }
     /** shouldContinueExecuting */

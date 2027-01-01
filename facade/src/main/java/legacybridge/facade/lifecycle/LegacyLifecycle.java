@@ -17,6 +17,8 @@ import java.lang.reflect.Modifier;
 import java.util.*;
 import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.function.Function;
+import legacybridge.v1122.net.minecraftforge.fml.common.registry.ForgeRegistries;
+import org.apache.logging.log4j.LogManager;
 
 /**
  * Entry points the loader (FML plug-in, different class loader) and the backend call to drive the
@@ -122,13 +124,13 @@ public final class LegacyLifecycle {
                     target.setAccessible(true);
                     legacybridge.v1122.net.minecraftforge.common.capabilities.CapabilityManager.INSTANCE.whenRegistered(ann.value(), cap -> {
                         try {
-                            if (target instanceof Method m) m.invoke(null, cap); else ((java.lang.reflect.Field) target).set(null, cap);
+                            if (target instanceof Method m) m.invoke(null, cap); else ((Field) target).set(null, cap);
                         } catch (ReflectiveOperationException | RuntimeException e) {
-                            org.apache.logging.log4j.LogManager.getLogger("LegacyBridge").warn("legacy mod {}: @CapabilityInject {}.{} failed", c.getModId(), ci.ownerClass(), ci.member(), e);
+                            LogManager.getLogger("LegacyBridge").warn("legacy mod {}: @CapabilityInject {}.{} failed", c.getModId(), ci.ownerClass(), ci.member(), e);
                         }
                     });
                 } catch (ReflectiveOperationException | LinkageError | RuntimeException e) {
-                    org.apache.logging.log4j.LogManager.getLogger("LegacyBridge").warn("legacy mod {}: @CapabilityInject {}.{} not found", c.getModId(), ci.ownerClass(), ci.member(), e);
+                    LogManager.getLogger("LegacyBridge").warn("legacy mod {}: @CapabilityInject {}.{} not found", c.getModId(), ci.ownerClass(), ci.member(), e);
                 }
             }
         }
@@ -143,7 +145,7 @@ public final class LegacyLifecycle {
                 try {
                     out.add(Class.forName(name, true, c.mod().getClass().getClassLoader()));
                 } catch (ClassNotFoundException | LinkageError e) {
-                    org.apache.logging.log4j.LogManager.getLogger("LegacyBridge").warn("legacy mod {}: class {} ({}) not loadable", c.getModId(), name, annotationDesc, e);
+                    LogManager.getLogger("LegacyBridge").warn("legacy mod {}: class {} ({}) not loadable", c.getModId(), name, annotationDesc, e);
                 }
             }
         }
@@ -240,7 +242,7 @@ public final class LegacyLifecycle {
                 Throwable cause = t instanceof InvocationTargetException ite && ite.getCause() != null ? ite.getCause() : t;
                 c.failedStep = phase.step;
                 results.put(c.getModId(), describe(cause));
-                org.apache.logging.log4j.LogManager.getLogger("LegacyBridge").error("legacy mod {}: {} failed, full trace:", c.getModId(), phase.step, cause);
+                LogManager.getLogger("LegacyBridge").error("legacy mod {}: {} failed, full trace:", c.getModId(), phase.step, cause);
             } finally {
                 loader.setActiveModContainer(null);
             }
@@ -260,7 +262,7 @@ public final class LegacyLifecycle {
         for (AnnotationUse use : annotationUses(desc)) {
             if (use.member() == null || use.mod().mod() == null) continue;
             try { classes.add(Class.forName(use.className(), true, use.mod().mod().getClass().getClassLoader())); }
-            catch (ClassNotFoundException | LinkageError e) { org.apache.logging.log4j.LogManager.getLogger("LegacyBridge").warn("@ObjectHolder class {} not loadable", use.className(), e); }
+            catch (ClassNotFoundException | LinkageError e) { LogManager.getLogger("LegacyBridge").warn("@ObjectHolder class {} not loadable", use.className(), e); }
         }
         for (Class<?> c : classes) {
             var whole = c.getAnnotation(holder);
@@ -273,11 +275,11 @@ public final class LegacyLifecycle {
                 String name = fh != null ? fh.value() : f.getName();
                 var rl = name.contains(":") ? new legacybridge.v1122.net.minecraft.util.ResourceLocation(name)
                         : new legacybridge.v1122.net.minecraft.util.ResourceLocation(prefix, name);
-                for (var reg : legacybridge.v1122.net.minecraftforge.fml.common.registry.ForgeRegistries.inEventOrder()) {
+                for (var reg : ForgeRegistries.inEventOrder()) {
                     Object v = reg.getValue(rl);
                     if (v == null || !f.getType().isInstance(v)) continue;
                     try { f.setAccessible(true); f.set(null, v); } catch (ReflectiveOperationException e) {
-                        org.apache.logging.log4j.LogManager.getLogger("LegacyBridge").warn("@ObjectHolder {}.{} not set", c.getName(), f.getName(), e);
+                        LogManager.getLogger("LegacyBridge").warn("@ObjectHolder {}.{} not set", c.getName(), f.getName(), e);
                     }
                     break;
                 }
@@ -300,7 +302,7 @@ public final class LegacyLifecycle {
                 Throwable cause = t instanceof InvocationTargetException ite && ite.getCause() != null ? ite.getCause() : t;
                 c.failedStep = Phase.POSTINIT.step; // reported under postInit, the step FML's IMC state led into
                 results.put(c.getModId(), "IMC: " + describe(cause));
-                org.apache.logging.log4j.LogManager.getLogger("LegacyBridge").error("legacy mod {}: IMC failed, full trace:", c.getModId(), cause);
+                LogManager.getLogger("LegacyBridge").error("legacy mod {}: IMC failed, full trace:", c.getModId(), cause);
             } finally {
                 loader.setActiveModContainer(null);
             }
@@ -310,7 +312,7 @@ public final class LegacyLifecycle {
     /** Record a registry-event failure against its mod (or every mod still loading if no legacy mod owns it) and mark it failed now. */
     private static void blameRegistryFailure(Map<String, String> failures, Object registry, String owner, Throwable t) {
         String msg = "RegistryEvent.Register(" + registry + "): " + describe(t);
-        org.apache.logging.log4j.LogManager.getLogger("LegacyBridge").error("legacy {} failed, full trace:", msg, t);
+        LogManager.getLogger("LegacyBridge").error("legacy {} failed, full trace:", msg, t);
         List<LegacyModContainer> blamed = new ArrayList<>();
         if (owner == null || !Loader.isModLoaded(owner)) {
             // Not attributable to a legacy mod: report it against every mod still loading.
@@ -338,12 +340,12 @@ public final class LegacyLifecycle {
         } catch (Throwable t) {
             blameRegistryFailure(failures, "NewRegistry", legacybridge.v1122.net.minecraftforge.fml.common.eventhandler.EventBus.takeLastFailureOwner(), t);
         }
-        for (var reg : legacybridge.v1122.net.minecraftforge.fml.common.registry.ForgeRegistries.inEventOrder()) {
+        for (var reg : ForgeRegistries.inEventOrder()) {
             try {
                 // Forge 1.12.2 loaded the mods' recipe JSON files (assets/<modid>/recipes) right before the recipe RegistryEvent
-                if (reg == legacybridge.v1122.net.minecraftforge.fml.common.registry.ForgeRegistries.RECIPES)
+                if (reg == ForgeRegistries.RECIPES)
                     legacybridge.v1122.net.minecraftforge.common.crafting.CraftingHelper.loadRecipes(false);
-                if (reg == legacybridge.v1122.net.minecraftforge.fml.common.registry.ForgeRegistries.ITEMS)
+                if (reg == ForgeRegistries.ITEMS)
                     legacybridge.v1122.net.minecraftforge.fluids.UniversalBucket.registerIfEnabled(reg); // Forge's own items came first
                 // One mod's failing listener fails that mod only; the other mods' listeners for this registry still run.
                 MinecraftForge.EVENT_BUS.post(new legacybridge.v1122.net.minecraftforge.event.RegistryEvent.Register<>(reg.name(), reg),

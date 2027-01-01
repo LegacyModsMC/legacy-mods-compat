@@ -8,6 +8,7 @@ import legacybridge.v1122.net.minecraftforge.oredict.OreDictionary;
 import org.junit.jupiter.api.Test;
 
 import static org.junit.jupiter.api.Assertions.*;
+import java.util.List;
 
 class OreDictionaryTest {
     @Test
@@ -36,7 +37,7 @@ class OreDictionaryTest {
         NonNullList<String> fixed = NonNullList.func_191197_a(3, "x");
         fixed.set(1, "y");
         fixed.clear();                                                               // fixed size: back to the fill value
-        assertEquals(java.util.List.of("x", "x", "x"), fixed);
+        assertEquals(List.of("x", "x", "x"), fixed);
         assertThrows(NullPointerException.class, () -> NonNullList.func_191196_a().add(null));
     }
 
@@ -45,12 +46,12 @@ class OreDictionaryTest {
     void forgeShapeForUniDict() throws Exception {
         OreDictionary.registerOre("testUdOre", new ItemStack(Items.field_151034_e, 1, 7));
         int id = OreDictionary.getOreID("testUdOre");
-        var un = (java.util.List<?>) field("idToStackUn");
+        var un = (List<?>) field("idToStackUn");
         assertSame(un.get(id), OreDictionary.getOres("testUdOre"));                  // one cached view, same identity every call
-        var idToStack = (java.util.List<java.util.List<ItemStack>>) field("idToStack");
+        var idToStack = (List<List<ItemStack>>) field("idToStack");
         int key = legacybridge.v1122.net.minecraft.item.Item.func_150891_b(Items.field_151034_e);
-        var stackToId = (java.util.Map<Integer, java.util.List<Integer>>) field("stackToId");
-        if (key > 0) assertEquals(java.util.List.of(id), stackToId.get(key | (7 + 1) << 16));
+        var stackToId = (java.util.Map<Integer, List<Integer>>) field("stackToId");
+        if (key > 0) assertEquals(List.of(id), stackToId.get(key | (7 + 1) << 16));
         idToStack.get(id).clear();                                                   // UniDict edits the live list...
         assertEquals(0, OreDictionary.getOres("testUdOre").size());                  // ...and the view follows
         OreDictionary.rebakeMap();

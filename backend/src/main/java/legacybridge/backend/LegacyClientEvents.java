@@ -11,6 +11,7 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.inventory.CreativeModeInventoryScreen;
 import net.minecraft.client.gui.screens.inventory.InventoryScreen;
 import net.neoforged.neoforge.client.event.ScreenEvent;
+import legacybridge.v1122.net.minecraft.client.gui.GuiButton;
 
 /**
  * Forge 1.12.2's client events that hang on the game's own screens: InitGuiEvent, with the buttons mods add to the inventory (Aether accessories, Baubles). Client only.
@@ -102,14 +103,14 @@ final class LegacyClientEvents {
         DRAW.g = e.getGuiGraphics();
         try {
             for (var o : inventory.field_146292_n) {
-                var b = (legacybridge.v1122.net.minecraft.client.gui.GuiButton) o;
+                var b = (GuiButton) o;
                 b.field_146128_h += screen.getLeftPos() - left;
                 b.field_146129_i += screen.getTopPos() - top;
             }
             left = screen.getLeftPos();
             top = screen.getTopPos();
             for (var o : inventory.field_146292_n)
-                ((legacybridge.v1122.net.minecraft.client.gui.GuiButton) o).func_191745_a(inventory.field_146297_k, e.getMouseX(), e.getMouseY(), e.getPartialTick());
+                ((GuiButton) o).func_191745_a(inventory.field_146297_k, e.getMouseX(), e.getMouseY(), e.getPartialTick());
         } catch (RuntimeException | LinkageError ex) {
             LegacyBridgeMod.LOG.error("a mod's inventory button failed to draw; hiding them", ex);
             inventory = null;
@@ -125,7 +126,7 @@ final class LegacyClientEvents {
         if (inventory == null || e.getScreen() != standsFor || e.getButton() != com.mojang.blaze3d.platform.InputConstants.MOUSE_BUTTON_LEFT) return;
         int x = (int) e.getMouseX(), y = (int) e.getMouseY();
         for (var o : inventory.field_146292_n)
-            if (((legacybridge.v1122.net.minecraft.client.gui.GuiButton) o).func_146116_c(inventory.field_146297_k, x, y)) {
+            if (((GuiButton) o).func_146116_c(inventory.field_146297_k, x, y)) {
                 try { inventory.legacyBridgeMouseClicked(x, y, 0); }
                 catch (java.io.IOException | RuntimeException | LinkageError ex) { LegacyBridgeMod.LOG.error("a mod's inventory button failed", ex); }
                 e.setCanceled(true);

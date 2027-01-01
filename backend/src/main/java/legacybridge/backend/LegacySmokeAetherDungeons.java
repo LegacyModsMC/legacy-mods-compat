@@ -24,6 +24,17 @@ import net.minecraft.world.level.block.entity.ChestBlockEntity;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
+import java.nio.file.Files;
+import java.util.Random;
+import java.util.TreeSet;
+import legacybridge.v1122.net.minecraft.tileentity.TileEntityChest;
+import legacybridge.v1122.net.minecraft.util.ResourceLocation;
+import legacybridge.v1122.net.minecraft.world.gen.structure.MapGenStructure;
+import legacybridge.v1122.net.minecraft.world.gen.structure.StructureBoundingBox;
+import legacybridge.v1122.net.minecraft.world.gen.structure.StructureStart;
+import legacybridge.v1122.net.minecraftforge.fml.common.registry.GameRegistry;
+import net.minecraft.resources.Identifier;
+import net.minecraft.world.entity.item.ItemEntity;
 
 /**
  * The Aether's dungeons and bosses, through its own code: the silver and gold dungeons come whole out of new land (its structure generator,
@@ -69,9 +80,9 @@ final class LegacySmokeAetherDungeons {
         var w = LegacyWorlds.get(level);
         var counter = net.neoforged.fml.loading.FMLPaths.GAMEDIR.get().resolve("legacybridge").resolve("smoke-aether-dungeons-run.txt");
         int run = 0;
-        try { run = Integer.parseInt(java.nio.file.Files.readString(counter).trim()) + 1; } catch (java.io.IOException | NumberFormatException ignored) {}
-        java.nio.file.Files.createDirectories(counter.getParent());
-        java.nio.file.Files.writeString(counter, Integer.toString(run));
+        try { run = Integer.parseInt(Files.readString(counter).trim()) + 1; } catch (java.io.IOException | NumberFormatException ignored) {}
+        Files.createDirectories(counter.getParent());
+        Files.writeString(counter, Integer.toString(run));
         row = run * 600; // on both structures' grids (every 6th and 10th chunk)
         Object gen = w.legacyBridgeChunkGenerator();
         silver = structure(gen, "silverDungeonStructure");
@@ -96,16 +107,18 @@ final class LegacySmokeAetherDungeons {
     private static Object structure(Object gen, String field) throws Exception {
         Field f = gen.getClass().getDeclaredField(field);
         f.setAccessible(true);
-        var map = (legacybridge.v1122.net.minecraft.world.gen.structure.MapGenStructure) f.get(gen);
-        Field starts = legacybridge.v1122.net.minecraft.world.gen.structure.MapGenStructure.class.getDeclaredField("field_75053_d");
+        var map = (MapGenStructure) f.get(gen);
+        Field starts = MapGenStructure.class.getDeclaredField("field_75053_d");
         starts.setAccessible(true);
         // golden dungeons are rare: about one in 75 places on its 10-chunk grid
         for (int cx = FROM + 100; cx < FROM + 40000; cx += 17) {
             map.func_186125_a(LegacyWorlds.get(level), cx, row, null); // looks 8 chunks around, without making terrain
             for (Object o : ((Map<?, ?>) starts.get(map)).values()) {
-                var s = (legacybridge.v1122.net.minecraft.world.gen.structure.StructureStart) o;
+                var s = (StructureStart) o;
                 if (Math.abs(s.func_143019_e() - cx) > 8 || Math.abs(s.func_143018_f() - row) > 8) continue;
                 var b = s.func_75071_a();
+                // land of an earlier run: its bosses may be beaten (the multiplayer world is kept, and its rows come round every 50 hours)
+                if (level.getChunkSource().chunkMap.read(new net.minecraft.world.level.ChunkPos((b.field_78897_a + b.field_78893_d) >> 5, (b.field_78896_c + b.field_78892_f) >> 5)).join().isPresent()) continue;
                 force(new int[] {(b.field_78897_a >> 4) - 1, (b.field_78896_c >> 4) - 1, (b.field_78893_d >> 4) + 2, (b.field_78892_f >> 4) + 2});
                 return s;
             }
@@ -142,6 +155,7 @@ final class LegacySmokeAetherDungeons {
         step("bronzeNatural", LegacySmokeAetherDungeons::bronzeNatural);
         step("bronzeChosen", LegacySmokeAetherDungeons::bronzeChosen);
         step("chestSave", LegacySmokeAetherDungeons::chestSave);
+        step("keySafe", LegacySmokeAetherDungeons::keySafe);
         step("traps", LegacySmokeAetherDungeons::traps);
         step("mimic", LegacySmokeAetherDungeons::mimic);
         step("lootTables", LegacySmokeAetherDungeons::lootTables);
@@ -177,8 +191,8 @@ final class LegacySmokeAetherDungeons {
 
     private static String id(BlockPos p) { return BuiltInRegistries.BLOCK.getKey(level.getBlockState(p).getBlock()).getPath(); }
 
-    private static legacybridge.v1122.net.minecraft.world.gen.structure.StructureBoundingBox part(Object start, String name) {
-        for (Object c : ((legacybridge.v1122.net.minecraft.world.gen.structure.StructureStart) start).field_75075_a)
+    private static StructureBoundingBox part(Object start, String name) {
+        for (Object c : ((StructureStart) start).field_75075_a)
             if (c.getClass().getSimpleName().equals(name)) return ((legacybridge.v1122.net.minecraft.world.gen.structure.StructureComponent) c).field_74887_e;
         throw new IllegalStateException("no " + name);
     }
@@ -219,7 +233,7 @@ final class LegacySmokeAetherDungeons {
     /** The silver temple: its 55x30 base and the four locked walls, over several chunks. */
     private static String silverWhole() { return silverWhole(part(silver, "ComponentSilverDungeon")); }
 
-    private static String silverWhole(legacybridge.v1122.net.minecraft.world.gen.structure.StructureBoundingBox b) {
+    private static String silverWhole(StructureBoundingBox b) {
         int x0 = b.field_78897_a + 31, y0 = b.field_78895_b + 24, zMax = b.field_78892_f - 30;
         var must = new ArrayList<BlockPos>();
         for (int x = 0; x < 55; x++) for (int z = 0; z < 30; z++) if (!(x <= 3 && (z == 14 || z == 15))) must.add(new BlockPos(x0 + x, y0 - 2, zMax - z));
@@ -261,9 +275,9 @@ final class LegacySmokeAetherDungeons {
     private static String restart() throws Exception {
         String checked = "nothing left by an earlier run (run again to prove it)";
         boolean ok = true;
-        if (java.nio.file.Files.exists(restartFile())) {
-            int[] v = java.util.Arrays.stream(java.nio.file.Files.readString(restartFile()).trim().split(" ")).mapToInt(Integer::parseInt).toArray();
-            var b = new legacybridge.v1122.net.minecraft.world.gen.structure.StructureBoundingBox(v[0], v[1], v[2], v[3], v[4], v[5]);
+        if (Files.exists(restartFile())) {
+            int[] v = java.util.Arrays.stream(Files.readString(restartFile()).trim().split(" ")).mapToInt(Integer::parseInt).toArray();
+            var b = new StructureBoundingBox(v[0], v[1], v[2], v[3], v[4], v[5]);
             var far = new BlockPos(v[6], v[7], v[8]);
             int[] temple = {(v[0] >> 4) - 1, (v[2] >> 4) - 1, (v[3] >> 4) + 2, (v[5] >> 4) + 2};
             int waiting = 0;
@@ -276,20 +290,20 @@ final class LegacySmokeAetherDungeons {
             ok = silverAfter.startsWith("ok") && chest && waiting > 0;
             checked = "silver temple after the restart (" + waiting + " chunks were waiting): " + silverAfter + "; bronze chest planned before the restart "
                     + (chest ? "placed with loot" : "is " + id(far));
-            java.nio.file.Files.delete(restartFile());
+            Files.delete(restartFile());
         }
         // leave a temple half built, on rows of its own
         Object gen = LegacyWorlds.get(level).legacyBridgeChunkGenerator();
         Field f = gen.getClass().getDeclaredField("silverDungeonStructure");
         f.setAccessible(true);
-        var map = (legacybridge.v1122.net.minecraft.world.gen.structure.MapGenStructure) f.get(gen);
-        Field starts = legacybridge.v1122.net.minecraft.world.gen.structure.MapGenStructure.class.getDeclaredField("field_75053_d");
+        var map = (MapGenStructure) f.get(gen);
+        Field starts = MapGenStructure.class.getDeclaredField("field_75053_d");
         starts.setAccessible(true);
-        legacybridge.v1122.net.minecraft.world.gen.structure.StructureStart half = null;
+        StructureStart half = null;
         for (int cx = FROM + 40100; half == null && cx < FROM + 41000; cx += 17) {
             map.func_186125_a(LegacyWorlds.get(level), cx, row + 450, null);
             for (Object o : ((Map<?, ?>) starts.get(map)).values()) {
-                var s = (legacybridge.v1122.net.minecraft.world.gen.structure.StructureStart) o;
+                var s = (StructureStart) o;
                 if (Math.abs(s.func_143019_e() - cx) <= 8 && Math.abs(s.func_143018_f() - (row + 450)) <= 8) half = s;
             }
         }
@@ -313,7 +327,7 @@ final class LegacySmokeAetherDungeons {
                 + " " + far.getX() + " " + far.getY() + " " + far.getZ();
         // once the worlds are saved: a run cut off before that left nothing to check (28 Dec: "bronze chest is air" the run after)
         net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener(net.neoforged.neoforge.event.server.ServerStoppedEvent.class, e -> {
-            try { java.nio.file.Files.writeString(restartFile(), left); } catch (java.io.IOException ex) { throw new java.io.UncheckedIOException(ex); }
+            try { Files.writeString(restartFile(), left); } catch (java.io.IOException ex) { throw new java.io.UncheckedIOException(ex); }
         });
         // the eastern half: made now, at the very end of the run (the server stops before they are populated)
         lateTerrain = new int[] {mid + 1, z0 - 1, x1 + 1, z1 + 1};
@@ -384,7 +398,7 @@ final class LegacySmokeAetherDungeons {
     /** A bronze dungeon whose first room spans at..at+15, in an Aether level; returns the generator calls it took. */
     static int buildBronze(ServerLevel l, BlockPos at) throws Exception {
         var w = LegacyWorlds.get(l);
-        var holystone = BuiltInRegistries.BLOCK.getValue(net.minecraft.resources.Identifier.parse("aether_legacy:holystone")).defaultBlockState();
+        var holystone = BuiltInRegistries.BLOCK.getValue(Identifier.parse("aether_legacy:holystone")).defaultBlockState();
         for (BlockPos p : BlockPos.betweenClosed(at.offset(-24, -8, -24), at.offset(40, 20, 40))) l.setBlock(p, holystone, 2);
         Object gen = w.legacyBridgeChunkGenerator();
         Field f = gen.getClass().getDeclaredField("dungeon_bronze");
@@ -393,10 +407,10 @@ final class LegacySmokeAetherDungeons {
         var from = new legacybridge.v1122.net.minecraft.util.math.BlockPos(at.getX(), at.getY(), at.getZ());
         var flush = gen.getClass().getDeclaredMethod("generateBronzeDungeon", legacybridge.v1122.net.minecraft.util.math.BlockPos.class);
         flush.setAccessible(true);
-        var rand = new java.util.Random(1);
+        var rand = new Random(1);
         int tries = 0;
-        boolean generating = legacybridge.v1122.net.minecraftforge.fml.common.registry.GameRegistry.GENERATING.get();
-        legacybridge.v1122.net.minecraftforge.fml.common.registry.GameRegistry.GENERATING.set(true);
+        boolean generating = GameRegistry.GENERATING.get();
+        GameRegistry.GENERATING.set(true);
         try {
             while (tries < 200 && !BuiltInRegistries.BLOCK.getKey(l.getBlockState(at.offset(7, -1, 7)).getBlock()).getPath().equals("treasure_chest")) {
                 tries++;
@@ -404,7 +418,7 @@ final class LegacySmokeAetherDungeons {
                 // the mod places what it planned on its next populate: asked here over empty sky, where it can start no other dungeon
                 flush.invoke(gen, new legacybridge.v1122.net.minecraft.util.math.BlockPos(at.getX() + 2000, 0, at.getZ()));
             }
-        } finally { legacybridge.v1122.net.minecraftforge.fml.common.registry.GameRegistry.GENERATING.set(generating); }
+        } finally { GameRegistry.GENERATING.set(generating); }
         return tries;
     }
 
@@ -438,6 +452,19 @@ final class LegacySmokeAetherDungeons {
         return LegacyStacks.toModern(new ItemStack(item, 1, meta));
     }
 
+    /** The Aether makes every dropped dungeon key indestructible, at each world tick. */
+    private static String keySafe() {
+        var item = new ItemEntity(level, chosen.getX(), chosen.getY() + 40, chosen.getZ(), key(0));
+        level.addFreshEntity(item);
+        boolean before = item.isPermanentlyInvulnerable();
+        legacybridge.v1122.net.minecraftforge.common.ForgeHooks.legacyBridgePost(new legacybridge.v1122.net.minecraftforge.fml.common.gameevent.TickEvent.WorldTickEvent(
+                legacybridge.v1122.net.minecraftforge.fml.relauncher.Side.SERVER, legacybridge.v1122.net.minecraftforge.fml.common.gameevent.TickEvent.Phase.END, LegacyWorlds.get(level)));
+        LegacyItemEntityView.commitAll();
+        boolean after = item.isPermanentlyInvulnerable();
+        item.discard();
+        return (!before && after ? "ok " : "") + "invulnerable " + before + " -> " + after;
+    }
+
     private static List<String> items(legacybridge.v1122.net.minecraft.inventory.IInventory inv) {
         var out = new ArrayList<String>();
         for (int i = 0; i < inv.func_70302_i_(); i++) {
@@ -450,14 +477,14 @@ final class LegacySmokeAetherDungeons {
     /** A treasure chest of each dungeon kind: shut without its key, unlocked by it, holds that dungeon's reward, and keeps that through a save. */
     private static String chestSave() throws Exception {
         var out = new ArrayList<String>();
-        var chestBlock = BuiltInRegistries.BLOCK.getValue(net.minecraft.resources.Identifier.parse("aether_legacy:treasure_chest")).defaultBlockState();
+        var chestBlock = BuiltInRegistries.BLOCK.getValue(Identifier.parse("aether_legacy:treasure_chest")).defaultBlockState();
         for (int kind = 0; kind < 3; kind++) {
             BlockPos p = chosen.offset(-16 + kind * 3, 30, -16);
             level.setBlock(p, Blocks.AIR.defaultBlockState(), 2);
             var at = new legacybridge.v1122.net.minecraft.util.math.BlockPos(p.getX(), p.getY(), p.getZ());
             LegacyWorlds.get(level).func_180501_a(at, ((LegacyBridgeBlock) chestBlock.getBlock()).legacy().func_176223_P(), 3);
             var hero = new Hero(level, 1);
-            var te = (legacybridge.v1122.net.minecraft.tileentity.TileEntityChest) tile(p);
+            var te = (TileEntityChest) tile(p);
             if (te == null) return "no tile entity";
             use(hero, p, new net.minecraft.world.item.ItemStack(Items.STICK));
             if (!(boolean) field(te, "locked")) return "a stick opened it";
@@ -466,13 +493,13 @@ final class LegacySmokeAetherDungeons {
             if (!hero.getMainHandItem().isEmpty()) return "the key was not used up";
             // saved while unopened: the reward table travels, not rolled items
             var tag = te.func_189515_b(new legacybridge.v1122.net.minecraft.nbt.NBTTagCompound());
-            var again = (legacybridge.v1122.net.minecraft.tileentity.TileEntityChest) te.getClass().getConstructor().newInstance();
+            var again = (TileEntityChest) te.getClass().getConstructor().newInstance();
             again.func_145839_a(tag);
             if ((boolean) field(again, "locked") || (int) field(again, "kind") != kind) return "locked/kind lost in saving";
             if (again.field_184284_m == null) return "the unopened reward was lost in saving: " + tag;
             List<String> loot = items(te);
             if (loot.size() < 4) return "reward " + kind + " holds only " + loot;
-            var filled = (legacybridge.v1122.net.minecraft.tileentity.TileEntityChest) te.getClass().getConstructor().newInstance();
+            var filled = (TileEntityChest) te.getClass().getConstructor().newInstance();
             filled.func_145839_a(te.func_189515_b(new legacybridge.v1122.net.minecraft.nbt.NBTTagCompound()));
             if (!items(filled).equals(loot)) return "the reward changed through a save: " + loot + " / " + items(filled);
             out.add(kind + ": " + loot);
@@ -484,7 +511,7 @@ final class LegacySmokeAetherDungeons {
 
     /** Stepping on each trap turns it to plain stone and lets out its guard. */
     private static String traps() {
-        var trap = BuiltInRegistries.BLOCK.getValue(net.minecraft.resources.Identifier.parse("aether_legacy:dungeon_trap"));
+        var trap = BuiltInRegistries.BLOCK.getValue(Identifier.parse("aether_legacy:dungeon_trap"));
         String[] guard = {"sentry", null, "valkyrie", null, "fire_minion", null};
         var out = new ArrayList<String>();
         for (int meta = 0; meta < 6; meta += 2) {
@@ -507,7 +534,7 @@ final class LegacySmokeAetherDungeons {
     private static String mimic() {
         BlockPos p = chosen.offset(-4, 30, -10);
         level.setBlock(p.below(), Blocks.STONE.defaultBlockState(), 2);
-        level.setBlock(p, BuiltInRegistries.BLOCK.getValue(net.minecraft.resources.Identifier.parse("aether_legacy:chest_mimic")).defaultBlockState(), 3);
+        level.setBlock(p, BuiltInRegistries.BLOCK.getValue(Identifier.parse("aether_legacy:chest_mimic")).defaultBlockState(), 3);
         var hero = new Hero(level, 3);
         var around = new AABB(p).inflate(3);
         use(hero, p, net.minecraft.world.item.ItemStack.EMPTY);
@@ -518,9 +545,9 @@ final class LegacySmokeAetherDungeons {
         float before = hero.getHealth();
         boolean hit = mimic.func_70652_k(target);
         float after = hero.getHealth();
-        int drops = level.getEntities((net.minecraft.world.entity.Entity) null, around, e -> e instanceof net.minecraft.world.entity.item.ItemEntity).size();
+        int drops = level.getEntities((net.minecraft.world.entity.Entity) null, around, e -> e instanceof ItemEntity).size();
         mimic.func_70097_a(DamageSource.field_76377_j, 1000F);
-        var dropped = level.getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class, around);
+        var dropped = level.getEntitiesOfClass(ItemEntity.class, around);
         String loot = dropped.stream().map(i -> i.getItem().getCount() + " " + BuiltInRegistries.ITEM.getKey(i.getItem().getItem()).getPath()).toList().toString();
         dropped.forEach(net.minecraft.world.entity.Entity::discard);
         found.get(0).discard();
@@ -533,25 +560,25 @@ final class LegacySmokeAetherDungeons {
         var out = new ArrayList<String>();
         for (String t : new String[] {"entities/aechor_plant", "entities/chest_mimic", "entities/cockatrice", "entities/swet/blue", "entities/swet/gold", "entities/valkyrie", "entities/zephyr",
                 "entities/bosses/slider", "entities/bosses/valkyrie_queen", "chests/bronze_dungeon_chest", "chests/silver_dungeon_chest", "chests/bronze_dungeon_reward", "chests/silver_dungeon_reward", "chests/gold_dungeon_reward"}) {
-            var table = w.func_184146_ak().func_186521_a(new legacybridge.v1122.net.minecraft.util.ResourceLocation("aether_legacy", t));
-            var kinds = new java.util.TreeSet<String>();
-            var rand = new java.util.Random(7);
+            var table = w.func_184146_ak().func_186521_a(new ResourceLocation("aether_legacy", t));
+            var kinds = new TreeSet<String>();
+            var rand = new Random(7);
             for (int i = 0; i < 200; i++) for (var s : table.legacyBridgeGenerate(rand, true, 0)) kinds.add(s.func_77973_b().getRegistryName().func_110623_a());
             if (kinds.isEmpty()) return t + " gives nothing";
             out.add(t.substring(t.lastIndexOf('/') + 1) + " " + kinds.size());
         }
         // furnace_smelt (on a burning mob only), and the mod's own set_moa_type and conditions
-        var phyg = w.func_184146_ak().func_186521_a(new legacybridge.v1122.net.minecraft.util.ResourceLocation("aether_legacy", "entities/phyg"));
+        var phyg = w.func_184146_ak().func_186521_a(new ResourceLocation("aether_legacy", "entities/phyg"));
         var fire = legacybridge.v1122.net.minecraft.world.storage.loot.LootTable.ON_FIRE;
-        var raw = new java.util.TreeSet<String>();
-        var cooked = new java.util.TreeSet<String>();
-        var rand = new java.util.Random(3);
+        var raw = new TreeSet<String>();
+        var cooked = new TreeSet<String>();
+        var rand = new Random(3);
         for (int i = 0; i < 100; i++) for (var st : phyg.legacyBridgeGenerate(rand, true, 0)) raw.add(st.func_77973_b().getRegistryName().func_110623_a());
         fire.set(true);
         try { for (int i = 0; i < 100; i++) for (var st : phyg.legacyBridgeGenerate(rand, true, 0)) cooked.add(st.func_77973_b().getRegistryName().func_110623_a()); }
         finally { fire.remove(); }
-        var silver = w.func_184146_ak().func_186521_a(new legacybridge.v1122.net.minecraft.util.ResourceLocation("aether_legacy", "chests/silver_dungeon_chest"));
-        var eggs = new java.util.TreeSet<String>();
+        var silver = w.func_184146_ak().func_186521_a(new ResourceLocation("aether_legacy", "chests/silver_dungeon_chest"));
+        var eggs = new TreeSet<String>();
         for (int i = 0; i < 3000; i++) for (var st : silver.legacyBridgeGenerate(rand, true, 0))
             if (st.func_77973_b().getRegistryName().func_110623_a().equals("moa_egg")) eggs.add(st.func_77942_o() && st.func_77978_p().func_74764_b("typeId") ? "typeId " + st.func_77978_p().func_74762_e("typeId") : "no type");
         String r = "phyg " + raw + " burning " + cooked + ", silver chest moa eggs " + eggs;
@@ -564,7 +591,7 @@ final class LegacySmokeAetherDungeons {
     private static EntityLivingBase legacyOf(net.minecraft.world.entity.Entity e) { return (EntityLivingBase) ((LegacyBridgeEntity) e).legacy(); }
 
     private static String drops(AABB around) {
-        var dropped = level.getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class, around);
+        var dropped = level.getEntitiesOfClass(ItemEntity.class, around);
         var out = new TreeMap<String, Integer>();
         for (var i : dropped) {
             var s = LegacyStacks.toLegacy(i.getItem());

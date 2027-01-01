@@ -6,7 +6,6 @@ import legacybridge.v1122.net.minecraft.item.ItemStack;
 import legacybridge.v1122.net.minecraft.util.NonNullList;
 
 /** Vanilla 1.12.2's shapeless recipe: each non-empty grid stack takes one ingredient, in any order. */
-@SuppressWarnings({"all", "unchecked", "rawtypes"})
 public class ShapelessRecipes extends legacybridge.v1122.net.minecraftforge.registries.IForgeRegistryEntry.Impl implements IRecipe {
     private final ItemStack field_77580_a;               // recipeOutput
     public final NonNullList<Ingredient> field_77579_b;  // recipeItems

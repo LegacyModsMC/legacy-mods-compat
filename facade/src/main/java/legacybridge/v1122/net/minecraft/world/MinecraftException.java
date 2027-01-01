@@ -1,12 +1,8 @@
-// GENERATED STUB by tools/stubgen from the 1.12.2 API surface used by the target mods.
-// Edit freely: stubgen never overwrites an existing file. Unimplemented members call Stub.hit(...).
 package legacybridge.v1122.net.minecraft.world;
 
-@SuppressWarnings({"all", "unchecked", "rawtypes"})
-public class MinecraftException extends java.lang.Exception {
+public class MinecraftException extends Exception {
     protected MinecraftException() {}
-    // ---- added by tools/stubgen --merge
-    public MinecraftException(java.lang.String p0) {
+    public MinecraftException(String p0) {
         legacybridge.facade.Stub.hit("MinecraftException.<init>(Ljava/lang/String;)V");
     }
 }

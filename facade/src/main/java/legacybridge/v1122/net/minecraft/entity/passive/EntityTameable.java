@@ -12,7 +12,6 @@ import legacybridge.v1122.net.minecraft.network.datasync.DataSerializers;
 import legacybridge.v1122.net.minecraft.network.datasync.EntityDataManager;
 import legacybridge.v1122.net.minecraft.world.World;
 
-@SuppressWarnings({"all", "unchecked", "rawtypes"})
 public abstract class EntityTameable extends EntityAnimal implements IEntityOwnable {
     protected static DataParameter field_184755_bv = EntityDataManager.func_187226_a(EntityTameable.class, DataSerializers.field_187191_a); // TAMED: 1 sitting, 4 tamed
     protected static DataParameter field_184756_bw = EntityDataManager.func_187226_a(EntityTameable.class, DataSerializers.field_187203_m); // OWNER_UNIQUE_ID

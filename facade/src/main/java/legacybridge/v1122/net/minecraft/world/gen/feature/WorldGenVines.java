@@ -1,8 +1,7 @@
 package legacybridge.v1122.net.minecraft.world.gen.feature;
 
 /** Vines from the given height up, on whatever they can hang from, wandering a little sideways. */
-@SuppressWarnings({"all", "unchecked", "rawtypes"})
-public class WorldGenVines extends legacybridge.v1122.net.minecraft.world.gen.feature.WorldGenerator {
+public class WorldGenVines extends WorldGenerator {
     public WorldGenVines() { super(false); }
     @Override public boolean func_180709_b(legacybridge.v1122.net.minecraft.world.World world, java.util.Random r, legacybridge.v1122.net.minecraft.util.math.BlockPos pos) {
         for (; pos.func_177956_o() < 128; pos = pos.func_177984_a()) {

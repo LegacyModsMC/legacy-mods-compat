@@ -5,6 +5,7 @@ import legacybridge.v1122.net.minecraft.inventory.Slot;
 import legacybridge.v1122.net.minecraft.item.ItemStack;
 
 import java.util.*;
+import legacybridge.v1122.mezz.jei.startup.StackHelper;
 
 /**
  * JEI 4.x's recipe transfer: which inventory slot fills which crafting slot. The bridge sends it to the server, where
@@ -51,7 +52,7 @@ public class PacketRecipeTransfer extends PacketJei {
             sets = 64;
             Map<ItemStack, Integer> perKind = new LinkedHashMap<>();
             for (ItemStack s : needed.values()) {
-                ItemStack key = perKind.keySet().stream().filter(k -> legacybridge.v1122.mezz.jei.startup.StackHelper.matches(k, s)).findFirst().orElse(s);
+                ItemStack key = perKind.keySet().stream().filter(k -> StackHelper.matches(k, s)).findFirst().orElse(s);
                 perKind.merge(key, 1, Integer::sum);
             }
             for (var e : perKind.entrySet()) sets = Math.min(sets, Math.min(e.getKey().func_77976_d(), count(c, e.getKey()) / e.getValue()));
@@ -70,7 +71,7 @@ public class PacketRecipeTransfer extends PacketJei {
 
     private int count(Container c, ItemStack kind) {
         int n = 0;
-        for (int s : inventorySlots) { ItemStack i = c.func_75139_a(s).func_75211_c(); if (legacybridge.v1122.mezz.jei.startup.StackHelper.matches(kind, i)) n += i.func_190916_E(); }
+        for (int s : inventorySlots) { ItemStack i = c.func_75139_a(s).func_75211_c(); if (StackHelper.matches(kind, i)) n += i.func_190916_E(); }
         return n;
     }
 
@@ -80,7 +81,7 @@ public class PacketRecipeTransfer extends PacketJei {
             if (got >= amount) break;
             Slot slot = c.func_75139_a(s);
             ItemStack i = slot.func_75211_c();
-            if (!legacybridge.v1122.mezz.jei.startup.StackHelper.matches(kind, i)) continue;
+            if (!StackHelper.matches(kind, i)) continue;
             int t = Math.min(amount - got, i.func_190916_E());
             i.func_190918_g(t);
             if (i.func_190926_b()) slot.func_75215_d(ItemStack.field_190927_a);

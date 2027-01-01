@@ -2,7 +2,7 @@
 package legacybridge.v1122.net.minecraft.nbt;
 
 /** A list of tags that must all have one type (set by the first tag added). */
-public class NBTTagList extends NBTBase implements java.lang.Iterable<NBTBase> {
+public class NBTTagList extends NBTBase implements Iterable<NBTBase> {
     private static final org.apache.logging.log4j.Logger LOG = org.apache.logging.log4j.LogManager.getLogger();
     private java.util.List<NBTBase> field_74747_a = new java.util.ArrayList<>(); // tagList
     private byte field_74746_b = 0;                                             // tagType
@@ -58,7 +58,6 @@ public class NBTTagList extends NBTBase implements java.lang.Iterable<NBTBase> {
     public double func_150309_d(int i) { return i >= 0 && i < field_74747_a.size() && field_74747_a.get(i) instanceof NBTTagDouble d ? d.func_150286_g() : 0D; }
     /** getFloatAt: 0 if out of range or not a float */
     public float func_150308_e(int i) { return i >= 0 && i < field_74747_a.size() && field_74747_a.get(i) instanceof NBTTagFloat f ? f.func_150288_h() : 0F; }
-    // ---- added by tools/stubgen --merge
     /** set: replaces the tag at an index; same checks as add */
     public void func_150304_a(int i, NBTBase tag) {
         if (tag.func_74732_a() == 0) { LOG.warn("Invalid TagEnd added to ListTag"); return; }

@@ -1,14 +1,15 @@
 // Started as a GENERATED STUB (tools/stubgen); hand-implemented to 1.12.2's GuiChest (generic_54.png, rows from the chest's size).
 package legacybridge.v1122.net.minecraft.client.gui.inventory;
 
-@SuppressWarnings({"all", "unchecked", "rawtypes"})
-public class GuiChest extends legacybridge.v1122.net.minecraft.client.gui.inventory.GuiContainer {
+import legacybridge.v1122.net.minecraft.inventory.IInventory;
+
+public class GuiChest extends GuiContainer {
     private static final legacybridge.v1122.net.minecraft.util.ResourceLocation TEXTURE = new legacybridge.v1122.net.minecraft.util.ResourceLocation("textures/gui/container/generic_54.png");
-    private final legacybridge.v1122.net.minecraft.inventory.IInventory upper, lower;
+    private final IInventory upper, lower;
     private final int rows;
 
     /** (playerInventory, chest): the slots come from the modern menu, so no container is made here (initGui and onGuiClosed accept none). */
-    public GuiChest(legacybridge.v1122.net.minecraft.inventory.IInventory upper, legacybridge.v1122.net.minecraft.inventory.IInventory lower) {
+    public GuiChest(IInventory upper, IInventory lower) {
         super((legacybridge.v1122.net.minecraft.inventory.Container) null);
         this.upper = upper;
         this.lower = lower;
@@ -18,7 +19,7 @@ public class GuiChest extends legacybridge.v1122.net.minecraft.client.gui.invent
     }
     protected GuiChest() { upper = lower = null; rows = 0; }
 
-    private static String name(legacybridge.v1122.net.minecraft.inventory.IInventory inv) {
+    private static String name(IInventory inv) {
         var c = inv.func_145748_c_();
         return c == null ? "" : c.func_150260_c();
     }

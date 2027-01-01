@@ -4,7 +4,6 @@ import legacybridge.v1122.net.minecraft.client.model.ModelZombie;
 import legacybridge.v1122.net.minecraft.entity.monster.EntityZombie;
 import legacybridge.v1122.net.minecraft.util.ResourceLocation;
 
-@SuppressWarnings({"all", "unchecked", "rawtypes"})
 public class RenderZombie extends RenderBiped {
     public RenderZombie(RenderManager manager) {
         super(manager, new ModelZombie(), 0.5F);

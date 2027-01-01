@@ -1,11 +1,13 @@
 package legacybridge.v1122.net.minecraftforge.common.util;
 
+import java.util.List;
+
 /** Forge 1.12.2's shapeless matching: give each input its own test (a bipartite matching). */
 public class RecipeMatcher {
     private RecipeMatcher() {}
 
     /** For each input, the index of the test it takes; null when the inputs can't all be matched one to one. */
-    public static <T> int[] findMatches(java.util.List<T> inputs, java.util.List<? extends java.util.function.Predicate<T>> tests) {
+    public static <T> int[] findMatches(List<T> inputs, List<? extends java.util.function.Predicate<T>> tests) {
         int n = inputs.size();
         if (n != tests.size()) return null;
         int[] testOf = new int[n], inputOf = new int[n];
@@ -17,7 +19,7 @@ public class RecipeMatcher {
     }
 
     /** Augmenting path (Kuhn's algorithm): a free test for input i, or one whose input can move elsewhere. */
-    private static <T> boolean assign(int i, java.util.List<T> inputs, java.util.List<? extends java.util.function.Predicate<T>> tests, int[] testOf, int[] inputOf, boolean[] seen) {
+    private static <T> boolean assign(int i, List<T> inputs, List<? extends java.util.function.Predicate<T>> tests, int[] testOf, int[] inputOf, boolean[] seen) {
         for (int t = 0; t < tests.size(); t++) {
             if (seen[t] || !tests.get(t).test(inputs.get(i))) continue;
             seen[t] = true;

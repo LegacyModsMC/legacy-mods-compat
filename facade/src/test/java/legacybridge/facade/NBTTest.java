@@ -44,7 +44,7 @@ class NBTTest {
         assertNotEquals(c, copy);
     }
 
-    @org.junit.jupiter.api.Test
+    @Test
     void posTagRoundTrips() {
         var pos = new legacybridge.v1122.net.minecraft.util.math.BlockPos(-3, 70, 12);
         var tag = legacybridge.v1122.net.minecraft.nbt.NBTUtil.func_186859_a(pos);

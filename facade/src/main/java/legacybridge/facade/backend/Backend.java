@@ -1,5 +1,16 @@
 package legacybridge.facade.backend;
 
+import java.nio.file.Path;
+import java.util.List;
+import java.util.Set;
+import java.util.UUID;
+import legacybridge.v1122.net.minecraft.block.Block;
+import legacybridge.v1122.net.minecraft.block.state.IBlockState;
+import legacybridge.v1122.net.minecraft.client.audio.ISound;
+import legacybridge.v1122.net.minecraft.entity.Entity;
+import legacybridge.v1122.net.minecraft.entity.player.EntityPlayer;
+import legacybridge.v1122.net.minecraft.item.ItemStack;
+
 /**
  * The ONLY channel through which Tier 2 (legacy facade) reaches the running game.
  * Tier 3 (a version backend, e.g. NeoForge 26.3) implements it; porting to a new Minecraft
@@ -11,9 +22,9 @@ public interface Backend {
     boolean isPhysicalClient();
 
     /** A legacy channel packet to one player's client (by id), or to every player (null) (D20). */
-    default void sendToClients(String channel, byte[] data, java.util.UUID player) {}
+    default void sendToClients(String channel, byte[] data, UUID player) {}
     /** A mod's map: the land around its holder, as map colour bytes; true when one changed. */
-    default boolean paintMap(java.util.UUID player, String name, int centerX, int centerZ, int scale, byte[] colors) { return false; }
+    default boolean paintMap(UUID player, String name, int centerX, int centerZ, int scale, byte[] colors) { return false; }
     /** A map colour byte as ARGB; 0: nothing there. */
     default int mapColor(byte packed) { return 0; }
     /** A legacy channel packet to every player in a 1.12.2 dimension, or only those within range of a point (range < 0: the whole dimension). */
@@ -30,7 +41,7 @@ public interface Backend {
     /** A player's name and id by name, null if unknown; lookUp: ask Mojang for a name this server has not seen. */
     default com.mojang.authlib.GameProfile profile(String name, boolean lookUp) { return null; }
     /** A player this server has seen, or null. */
-    default com.mojang.authlib.GameProfile profile(java.util.UUID id) { return null; }
+    default com.mojang.authlib.GameProfile profile(UUID id) { return null; }
     /** Run on the client's (true) or the server's main thread: now when already there, else queued. */
     default void runOn(boolean client, Runnable task) { task.run(); }
     /** Binary NBT (the standard format, as 1.12.2 wrote it) for a legacy NBTTagCompound. */
@@ -41,13 +52,13 @@ public interface Backend {
     boolean isServerThread();
 
     /** MinecraftServer.getEntityFromUuid: the legacy entity standing for the modern one with this id in any level (null: none). */
-    default legacybridge.v1122.net.minecraft.entity.Entity entityByUuid(java.util.UUID id) { return null; }
+    default Entity entityByUuid(UUID id) { return null; }
 
     /** The game's config directory (1.12.2 mods put their .cfg files here). */
-    java.nio.file.Path configDir();
+    Path configDir();
 
     /** The running server's world folder, known before its worlds are loaded; null without a server. */
-    default java.nio.file.Path saveRoot() { return null; }
+    default Path saveRoot() { return null; }
 
     /**
      * One loaded modern world, in legacy terms (D16). Tier 3 implements it per level; the facade's
@@ -71,23 +82,23 @@ public interface Backend {
         /** sendBlockBreakProgress: the cracks on a block being broken (progress 0-9, anything else clears them). */
         default void breakProgress(int breakerId, int x, int y, int z, int progress) {}
         /** Ids of the players whose client has this chunk (1.12.2 PlayerChunkMap). */
-        default java.util.Set<java.util.UUID> chunkWatchers(int cx, int cz) { return java.util.Set.of(); }
+        default Set<UUID> chunkWatchers(int cx, int cz) { return Set.of(); }
         /** The legacy block there, or null for a modern block with no legacy counterpart (treated as stone). */
-        legacybridge.v1122.net.minecraft.block.Block block(int x, int y, int z);
+        Block block(int x, int y, int z);
         /** The variant (legacy metadata) of a bridged block there; 0 otherwise. */
         int meta(int x, int y, int z);
         boolean isAir(int x, int y, int z);
         /** The legacy state there, made from its metadata as 1.12.2 stored it; a modern-only block reads as stone. */
-        default legacybridge.v1122.net.minecraft.block.state.IBlockState blockState(int x, int y, int z) {
+        default IBlockState blockState(int x, int y, int z) {
             if (isAir(x, y, z)) return legacybridge.v1122.net.minecraft.init.Blocks.field_150350_a.func_176223_P();
             return stateFrom(block(x, y, z), meta(x, y, z));
         }
-        static legacybridge.v1122.net.minecraft.block.state.IBlockState stateFrom(legacybridge.v1122.net.minecraft.block.Block b, int meta) {
+        static IBlockState stateFrom(Block b, int meta) {
             if (b == null) return legacybridge.v1122.net.minecraft.init.Blocks.field_150348_b.func_176223_P();
             try { return b.func_176203_a(meta & 15); } catch (RuntimeException e) { return b.func_176223_P(); }
         }
         /** Place a legacy block (bridged or vanilla); flags as 1.12.2 (1 notify, 2 send to clients). */
-        boolean setBlock(int x, int y, int z, legacybridge.v1122.net.minecraft.block.Block block, int meta, int flags);
+        boolean setBlock(int x, int y, int z, Block block, int meta, int flags);
         legacybridge.v1122.net.minecraft.tileentity.TileEntity tileEntity(int x, int y, int z);
         /** Store a legacy tile entity in the bridge block entity there (null removes it). */
         void setTileEntity(int x, int y, int z, legacybridge.v1122.net.minecraft.tileentity.TileEntity te);
@@ -121,7 +132,7 @@ public interface Backend {
         /** Server: a 1.12.2 particle (EnumParticleTypes name) for every client near, count of them spread by dx, dy, dz. */
         default void particles(String type, boolean far, double x, double y, double z, int count, double dx, double dy, double dz, double speed, int[] args) {}
         /** 1.12.2 playEvent 2001: the break sound and particles of the block at that place, or of was (may be null) if it is gone already; for everyone near. */
-        default void breakEffects(int x, int y, int z, legacybridge.v1122.net.minecraft.block.state.IBlockState was) {}
+        default void breakEffects(int x, int y, int z, IBlockState was) {}
         /** The strongest redstone signal reaching that block from its neighbours, 0..15. */
         default int redstonePower(int x, int y, int z) { return 0; }
         /** The signal the block there gives towards a side (1.12.2 getRedstonePower; side: EnumFacing index). */
@@ -132,7 +143,7 @@ public interface Backend {
         default void setWeather(String what, int value) {}
         default boolean insideBorder(int x, int z) { return true; }
         /** An entity that blocks building is in the box; "except" and what it rides don't count. */
-        default boolean entityInTheWay(double minX, double minY, double minZ, double maxX, double maxY, double maxZ, legacybridge.v1122.net.minecraft.entity.Entity except) { return false; }
+        default boolean entityInTheWay(double minX, double minY, double minZ, double maxX, double maxY, double maxZ, Entity except) { return false; }
         default void spawnExperience(double x, double y, double z, int amount) {}
         default void spawnLightning(double x, double y, double z, boolean effectOnly) {}
         /** Bone meal on a modern plant; true if it did something (the caller uses the item up). */
@@ -146,9 +157,11 @@ public interface Backend {
         /** The modern biome's id there ("minecraft:forest"). */
         String biome(int x, int y, int z);
         /** BiomeDictionary type names (FOREST, SWAMP, ...) the modern biome has, from its c:is_* and minecraft:is_* tags. */
-        java.util.Set<String> biomeTypes(String biomeId);
+        Set<String> biomeTypes(String biomeId);
         /** The folder for this world's 1.12.2 saved data (MapStorage); null: kept in memory only (client worlds). */
-        default java.nio.file.Path legacyDataDir() { return null; }
+        default Path legacyDataDir() { return null; }
+        /** The folder for the 1.12.2 saved data all dimensions share; null as above. Not legacyDataDir's parent: an Age's id has a "/", its folder is one deeper. */
+        default Path legacySharedDir() { return null; }
         /** The modern biome's base temperature and downfall (1.12.2's temperature and rainfall). */
         default float[] climate(String biomeId) { return new float[] {0.8F, 0.4F}; }
         int seaLevel();
@@ -168,51 +181,55 @@ public interface Backend {
         /** 1.12.2 WorldGenDungeons: the game's monster room, if the place suits one. */
         default boolean dungeon(int x, int y, int z, java.util.Random random) { return false; }
         /** Whether that player may use operator commands (1.12.2 PlayerList.canSendCommands). */
-        default boolean isOperator(java.util.UUID player) { return false; }
+        default boolean isOperator(UUID player) { return false; }
         /** The world seed (1.12.2 world generators are seeded from it per chunk). */
         long seed();
         /** Light level there, 0-15 (block or sky, whichever is brighter now). */
         int light(int x, int y, int z);
         boolean canSeeSky(int x, int y, int z);
         /** Drop a stack as an item entity there, moving at (mx, my, mz) blocks per tick, pickable after the delay in ticks. */
-        void spawnItem(double x, double y, double z, legacybridge.v1122.net.minecraft.item.ItemStack stack, double mx, double my, double mz, int pickupDelay, boolean invulnerable);
+        void spawnItem(double x, double y, double z, ItemStack stack, double mx, double my, double mz, int pickupDelay, boolean invulnerable);
         /** The item of the block there, as a legacy stack (vanilla leaves keep their wood kind); null if it has none. */
-        default legacybridge.v1122.net.minecraft.item.ItemStack blockItem(int x, int y, int z) { return null; }
+        default ItemStack blockItem(int x, int y, int z) { return null; }
         /** A player harvested the vanilla block there (just removed): drop what the modern game drops for it with that tool. False: not handled. */
         /** Asks every mod whether the player may break that block: -1 if not, else the experience in it (none for silk touch). */
-        default int breakEvent(legacybridge.v1122.net.minecraft.entity.player.EntityPlayer player, int x, int y, int z) { return 0; }
-        default boolean harvestVanilla(legacybridge.v1122.net.minecraft.entity.player.EntityPlayer player, int x, int y, int z, legacybridge.v1122.net.minecraft.item.ItemStack tool) { return false; }
+        default int breakEvent(EntityPlayer player, int x, int y, int z) { return 0; }
+        default boolean harvestVanilla(EntityPlayer player, int x, int y, int z, ItemStack tool) { return false; }
         /** Keep a chunk loaded without players (Forge's chunk tickets), or stop. */
         default void forceChunk(int chunkX, int chunkZ, boolean forced) {}
         /** The loaded chunks: x in the low half, z in the high. */
         default long[] loadedChunks() { return new long[0]; }
+        /** False for a new chunk the mods' generators haven't run in yet. */
+        default boolean populated(int chunkX, int chunkZ) { return true; }
+        /** 1.12.2's provideChunk: the chunk is made and populated before this returns. */
+        default void provideChunk(int chunkX, int chunkZ) {}
+        /** Whether the 16-block section there holds anything that ticks at random. */
+        default boolean randomlyTicks(int x, int y, int z) { return false; }
 
         // ---- entities (D20 note "mod entities")
         /** A legacy entity joins this world as a modern entity of its registered type (EntityRegistry.registerModEntity); false if its class isn't registered. */
-        default boolean spawnEntity(legacybridge.v1122.net.minecraft.entity.Entity e) { return false; }
+        default boolean spawnEntity(Entity e) { return false; }
         /** 1.12.2 setEntityState: a bridged entity's one-byte signal to the clients tracking it. */
-        default void entityState(legacybridge.v1122.net.minecraft.entity.Entity e, byte state) {}
+        default void entityState(Entity e, byte state) {}
         /** rider (a legacy player or bridged entity) rides vehicle the modern way; null when either has no modern counterpart (D20 "boats and riding"). */
-        default Boolean startRiding(legacybridge.v1122.net.minecraft.entity.Entity rider, legacybridge.v1122.net.minecraft.entity.Entity vehicle, boolean force) { return null; }
+        default Boolean startRiding(Entity rider, Entity vehicle, boolean force) { return null; }
         /** rider gets off its modern vehicle; false when it has no modern counterpart. */
-        default boolean dismount(legacybridge.v1122.net.minecraft.entity.Entity rider) { return false; }
+        default boolean dismount(Entity rider) { return false; }
         default double nearestPlayerSq(double x, double y, double z) { return -1; }
-        /** The legacy entities whose box touches this one: bridged mod entities and players (as legacy players). */
-        default java.util.List<legacybridge.v1122.net.minecraft.entity.Entity> entities(double minX, double minY, double minZ, double maxX, double maxY, double maxZ) { return java.util.List.of(); }
+        /** The legacy entities whose box touches this one: bridged mod entities, players, and stand-ins for the game's own. */
+        default List<Entity> entities(double minX, double minY, double minZ, double maxX, double maxY, double maxZ) { return List.of(); }
         /** Movable stand-ins (PortalTraveller) for the modern mobs and dropped items in the box, seen from a portal face (normal, position along it). */
-        default java.util.List<legacybridge.v1122.net.minecraft.entity.Entity> portalTravellers(double minX, double minY, double minZ, double maxX, double maxY, double maxZ, int nx, int ny, int nz, double plane) { return java.util.List.of(); }
-        /** Read-only 1.12.2 stand-ins (right class, place, size and eye height) for the vanilla mobs in the box; none on a client. */
-        default java.util.List<legacybridge.v1122.net.minecraft.entity.Entity> scanTargets(double minX, double minY, double minZ, double maxX, double maxY, double maxZ) { return java.util.List.of(); }
+        default List<Entity> portalTravellers(double minX, double minY, double minZ, double maxX, double maxY, double maxZ, int nx, int ny, int nz, double plane) { return List.of(); }
         /** Client: the legacy local player, set up for a portal with this face, when the local player is in the box; else null. */
-        default legacybridge.v1122.net.minecraft.entity.Entity portalPlayer(double minX, double minY, double minZ, double maxX, double maxY, double maxZ, int nx, int ny, int nz, double plane) { return null; }
+        default Entity portalPlayer(double minX, double minY, double minZ, double maxX, double maxY, double maxZ, int nx, int ny, int nz, double plane) { return null; }
         /** Every entity in this world, as {@link #entities} shows them. */
-        default java.util.List<legacybridge.v1122.net.minecraft.entity.Entity> allEntities() { return java.util.List.of(); }
+        default List<Entity> allEntities() { return List.of(); }
         /** The entity with this UUID, or null. */
-        default legacybridge.v1122.net.minecraft.entity.Entity entityByUuid(java.util.UUID id) { return null; }
+        default Entity entityByUuid(UUID id) { return null; }
         /** The entity or player with this id, or null: Thaumcraft's seals remember the items they target by id; portal packets name the player. */
-        default legacybridge.v1122.net.minecraft.entity.Entity entityById(int id) { return null; }
+        default Entity entityById(int id) { return null; }
         /** The block collision boxes inside this box, each {minX, minY, minZ, maxX, maxY, maxZ}. */
-        default java.util.List<double[]> collisionBoxes(double minX, double minY, double minZ, double maxX, double maxY, double maxZ) { return java.util.List.of(); }
+        default List<double[]> collisionBoxes(double minX, double minY, double minZ, double maxX, double maxY, double maxZ) { return List.of(); }
         /**
          * The first block the segment a->b hits: {hitX, hitY, hitZ, blockX, blockY, blockZ, face (1.12.2 index)}, or null.
          * liquids: liquids stop it; ignoreNoBox: blocks without a collision box are passed through.
@@ -221,7 +238,7 @@ public interface Backend {
         /** Break the block there the modern game's way (its drops if drop). */
         default void destroyBlock(int x, int y, int z, boolean drop) {}
         /** The modern game's explosion (vanilla 1.12.2 World.newExplosion). */
-        default void explode(legacybridge.v1122.net.minecraft.entity.Entity exploder, double x, double y, double z, float size, boolean fire, boolean terrain) {}
+        default void explode(Entity exploder, double x, double y, double z, float size, boolean fire, boolean terrain) {}
     }
 
     /**
@@ -239,7 +256,7 @@ public interface Backend {
         default int windowWidth() { return 0; }
         default int windowHeight() { return 0; }
         /** What a window drew through its own viewport (window pixels from the bottom-left): quads in normalised device coordinates. */
-        default void view(int x, int y, int width, int height, java.util.List<legacybridge.facade.client.LegacyWorldRender.Quad> quads) {}
+        default void view(int x, int y, int width, int height, List<legacybridge.facade.client.LegacyWorldRender.Quad> quads) {}
         /** Later drawing lies over all earlier drawing, items too. */
         default void newLayer() {}
         /** The game's own button background: state 0 disabled, 1 normal, 2 under the mouse (1.12.2 GuiButton). */
@@ -247,9 +264,9 @@ public interface Backend {
         /** Returns the x just after the text, as 1.12.2's FontRenderer. */
         int text(String s, float x, float y, int argb, boolean shadow);
         int textWidth(String s);
-        void item(legacybridge.v1122.net.minecraft.item.ItemStack stack, int x, int y);
-        void itemDecorations(legacybridge.v1122.net.minecraft.item.ItemStack stack, int x, int y, String countText);
-        void tooltip(java.util.List<String> lines, int x, int y);
+        void item(ItemStack stack, int x, int y);
+        void itemDecorations(ItemStack stack, int x, int y, String countText);
+        void tooltip(List<String> lines, int x, int y);
         void push();
         void pop();
         void translate(double x, double y);
@@ -267,7 +284,7 @@ public interface Backend {
     /** The modern game's own English string for a translation key, or null if it has none. */
     default String translate(String key) { return null; }
     /** What the game itself calls a vanilla item now; null for a mod's. */
-    default String vanillaName(legacybridge.v1122.net.minecraft.item.ItemStack stack) { return null; }
+    default String vanillaName(ItemStack stack) { return null; }
 
     /** Client: the look ("model|x|y") a 1.12.2 block state draws with, or null if it names no model we have (D20). */
     default String blockLook(Object legacyState) { return null; }
@@ -278,28 +295,27 @@ public interface Backend {
     default Object serverWorld(int dimension) { return null; }
 
     /** Forge changeDimension (D22): moves the entity's modern entity to the dimension's level, the teleporter placing the legacy one there; the legacy entity now standing for it, or null if it couldn't move. */
-    default legacybridge.v1122.net.minecraft.entity.Entity changeDimension(legacybridge.v1122.net.minecraft.entity.Entity entity, int dimension, legacybridge.v1122.net.minecraftforge.common.util.ITeleporter teleporter) { return null; }
+    default Entity changeDimension(Entity entity, int dimension, legacybridge.v1122.net.minecraftforge.common.util.ITeleporter teleporter) { return null; }
     /** The modern entity goes to the legacy one's position and rotation (setPlayerLocation); not while a dimension change places it. */
-    default void moveEntity(legacybridge.v1122.net.minecraft.entity.Entity entity) {}
+    default void moveEntity(Entity entity) {}
     /** Server: the real player is where its client already put it (setPositionAndRotation): no packet back, so it keeps its speed. */
-    default void snapPlayer(legacybridge.v1122.net.minecraft.entity.Entity player) {}
+    default void snapPlayer(Entity player) {}
     /** Client: a portal moved the legacy local player to its pair (that face): the real one goes there too. */
-    default void portalPlayerExit(legacybridge.v1122.net.minecraft.entity.player.EntityPlayer player, int nx, int ny, int nz, double plane) {}
+    default void portalPlayerExit(EntityPlayer player, int nx, int ny, int nz, double plane) {}
 
     /** Client: a 1.12.2 sprite's place in the modern block atlas as {minU, maxU, minV, maxV, width, height}, or null before the atlas exists. */
     default float[] spriteUv(String name) { return null; }
     /** Client: the name of the sprite that stands for a legacy block state (its model's particle texture), or null when unknown. */
     default String blockSprite(Object legacyState) { return null; }
     /** Client: what a legacy block state's model draws on that side (null: the quads no neighbour hides), as 1.12.2 quads; null when unknown. */
-    default java.util.List<legacybridge.v1122.net.minecraft.client.renderer.block.model.BakedQuad> blockQuads(Object legacyState, legacybridge.v1122.net.minecraft.util.EnumFacing side) { return null; }
+    default List<legacybridge.v1122.net.minecraft.client.renderer.block.model.BakedQuad> blockQuads(Object legacyState, legacybridge.v1122.net.minecraft.util.EnumFacing side) { return null; }
     /** The name of the sprite an item's crumbs show; null if it has none. */
-    default String itemSprite(legacybridge.v1122.net.minecraft.item.ItemStack stack) { return null; }
+    default String itemSprite(ItemStack stack) { return null; }
     /** Client: a sprite's opaque pixels, row by row from the top, width x height booleans (item edge quads); null when unknown. */
     default boolean[] spriteOpaque(String name) { return null; }
 
-
     /** A chat line (1.12.2 formatting codes allowed) to that player, or into this client's own chat (null); actionBar: above the hotbar instead. */
-    default void chat(java.util.UUID player, String text, boolean actionBar) {}
+    default void chat(UUID player, String text, boolean actionBar) {}
 
     /** One playing (or ready to play) sound of the game's sound engine (D20 sound). */
     interface SoundSource {
@@ -316,90 +332,90 @@ public interface Backend {
 
     // ---- what legacy code does to a creature the game itself runs (a player, a vanilla mob; Entity.legacyBridgeVanilla): done to the real one
     /** attackEntityFrom; false if nothing was hurt. */
-    default boolean hurt(legacybridge.v1122.net.minecraft.entity.Entity victim, legacybridge.v1122.net.minecraft.util.DamageSource source, float amount) { return false; }
+    default boolean hurt(Entity victim, legacybridge.v1122.net.minecraft.util.DamageSource source, float amount) { return false; }
     /** Health, or null if there is no such creature (any more); and setting it. */
-    default Float health(legacybridge.v1122.net.minecraft.entity.Entity e) { return null; }
-    default void setHealth(legacybridge.v1122.net.minecraft.entity.Entity e, float health) {}
+    default Float health(Entity e) { return null; }
+    default void setHealth(Entity e, float health) {}
     /** The value of one of its attributes by the 1.12.2 name ("generic.attackDamage"), held weapon and effects included; null if unknown. */
     /** Client: the game's own inventory screen, closing whatever window was open. */
     default void openInventoryScreen() {}
     /** The local player's model in the open window, feet at (x, y), looking at the mouse. */
     default void drawPlayer(int x, int y, int scale, float mouseX, float mouseY) {}
     /** Attribute modifiers on a real player, by the 1.12.2 attribute name; hasModifier is null where this side can't say. */
-    default Boolean hasModifier(legacybridge.v1122.net.minecraft.entity.Entity e, String attribute, java.util.UUID id) { return null; }
-    default void setModifier(legacybridge.v1122.net.minecraft.entity.Entity e, String attribute, java.util.UUID id, double amount, int operation, boolean saved) {}
-    default void removeModifier(legacybridge.v1122.net.minecraft.entity.Entity e, String attribute, java.util.UUID id) {}
-    default Double attribute(legacybridge.v1122.net.minecraft.entity.Entity e, String name) { return null; }
+    default Boolean hasModifier(Entity e, String attribute, UUID id) { return null; }
+    default void setModifier(Entity e, String attribute, UUID id, double amount, int operation, boolean saved) {}
+    default void removeModifier(Entity e, String attribute, UUID id) {}
+    default Double attribute(Entity e, String name) { return null; }
     /** The mods' own attributes of a creature, to keep with the real one. */
-    default void keepAttributes(legacybridge.v1122.net.minecraft.entity.Entity e, legacybridge.v1122.net.minecraft.nbt.NBTTagCompound tag) {}
+    default void keepAttributes(Entity e, legacybridge.v1122.net.minecraft.nbt.NBTTagCompound tag) {}
     /** Of a real creature: its extra hearts, name (custom or its kind's) and that it never despawns. */
-    default Float absorption(legacybridge.v1122.net.minecraft.entity.Entity e) { return null; }
-    default void setAbsorption(legacybridge.v1122.net.minecraft.entity.Entity e, float amount) {}
+    default Float absorption(Entity e) { return null; }
+    default void setAbsorption(Entity e, float amount) {}
     /** Everything the game saves of a creature it runs itself, to carry in 1.12.2 NBT (see Entity.writeToNBT); null for any other. */
-    default byte[] creatureData(legacybridge.v1122.net.minecraft.entity.Entity e) { return null; }
+    default byte[] creatureData(Entity e) { return null; }
     /** Today's id of a creature the game runs that 1.12.2 never had ("minecraft:fox"); null for any other. */
-    default String creatureId(legacybridge.v1122.net.minecraft.entity.Entity e) { return null; }
+    default String creatureId(Entity e) { return null; }
     /** A bare stand-in for such an id, not in any world; null if there is no such creature. */
-    default legacybridge.v1122.net.minecraft.entity.Entity newerCreature(String id, legacybridge.v1122.net.minecraft.world.World world) { return null; }
-    default String entityName(legacybridge.v1122.net.minecraft.entity.Entity e) { return null; }
-    default void setEntityName(legacybridge.v1122.net.minecraft.entity.Entity e, String name) {}
-    default void persist(legacybridge.v1122.net.minecraft.entity.Entity e) {}
+    default Entity newerCreature(String id, legacybridge.v1122.net.minecraft.world.World world) { return null; }
+    default String entityName(Entity e) { return null; }
+    default void setEntityName(Entity e, String name) {}
+    default void persist(Entity e) {}
     /** Whether it burns, and setting it on fire for so many ticks (0: out). */
     /** setInvisible on a real living entity. */
-    default void setInvisible(legacybridge.v1122.net.minecraft.entity.Entity e, boolean invisible) {}
-    default boolean burning(legacybridge.v1122.net.minecraft.entity.Entity e) { return false; }
-    default void burn(legacybridge.v1122.net.minecraft.entity.Entity e, int ticks) {}
+    default void setInvisible(Entity e, boolean invisible) {}
+    default boolean burning(Entity e) { return false; }
+    default void burn(Entity e, int ticks) {}
     /** IShearable of a vanilla mob: whether it has something to shear, and shearing it (its drops are returned, not spawned). */
-    default boolean shearable(legacybridge.v1122.net.minecraft.entity.Entity e, legacybridge.v1122.net.minecraft.item.ItemStack tool) { return false; }
-    default java.util.List<legacybridge.v1122.net.minecraft.item.ItemStack> shear(legacybridge.v1122.net.minecraft.entity.Entity e, legacybridge.v1122.net.minecraft.item.ItemStack tool) { return java.util.List.of(); }
+    default boolean shearable(Entity e, ItemStack tool) { return false; }
+    default List<ItemStack> shear(Entity e, ItemStack tool) { return List.of(); }
     /** The permission level (0 to 4) of this client's player. */
     /** Every potion effect off (milk). */
     /** Puts the player to bed; false if monsters are near. */
-    default boolean lieDown(legacybridge.v1122.net.minecraft.entity.player.EntityPlayer player, int x, int y, int z) { return true; }
+    default boolean lieDown(EntityPlayer player, int x, int y, int z) { return true; }
     /** Ticks slept, -1 when awake. */
-    default int sleepTimer(legacybridge.v1122.net.minecraft.entity.player.EntityPlayer player) { return -1; }
-    default void setSpawnPoint(legacybridge.v1122.net.minecraft.entity.player.EntityPlayer player, int dimension, int x, int y, int z, boolean forced) {}
+    default int sleepTimer(EntityPlayer player) { return -1; }
+    default void setSpawnPoint(EntityPlayer player, int dimension, int x, int y, int z, boolean forced) {}
     /** The player's spawn point {x, y, z} if it is in that dimension. */
-    default int[] spawnPoint(legacybridge.v1122.net.minecraft.entity.player.EntityPlayer player, int dimension) { return null; }
-    default void clearEffects(legacybridge.v1122.net.minecraft.entity.Entity entity) {}
+    default int[] spawnPoint(EntityPlayer player, int dimension) { return null; }
+    default void clearEffects(Entity entity) {}
 
     default int clientPermissionLevel() { return 0; }
     /** A legacy mod makes the player hit something (the Aether's long-reach weapons). */
-    default void playerAttack(legacybridge.v1122.net.minecraft.entity.player.EntityPlayer player, legacybridge.v1122.net.minecraft.entity.Entity target) {}
+    default void playerAttack(EntityPlayer player, Entity target) {}
 
     /** It gets a status effect: the game's effect of that registry name ("minecraft:speed", "ic2:radiation"). */
-    default void addEffect(legacybridge.v1122.net.minecraft.entity.Entity e, String effect, int duration, int amplifier, boolean ambient, boolean particles) {}
+    default void addEffect(Entity e, String effect, int duration, int amplifier, boolean ambient, boolean particles) {}
     /** Its effect of that name removed (IC2's helmets cure poison). */
-    default void removeEffect(legacybridge.v1122.net.minecraft.entity.Entity e, String effect) {}
+    default void removeEffect(Entity e, String effect) {}
     /** {duration, amplifier} of its effect of that name, or null if it has none. */
-    default int[] effect(legacybridge.v1122.net.minecraft.entity.Entity e, String effect) { return null; }
+    default int[] effect(Entity e, String effect) { return null; }
     /** The player's air (300 = full), and setting it (IC2's quantum helmet keeps it full underwater). */
-    default int air(java.util.UUID player) { return 300; }
-    default void setAir(java.util.UUID player, int air) {}
+    default int air(UUID player) { return 300; }
+    default void setAir(UUID player, int air) {}
 
     /** A server player starts using the item in a hand (1.12.2 setActiveHand: eating, drawing a bow). */
     default int useTicksLeft(legacybridge.v1122.net.minecraft.entity.EntityLivingBase player) { return 0; }
-    default void startUsing(java.util.UUID player, boolean offHand) {}
+    default void startUsing(UUID player, boolean offHand) {}
 
     /** A server player's food level 0..20 (20 when unknown). */
-    default int foodLevel(java.util.UUID player) { return 20; }
+    default int foodLevel(UUID player) { return 20; }
     /** A server player eats: food points and saturation modifier, as 1.12.2 FoodStats.addStats. */
-    default void feed(java.util.UUID player, int food, float saturation) {}
+    default void feed(UUID player, int food, float saturation) {}
 
     /** 1.12.2 addExhaustion: an action makes a server player hungrier. */
-    default void exhaust(java.util.UUID player, float exhaustion) {}
+    default void exhaust(UUID player, float exhaustion) {}
     /** A 1.12.2 statistic of the real player, by its old name. shortcut: only the movement ones mods read (Thaumcraft's Boots of the Traveller research) */
-    default int stat(java.util.UUID player, String name) { return 0; }
-    default float saturation(java.util.UUID player) { return 5; }
-    default void setFoodLevel(java.util.UUID player, int food) {}
+    default int stat(UUID player, String name) { return 0; }
+    default float saturation(UUID player) { return 5; }
+    default void setFoodLevel(UUID player, int food) {}
     /** The stack goes into the real player's inventory, what doesn't fit on the ground; false (nothing given) if there is no such player. */
-    default boolean giveItem(java.util.UUID player, legacybridge.v1122.net.minecraft.item.ItemStack stack) { return false; }
+    default boolean giveItem(UUID player, ItemStack stack) { return false; }
     /** How far the player's swing has recovered, 0 to 1 (getCooledAttackStrength); and starting it over. */
-    default float attackStrength(java.util.UUID player, float partialTicks) { return 1; }
-    default void resetAttackStrength(java.util.UUID player) {}
+    default float attackStrength(UUID player, float partialTicks) { return 1; }
+    default void resetAttackStrength(UUID player) {}
     /** Absorption (the yellow hearts), in half hearts. */
-    default float absorption(java.util.UUID player) { return 0; }
-    default void setAbsorption(java.util.UUID player, float amount) {}
+    default float absorption(UUID player) { return 0; }
+    default void setAbsorption(UUID player, float amount) {}
     /** May players hurt each other. */
     default boolean pvp() { return true; }
     /** The server's view distance in chunks. */
@@ -409,7 +425,7 @@ public interface Backend {
         void progress(float part);
         void name(String name);
         void darkenSky(boolean dark);
-        void player(java.util.UUID id, boolean shown);
+        void player(UUID id, boolean shown);
     }
     default BossBar bossBar(String name, String color, String overlay) { return null; }
     /** Experience points and levels for the real player (negative levels are taken); the legacy player's fields follow. */
@@ -440,13 +456,13 @@ public interface Backend {
     default void sendChat(String text) {}
     /** This client's chat: emptied (with the player's own sent lines, when asked), and those sent lines. */
     default void clearChat(boolean sentToo) {}
-    default java.util.List<String> sentChat() { return new java.util.ArrayList<>(); }
+    default List<String> sentChat() { return new java.util.ArrayList<>(); }
     default void addSentChat(String line) {}
     /** How many ticks the server has run. */
     default int serverTicks() { return 0; }
     default String[] operatorNames() { return new String[0]; }
     /** Server: the player clicks that block with what is in that hand (hit: 0..1 within the block). */
-    default legacybridge.v1122.net.minecraft.util.EnumActionResult useItemOn(legacybridge.v1122.net.minecraft.entity.player.EntityPlayer player, legacybridge.v1122.net.minecraft.util.EnumHand hand, legacybridge.v1122.net.minecraft.util.math.BlockPos pos, legacybridge.v1122.net.minecraft.util.EnumFacing face, float x, float y, float z) { return legacybridge.v1122.net.minecraft.util.EnumActionResult.FAIL; }
+    default legacybridge.v1122.net.minecraft.util.EnumActionResult useItemOn(EntityPlayer player, legacybridge.v1122.net.minecraft.util.EnumHand hand, legacybridge.v1122.net.minecraft.util.math.BlockPos pos, legacybridge.v1122.net.minecraft.util.EnumFacing face, float x, float y, float z) { return legacybridge.v1122.net.minecraft.util.EnumActionResult.FAIL; }
     /** The game's name for the key an LWJGL2 key code maps to ("X"), or null. */
     default String legacyKeyName(int legacyKeyCode) { return null; }
     /** The game's current language code ("en_us"); the server's is "en_us". */
@@ -459,18 +475,18 @@ public interface Backend {
     /** Client: the game's button click sound. */
     default void uiClick() {}
     /** Client: a sound by its id ("minecraft:ui.button.click") as a UI sound; volume and pitch as 1.12.2 gave them (master records 0.25, as today's UI sounds). */
-    default void playSound(legacybridge.v1122.net.minecraft.client.audio.ISound sound) {}
-    default void stopSound(legacybridge.v1122.net.minecraft.client.audio.ISound sound) {}
-    default boolean soundPlaying(legacybridge.v1122.net.minecraft.client.audio.ISound sound) { return false; }
+    default void playSound(ISound sound) {}
+    default void stopSound(ISound sound) {}
+    default boolean soundPlaying(ISound sound) { return false; }
 
     /** Client: a JEI 4 recipe transfer for the server to apply in the player's open legacy container. */
     default void jeiRecipeTransfer(legacybridge.v1122.mezz.jei.network.packets.PacketRecipeTransfer packet) {}
 
     /** Server: vanilla's crafting result for a grid (row by row, width x height) as {result, remaining items...}, or null if none. */
-    default legacybridge.v1122.net.minecraft.item.ItemStack[] vanillaCraft(legacybridge.v1122.net.minecraft.item.ItemStack[] grid, int width, int height) { return null; }
+    default ItemStack[] vanillaCraft(ItemStack[] grid, int width, int height) { return null; }
 
     /** Server: the modern game's shaped and shapeless crafting recipes as legacy ShapelessRecipes (1.12.2's recipe registry held vanilla's: ProjectE's EMC mapper reads them), or empty. */
-    default java.util.List<legacybridge.v1122.net.minecraft.item.crafting.IRecipe> vanillaRecipes() { return java.util.List.of(); }
+    default List<legacybridge.v1122.net.minecraft.item.crafting.IRecipe> vanillaRecipes() { return List.of(); }
 
     /** Client: pixels a mod uploaded itself (raw GL), as a texture of that name; and its release. */
     /** Pixels (ARGB, level by level) painted over a part of the block atlas. */
@@ -490,19 +506,19 @@ public interface Backend {
     default java.io.InputStream clientResource(String namespace, String path) { return null; }
 
     /** Server: ties a mob's lead to that entity, or (null) takes it off, dropping it if asked. The client's copy only asks. */
-    default void leash(legacybridge.v1122.net.minecraft.entity.Entity mob, legacybridge.v1122.net.minecraft.entity.Entity holder, boolean drop) {}
-    default boolean leashed(legacybridge.v1122.net.minecraft.entity.Entity mob) { return false; }
+    default void leash(Entity mob, Entity holder, boolean drop) {}
+    default boolean leashed(Entity mob) { return false; }
     /** Who holds the lead; null for a fence. */
-    default legacybridge.v1122.net.minecraft.entity.Entity leashHolder(legacybridge.v1122.net.minecraft.entity.Entity mob) { return null; }
+    default Entity leashHolder(Entity mob) { return null; }
 
     /** A mod wants this dimension's world: it is loaded if it isn't yet. */
     default void loadDimension(int dimension) {}
     /** Server: a vanilla packet a mod sends one player itself; false if it has no counterpart here. */
     default boolean sendPacket(legacybridge.v1122.net.minecraft.entity.player.EntityPlayerMP to, legacybridge.v1122.net.minecraft.network.Packet packet) { return false; }
     /** Server: the player's client gets its inventory and open window afresh. */
-    default void resendInventory(legacybridge.v1122.net.minecraft.entity.player.EntityPlayer player) {}
+    default void resendInventory(EntityPlayer player) {}
     /** Server: the animation of an entity picked up by another. */
-    default void pickedUp(legacybridge.v1122.net.minecraft.entity.Entity by, legacybridge.v1122.net.minecraft.entity.Entity item, int count) {}
+    default void pickedUp(Entity by, Entity item, int count) {}
 
     /** Installed backend. Set once by Tier 3 before any legacy mod code runs. */
     final class Holder {

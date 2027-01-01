@@ -8,7 +8,6 @@ import legacybridge.v1122.net.minecraft.entity.EntityLivingBase;
 import legacybridge.v1122.net.minecraft.inventory.EntityEquipmentSlot;
 import legacybridge.v1122.net.minecraft.item.ItemStack;
 
-@SuppressWarnings({"all", "unchecked", "rawtypes"})
 public class LayerBipedArmor extends LayerArmorBase {
     public LayerBipedArmor(RenderLivingBase renderer) { super(renderer); }
     protected LayerBipedArmor() {}

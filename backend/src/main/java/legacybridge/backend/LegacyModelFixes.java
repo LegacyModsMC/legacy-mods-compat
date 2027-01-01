@@ -10,6 +10,15 @@ import java.nio.file.Path;
 import java.util.Collection;
 import java.util.List;
 import java.util.Locale;
+import com.google.common.collect.ImmutableMap;
+import com.google.gson.JsonElement;
+import com.google.gson.JsonParser;
+import com.google.gson.JsonPrimitive;
+import java.util.ArrayList;
+import java.util.Map;
+import java.util.concurrent.ConcurrentHashMap;
+import java.util.zip.ZipFile;
+import legacybridge.v1122.net.minecraft.block.Block;
 
 /** Fixes to 1.12.2 model files that 26.3 rejects (D15). Plain Java + Gson, so it's unit-tested on real jars. */
 final class LegacyModelFixes {
@@ -24,13 +33,13 @@ final class LegacyModelFixes {
     static int lowerCaseTextures(Path dir, Collection<String> jars) throws IOException {
         int fixed = 0;
         for (String jar : jars) {
-            try (java.util.zip.ZipFile z = new java.util.zip.ZipFile(jar)) {
+            try (ZipFile z = new ZipFile(jar)) {
                 for (var e : java.util.Collections.list(z.entries())) {
                     String n = e.getName();
                     if (!n.startsWith("assets/") || !n.contains("/models/") || !n.endsWith(".json")) continue;
                     JsonObject model;
                     try (var r = new java.io.InputStreamReader(z.getInputStream(e), StandardCharsets.UTF_8)) {
-                        model = com.google.gson.JsonParser.parseReader(r).getAsJsonObject();
+                        model = JsonParser.parseReader(r).getAsJsonObject();
                     } catch (RuntimeException bad) { continue; } // not a JSON object: leave it to the game's own error
                     JsonObject tex = model.getAsJsonObject("textures");
                     boolean changed = fixOverflowingUvs(model);
@@ -67,8 +76,8 @@ final class LegacyModelFixes {
      * Handles Forge's format ("variants": {"type": {"rubber": {"model": ...}}}) and vanilla's.
      */
     static String blockstateModel(String json, String variantName) {
-        com.google.gson.JsonElement root;
-        try { root = com.google.gson.JsonParser.parseString(json); } catch (RuntimeException bad) { return null; }
+        JsonElement root;
+        try { root = JsonParser.parseString(json); } catch (RuntimeException bad) { return null; }
         if (!root.isJsonObject() || !root.getAsJsonObject().has("variants")) return null;
         String[] found = new String[2]; // [0] first model, [1] the named variant's model
         collect(root.getAsJsonObject().get("variants"), null, variantName, found);
@@ -98,7 +107,7 @@ final class LegacyModelFixes {
     // here, not in LegacyLooks: a server makes looks too (the smoke) and can't load that class
     /** Suffix of a custom look whose blockstate variant gives the model values or textures: "@p" and their number in GIVEN. */
     private static final String PARAMS = "@p";
-    private static final java.util.List<JsonObject> GIVEN = new java.util.ArrayList<>();
+    private static final List<JsonObject> GIVEN = new ArrayList<>();
     /** The suffix for a variant's "custom" values and "textures" ("" without any); equal ones share a number, so they share a baked model. */
     static String given(JsonObject entry) {
         JsonObject own = new JsonObject();
@@ -110,12 +119,12 @@ final class LegacyModelFixes {
         }
     }
     /** What given() stored for this look: Forge's strings, a custom value as its JSON text. */
-    static com.google.common.collect.ImmutableMap<String, String> given(String look, String kind) {
+    static ImmutableMap<String, String> given(String look, String kind) {
         int at = look.indexOf(PARAMS), turn = look.indexOf(LegacyLooks.TURN);
-        if (at < 0) return com.google.common.collect.ImmutableMap.of();
+        if (at < 0) return ImmutableMap.of();
         JsonObject own;
         synchronized (GIVEN) { own = GIVEN.get(Integer.parseInt(look.substring(at + PARAMS.length(), turn < 0 ? look.length() : turn))); }
-        var out = com.google.common.collect.ImmutableMap.<String, String>builder();
+        var out = ImmutableMap.<String, String>builder();
         if (own.get(kind) instanceof JsonObject o) o.entrySet().forEach(e -> { if (!e.getValue().isJsonNull()) out.put(e.getKey(), kind.equals("textures") ? e.getValue().getAsString() : e.getValue().toString()); });
         return out.build();
     }
@@ -130,10 +139,10 @@ final class LegacyModelFixes {
 
     /** As variantModel, with the variant's x/y rotation: {"model": id, "x"?: n, "y"?: n}, or null. */
     static JsonObject variantEntry(String json, String variant) {
-        com.google.gson.JsonElement root;
-        try { root = com.google.gson.JsonParser.parseString(json); } catch (RuntimeException bad) { return null; }
+        JsonElement root;
+        try { root = JsonParser.parseString(json); } catch (RuntimeException bad) { return null; }
         if (!root.isJsonObject() || !(root.getAsJsonObject().get("variants") instanceof JsonObject variants)) return null;
-        java.util.List<com.google.gson.JsonElement> parts = new java.util.ArrayList<>();
+        List<JsonElement> parts = new ArrayList<>();
         parts.add(root.getAsJsonObject().get("defaults"));
         if (variants.has(variant)) parts.add(variants.get(variant));
         else for (String kv : variant.split(",")) {
@@ -141,7 +150,7 @@ final class LegacyModelFixes {
             if (eq > 0 && variants.get(kv.substring(0, eq)) instanceof JsonObject prop) parts.add(prop.get(kv.substring(eq + 1)));
         }
         JsonObject out = new JsonObject(), textures = new JsonObject(), custom = new JsonObject();
-        com.google.gson.JsonElement transform = null;
+        JsonElement transform = null;
         JsonArray submodels = new JsonArray();
         for (var part : parts) {
             if (part != null && part.isJsonArray() && !part.getAsJsonArray().isEmpty()) part = part.getAsJsonArray().get(0);
@@ -150,16 +159,16 @@ final class LegacyModelFixes {
             if (o.has("submodel")) { // Forge: a model added by this property value (BuildCraft's frame arm); x/y beside it turn the submodel, not the block
                 JsonObject sub = new JsonObject();
                 var sm = o.get("submodel");
-                if (sm.isJsonPrimitive()) { sub.addProperty("model", modelId(sm.getAsString())); for (String k : new String[]{"x", "y"}) if (o.get(k) instanceof com.google.gson.JsonPrimitive v) sub.add(k, v); }
-                else if (sm.isJsonObject() && sm.getAsJsonObject().get("model") instanceof com.google.gson.JsonPrimitive m) {
+                if (sm.isJsonPrimitive()) { sub.addProperty("model", modelId(sm.getAsString())); for (String k : new String[]{"x", "y"}) if (o.get(k) instanceof JsonPrimitive v) sub.add(k, v); }
+                else if (sm.isJsonObject() && sm.getAsJsonObject().get("model") instanceof JsonPrimitive m) {
                     sub.addProperty("model", modelId(m.getAsString()));
-                    for (String k : new String[]{"x", "y"}) if (sm.getAsJsonObject().get(k) instanceof com.google.gson.JsonPrimitive v) sub.add(k, v);
+                    for (String k : new String[]{"x", "y"}) if (sm.getAsJsonObject().get(k) instanceof JsonPrimitive v) sub.add(k, v);
                 }
                 if (sub.has("model")) submodels.add(sub);
-                if (o.get("model") instanceof com.google.gson.JsonPrimitive v) out.add("model", v);
+                if (o.get("model") instanceof JsonPrimitive v) out.add("model", v);
                 continue;
             }
-            for (String k : new String[]{"model", "x", "y"}) if (o.get(k) instanceof com.google.gson.JsonPrimitive v) out.add(k, v);
+            for (String k : new String[]{"model", "x", "y"}) if (o.get(k) instanceof JsonPrimitive v) out.add(k, v);
             if (o.get("textures") instanceof JsonObject t) t.entrySet().forEach(en -> textures.add(en.getKey(), en.getValue()));
             if (o.has("transform")) transform = o.get("transform");
             if (o.get("custom") instanceof JsonObject c) c.entrySet().forEach(en -> custom.add(en.getKey(), en.getValue()));
@@ -168,7 +177,7 @@ final class LegacyModelFixes {
         String model = out.has("model") ? modelId(out.get("model").getAsString()) : null;
         if (model == null) return null;
         if (model.endsWith(".obj")) { // Forge's OBJ loader (Thaumcraft's pillars, thaumometer): NeoForge's own OBJ loader draws it
-            model = objModel(model, textures, custom.get("flip-v") instanceof com.google.gson.JsonPrimitive f && f.getAsBoolean());
+            model = objModel(model, textures, custom.get("flip-v") instanceof JsonPrimitive f && f.getAsBoolean());
             if (model == null) return null;
             JsonObject display = displayOf(transform); // the blockstate places the item (thaumometer flat and low without it)
             out.addProperty("model", display == null ? model : textured(model, new JsonObject(), display));
@@ -188,7 +197,7 @@ final class LegacyModelFixes {
     }
 
     /** Material files for OBJ models (path in the generated pack -> text), written by LegacyClientAssets.generate. */
-    static final java.util.Map<String, String> OBJ_MATERIALS = new java.util.concurrent.ConcurrentHashMap<>();
+    static final Map<String, String> OBJ_MATERIALS = new ConcurrentHashMap<>();
 
     /**
      * A 1.12.2 OBJ model ("thaumcraft:block/pillar.obj") as a NeoForge "neoforge:obj" model, or null if the jar lacks it.
@@ -205,7 +214,7 @@ final class LegacyModelFixes {
         String objText = LegacyContent.jarText("assets/" + ns + "/" + obj), lib = null;
         if (objText != null) for (String line : objText.split("\\R")) if (line.trim().startsWith("mtllib ")) { lib = line.trim().substring(7).trim(); break; }
         String mtl = lib == null ? null : LegacyContent.jarText("assets/" + ns + "/" + obj.substring(0, obj.lastIndexOf('/') + 1) + lib);
-        java.util.Map<String, String> named = new java.util.LinkedHashMap<>();
+        Map<String, String> named = new java.util.LinkedHashMap<>();
         for (var en : overrides.entrySet()) if (en.getValue().isJsonPrimitive()) named.put(en.getKey(), en.getValue().getAsString());
         String id = objModel(ns, obj, mtl, named, flipV);
         for (var texture : TEXTURED.get(id).getAsJsonObject("textures").entrySet()) // a .mtl names any folder (textures/models/): the atlas reads only blocks/ and items/ whole
@@ -214,7 +223,7 @@ final class LegacyModelFixes {
     }
 
     /** objModel's work, given the .obj's path in its jar ("models/item/scanner.obj") and its .mtl's text (null if none). */
-    static String objModel(String ns, String obj, String mtl, java.util.Map<String, String> overrides, boolean flipV) {
+    static String objModel(String ns, String obj, String mtl, Map<String, String> overrides, boolean flipV) {
         JsonObject json = new JsonObject(), tex = new JsonObject();
         json.addProperty("loader", "neoforge:obj");
         json.addProperty("model", ns + ":" + obj);
@@ -248,7 +257,7 @@ final class LegacyModelFixes {
     }
 
     /** Models Forge blockstates' textures make: their model with those textures (written by LegacyClientAssets.generate). */
-    static final java.util.Map<String, JsonObject> TEXTURED = new java.util.concurrent.ConcurrentHashMap<>();
+    static final Map<String, JsonObject> TEXTURED = new ConcurrentHashMap<>();
 
     private static String textured(String parent, JsonObject textures, JsonObject display) {
         JsonObject m = new JsonObject(), t = new JsonObject();
@@ -262,7 +271,7 @@ final class LegacyModelFixes {
             t.addProperty(en.getKey(), v);
         }
         m.add("textures", t);
-        String id = "legacybridge:block/forge_state/" + java.util.UUID.nameUUIDFromBytes(m.toString().getBytes(java.nio.charset.StandardCharsets.UTF_8));
+        String id = "legacybridge:block/forge_state/" + java.util.UUID.nameUUIDFromBytes(m.toString().getBytes(StandardCharsets.UTF_8));
         TEXTURED.putIfAbsent(id, m);
         return id;
     }
@@ -281,7 +290,7 @@ final class LegacyModelFixes {
      * (Forge's "scale" may be one number). Null when it names nothing known (then the parent's own display applies).
      * shortcut: "forge:default-tool" and mirrored left-hand views aren't built; add when a mod's item looks wrong in the other hand.
      */
-    static JsonObject displayOf(com.google.gson.JsonElement t) {
+    static JsonObject displayOf(JsonElement t) {
         if (t == null) return null;
         JsonObject d = new JsonObject();
         if (t.isJsonPrimitive()) {
@@ -309,7 +318,7 @@ final class LegacyModelFixes {
             var rotation = rotationOf(v.get("rotation"));
             if (rotation != null) o.add("rotation", rotation);
             if (v.get("scale") instanceof JsonArray a && a.size() == 3) o.add("scale", a);
-            else if (v.get("scale") instanceof com.google.gson.JsonPrimitive n && n.isNumber()) o.add("scale", arr(n.getAsDouble(), n.getAsDouble(), n.getAsDouble()));
+            else if (v.get("scale") instanceof JsonPrimitive n && n.isNumber()) o.add("scale", arr(n.getAsDouble(), n.getAsDouble(), n.getAsDouble()));
             if (o.isEmpty()) continue;
             String k = en.getKey();
             if (k.equals("thirdperson") || k.equals("firstperson")) { d.add(k + "_righthand", o); d.add(k + "_lefthand", o); } else d.add(k, o);
@@ -318,7 +327,7 @@ final class LegacyModelFixes {
     }
 
     /** Forge's rotation: [x, y, z], or turns applied in order ([{"x": 90}, {"y": 45}] or one such object), as a display block's x, y, z. */
-    private static JsonArray rotationOf(com.google.gson.JsonElement r) {
+    private static JsonArray rotationOf(JsonElement r) {
         if (r instanceof JsonArray a && a.size() == 3 && a.get(0).isJsonPrimitive()) return a;
         if (r instanceof JsonObject one) { JsonArray a = new JsonArray(); a.add(one); r = a; }
         if (!(r instanceof JsonArray turns)) return null;
@@ -363,13 +372,13 @@ final class LegacyModelFixes {
     static java.util.Set<String> otherFolderTextures(Collection<String> jars) throws IOException {
         java.util.Set<String> out = new java.util.TreeSet<>();
         for (String jar : jars) {
-            try (java.util.zip.ZipFile z = new java.util.zip.ZipFile(jar)) {
+            try (ZipFile z = new ZipFile(jar)) {
                 for (var e : java.util.Collections.list(z.entries())) {
                     String n = e.getName();
                     if (!n.startsWith("assets/") || !n.contains("/models/") || !n.endsWith(".json")) continue;
                     JsonObject tex;
                     try (var r = new java.io.InputStreamReader(z.getInputStream(e), StandardCharsets.UTF_8)) {
-                        tex = com.google.gson.JsonParser.parseReader(r).getAsJsonObject().getAsJsonObject("textures");
+                        tex = JsonParser.parseReader(r).getAsJsonObject().getAsJsonObject("textures");
                     } catch (RuntimeException bad) { continue; }
                     if (tex == null) continue;
                     for (var t : tex.entrySet()) {
@@ -403,7 +412,7 @@ final class LegacyModelFixes {
      * Gives such a face the explicit uv, moved into the texture by whole 16s. True if any face changed.
      */
     static String fixOverflowingUvsJson(String json) {
-        JsonObject m = com.google.gson.JsonParser.parseString(json).getAsJsonObject();
+        JsonObject m = JsonParser.parseString(json).getAsJsonObject();
         return fixOverflowingUvs(m) ? m.toString() : null;
     }
 
@@ -457,57 +466,57 @@ final class LegacyModelFixes {
     }
 
     /** 1.12.2's vanilla textures that have another name today, "block/planks_oak" -> "block/oak_planks": all of them. */
-    private static final java.util.Map<String, String> TEXTURE_RENAMED = renamedTextures();
+    private static final Map<String, String> TEXTURE_RENAMED = renamedTextures();
 
-    private static java.util.Map<String, String> renamedTextures() {
+    private static Map<String, String> renamedTextures() {
         var out = new java.util.HashMap<String, String>();
         try (var in = legacybridge.facade.vanilla.VanillaContent.class.getResourceAsStream("/legacybridge/vanilla-textures.tsv")) {
-            new String(in.readAllBytes(), java.nio.charset.StandardCharsets.UTF_8).lines().filter(l -> !l.startsWith("#")).map(l -> l.split("\t")).forEach(l -> out.put(l[0], l[1]));
-        } catch (java.io.IOException e) { throw new java.io.UncheckedIOException(e); }
-        return java.util.Map.copyOf(out);
+            new String(in.readAllBytes(), StandardCharsets.UTF_8).lines().filter(l -> !l.startsWith("#")).map(l -> l.split("\t")).forEach(l -> out.put(l[0], l[1]));
+        } catch (IOException e) { throw new java.io.UncheckedIOException(e); }
+        return Map.copyOf(out);
     }
 
     /** Every name that table gives (the unit test looks for the files). */
-    static java.util.Collection<String> texturesToday() { return TEXTURE_RENAMED.values(); }
+    static Collection<String> texturesToday() { return TEXTURE_RENAMED.values(); }
 
     /** Vanilla block models 26.3 renamed (Tinkers' slime grass names "grass"); each keeps 1.12.2's texture slots. */
-    private static final java.util.Map<String, String> RENAMED = java.util.Map.ofEntries(
-            java.util.Map.entry("block/builtin/generated", "item/generated"), // Forge blockstates' flat "inventory" variants (ProjectE interdiction torch)
-            java.util.Map.entry("block/grass", "block/grass_block"),
-            java.util.Map.entry("block/grass_normal", "block/grass_block"), // Thaumcraft's ambient grass
-            java.util.Map.entry("block/tall_grass", "block/tinted_cross"),
-            java.util.Map.entry("block/slime", "block/slime_block"),
-            java.util.Map.entry("block/torch_wall", "block/template_torch_wall"),
-            java.util.Map.entry("block/normal_torch_wall", "block/wall_torch"),
-            java.util.Map.entry("block/half_slab", "block/slab"),
-            java.util.Map.entry("block/trapdoor_bottom", "block/template_trapdoor_bottom"),
-            java.util.Map.entry("block/trapdoor_top", "block/template_trapdoor_top"),
-            java.util.Map.entry("block/trapdoor_open", "block/template_trapdoor_open"),
-            java.util.Map.entry("block/pane_post", "block/template_glass_pane_post"),
-            java.util.Map.entry("block/pane_side", "block/template_glass_pane_side"),
-            java.util.Map.entry("block/pane_side_alt", "block/template_glass_pane_side_alt"),
-            java.util.Map.entry("block/pane_noside", "block/template_glass_pane_noside"),
-            java.util.Map.entry("block/pane_noside_alt", "block/template_glass_pane_noside_alt"),
-            java.util.Map.entry("block/upper_slab", "block/slab_top"),
-            java.util.Map.entry("block/fence_gate_closed", "block/template_fence_gate"),
-            java.util.Map.entry("block/fence_gate_open", "block/template_fence_gate_open"),
-            java.util.Map.entry("block/wall_gate_closed", "block/template_fence_gate_wall"),
-            java.util.Map.entry("block/wall_gate_open", "block/template_fence_gate_wall_open"),
-            java.util.Map.entry("block/wall_post", "block/template_wall_post"),
-            java.util.Map.entry("block/wall_side", "block/template_wall_side"),
-            java.util.Map.entry("block/normal_torch", "block/template_torch"),
-            java.util.Map.entry("block/door_bottom", "block/door_bottom_left"),
-            java.util.Map.entry("block/door_top", "block/door_top_left"),
-            java.util.Map.entry("block/door_bottom_rh", "block/door_bottom_right"),
-            java.util.Map.entry("block/door_top_rh", "block/door_top_right"),
-            java.util.Map.entry("block/normal_rail_flat", "block/rail_flat"),
-            java.util.Map.entry("block/normal_rail_curved", "block/rail_curved"),
-            java.util.Map.entry("block/normal_rail_raised_ne", "block/template_rail_raised_ne"),
-            java.util.Map.entry("block/normal_rail_raised_sw", "block/template_rail_raised_sw"));
+    private static final Map<String, String> RENAMED = Map.ofEntries(
+            Map.entry("block/builtin/generated", "item/generated"), // Forge blockstates' flat "inventory" variants (ProjectE interdiction torch)
+            Map.entry("block/grass", "block/grass_block"),
+            Map.entry("block/grass_normal", "block/grass_block"), // Thaumcraft's ambient grass
+            Map.entry("block/tall_grass", "block/tinted_cross"),
+            Map.entry("block/slime", "block/slime_block"),
+            Map.entry("block/torch_wall", "block/template_torch_wall"),
+            Map.entry("block/normal_torch_wall", "block/wall_torch"),
+            Map.entry("block/half_slab", "block/slab"),
+            Map.entry("block/trapdoor_bottom", "block/template_trapdoor_bottom"),
+            Map.entry("block/trapdoor_top", "block/template_trapdoor_top"),
+            Map.entry("block/trapdoor_open", "block/template_trapdoor_open"),
+            Map.entry("block/pane_post", "block/template_glass_pane_post"),
+            Map.entry("block/pane_side", "block/template_glass_pane_side"),
+            Map.entry("block/pane_side_alt", "block/template_glass_pane_side_alt"),
+            Map.entry("block/pane_noside", "block/template_glass_pane_noside"),
+            Map.entry("block/pane_noside_alt", "block/template_glass_pane_noside_alt"),
+            Map.entry("block/upper_slab", "block/slab_top"),
+            Map.entry("block/fence_gate_closed", "block/template_fence_gate"),
+            Map.entry("block/fence_gate_open", "block/template_fence_gate_open"),
+            Map.entry("block/wall_gate_closed", "block/template_fence_gate_wall"),
+            Map.entry("block/wall_gate_open", "block/template_fence_gate_wall_open"),
+            Map.entry("block/wall_post", "block/template_wall_post"),
+            Map.entry("block/wall_side", "block/template_wall_side"),
+            Map.entry("block/normal_torch", "block/template_torch"),
+            Map.entry("block/door_bottom", "block/door_bottom_left"),
+            Map.entry("block/door_top", "block/door_top_left"),
+            Map.entry("block/door_bottom_rh", "block/door_bottom_right"),
+            Map.entry("block/door_top_rh", "block/door_top_right"),
+            Map.entry("block/normal_rail_flat", "block/rail_flat"),
+            Map.entry("block/normal_rail_curved", "block/rail_curved"),
+            Map.entry("block/normal_rail_raised_ne", "block/template_rail_raised_ne"),
+            Map.entry("block/normal_rail_raised_sw", "block/template_rail_raised_sw"));
 
     /** Stand-in models under the old vanilla names (a mod model's "parent"), for those the game no longer has; "builtin/entity" is empty (LegacyBuiltinItem draws). */
-    static java.util.Map<String, JsonObject> vanillaAliases() {
-        java.util.Map<String, JsonObject> out = new java.util.TreeMap<>();
+    static Map<String, JsonObject> vanillaAliases() {
+        Map<String, JsonObject> out = new java.util.TreeMap<>();
         RENAMED.forEach((old, now) -> {
             if (old.startsWith("block/builtin/") || net.minecraft.world.level.Level.class.getResource("/assets/minecraft/models/" + old + ".json") != null) return;
             JsonObject m = new JsonObject();
@@ -520,7 +529,7 @@ final class LegacyModelFixes {
         return out;
     }
 
-    private static void collect(com.google.gson.JsonElement e, String key, String variantName, String[] found) {
+    private static void collect(JsonElement e, String key, String variantName, String[] found) {
         if (e.isJsonArray()) { for (var x : e.getAsJsonArray()) collect(x, key, variantName, found); return; }
         if (!e.isJsonObject()) return;
         var o = e.getAsJsonObject();
@@ -535,10 +544,10 @@ final class LegacyModelFixes {
 
     // ---- looks (D20): the model and rotation a 1.12.2 state draws with
 
-    private static final java.util.Map<legacybridge.v1122.net.minecraft.block.Block, legacybridge.v1122.net.minecraft.client.renderer.block.statemap.IStateMapper> MAPPERS = new java.util.concurrent.ConcurrentHashMap<>();
+    private static final Map<Block, legacybridge.v1122.net.minecraft.client.renderer.block.statemap.IStateMapper> MAPPERS = new ConcurrentHashMap<>();
     /** A mapper's whole state -> model table per block: it builds the table for every state each call (IC2's machines: thousands of states, startup took minutes). */
-    private static final java.util.Map<legacybridge.v1122.net.minecraft.block.Block, java.util.Map<?, ?>> STATE_MAPS = new java.util.concurrent.ConcurrentHashMap<>();
-    private static final java.util.Map<String, String> LOOKS = new java.util.concurrent.ConcurrentHashMap<>(); // location -> look ("" for none): asked per block while drawing
+    private static final Map<Block, Map<?, ?>> STATE_MAPS = new ConcurrentHashMap<>();
+    private static final Map<String, String> LOOKS = new ConcurrentHashMap<>(); // location -> look ("" for none): asked per block while drawing
 
     /**
      * A vanilla "multipart" blockstate (IC2's iron fence): every part whose "when" matches the variant's properties, as a
@@ -547,10 +556,10 @@ final class LegacyModelFixes {
      * texture turns with it); honour it when a mod's rotated part shows its texture turned.
      */
     static String multipartLook(String json, String variant) {
-        com.google.gson.JsonElement root;
-        try { root = com.google.gson.JsonParser.parseString(json); } catch (RuntimeException bad) { return ""; }
+        JsonElement root;
+        try { root = JsonParser.parseString(json); } catch (RuntimeException bad) { return ""; }
         if (!root.isJsonObject() || !(root.getAsJsonObject().get("multipart") instanceof JsonArray parts)) return "";
-        java.util.Map<String, String> props = new java.util.HashMap<>();
+        Map<String, String> props = new java.util.HashMap<>();
         for (String kv : variant.split(",")) { int eq = kv.indexOf('='); if (eq > 0) props.put(kv.substring(0, eq), kv.substring(eq + 1)); }
         StringBuilder out = new StringBuilder();
         for (var part : parts) {
@@ -559,7 +568,7 @@ final class LegacyModelFixes {
             if (o.has("when") && !matches(o.get("when"), props)) continue;
             var apply = o.get("apply");
             if (apply != null && apply.isJsonArray() && !apply.getAsJsonArray().isEmpty()) apply = apply.getAsJsonArray().get(0); // weighted choices: the first
-            if (apply == null || !apply.isJsonObject() || !(apply.getAsJsonObject().get("model") instanceof com.google.gson.JsonPrimitive m)) continue;
+            if (apply == null || !apply.isJsonObject() || !(apply.getAsJsonObject().get("model") instanceof JsonPrimitive m)) continue;
             String model = modelId(m.getAsString());
             if (!modelExists(model)) continue;
             var a = apply.getAsJsonObject();
@@ -569,7 +578,7 @@ final class LegacyModelFixes {
         return out.toString();
     }
 
-    private static boolean matches(com.google.gson.JsonElement when, java.util.Map<String, String> props) {
+    private static boolean matches(JsonElement when, Map<String, String> props) {
         if (!when.isJsonObject()) return false;
         var o = when.getAsJsonObject();
         if (o.get("OR") instanceof JsonArray any) { for (var c : any) if (matches(c, props)) return true; return false; }
@@ -592,21 +601,21 @@ final class LegacyModelFixes {
         return ACTUAL_STATE.computeIfAbsent(b, k -> {
             // a block its mod gave a state mapper (IC2 Classic's ores and casings, drawn by models it baked in code)
             if (legacybridge.v1122.net.minecraftforge.client.model.ModelLoader.legacyBridgeStateMappers().containsKey(k.legacy())) return true;
-            return legacybridge.facade.Overrides.has(k.legacy().getClass(), legacybridge.v1122.net.minecraft.block.Block.class, "func_176221_a");
+            return legacybridge.facade.Overrides.has(k.legacy().getClass(), Block.class, "func_176221_a");
         });
     }
-    private static final java.util.Map<LegacyBridgeBlock, Boolean> ACTUAL_STATE = new java.util.concurrent.ConcurrentHashMap<>();
+    private static final Map<LegacyBridgeBlock, Boolean> ACTUAL_STATE = new ConcurrentHashMap<>();
 
     /**
      * The look of a 1.12.2 state, "model|x|y" (e.g. "ic2:block/generator/electric/generator_active|90|0"): the mod's
      * state mapper (else 1.12.2's default) names the blockstate file and variant, the blockstate the model and rotation.
      * Null when it names no model we have.
      */
-    static String lookOf(legacybridge.v1122.net.minecraft.block.Block block, legacybridge.v1122.net.minecraft.block.state.IBlockState state) {
+    static String lookOf(Block block, legacybridge.v1122.net.minecraft.block.state.IBlockState state) {
         var mapper = MAPPERS.computeIfAbsent(block, b -> legacybridge.v1122.net.minecraftforge.client.model.ModelLoader.legacyBridgeStateMappers()
                 .getOrDefault(b, new legacybridge.v1122.net.minecraft.client.renderer.block.statemap.DefaultStateMapper()));
         Object location = mapper instanceof legacybridge.v1122.net.minecraft.client.renderer.block.statemap.StateMapperBase base
-                ? base.legacyBridgeLocation(state) : STATE_MAPS.computeIfAbsent(block, b -> (java.util.Map<?, ?>) mapper.func_178130_a(b)).get(state);
+                ? base.legacyBridgeLocation(state) : STATE_MAPS.computeIfAbsent(block, b -> (Map<?, ?>) mapper.func_178130_a(b)).get(state);
         if (!(location instanceof legacybridge.v1122.net.minecraft.client.renderer.block.model.ModelResourceLocation mrl)) return null;
         String look = LOOKS.computeIfAbsent(mrl.toString(), k -> {
             if (legacybridge.v1122.net.minecraft.client.renderer.block.model.ModelManager.LEGACY_BRIDGE.legacyBridgeBaked().containsKey(k)) return LegacyLooks.CUSTOM + k; // a model its mod baked in code (ModelBakeEvent)
@@ -631,14 +640,14 @@ final class LegacyModelFixes {
 
     /** A Forge blockstate's texture names, best first: "particle" wherever it is given, then the rest in file order. */
     static List<String> blockstateTextures(String json) {
-        var particle = new java.util.ArrayList<String>();
-        var rest = new java.util.ArrayList<String>();
-        if (json != null) try { collectTextures(com.google.gson.JsonParser.parseString(json), particle, rest); } catch (RuntimeException bad) { /* not JSON */ }
+        var particle = new ArrayList<String>();
+        var rest = new ArrayList<String>();
+        if (json != null) try { collectTextures(JsonParser.parseString(json), particle, rest); } catch (RuntimeException bad) { /* not JSON */ }
         particle.addAll(rest);
         return particle;
     }
 
-    private static void collectTextures(com.google.gson.JsonElement e, List<String> particle, List<String> rest) {
+    private static void collectTextures(JsonElement e, List<String> particle, List<String> rest) {
         if (e.isJsonArray()) for (var x : e.getAsJsonArray()) collectTextures(x, particle, rest);
         if (!e.isJsonObject()) return;
         for (var en : e.getAsJsonObject().entrySet()) {

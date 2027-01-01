@@ -1,5 +1,21 @@
 # Changelog
 
+## v0.2.3-beta (2027-01-01)
+- **Starting the game** takes less than half as long with the whole set of mods.
+- **Mobs of old mods** move their legs as they walk and glide between steps. They no longer flash in the wrong colour when they appear (placed chickens).
+- **Windows:** BuildCraft pipes, Logistics Pipes, Ender Storage chests and a few other blocks had no look at all. The cause was a file path that only differs on Windows.
+- **Thaumcraft** no longer puts amber and crystals on the surface, on leaf litter and other plants 1.12.2 never had. Land that is already there keeps them.
+- **Failed mods:** a mod that could not start is named in the game, and `/legacymods` writes a report to send with an issue.
+- **IndustrialCraft 2:** charge pads charge what is in your bag, not only what you wear or hold.
+- **Screen:** blocks drawn by a mod's own code (crystals, pipes, cables) show cracks while you mine them, the Wireless Triangulator has its icon, and creative tabs scroll more smoothly.
+- **Drops and sounds:** mobs of old mods drop their simple drops (most Mo' Creatures animals dropped nothing of their own), make their idle sounds and have footsteps.
+- **Blocks:** redstone dust turns towards pipes, chests and chunk loaders as in 1.12.2, Tinkers' congealed slime bounces and takes the fall, pistons and beacons treat mod blocks as the mod says, and no mobs spawn on Tinkers' glass or IC2 foam.
+- **Experience:** OpenBlocks' vacuum hopper and XP drain and Thaumcraft's brain in a jar take the game's own experience orbs.
+- **Things in the world:** old mods now find minecarts, boats, paintings and item frames, and can move, hit or remove them.
+- **Items:** a charging tool no longer bobs in the hand, and electric tools and Tinkers' tools refuse enchanted books in the anvil.
+- **Joining a world:** the plain bar that climbed the screen after joining the first world (Mantle, with Tinkers' Construct) is gone.
+- **The Aether:** dungeon keys can't be destroyed when dropped.
+
 ## v0.2.2-beta (2026-12-30)
 - **Mobs that stood still on screen now move,** most of the Aether's among them. The server moved them, players did not see it.
 - **New mods:** Logistics Pipes, Wireless Redstone CBE with Forge Multipart, OpenBlocks, Translocators, ChickenChunks and Hatchery.

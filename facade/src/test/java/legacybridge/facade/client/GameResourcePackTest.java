@@ -19,8 +19,11 @@ class GameResourcePackTest {
             out.closeEntry();
         }
         try (var z = new ZipFile(jar.toFile())) {
-            assertNotNull(GameResourcePack.entryIgnoreCase(z, "assets/buildcraft/lang/en_us.lang"));
-            assertNull(GameResourcePack.entryIgnoreCase(z, "assets/buildcraft/lang/fr_fr.lang"));
+            var assets = new java.util.HashMap<String, GameResourcePack.Asset>();
+            GameResourcePack.index(z, "buildcraft", assets);
+            assertNotNull(GameResourcePack.read(assets, "assets/buildcraft/lang/en_us.lang"));
+            assertNotNull(GameResourcePack.read(assets, "assets/buildcraft/lang/en_US.lang"));
+            assertNull(GameResourcePack.read(assets, "assets/buildcraft/lang/fr_fr.lang"));
         }
     }
 }

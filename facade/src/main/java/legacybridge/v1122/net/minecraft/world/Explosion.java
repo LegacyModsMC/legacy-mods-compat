@@ -2,6 +2,9 @@
 package legacybridge.v1122.net.minecraft.world;
 
 import legacybridge.v1122.net.minecraft.util.math.BlockPos;
+import java.util.List;
+import legacybridge.v1122.net.minecraft.entity.Entity;
+import legacybridge.v1122.net.minecraft.util.math.Vec3d;
 
 /**
  * 1.12.2's explosion, for mods that build one themselves (IC2's PointExplosion, ExplosionIC2 extend it):
@@ -10,21 +13,20 @@ import legacybridge.v1122.net.minecraft.util.math.BlockPos;
  * with its own drops (a chest keeps its contents); a mod's block goes through its own code (onBlockExploded).
  * World.createExplosion / newExplosion use the modern game's explosion instead (it also hurts modern mobs).
  */
-@SuppressWarnings({"all", "unchecked", "rawtypes"})
 public class Explosion {
     public final java.util.Random random = new java.util.Random();
     public final World world;
-    public final legacybridge.v1122.net.minecraft.entity.Entity exploder;
+    public final Entity exploder;
     public final double x, y, z;
     public final float size;
     public final boolean causesFire, damagesTerrain;
-    public final java.util.List<BlockPos> affected = new java.util.ArrayList<>();
-    public final legacybridge.v1122.net.minecraft.util.math.Vec3d position;
+    public final List<BlockPos> affected = new java.util.ArrayList<>();
+    public final Vec3d position;
 
-    public Explosion(World world, legacybridge.v1122.net.minecraft.entity.Entity exploder, double x, double y, double z, float size, boolean flaming, boolean smoking) {
+    public Explosion(World world, Entity exploder, double x, double y, double z, float size, boolean flaming, boolean smoking) {
         this.world = world; this.exploder = exploder; this.x = x; this.y = y; this.z = z; this.size = size;
         this.causesFire = flaming; this.damagesTerrain = smoking;
-        this.position = new legacybridge.v1122.net.minecraft.util.math.Vec3d(x, y, z);
+        this.position = new Vec3d(x, y, z);
         // 1.12.2's public fields, mirrored for mods that read them directly
         field_82755_b = smoking; field_77287_j = world; field_77284_b = x; field_77285_c = y; field_77282_d = z;
         field_77283_e = exploder; field_77280_f = size; field_77281_g = affected;
@@ -52,7 +54,7 @@ public class Explosion {
         float r = size * 2;
         var box = new legacybridge.v1122.net.minecraft.util.math.AxisAlignedBB(Math.floor(x - r - 1), Math.floor(y - r - 1), Math.floor(z - r - 1), Math.floor(x + r + 1), Math.floor(y + r + 1), Math.floor(z + r + 1));
         for (Object o : world.func_72839_b(exploder, box)) {
-            var e = (legacybridge.v1122.net.minecraft.entity.Entity) o;
+            var e = (Entity) o;
             double d = Math.sqrt(e.func_70092_e(x, y, z)) / r;
             if (d > 1) continue;
             double ex = e.field_70165_t - x, ey = e.field_70163_u + e.func_70047_e() - y, ez = e.field_70161_v - z, el = Math.sqrt(ex * ex + ey * ey + ez * ez);
@@ -87,21 +89,20 @@ public class Explosion {
         return exploder instanceof legacybridge.v1122.net.minecraft.entity.EntityLivingBase l ? l : null;
     }
     /** getAffectedBlockPositions */
-    public java.util.List func_180343_e() { return affected; }
-    public legacybridge.v1122.net.minecraft.util.math.Vec3d getPosition() { return position; }
-    // ---- added by tools/stubgen --merge
+    public List func_180343_e() { return affected; }
+    public Vec3d getPosition() { return position; }
     public boolean field_82755_b;
-    public legacybridge.v1122.net.minecraft.world.World field_77287_j;
+    public World field_77287_j;
     public double field_77284_b;
     public double field_77285_c;
     public double field_77282_d;
-    public legacybridge.v1122.net.minecraft.entity.Entity field_77283_e;
+    public Entity field_77283_e;
     public float field_77280_f;
-    public java.util.List field_77281_g;
-    public Explosion(legacybridge.v1122.net.minecraft.world.World p0, legacybridge.v1122.net.minecraft.entity.Entity p1, double p2, double p3, double p4, float p5, java.util.List p6) {
+    public List field_77281_g;
+    public Explosion(World p0, Entity p1, double p2, double p3, double p4, float p5, List p6) {
         this(p0, p1, p2, p3, p4, p5, false, true, p6);
     }
-    public Explosion(legacybridge.v1122.net.minecraft.world.World p0, legacybridge.v1122.net.minecraft.entity.Entity p1, double p2, double p3, double p4, float p5, boolean p6, boolean p7, java.util.List p8) {
+    public Explosion(World p0, Entity p1, double p2, double p3, double p4, float p5, boolean p6, boolean p7, List p8) {
         this(p0, p1, p2, p3, p4, p5, p6, p7);
         affected.addAll(p8);
     }

@@ -11,6 +11,8 @@ import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.item.ItemStack;
+import legacybridge.v1122.net.minecraft.entity.EntityLiving;
+import net.minecraft.world.level.block.Blocks;
 
 /**
  * -PshowcaseCompare: fixed scenes of other mods' drawing (Thaumcraft's mobs and golem, IC2 and GraviSuite armour on the
@@ -21,7 +23,7 @@ final class LegacyShowcaseCompare {
 
     private static final BlockPos AT = new BlockPos(3000, 200, 3000);
 
-    private static final List<legacybridge.v1122.net.minecraft.entity.EntityLiving> HELD = new ArrayList<>();
+    private static final List<EntityLiving> HELD = new ArrayList<>();
     private static final List<double[]> SPOTS = new ArrayList<>();
 
     static void tick(Minecraft mc, int t) {
@@ -70,7 +72,7 @@ final class LegacyShowcaseCompare {
         server.getCommands().performPrefixedCommand(server.createCommandSourceStack(), "time set noon");
         server.getCommands().performPrefixedCommand(server.createCommandSourceStack(), "weather clear");
         for (var p : BlockPos.betweenClosed(AT.offset(-10, -1, -16), AT.offset(10, 6, 6)))
-            l.setBlock(p, p.getY() < AT.getY() ? net.minecraft.world.level.block.Blocks.SMOOTH_STONE.defaultBlockState() : net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(), 2);
+            l.setBlock(p, p.getY() < AT.getY() ? Blocks.SMOOTH_STONE.defaultBlockState() : Blocks.AIR.defaultBlockState(), 2);
         clear(sp);
         sp.getInventory().clearContent();
         sp.getAbilities().flying = true;
@@ -83,7 +85,7 @@ final class LegacyShowcaseCompare {
         SPOTS.clear();
         for (var e : sp.level().getEntitiesOfClass(net.minecraft.world.entity.Entity.class, new net.minecraft.world.phys.AABB(AT).inflate(40), e -> !(e instanceof ServerPlayer))) e.discard();
         // and what an earlier group placed (the cultist leader puts banners up)
-        for (var p : BlockPos.betweenClosed(AT.offset(-10, 0, -16), AT.offset(10, 6, 6))) if (!sp.level().getBlockState(p).isAir()) sp.level().setBlock(p, net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(), 2);
+        for (var p : BlockPos.betweenClosed(AT.offset(-10, 0, -16), AT.offset(10, 6, 6))) if (!sp.level().getBlockState(p).isAir()) sp.level().setBlock(p, Blocks.AIR.defaultBlockState(), 2);
     }
 
     /** Six of Thaumcraft's living entities (by id, sorted), standing still in two rows in front of the player. */
@@ -93,10 +95,10 @@ final class LegacyShowcaseCompare {
         List<String> ids = new ArrayList<>();
         for (Object o : legacybridge.v1122.net.minecraft.entity.EntityList.func_180124_b()) if (o.toString().startsWith("thaumcraft:") && !o.toString().contains("portal")) ids.add(o.toString());
         java.util.Collections.sort(ids);
-        List<legacybridge.v1122.net.minecraft.entity.EntityLiving> mobs = new ArrayList<>();
+        List<EntityLiving> mobs = new ArrayList<>();
         for (String name : ids) {
             var e = legacybridge.v1122.net.minecraft.entity.EntityList.func_188429_b(new legacybridge.v1122.net.minecraft.util.ResourceLocation(name), world);
-            if (e instanceof legacybridge.v1122.net.minecraft.entity.EntityLiving m) mobs.add(m);
+            if (e instanceof EntityLiving m) mobs.add(m);
         }
         if (group == 0) LegacyBridgeMod.LOG.info("showcaseCompare: {} Thaumcraft mobs: {}", mobs.size(), ids);
         for (int i = 0; i < 6 && group * 6 + i < mobs.size(); i++) {

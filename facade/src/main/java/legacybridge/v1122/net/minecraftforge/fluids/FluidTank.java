@@ -1,8 +1,10 @@
 // Started as a GENERATED STUB by tools/stubgen; implemented as Forge 1.12.2's FluidTank.
 package legacybridge.v1122.net.minecraftforge.fluids;
 
+import legacybridge.v1122.net.minecraft.nbt.NBTTagCompound;
+import legacybridge.v1122.net.minecraftforge.fluids.capability.IFluidTankProperties;
+
 /** A fluid tank, as Forge 1.12.2: fill and drain (respecting canFill/canDrain), capacity, NBT ("Empty" when empty). */
-@SuppressWarnings({"all", "unchecked", "rawtypes"})
 public class FluidTank implements IFluidTank, legacybridge.v1122.net.minecraftforge.fluids.capability.IFluidHandler {
     public FluidStack fluid;
     public int capacity;
@@ -14,12 +16,12 @@ public class FluidTank implements IFluidTank, legacybridge.v1122.net.minecraftfo
     public FluidTank(Fluid fluid, int amount, int capacity) { this(new FluidStack(fluid, amount), capacity); }
     protected FluidTank() {}
 
-    public FluidTank readFromNBT(legacybridge.v1122.net.minecraft.nbt.NBTTagCompound nbt) {
+    public FluidTank readFromNBT(NBTTagCompound nbt) {
         fluid = nbt.func_74764_b("Empty") ? null : FluidStack.loadFluidStackFromNBT(nbt);
         return this;
     }
 
-    public legacybridge.v1122.net.minecraft.nbt.NBTTagCompound writeToNBT(legacybridge.v1122.net.minecraft.nbt.NBTTagCompound nbt) {
+    public NBTTagCompound writeToNBT(NBTTagCompound nbt) {
         if (fluid != null) fluid.writeToNBT(nbt);
         else nbt.func_74778_a("Empty", "");
         return nbt;
@@ -32,9 +34,9 @@ public class FluidTank implements IFluidTank, legacybridge.v1122.net.minecraftfo
     public void setCapacity(int capacity) { this.capacity = capacity; }
     public void setTileEntity(legacybridge.v1122.net.minecraft.tileentity.TileEntity tile) { this.tile = tile; }
 
-    public legacybridge.v1122.net.minecraftforge.fluids.capability.IFluidTankProperties[] getTankProperties() {
+    public IFluidTankProperties[] getTankProperties() {
         FluidTank tank = this;
-        return new legacybridge.v1122.net.minecraftforge.fluids.capability.IFluidTankProperties[]{new legacybridge.v1122.net.minecraftforge.fluids.capability.IFluidTankProperties() {
+        return new IFluidTankProperties[]{new IFluidTankProperties() {
             public FluidStack getContents() { return tank.fluid == null ? null : tank.fluid.copy(); }
             public int getCapacity() { return tank.capacity; }
             public boolean canFill() { return tank.canFill(); }

@@ -11,7 +11,6 @@ import legacybridge.v1122.net.minecraft.item.ItemArmor;
 import legacybridge.v1122.net.minecraft.item.ItemStack;
 import legacybridge.v1122.net.minecraft.util.ResourceLocation;
 
-@SuppressWarnings({"all", "unchecked", "rawtypes"})
 public abstract class LayerArmorBase implements LayerRenderer {
     public ModelBase field_177189_c; // modelLeggings
     public ModelBase field_177186_d; // modelArmor

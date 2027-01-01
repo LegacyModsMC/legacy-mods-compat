@@ -19,6 +19,16 @@ class EntityListTest {
         assertNull(EntityList.func_192839_a("nosuchmod:thing"));
     }
 
+    /** On a client the game has already moved the mob when its tick starts: prevPos is then no use, lastTickPos is. */
+    @Test
+    void legsSwingWhenTheGameMovedIt() {
+        var cow = (legacybridge.v1122.net.minecraft.entity.EntityLivingBase) EntityList.legacyBridgeStandIn("cow", null);
+        cow.field_70142_S = 1.0;
+        cow.field_70165_t = 1.1;
+        cow.func_70071_h_();
+        assertTrue(cow.field_70721_aZ > 0.1F, "limbSwingAmount " + cow.field_70721_aZ);
+    }
+
     @Test
     void everyVanillaMobHasAStandInOfItsOwnClass() {
         for (Object id : EntityList.func_180124_b()) {

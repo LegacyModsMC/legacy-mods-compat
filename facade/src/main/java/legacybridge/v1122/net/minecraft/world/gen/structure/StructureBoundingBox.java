@@ -1,6 +1,5 @@
 package legacybridge.v1122.net.minecraft.world.gen.structure;
 
-@SuppressWarnings({"all", "unchecked", "rawtypes"})
 public class StructureBoundingBox {
     public int field_78897_a, field_78895_b, field_78896_c, field_78893_d, field_78894_e, field_78892_f; // min x,y,z, max x,y,z
     public StructureBoundingBox(int[] a) { this(a[0], a[1], a[2], a[3], a[4], a[5]); }
@@ -36,10 +35,5 @@ public class StructureBoundingBox {
     /** createProper: corners in any order */
     public static StructureBoundingBox func_175899_a(int x1, int y1, int z1, int x2, int y2, int z2) {
         return new StructureBoundingBox(Math.min(x1, x2), Math.min(y1, y2), Math.min(z1, z2), Math.max(x1, x2), Math.max(y1, y2), Math.max(z1, z2));
-    }
-    // ---- added by tools/stubgen --merge
-    public static legacybridge.v1122.net.minecraft.world.gen.structure.StructureBoundingBox func_175897_a(int p0, int p1, int p2, int p3, int p4, int p5, int p6, int p7, int p8, legacybridge.v1122.net.minecraft.util.EnumFacing p9) {
-        legacybridge.facade.Stub.hit("StructureBoundingBox.func_175897_a(IIIIIIIIILnet/minecraft/util/EnumFacing;)Lnet/minecraft/world/gen/structure/StructureBoundingBox;");
-        return null;
     }
 }

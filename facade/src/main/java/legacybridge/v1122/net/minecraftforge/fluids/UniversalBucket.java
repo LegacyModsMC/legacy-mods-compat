@@ -1,12 +1,13 @@
 package legacybridge.v1122.net.minecraftforge.fluids;
 
+import legacybridge.v1122.net.minecraft.item.ItemStack;
+
 /**
  * Forge 1.12.2's universal filled bucket (forge:bucketfilled), registered when a mod called
  * FluidRegistry.enableUniversalBucket (BuildCraft does): one item for every bucket fluid, the fluid in the stack's NBT
  * as a FluidStack ({FluidName, Amount}). Crafting leaves an empty bucket; FluidBucketWrapper fills and empties it.
  * shortcut: right-clicking does not place the fluid in the world; add it with fluid placement (FluidUtil.tryPlaceFluid).
  */
-@SuppressWarnings({"all", "unchecked", "rawtypes"})
 public class UniversalBucket extends legacybridge.v1122.net.minecraft.item.Item {
     public static final int CAPACITY = 1000;
     private static UniversalBucket instance;
@@ -34,13 +35,13 @@ public class UniversalBucket extends legacybridge.v1122.net.minecraft.item.Item 
     public int getCapacity() { return CAPACITY; }
 
     /** The fluid in a filled stack, or null. */
-    public FluidStack getFluid(legacybridge.v1122.net.minecraft.item.ItemStack container) {
+    public FluidStack getFluid(ItemStack container) {
         return container == null || container.func_77978_p() == null ? null : FluidStack.loadFluidStackFromNBT(container.func_77978_p());
     }
 
     /** A bucket of that fluid (1000 mB). */
-    public static legacybridge.v1122.net.minecraft.item.ItemStack filled(Fluid fluid) {
-        var stack = new legacybridge.v1122.net.minecraft.item.ItemStack(instance);
+    public static ItemStack filled(Fluid fluid) {
+        var stack = new ItemStack(instance);
         var tag = new legacybridge.v1122.net.minecraft.nbt.NBTTagCompound();
         new FluidStack(fluid, CAPACITY).writeToNBT(tag);
         stack.func_77982_d(tag); // setTagCompound
@@ -48,15 +49,15 @@ public class UniversalBucket extends legacybridge.v1122.net.minecraft.item.Item 
     }
 
     /** An empty vanilla bucket. */
-    public static legacybridge.v1122.net.minecraft.item.ItemStack emptyBucketStack() { return emptyBucket(); }
+    public static ItemStack emptyBucketStack() { return emptyBucket(); }
 
-    static legacybridge.v1122.net.minecraft.item.ItemStack emptyBucket() {
+    static ItemStack emptyBucket() {
         Object bucket = legacybridge.v1122.net.minecraftforge.fml.common.registry.ForgeRegistries.ITEMS.getValue(new legacybridge.v1122.net.minecraft.util.ResourceLocation("minecraft:bucket"));
-        return bucket == null ? legacybridge.v1122.net.minecraft.item.ItemStack.field_190927_a : new legacybridge.v1122.net.minecraft.item.ItemStack((legacybridge.v1122.net.minecraft.item.Item) bucket);
+        return bucket == null ? ItemStack.field_190927_a : new ItemStack((legacybridge.v1122.net.minecraft.item.Item) bucket);
     }
 
     /** getItemStackDisplayName: "<fluid> Bucket", as Forge's en_US */
-    @Override public String func_77653_i(legacybridge.v1122.net.minecraft.item.ItemStack stack) {
+    @Override public String func_77653_i(ItemStack stack) {
         FluidStack f = getFluid(stack);
         return f == null ? "Bucket" : f.getLocalizedName() + " Bucket";
     }
@@ -68,12 +69,11 @@ public class UniversalBucket extends legacybridge.v1122.net.minecraft.item.Item 
             if (f != FluidRegistry.WATER && f != FluidRegistry.LAVA && !f.getName().equals("milk")) items.add(filled(f));
     }
 
-    @Override public boolean hasContainerItem(legacybridge.v1122.net.minecraft.item.ItemStack s) { return true; }
-    @Override public legacybridge.v1122.net.minecraft.item.ItemStack getContainerItem(legacybridge.v1122.net.minecraft.item.ItemStack s) { return emptyBucket(); }
+    @Override public boolean hasContainerItem(ItemStack s) { return true; }
+    @Override public ItemStack getContainerItem(ItemStack s) { return emptyBucket(); }
 
-    @Override public legacybridge.v1122.net.minecraftforge.common.capabilities.ICapabilityProvider initCapabilities(legacybridge.v1122.net.minecraft.item.ItemStack stack, legacybridge.v1122.net.minecraft.nbt.NBTTagCompound nbt) {
+    @Override public legacybridge.v1122.net.minecraftforge.common.capabilities.ICapabilityProvider initCapabilities(ItemStack stack, legacybridge.v1122.net.minecraft.nbt.NBTTagCompound nbt) {
         return new legacybridge.v1122.net.minecraftforge.fluids.capability.wrappers.FluidBucketWrapper(stack);
     }
-    // ---- added by tools/stubgen --merge
-    public static legacybridge.v1122.net.minecraft.item.ItemStack getFilledBucket(UniversalBucket item, Fluid fluid) { return filled(fluid); }
+    public static ItemStack getFilledBucket(UniversalBucket item, Fluid fluid) { return filled(fluid); }
 }

@@ -11,6 +11,7 @@ import net.minecraft.world.item.Item;
 import net.neoforged.neoforge.event.ItemAttributeModifierEvent;
 
 import java.util.Map;
+import java.util.UUID;
 
 /**
  * A legacy item's attribute modifiers (1.12.2 Item.getAttributeModifiers per slot and stack: IC2's nano saber and
@@ -20,8 +21,8 @@ import java.util.Map;
 final class LegacyAttributes {
     private LegacyAttributes() {}
 
-    private static final java.util.UUID ATTACK_DAMAGE = java.util.UUID.fromString("CB3F55D3-645C-4F38-A497-9C13A33DB5CF");
-    private static final java.util.UUID ATTACK_SPEED = java.util.UUID.fromString("FA233E1C-4180-4865-B01B-BCCE9785ACA3");
+    private static final UUID ATTACK_DAMAGE = UUID.fromString("CB3F55D3-645C-4F38-A497-9C13A33DB5CF");
+    private static final UUID ATTACK_SPEED = UUID.fromString("FA233E1C-4180-4865-B01B-BCCE9785ACA3");
 
     /** 1.12.2's attribute names and the modern attributes they are. */
     static final Map<String, Holder<Attribute>> BY_NAME = Map.of(
@@ -54,7 +55,7 @@ final class LegacyAttributes {
         }
     }
 
-    static Identifier id(java.util.UUID uuid) {
+    static Identifier id(UUID uuid) {
         if (ATTACK_DAMAGE.equals(uuid)) return Item.BASE_ATTACK_DAMAGE_ID;
         if (ATTACK_SPEED.equals(uuid)) return Item.BASE_ATTACK_SPEED_ID;
         return Identifier.fromNamespaceAndPath("legacybridge", "modifier/" + uuid.toString().toLowerCase(java.util.Locale.ROOT));

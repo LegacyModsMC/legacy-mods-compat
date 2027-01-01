@@ -13,7 +13,6 @@ import java.util.Set;
 import java.util.TreeMap;
 
 /** A named group of properties (sorted by key, as Forge's TreeMap), possibly nested in a parent category. */
-@SuppressWarnings({"all", "unchecked", "rawtypes"})
 public class ConfigCategory implements Map<String, Property> {
     private String name;
     private String comment;

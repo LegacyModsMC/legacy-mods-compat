@@ -16,6 +16,7 @@ import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
+import net.minecraft.client.KeyMapping;
 
 /**
  * Multiplayer, the second half of The Aether's part: valkyrie reach by real clicks, the armour set bonuses (each against the
@@ -101,7 +102,7 @@ final class LegacyMpAetherSets {
         String[] tools = {"valkyrie_pickaxe", "iron_pickaxe", "valkyrie_lance"};
         for (int k = 0; k < 3; k++) {
             if (t == 10 + 50 * k) { sp.getInventory().setItem(0, k == 1 ? new ItemStack(Items.IRON_PICKAXE) : item(tools[k])); pig.setHealth(10F); pig.damageCooldownTime = 0; }
-            if (t == 55 + 50 * k) out.put("machinePig_" + tools[k], pig.getHealth());
+            if (t == 59 + 50 * k) out.put("machinePig_" + tools[k], pig.getHealth());
         }
         var far = A.offset(7, 2, 0);
         for (int k = 0; k < 2; k++) {
@@ -176,7 +177,7 @@ final class LegacyMpAetherSets {
 
         private static double from, top;
 
-        private static void hold(net.minecraft.client.KeyMapping key, boolean down) { net.minecraft.client.KeyMapping.set(key.getKey(), down); }
+        private static void hold(KeyMapping key, boolean down) { KeyMapping.set(key.getKey(), down); }
 
         private static void aim(net.minecraft.client.Minecraft mc, double x, double y, double z) {
             var d = new Vec3(A.getX() + x, A.getY() + y, A.getZ() + z).subtract(mc.player.getEyePosition());
@@ -191,11 +192,14 @@ final class LegacyMpAetherSets {
             if (t == 2) player.getInventory().setSelectedSlot(0);
             for (int k = 0; k < 3; k++) if (t >= 40 + 50 * k && t <= 42 + 50 * k) {
                 aim(mc, 5.5, 1.45, 0.5);
-                if (t == 42 + 50 * k) net.minecraft.client.KeyMapping.click(mc.options.keyAttack.getKey());
+                if (t == 42 + 50 * k) {
+                    out.put("machineReachAim" + k, player.getMainHandItem().getItem() + " on " + (mc.hitResult == null ? "nothing" : mc.hitResult.getType()) + ", pig seen " + mc.level.getEntitiesOfClass(net.minecraft.world.entity.animal.pig.Pig.class, player.getBoundingBox().inflate(8)).size() + ", from " + player.position() + ", screen " + mc.gui.screen());
+                    KeyMapping.click(mc.options.keyAttack.getKey());
+                }
             }
             for (int k = 0; k < 2; k++) if (t >= 190 + 50 * k && t <= 192 + 50 * k) {
                 aim(mc, 7.0, 2.5, 0.5);
-                if (t == 192 + 50 * k) net.minecraft.client.KeyMapping.click(mc.options.keyAttack.getKey());
+                if (t == 192 + 50 * k) KeyMapping.click(mc.options.keyAttack.getKey());
             }
             // walk along a channel for 30 ticks: lava with the phoenix set, water with the neptune set
             for (var walk : new Object[][] {{375, "machineLavaWalk0"}, {445, "machineLavaWalk1"}, {560, "machineWaterWalk0"}, {620, "machineWaterWalk1"}}) {

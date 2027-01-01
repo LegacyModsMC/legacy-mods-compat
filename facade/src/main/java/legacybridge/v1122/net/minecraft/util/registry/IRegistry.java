@@ -2,8 +2,7 @@
 package legacybridge.v1122.net.minecraft.util.registry;
 
 /** 1.12.2 vanilla key -> value registry. */
-@SuppressWarnings({"all", "unchecked", "rawtypes"})
-public interface IRegistry<K, V> extends java.lang.Iterable<V> {
+public interface IRegistry<K, V> extends Iterable<V> {
     /** getObject */
     V func_82594_a(K key);
     /** putObject */

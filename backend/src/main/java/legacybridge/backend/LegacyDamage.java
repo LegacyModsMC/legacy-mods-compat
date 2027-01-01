@@ -13,6 +13,7 @@ import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
 
 import java.util.Map;
+import net.minecraft.network.chat.Component;
 
 /** Damage between the two worlds: a 1.12.2 DamageSource as the game's own (legacy code hurts a player or a vanilla mob), and the other way round with both entities. */
 final class LegacyDamage {
@@ -36,24 +37,24 @@ final class LegacyDamage {
                 : byPlayer ? DamageTypes.PLAYER_ATTACK : attacked ? DamageTypes.MOB_ATTACK : DamageTypes.GENERIC);
     }
 
-    /** attackEntityFrom on a creature the game runs. */
-    static boolean hurt(LivingEntity victim, legacybridge.v1122.net.minecraft.util.DamageSource s, float amount) {
+    /** attackEntityFrom on a creature or thing the game runs. */
+    static boolean hurt(Entity victim, legacybridge.v1122.net.minecraft.util.DamageSource s, float amount) {
         if (!(victim.level() instanceof ServerLevel level) || s == null) return false;
         var by = s.func_76346_g();
         Entity attacker = by == null ? null : LegacyTeleport.modern(by), direct = s.func_76364_f() == null ? null : LegacyTeleport.modern(s.func_76364_f());
         var source = new DamageSource(type(level, s, by != null, attacker instanceof Player), direct == null ? attacker : direct, attacker) {
             /** The mod's own words ("was corrupted by Taint"), by 1.12.2's rules, when its language file has them. */
-            @Override public net.minecraft.network.chat.Component getLocalizedDeathMessage(LivingEntity victim) {
+            @Override public Component getLocalizedDeathMessage(LivingEntity victim) {
                 String key = "death.attack." + s.func_76355_l();
                 if (!known(key) || BY_NAME.containsKey(s.func_76355_l())) return super.getLocalizedDeathMessage(victim);
                 var killer = getEntity() != null ? getEntity() : getDirectEntity() != null ? getDirectEntity() : victim.getKillCredit();
-                if (killer == null) return net.minecraft.network.chat.Component.translatable(key, victim.getDisplayName());
+                if (killer == null) return Component.translatable(key, victim.getDisplayName());
                 if (getEntity() == null && getDirectEntity() == null) // nobody's blow, but in a fight
-                    return net.minecraft.network.chat.Component.translatable(known(key + ".player") ? key + ".player" : key, victim.getDisplayName(), killer.getDisplayName());
+                    return Component.translatable(known(key + ".player") ? key + ".player" : key, victim.getDisplayName(), killer.getDisplayName());
                 var held = killer instanceof LivingEntity l ? l.getMainHandItem() : net.minecraft.world.item.ItemStack.EMPTY;
                 return held.has(net.minecraft.core.component.DataComponents.CUSTOM_NAME) && known(key + ".item")
-                        ? net.minecraft.network.chat.Component.translatable(key + ".item", victim.getDisplayName(), killer.getDisplayName(), held.getDisplayName())
-                        : net.minecraft.network.chat.Component.translatable(key, victim.getDisplayName(), killer.getDisplayName());
+                        ? Component.translatable(key + ".item", victim.getDisplayName(), killer.getDisplayName(), held.getDisplayName())
+                        : Component.translatable(key, victim.getDisplayName(), killer.getDisplayName());
             }
             private static boolean known(String key) { return legacybridge.v1122.net.minecraft.util.text.translation.I18n.func_94522_b(key); }
         };
@@ -73,8 +74,7 @@ final class LegacyDamage {
         if (e instanceof LegacyBridgeEntity || e instanceof Player) return LegacyBridgeEntity.legacyOf(e);
         if (e.level().isClientSide()) return null;
         if (e instanceof net.minecraft.world.entity.item.ItemEntity i) return LegacyItemEntityView.of(LegacyWorlds.get(e.level()), i);
-        var living = LegacyMobView.of(e);
-        return living != null ? living : LegacyMobView.standIn(e);
+        return LegacyMobView.any(e);
     }
 
     /** The modern damage in 1.12.2 terms, with who did it (a zombie) and what hit (its arrow). */

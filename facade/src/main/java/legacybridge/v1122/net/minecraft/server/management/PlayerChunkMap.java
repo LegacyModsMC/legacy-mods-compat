@@ -1,7 +1,6 @@
 package legacybridge.v1122.net.minecraft.server.management;
 
 /** 1.12.2's who-watches-which-chunk map (D20), answered by the modern server's own chunk tracking. */
-@SuppressWarnings({"all", "unchecked", "rawtypes"})
 public class PlayerChunkMap {
     private final legacybridge.v1122.net.minecraft.world.WorldServer field_72701_a; // world
 
@@ -16,12 +15,10 @@ public class PlayerChunkMap {
             if (o instanceof legacybridge.facade.world.BridgedPlayer p && watching.contains(p.legacyBridgeId())) players.add(p);
         return new PlayerChunkMapEntry(players, cx, cz);
     }
-    // ---- added by tools/stubgen --merge
     /** isPlayerWatchingChunk */
     public boolean func_72694_a(legacybridge.v1122.net.minecraft.entity.player.EntityPlayerMP p0, int p1, int p2) {
         return p0 instanceof legacybridge.facade.world.BridgedPlayer p && field_72701_a.legacyBridgeWatchers(p1, p2).contains(p.legacyBridgeId());
     }
-    // ---- added by tools/stubgen --merge
     /** contains: somebody watches that chunk */
     public boolean func_152621_a(int p0, int p1) { return !field_72701_a.legacyBridgeWatchers(p0, p1).isEmpty(); }
 }

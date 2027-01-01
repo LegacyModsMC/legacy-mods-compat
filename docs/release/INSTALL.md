@@ -23,6 +23,6 @@ First delete any older `legacy-mods-compat-*.jar` and `legacybridge-*.jar`, then
 Delete our two jars and the 1.12.2 mods, then go back to your backup: everything from those mods disappears from the world.
 
 ## Problems?
-Most crashes at start come from an old jar left in `mods`, a mod version we don't list, or [IC2 Classic together with IC2 Experimental](MODS.md#two-separate-installs). Some warnings in the log are normal.
+Most crashes at start come from an old jar left in `mods`, a mod version we don't list, or [IC2 Classic together with IC2 Experimental](MODS.md#two-separate-installs). Some warnings in the log are normal. A mod that could not load is named on a warning screen before the title, or in chat.
 
-Still stuck? Check the [known issues](KNOWN_ISSUES.md), then [open an issue](https://github.com/LegacyModsMC/legacy-mods-compat/issues) with your `logs/latest.log`. Please don't ask the mods' own authors.
+Still stuck? Check the [known issues](KNOWN_ISSUES.md), then [open an issue](https://github.com/LegacyModsMC/legacy-mods-compat/issues) with a report: type `/legacymods report` in chat and attach `legacy-mods-report.zip` from the game folder. If the game does not start, attach `logs/latest.log`. Please don't ask the mods' own authors.

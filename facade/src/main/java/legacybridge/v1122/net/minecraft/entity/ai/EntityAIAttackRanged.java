@@ -1,18 +1,19 @@
 // Started as a GENERATED STUB (tools/stubgen); hand-implemented to 1.12.2 semantics (D21/K26: mob AI).
 package legacybridge.v1122.net.minecraft.entity.ai;
 
-@SuppressWarnings({"all", "unchecked", "rawtypes"})
+import legacybridge.v1122.net.minecraft.entity.IRangedAttackMob;
+
 public class EntityAIAttackRanged extends EntityAIBase {
     private final legacybridge.v1122.net.minecraft.entity.EntityLiving entityHost;
-    private final legacybridge.v1122.net.minecraft.entity.IRangedAttackMob rangedAttackEntityHost;
+    private final IRangedAttackMob rangedAttackEntityHost;
     private legacybridge.v1122.net.minecraft.entity.EntityLivingBase attackTarget;
     private int rangedAttackTime = -1;
     private final double entityMoveSpeed;
     private int seeTime;
     private final int attackIntervalMin, maxRangedAttackTime;
     private final float attackRadius, maxAttackDistance;
-    public EntityAIAttackRanged(legacybridge.v1122.net.minecraft.entity.IRangedAttackMob attacker, double moveSpeed, int interval, float maxDist) { this(attacker, moveSpeed, interval, interval, maxDist); }
-    public EntityAIAttackRanged(legacybridge.v1122.net.minecraft.entity.IRangedAttackMob attacker, double moveSpeed, int intervalMin, int intervalMax, float maxDist) {
+    public EntityAIAttackRanged(IRangedAttackMob attacker, double moveSpeed, int interval, float maxDist) { this(attacker, moveSpeed, interval, interval, maxDist); }
+    public EntityAIAttackRanged(IRangedAttackMob attacker, double moveSpeed, int intervalMin, int intervalMax, float maxDist) {
         rangedAttackEntityHost = attacker; entityHost = (legacybridge.v1122.net.minecraft.entity.EntityLiving) attacker; entityMoveSpeed = moveSpeed;
         attackIntervalMin = intervalMin; maxRangedAttackTime = intervalMax; attackRadius = maxDist; maxAttackDistance = maxDist * maxDist; func_75248_a(3);
     }

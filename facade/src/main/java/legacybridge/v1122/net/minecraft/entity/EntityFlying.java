@@ -1,9 +1,6 @@
-// GENERATED STUB by tools/stubgen from the 1.12.2 API surface used by the target mods.
-// Edit freely: stubgen never overwrites an existing file. Unimplemented members call Stub.hit(...).
 package legacybridge.v1122.net.minecraft.entity;
 
-@SuppressWarnings({"all", "unchecked", "rawtypes"})
-public abstract class EntityFlying extends legacybridge.v1122.net.minecraft.entity.EntityLiving {
+public abstract class EntityFlying extends EntityLiving {
     protected EntityFlying() {}
     public EntityFlying(legacybridge.v1122.net.minecraft.world.World world) { super(world); }
     /** travel: no gravity, the same drag in every direction, as 1.12.2 */

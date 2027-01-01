@@ -2,23 +2,24 @@ package legacybridge.v1122.net.minecraft.world.storage;
 
 import legacybridge.v1122.net.minecraft.nbt.CompressedStreamTools;
 import legacybridge.v1122.net.minecraft.nbt.NBTTagCompound;
+import java.nio.file.Files;
+import java.nio.file.Path;
 
 /**
  * 1.12.2's saved-data store: each WorldSavedData is a compressed NBT file {"data": ...} named after it, as 1.12.2 wrote
  * them, in a folder of the world save the backend chooses (one store per folder). A null folder keeps data in memory only
  * (client worlds). Data is written when the world saves (MapStorage.saveAll from the backend).
  */
-@SuppressWarnings({"all", "unchecked", "rawtypes"})
 public class MapStorage {
-    private static final java.util.Map<java.nio.file.Path, MapStorage> STORES = new java.util.concurrent.ConcurrentHashMap<>();
-    private final java.nio.file.Path dir;
+    private static final java.util.Map<Path, MapStorage> STORES = new java.util.concurrent.ConcurrentHashMap<>();
+    private final Path dir;
     private final java.util.Map<String, WorldSavedData> loaded = new java.util.LinkedHashMap<>();
 
-    public MapStorage(java.nio.file.Path dir) { this.dir = dir; }
-    protected MapStorage() { this((java.nio.file.Path) null); }
+    public MapStorage(Path dir) { this.dir = dir; }
+    protected MapStorage() { this((Path) null); }
 
     /** The store for a save folder (one per folder; null: in memory). */
-    public static MapStorage forDir(java.nio.file.Path dir) { return dir == null ? new MapStorage((java.nio.file.Path) null) : STORES.computeIfAbsent(dir, d -> new MapStorage(d)); }
+    public static MapStorage forDir(Path dir) { return dir == null ? new MapStorage((Path) null) : STORES.computeIfAbsent(dir, d -> new MapStorage(d)); }
     /** Write every store's changed data (the world saves). */
     public static void saveAll() { for (MapStorage s : STORES.values()) s.func_75744_a(); }
     /** Save and forget all stores (the server stops; the next world gets its own). */
@@ -31,9 +32,9 @@ public class MapStorage {
     public synchronized WorldSavedData func_75742_a(Class clazz, String name) {
         WorldSavedData d = loaded.get(name);
         if (d != null || dir == null) return d;
-        java.nio.file.Path f = dir.resolve(name + ".dat");
-        if (!java.nio.file.Files.exists(f)) return null;
-        try (var in = java.nio.file.Files.newInputStream(f)) {
+        Path f = dir.resolve(name + ".dat");
+        if (!Files.exists(f)) return null;
+        try (var in = Files.newInputStream(f)) {
             d = (WorldSavedData) clazz.getConstructor(String.class).newInstance(name);
             d.func_76184_a(CompressedStreamTools.func_74796_a(in).func_74775_l("data"));
         } catch (Exception e) {
@@ -78,20 +79,19 @@ public class MapStorage {
     /** saveData: write one now */
     public synchronized void func_75747_a(WorldSavedData d) {
         if (dir == null) return;
-        java.nio.file.Path f = dir.resolve(d.field_76190_i + ".dat"), tmp = dir.resolve(d.field_76190_i + ".dat.tmp");
+        Path f = dir.resolve(d.field_76190_i + ".dat"), tmp = dir.resolve(d.field_76190_i + ".dat.tmp");
         try {
-            java.nio.file.Files.createDirectories(dir);
+            Files.createDirectories(dir);
             NBTTagCompound root = new NBTTagCompound();
             root.func_74782_a("data", d.func_189551_b(new NBTTagCompound()));
-            try (var out = java.nio.file.Files.newOutputStream(tmp)) { CompressedStreamTools.func_74799_a(root, out); }
-            java.nio.file.Files.move(tmp, f, java.nio.file.StandardCopyOption.REPLACE_EXISTING, java.nio.file.StandardCopyOption.ATOMIC_MOVE);
+            try (var out = Files.newOutputStream(tmp)) { CompressedStreamTools.func_74799_a(root, out); }
+            Files.move(tmp, f, java.nio.file.StandardCopyOption.REPLACE_EXISTING, java.nio.file.StandardCopyOption.ATOMIC_MOVE);
             d.func_76186_a(false);
         } catch (Exception e) {
             org.apache.logging.log4j.LogManager.getLogger("LegacyBridge").error("Could not save legacy saved data {} to {}", d.field_76190_i, f, e);
         }
     }
-    // ---- added by tools/stubgen --merge
-    public MapStorage(legacybridge.v1122.net.minecraft.world.storage.ISaveHandler p0) {
-        this((java.nio.file.Path) null); // a mod's own store (a client's copy): in memory
+    public MapStorage(ISaveHandler p0) {
+        this((Path) null); // a mod's own store (a client's copy): in memory
     }
 }

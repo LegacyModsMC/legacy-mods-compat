@@ -2,68 +2,94 @@ package legacybridge.facade.client;
 
 import legacybridge.v1122.net.minecraft.client.resources.IResourcePack;
 import legacybridge.v1122.net.minecraft.util.ResourceLocation;
+import java.io.File;
+import java.io.IOException;
+import java.io.InputStream;
+import java.util.HashMap;
+import java.util.Locale;
+import java.util.Map;
+import java.util.Set;
+import java.util.zip.ZipEntry;
+import java.util.zip.ZipFile;
 
 /**
  * The bottom pack of every domain in the legacy resource manager (D20): the modern game's client resources,
  * which already include each legacy jar's assets. Its domains are minecraft plus every assets/<domain>/
  * folder in the legacy jars, as Forge 1.12.2 found them.
  */
-@SuppressWarnings({"all", "unchecked", "rawtypes"})
 public final class GameResourcePack implements IResourcePack {
-    private java.util.Set<String> domains; // null until asked: the legacy mods are known by then
+    private Set<String> domains; // null until asked: the legacy mods are known by then
 
-    public GameResourcePack(java.util.Set<String> domains) { this.domains = domains; }
+    public GameResourcePack(Set<String> domains) { this.domains = domains; }
     public GameResourcePack() {}
 
     /** minecraft and the asset domains of the loaded legacy jars. */
-    public static java.util.Set<String> legacyDomains() {
-        java.util.Set<String> out = new java.util.TreeSet<>(java.util.List.of("minecraft"));
+    public static Set<String> legacyDomains() {
+        Set<String> out = new java.util.TreeSet<>(java.util.List.of("minecraft"));
         for (Object o : legacybridge.v1122.net.minecraftforge.fml.common.Loader.instance().getActiveModList()) {
             if (!(o instanceof legacybridge.facade.lifecycle.LegacyModContainer c) || c.getSource() == null || !c.getSource().isFile()) continue;
-            try (var z = new java.util.zip.ZipFile(c.getSource())) {
+            try (var z = new ZipFile(c.getSource())) {
                 z.stream().map(e -> e.getName().split("/")).filter(p -> p.length > 2 && p[0].equals("assets")).forEach(p -> out.add(p[1]));
-            } catch (java.io.IOException e) {
+            } catch (IOException e) {
                 System.err.println("[LegacyBridge] can't list assets of " + c.getSource() + ": " + e);
             }
         }
         return out;
     }
 
-    private static java.io.InputStream open(ResourceLocation rl) {
-        java.io.InputStream in = legacybridge.facade.backend.Backend.Holder.get().clientResource(rl.func_110624_b(), rl.func_110623_a());
-        return in != null ? in : fromLegacyJars(rl);
+    private static InputStream open(ResourceLocation rl) {
+        InputStream in = legacybridge.facade.backend.Backend.Holder.get().clientResource(rl.func_110624_b(), rl.func_110623_a());
+        return in != null ? in : fromLegacyJars(rl.func_110624_b(), rl.func_110623_a());
     }
 
-    /** No game resources (a server, a headless test): the asset of the legacy mod jar that carries it, so client code that reads its own files still runs. */
-    private static java.io.InputStream fromLegacyJars(ResourceLocation rl) {
-        String entry = "assets/" + rl.func_110624_b() + "/" + rl.func_110623_a();
-        for (Object o : legacybridge.v1122.net.minecraftforge.fml.common.Loader.instance().getActiveModList()) {
-            if (!(o instanceof legacybridge.facade.lifecycle.LegacyModContainer c) || c.getSource() == null || !c.getSource().isFile()) continue;
-            try (var z = new java.util.zip.ZipFile(c.getSource())) {
-                var e = entryIgnoreCase(z, entry);
-                if (e != null) return new java.io.ByteArrayInputStream(z.getInputStream(e).readAllBytes());
-            } catch (java.io.IOException ignored) { /* next jar */ }
+    record Asset(ZipFile jar, ZipEntry entry) {}
+    private static Map<String, Asset> assets; // every legacy jar's assets: mods ask for thousands of files that don't exist, and searching the jars took 18 ms each time
+    private static int assetMods; // how many mods it was made from: some ask before all are known
+
+    /** assets/<namespace>/<path> from the legacy mods' jars, the namespace's own mod first; exact case, then any: mods ship lang/en_US.lang (BuildCraft, CompactSolars, GraviSuite). */
+    public static synchronized InputStream fromLegacyJars(String namespace, String path) {
+        var mods = legacybridge.v1122.net.minecraftforge.fml.common.Loader.instance().getActiveModList();
+        if (assets == null || assetMods != mods.size()) {
+            assets = new HashMap<>();
+            assetMods = mods.size();
+            for (Object o : mods) {
+                if (!(o instanceof legacybridge.facade.lifecycle.LegacyModContainer c) || c.getSource() == null || !c.getSource().isFile()) continue;
+                try { index(JARS.computeIfAbsent(c.getSource(), GameResourcePack::jar), c.getModId(), assets); }
+                catch (java.io.UncheckedIOException e) { System.err.println("[LegacyBridge] can't list assets of " + c.getSource() + ": " + e); }
+            }
         }
-        return null;
+        return read(assets, "assets/" + namespace + "/" + path);
     }
 
-    /** ResourceLocation lowercases paths, but mods ship lang/en_US.lang (BuildCraft, CompactSolars, GraviSuite) and the modern pack ignores such names: match case-insensitively. */
-    static java.util.zip.ZipEntry entryIgnoreCase(java.util.zip.ZipFile z, String name) {
-        var e = z.getEntry(name);
-        if (e != null) return e;
-        return z.stream().filter(x -> x.getName().equalsIgnoreCase(name)).findFirst().orElse(null);
+    private static final Map<File, ZipFile> JARS = new HashMap<>(); // kept open
+
+    private static ZipFile jar(File f) {
+        try { return new ZipFile(f); } catch (IOException e) { throw new java.io.UncheckedIOException(e); }
     }
 
-    @Override public java.io.InputStream func_110590_a(ResourceLocation rl) throws java.io.IOException {
-        java.io.InputStream in = open(rl);
+    static void index(ZipFile jar, String modId, Map<String, Asset> out) {
+        String own = "assets/" + modId + "/";
+        var names = jar.stream().filter(e -> e.getName().startsWith("assets/")).toList();
+        for (ZipEntry e : names) if (e.getName().startsWith(own)) out.put(e.getName(), new Asset(jar, e)); else out.putIfAbsent(e.getName(), new Asset(jar, e));
+        for (ZipEntry e : names) out.putIfAbsent(e.getName().toLowerCase(Locale.ROOT), new Asset(jar, e));
+    }
+
+    static InputStream read(Map<String, Asset> from, String name) {
+        Asset a = from.getOrDefault(name, from.get(name.toLowerCase(Locale.ROOT)));
+        if (a == null) return null;
+        try { return new java.io.ByteArrayInputStream(a.jar.getInputStream(a.entry).readAllBytes()); } catch (IOException e) { return null; }
+    }
+
+    @Override public InputStream func_110590_a(ResourceLocation rl) throws IOException {
+        InputStream in = open(rl);
         if (in == null) throw new java.io.FileNotFoundException(rl.toString());
         return in;
     }
 
     @Override public boolean func_110589_b(ResourceLocation rl) {
-        try (java.io.InputStream in = open(rl)) { return in != null; } catch (java.io.IOException e) { return false; }
+        try (InputStream in = open(rl)) { return in != null; } catch (IOException e) { return false; }
     }
 
-    @Override public synchronized java.util.Set func_110587_b() { if (domains == null) domains = legacyDomains(); return domains; }
+    @Override public synchronized Set func_110587_b() { if (domains == null) domains = legacyDomains(); return domains; }
     @Override public String func_130077_b() { return "Legacy Mods Compat: game resources"; }
 }

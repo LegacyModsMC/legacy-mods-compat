@@ -10,6 +10,8 @@ import net.minecraft.world.level.block.Blocks;
 
 import java.util.ArrayList;
 import java.util.Map;
+import legacybridge.v1122.net.minecraft.item.Item;
+import net.minecraft.world.item.ItemStack;
 
 /**
  * Multiplayer, BuildCraft by a real client (play test of 10 Dec): Land Marks linked by a right-click, a quarry placed against
@@ -31,7 +33,7 @@ final class LegacyMpBuildCraft {
             for (var p : BlockPos.betweenClosed(MARK.offset(-4, -1, -2), MARK.offset(6, 3, 12))) l.setBlock(p, p.getY() < MARK.getY() ? Blocks.STONE.defaultBlockState() : Blocks.AIR.defaultBlockState(), 3);
             for (var e : l.getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class, new net.minecraft.world.phys.AABB(MARK).inflate(14))) e.discard();
             for (var p : MARKS) place(sp, p, "buildcraftcore", "marker_volume");
-            hand(sp, net.minecraft.world.item.ItemStack.EMPTY);
+            hand(sp, ItemStack.EMPTY);
             face(sp);
         }
         if (t == 20) {
@@ -47,7 +49,7 @@ final class LegacyMpBuildCraft {
         }
         if (t == 55) {
             var bc = legacy("buildcraftcore", "engine").getClass().getClassLoader();
-            var pipe = (legacybridge.v1122.net.minecraft.item.Item) Class.forName("buildcraft.transport.BCTransportItems", true, bc).getField("pipeItemWood").get(null);
+            var pipe = (Item) Class.forName("buildcraft.transport.BCTransportItems", true, bc).getField("pipeItemWood").get(null);
             place(sp, ENGINE.west(), pipe);
             place(sp, ENGINE.east(), pipe);
             Object engine = place(sp, ENGINE, "buildcraftcore", "engine");
@@ -87,14 +89,14 @@ final class LegacyMpBuildCraft {
 
     private static Object place(ServerPlayer sp, BlockPos pos, String ns, String path) { return place(sp, pos, legacy(ns, path)); }
 
-    private static Object place(ServerPlayer sp, BlockPos pos, legacybridge.v1122.net.minecraft.item.Item legacy) {
+    private static Object place(ServerPlayer sp, BlockPos pos, Item legacy) {
         var item = (LegacyBridgeBlockItem) LegacyRegistration.modernItem(legacy);
         sp.level().setBlock(pos, item.getBlock().defaultBlockState(), 3);
         LegacyMachines.placeLegacy(sp.level(), pos, Direction.UP, (legacybridge.v1122.net.minecraft.item.ItemBlock) legacy, new legacybridge.v1122.net.minecraft.item.ItemStack(legacy), sp);
         return te(sp, pos);
     }
 
-    private static legacybridge.v1122.net.minecraft.item.Item legacy(String ns, String path) {
+    private static Item legacy(String ns, String path) {
         return ((LegacyBridgeBlockItem) BuiltInRegistries.ITEM.getValue(Identifier.fromNamespaceAndPath(ns, path))).legacy();
     }
 
@@ -104,8 +106,8 @@ final class LegacyMpBuildCraft {
 
     private static legacybridge.v1122.net.minecraft.util.math.BlockPos legacy(BlockPos p) { return new legacybridge.v1122.net.minecraft.util.math.BlockPos(p.getX(), p.getY(), p.getZ()); }
 
-    private static net.minecraft.world.item.ItemStack stack(String ns, String path) { return new net.minecraft.world.item.ItemStack(BuiltInRegistries.ITEM.getValue(Identifier.fromNamespaceAndPath(ns, path))); }
+    private static ItemStack stack(String ns, String path) { return new ItemStack(BuiltInRegistries.ITEM.getValue(Identifier.fromNamespaceAndPath(ns, path))); }
 
-    private static void hand(ServerPlayer sp, net.minecraft.world.item.ItemStack s) { sp.setItemInHand(InteractionHand.MAIN_HAND, s); }
+    private static void hand(ServerPlayer sp, ItemStack s) { sp.setItemInHand(InteractionHand.MAIN_HAND, s); }
 
 }

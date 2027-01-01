@@ -5,7 +5,6 @@ import java.util.Optional;
 import legacybridge.v1122.net.minecraftforge.common.model.IModelState;
 import legacybridge.v1122.net.minecraftforge.common.model.TRSRTransformation;
 
-@SuppressWarnings({"all", "unchecked", "rawtypes"})
 public class ModelStateComposition implements IModelState {
     private final IModelState first, second;
     public ModelStateComposition(IModelState first, IModelState second) { this.first = first; this.second = second; }

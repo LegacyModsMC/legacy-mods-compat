@@ -1,11 +1,13 @@
 package legacybridge.v1122.net.minecraft.client.renderer.vertex;
 
+import java.util.ArrayList;
+import java.util.List;
+
 /** 1.12.2's VertexFormat: an ordered list of elements with their byte offsets. CodeChickenLib's CCRenderState walks it to decide what to write per vertex. */
-@SuppressWarnings({"all", "unchecked", "rawtypes"})
 public class VertexFormat {
-    private final java.util.List<VertexFormatElement> elements = new java.util.ArrayList<>();
-    private final java.util.List<Integer> offsets = new java.util.ArrayList<>();
-    private final java.util.List<Integer> uvOffsetsById = new java.util.ArrayList<>();
+    private final List<VertexFormatElement> elements = new ArrayList<>();
+    private final List<Integer> offsets = new ArrayList<>();
+    private final List<Integer> uvOffsetsById = new ArrayList<>();
     private int nextOffset, colorOffset = -1, normalOffset = -1;
 
     public VertexFormat(VertexFormat other) {
@@ -36,7 +38,7 @@ public class VertexFormat {
     public int func_177344_b(int uvIndex) { return uvOffsetsById.get(uvIndex); }
     public int func_181719_f() { return nextOffset / 4; }
     public int func_177338_f() { return nextOffset; }
-    public java.util.List func_177343_g() { return elements; }
+    public List func_177343_g() { return elements; }
     public int func_177345_h() { return elements.size(); }
     public VertexFormatElement func_177348_c(int i) { return elements.get(i); }
     public int func_181720_d(int i) { return offsets.get(i); }

@@ -5,7 +5,6 @@ import legacybridge.v1122.net.minecraft.item.ItemStack;
 import legacybridge.v1122.net.minecraft.nbt.NBTTagCompound;
 import legacybridge.v1122.net.minecraft.nbt.NBTTagList;
 
-@SuppressWarnings({"all", "unchecked", "rawtypes"})
 public class ItemStackHelper {
     /** getAndSplit */
     public static ItemStack func_188382_a(java.util.List list, int index, int amount) {

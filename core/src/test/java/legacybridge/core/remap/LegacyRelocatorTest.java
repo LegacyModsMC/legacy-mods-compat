@@ -15,6 +15,8 @@ import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.*;
 import static org.objectweb.asm.Opcodes.*;
+import org.objectweb.asm.Opcodes;
+import org.objectweb.asm.tree.ClassNode;
 
 class LegacyRelocatorTest {
 
@@ -104,7 +106,7 @@ class LegacyRelocatorTest {
 
     @Test
     void inPlaceTreeTransformMatchesByteTransform() {
-        org.objectweb.asm.tree.ClassNode node = new org.objectweb.asm.tree.ClassNode();
+        ClassNode node = new ClassNode();
         new org.objectweb.asm.ClassReader(syntheticLegacyBlock()).accept(node, 0);
         LegacyRelocator.transformInPlace(node);
         ClassWriter cw = new ClassWriter(0);
@@ -154,16 +156,16 @@ class LegacyRelocatorTest {
     void accessTransformersOpenTheFacade() {
         var at = new AccessTransforms();
         at.add("# comment\npublic net.minecraft.a.B func_1_a(Lnet/minecraft/a/C;)V # open\npublic-f net.minecraft.a.B field_1_b\n");
-        var node = new org.objectweb.asm.tree.ClassNode();
+        var node = new ClassNode();
         node.name = "legacybridge/v1122/net/minecraft/a/B";
-        int hidden = org.objectweb.asm.Opcodes.ACC_PRIVATE | org.objectweb.asm.Opcodes.ACC_FINAL;
+        int hidden = Opcodes.ACC_PRIVATE | Opcodes.ACC_FINAL;
         node.visitMethod(hidden, "func_1_a", "(Llegacybridge/v1122/net/minecraft/a/C;)V", null, null);
         node.visitMethod(hidden, "func_2_a", "()V", null, null);
         node.visitField(hidden, "field_1_b", "I", null, null);
         assertTrue(at.handles(node.name));
         at.apply(node);
-        assertEquals(org.objectweb.asm.Opcodes.ACC_PUBLIC | org.objectweb.asm.Opcodes.ACC_FINAL, node.methods.get(0).access);
+        assertEquals(Opcodes.ACC_PUBLIC | Opcodes.ACC_FINAL, node.methods.get(0).access);
         assertEquals(hidden, node.methods.get(1).access);
-        assertEquals(org.objectweb.asm.Opcodes.ACC_PUBLIC, node.fields.get(0).access);
+        assertEquals(Opcodes.ACC_PUBLIC, node.fields.get(0).access);
     }
 }

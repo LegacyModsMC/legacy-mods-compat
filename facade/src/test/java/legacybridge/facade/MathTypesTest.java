@@ -9,6 +9,8 @@ import java.util.List;
 
 import static legacybridge.v1122.net.minecraft.util.EnumFacing.*;
 import static org.junit.jupiter.api.Assertions.*;
+import legacybridge.v1122.net.minecraft.util.math.MathHelper;
+import org.junit.jupiter.api.Assertions;
 
 /** Values checked against 1.12.2's EnumFacing / Vec3i / BlockPos source behaviour. */
 class MathTypesTest {
@@ -109,14 +111,14 @@ class MathTypesTest {
         assertEquals(new BlockPos(0, 0, 0), b, "reused instance is reset");
     }
 
-    @org.junit.jupiter.api.Test
+    @Test
     void log2RoundsUpLikeBuildCraftsBitFields() {
         // BuildCraft's PacketBufferBC writes an enum in log2DeBruijn(values) bits: 6 facings need 3, 5 power stages 3, 2 values 1
-        org.junit.jupiter.api.Assertions.assertEquals(3, legacybridge.v1122.net.minecraft.util.math.MathHelper.func_151241_e(6));
-        org.junit.jupiter.api.Assertions.assertEquals(3, legacybridge.v1122.net.minecraft.util.math.MathHelper.func_151241_e(5));
-        org.junit.jupiter.api.Assertions.assertEquals(3, legacybridge.v1122.net.minecraft.util.math.MathHelper.func_151241_e(8));
-        org.junit.jupiter.api.Assertions.assertEquals(1, legacybridge.v1122.net.minecraft.util.math.MathHelper.func_151241_e(2));
-        org.junit.jupiter.api.Assertions.assertEquals(16, legacybridge.v1122.net.minecraft.util.math.MathHelper.func_151236_b(9));
-        org.junit.jupiter.api.Assertions.assertEquals(16, legacybridge.v1122.net.minecraft.util.math.MathHelper.func_151236_b(16));
+        Assertions.assertEquals(3, MathHelper.func_151241_e(6));
+        Assertions.assertEquals(3, MathHelper.func_151241_e(5));
+        Assertions.assertEquals(3, MathHelper.func_151241_e(8));
+        Assertions.assertEquals(1, MathHelper.func_151241_e(2));
+        Assertions.assertEquals(16, MathHelper.func_151236_b(9));
+        Assertions.assertEquals(16, MathHelper.func_151236_b(16));
     }
 }

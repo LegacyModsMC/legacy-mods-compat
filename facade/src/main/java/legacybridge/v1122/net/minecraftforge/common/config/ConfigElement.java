@@ -10,7 +10,6 @@ import java.util.regex.Pattern;
  * shortcut: only the data accessors are real (mods build these for their config screen factory); the GUI
  * config screens themselves aren't bridged, upgrade with GuiConfig when a mod's config screen is wanted in game.
  */
-@SuppressWarnings({"all", "unchecked", "rawtypes"})
 public class ConfigElement implements legacybridge.v1122.net.minecraftforge.fml.client.config.IConfigElement {
     private Property prop;
     private ConfigCategory category;
@@ -27,7 +26,7 @@ public class ConfigElement implements legacybridge.v1122.net.minecraftforge.fml.
     }
 
     /** Elements for the category's properties then its child categories, as Forge's GUI lists them. */
-    public java.util.List getChildElements() {
+    public List getChildElements() {
         if (isProperty) return null;
         List out = new ArrayList();
         for (Property p : category.getOrderedValues()) {

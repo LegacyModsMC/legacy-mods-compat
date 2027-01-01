@@ -11,7 +11,6 @@ import legacybridge.v1122.net.minecraft.util.JsonUtils;
 import com.google.gson.JsonSyntaxException;
 
 /** Forge 1.12.2: a shaped recipe whose slots are any Ingredient (ore names, items, stacks), mirrored unless told not to. */
-@SuppressWarnings({"all", "unchecked", "rawtypes"})
 public class ShapedOreRecipe extends legacybridge.v1122.net.minecraftforge.registries.IForgeRegistryEntry.Impl implements legacybridge.v1122.net.minecraftforge.common.crafting.IShapedRecipe {
     public static final int MAX_CRAFT_GRID_WIDTH = 3;
     public static final int MAX_CRAFT_GRID_HEIGHT = 3;

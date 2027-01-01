@@ -1,23 +1,7 @@
-// GENERATED STUB by tools/stubgen from the 1.12.2 API surface used by the target mods.
-// Edit freely: stubgen never overwrites an existing file. Unimplemented members call Stub.hit(...).
 package legacybridge.v1122.net.minecraft.network;
 
-@SuppressWarnings({"all", "unchecked", "rawtypes"})
-public class NetworkManager extends io.netty.channel.SimpleChannelInboundHandler<legacybridge.v1122.net.minecraft.network.Packet> {
-    public legacybridge.v1122.net.minecraft.network.EnumPacketDirection getDirection() {
-        legacybridge.facade.Stub.hit("NetworkManager.getDirection()Lnet/minecraft/network/EnumPacketDirection;");
-        return null;
-    }
-    public void channelActive(io.netty.channel.ChannelHandlerContext p0) {
-        legacybridge.facade.Stub.hit("NetworkManager.channelActive(Lio/netty/channel/ChannelHandlerContext;)V");
-    }
-    public void channelInactive(io.netty.channel.ChannelHandlerContext p0) {
-        legacybridge.facade.Stub.hit("NetworkManager.channelInactive(Lio/netty/channel/ChannelHandlerContext;)V");
-    }
-    public void exceptionCaught(io.netty.channel.ChannelHandlerContext p0, java.lang.Throwable p1) {
-        legacybridge.facade.Stub.hit("NetworkManager.exceptionCaught(Lio/netty/channel/ChannelHandlerContext;Ljava/lang/Throwable;)V");
-    }
-    protected void channelRead0(io.netty.channel.ChannelHandlerContext p0, legacybridge.v1122.net.minecraft.network.Packet p1) {
+public class NetworkManager extends io.netty.channel.SimpleChannelInboundHandler<Packet> {
+    protected void channelRead0(io.netty.channel.ChannelHandlerContext p0, Packet p1) {
         legacybridge.facade.Stub.hit("NetworkManager.channelRead0(Lio/netty/channel/ChannelHandlerContext;Lnet/minecraft/network/Packet;)V");
     }
     /** isChannelOpen */
@@ -40,23 +24,16 @@ public class NetworkManager extends io.netty.channel.SimpleChannelInboundHandler
         m.channel.attr(legacybridge.v1122.net.minecraftforge.fml.common.network.handshake.NetworkDispatcher.FML_DISPATCHER).set(legacybridge.v1122.net.minecraftforge.fml.common.network.handshake.NetworkDispatcher.legacyBridgeFor(player));
         return m;
     }
-    // ---- added by tools/stubgen --merge
-    public NetworkManager(legacybridge.v1122.net.minecraft.network.EnumPacketDirection p0) {
+    public NetworkManager(EnumPacketDirection p0) {
     }
-    // ---- added by tools/stubgen --merge
-    public java.net.SocketAddress func_74430_c() {
-        legacybridge.facade.Stub.hit("NetworkManager.func_74430_c()Ljava/net/SocketAddress;");
-        return null;
-    }
-    // ---- added by tools/stubgen --merge
-    public legacybridge.v1122.net.minecraft.network.INetHandler func_150729_e() {
+    public INetHandler func_150729_e() {
         return null; // getNetHandler. shortcut: the bridge has none on the client; callers only pass it on to getWorldThread
     }
     // the rest of a connection, for a mod's fake player to override: nothing goes through this one
-    /** setConnectionState */ public void func_150723_a(legacybridge.v1122.net.minecraft.network.EnumConnectionState p0) {}
-    /** setNetHandler */ public void func_150719_a(legacybridge.v1122.net.minecraft.network.INetHandler p0) {}
-    /** sendPacket */ public void func_179290_a(legacybridge.v1122.net.minecraft.network.Packet p0) { legacybridge.facade.Stub.hit("NetworkManager.func_179290_a(Lnet/minecraft/network/Packet;)V"); }
-    /** sendPacket */ public void func_179288_a(legacybridge.v1122.net.minecraft.network.Packet p0, io.netty.util.concurrent.GenericFutureListener p1, io.netty.util.concurrent.GenericFutureListener... p2) { func_179290_a(p0); }
+    /** setConnectionState */ public void func_150723_a(EnumConnectionState p0) {}
+    /** setNetHandler */ public void func_150719_a(INetHandler p0) {}
+    /** sendPacket */ public void func_179290_a(Packet p0) { legacybridge.facade.Stub.hit("NetworkManager.func_179290_a(Lnet/minecraft/network/Packet;)V"); }
+    /** sendPacket */ public void func_179288_a(Packet p0, io.netty.util.concurrent.GenericFutureListener p1, io.netty.util.concurrent.GenericFutureListener... p2) { func_179290_a(p0); }
     /** processReceivedPackets */ public void func_74428_b() {}
     /** isLocalChannel */ public boolean func_150731_c() { return false; }
     /** enableEncryption */ public void func_150727_a(javax.crypto.SecretKey p0) {}

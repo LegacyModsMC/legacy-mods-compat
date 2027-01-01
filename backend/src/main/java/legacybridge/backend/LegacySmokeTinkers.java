@@ -9,6 +9,18 @@ import net.minecraft.world.level.block.Blocks;
 import java.lang.reflect.Method;
 import java.util.LinkedHashMap;
 import java.util.Map;
+import java.util.Collection;
+import legacybridge.v1122.net.minecraft.block.Block;
+import legacybridge.v1122.net.minecraft.entity.monster.EntitySlime;
+import legacybridge.v1122.net.minecraft.item.Item;
+import legacybridge.v1122.net.minecraft.item.ItemBlock;
+import legacybridge.v1122.net.minecraft.item.ItemStack;
+import legacybridge.v1122.net.minecraft.util.NonNullList;
+import legacybridge.v1122.net.minecraft.world.World;
+import legacybridge.v1122.net.minecraftforge.fluids.Fluid;
+import legacybridge.v1122.net.minecraftforge.fluids.FluidStack;
+import legacybridge.v1122.net.minecraftforge.fluids.capability.CapabilityFluidHandler;
+import net.minecraft.server.level.ServerPlayer;
 
 /**
  * Smoke test for Tinkers' Construct through its own code (K20): its material registry, melting an iron ingot into molten
@@ -20,7 +32,7 @@ final class LegacySmokeTinkers {
 
     static final Map<String, String> RESULT = new LinkedHashMap<>();
     /** The pickaxe it built, for the combat check. */
-    static legacybridge.v1122.net.minecraft.item.ItemStack TOOL;
+    static ItemStack TOOL;
 
     static void run(ServerLevel level) {
         var pickaxe = BuiltInRegistries.ITEM.getOptional(Identifier.fromNamespaceAndPath("tconstruct", "pickaxe")).orElse(null);
@@ -30,16 +42,16 @@ final class LegacySmokeTinkers {
         try {
             Class<?> registry = Class.forName("slimeknights.tconstruct.library.TinkerRegistry", true, cl);
             // 1. materials, with head stats for iron
-            int materials = ((java.util.Collection<?>) call(registry, null, "getAllMaterials")).size();
+            int materials = ((Collection<?>) call(registry, null, "getAllMaterials")).size();
             Object iron = call(registry, null, "getMaterial", "iron");
             boolean ironHead = iron != null && (boolean) call(iron.getClass(), iron, "hasStats", "head");
             RESULT.put("materials", materials + " registered, iron head stats " + ironHead);
             if (materials < 10 || !ironHead) failed = "materials";
 
             // 2. melting: an iron ingot gives 144 mB of molten iron
-            var ingot = new legacybridge.v1122.net.minecraft.item.ItemStack(legacybridge.v1122.net.minecraft.item.Item.func_111206_d("iron_ingot"));
+            var ingot = new ItemStack(Item.func_111206_d("iron_ingot"));
             Object melting = call(registry, null, "getMelting", ingot);
-            var fluid = melting == null ? null : (legacybridge.v1122.net.minecraftforge.fluids.FluidStack) call(melting.getClass(), melting, "getResult");
+            var fluid = melting == null ? null : (FluidStack) call(melting.getClass(), melting, "getResult");
             String melt = fluid == null ? "no recipe" : fluid.getFluid().getName() + " " + fluid.amount + " mB";
             RESULT.put("melting", "iron ingot -> " + melt);
             if (failed == null && (fluid == null || !fluid.getFluid().getName().equals("iron") || fluid.amount != 144)) failed = "melting";
@@ -47,29 +59,29 @@ final class LegacySmokeTinkers {
             // 3. an iron pickaxe from parts (pick head iron, tool rod wood, binding stone), as the tool station builds it
             Class<?> tools = Class.forName("slimeknights.tconstruct.tools.TinkerTools", true, cl);
             Class<?> mats = Class.forName("slimeknights.tconstruct.tools.TinkerMaterials", true, cl);
-            var parts = legacybridge.v1122.net.minecraft.util.NonNullList.func_191196_a();
+            var parts = NonNullList.func_191196_a();
             parts.add(part(tools, mats, "toolRod", "wood")); // the pickaxe's component order: handle, head, extra
             parts.add(part(tools, mats, "pickHead", "iron"));
             parts.add(part(tools, mats, "binding", "stone"));
-            parts.add(legacybridge.v1122.net.minecraft.item.ItemStack.field_190927_a); // tryBuildTool reads the parts up to the first empty slot, as the station's slots give them
+            parts.add(ItemStack.field_190927_a); // tryBuildTool reads the parts up to the first empty slot, as the station's slots give them
             Class<?> builder = Class.forName("slimeknights.tconstruct.library.utils.ToolBuilder", true, cl);
-            Object tool = builder.getMethod("tryBuildTool", legacybridge.v1122.net.minecraft.util.NonNullList.class, String.class).invoke(null, parts, "smoke pick");
-            var stack = (legacybridge.v1122.net.minecraft.item.ItemStack) tool;
+            Object tool = builder.getMethod("tryBuildTool", NonNullList.class, String.class).invoke(null, parts, "smoke pick");
+            var stack = (ItemStack) tool;
             Class<?> helper = Class.forName("slimeknights.tconstruct.library.utils.ToolHelper", true, cl);
             if (stack == null || stack.func_190926_b()) {
                 // what went in, and what the pickaxe's own builder makes of it, to show where it stops
                 StringBuilder in = new StringBuilder();
                 for (Object o : parts) {
-                    var p = (legacybridge.v1122.net.minecraft.item.ItemStack) o;
+                    var p = (ItemStack) o;
                     Object mat = p.func_190926_b() ? null : call(p.func_77973_b().getClass(), p.func_77973_b(), "getMaterial", p);
                     in.append(p.func_190926_b() ? "empty" : p.func_77973_b().getRegistryName() + "/" + (mat == null ? "null" : call(mat.getClass(), mat, "getIdentifier"))
                             + (p.func_77942_o() ? "+nbt" : "")).append(' ');
                 }
                 Object pickaxeTool = Class.forName("slimeknights.tconstruct.tools.harvest.TinkerHarvestTools", true, cl).getField("pickaxe").get(null);
                 Object direct = call(pickaxeTool.getClass(), pickaxeTool, "buildItemFromStacks", parts);
-                int known = ((java.util.Collection<?>) call(registry, null, "getToolStationCrafting")).size();
+                int known = ((Collection<?>) call(registry, null, "getToolStationCrafting")).size();
                 RESULT.put("toolBuild", "no tool; parts " + in + "; pickaxe.buildItemFromStacks "
-                        + (direct == null || ((legacybridge.v1122.net.minecraft.item.ItemStack) direct).func_190926_b() ? "empty" : "built") + "; tool station tools " + known);
+                        + (direct == null || ((ItemStack) direct).func_190926_b() ? "empty" : "built") + "; tool station tools " + known);
                 if (failed == null) failed = "toolBuild";
             } else {
                 int durability = (int) call(helper, null, "getDurabilityStat", stack);
@@ -95,9 +107,9 @@ final class LegacySmokeTinkers {
                 BlockPos pos = new BlockPos(560, level.getMaxY() - 40, 560); // its own spot: the smoke world is kept between runs
                 level.setChunkForced(pos.getX() >> 4, pos.getZ() >> 4, true);
                 level.setBlock(pos, Blocks.AIR.defaultBlockState(), 2);
-                Object te = LegacySmokeMachines.place(level, pos, bi, (legacybridge.v1122.net.minecraft.item.ItemBlock) bi.legacy(), 3); // TableTypes.ToolStation
+                Object te = LegacySmokeMachines.place(level, pos, bi, (ItemBlock) bi.legacy(), 3); // TableTypes.ToolStation
                 RESULT.put("toolStation", (te == null ? "no tile entity" : te.getClass().getSimpleName()) + " in " + level.getBlockState(pos));
-                var lb = ((legacybridge.v1122.net.minecraft.item.ItemBlock) bi.legacy()).func_179223_d();
+                var lb = ((ItemBlock) bi.legacy()).func_179223_d();
                 int itemMeta = bi.legacy().func_77647_b(3);
                 var legacyState = lb.func_176203_a(itemMeta);
                 RESULT.put("toolStationMeta", "item meta " + itemMeta + ", state " + legacyState + ", back to meta " + lb.func_176201_c(legacyState));
@@ -112,12 +124,12 @@ final class LegacySmokeTinkers {
             Object castIngot = smeltery.getField("castIngot").get(null);
             Object moltenIron = Class.forName("slimeknights.tconstruct.shared.TinkerFluids", true, cl).getField("iron").get(null);
             Object casting = call(registry, null, "getTableCasting", castIngot, moltenIron);
-            var cast = casting == null ? null : (legacybridge.v1122.net.minecraft.item.ItemStack) call(casting.getClass(), casting, "getResult", castIngot, moltenIron);
+            var cast = casting == null ? null : (ItemStack) call(casting.getClass(), casting, "getResult", castIngot, moltenIron);
             String castName = cast == null || cast.func_190926_b() ? "nothing" : String.valueOf(cast.func_77973_b().getRegistryName());
             RESULT.put("casting", "molten iron in an ingot cast -> " + castName + (castName.equals("nothing")
                     ? " (recipe " + (casting == null ? "none" : casting.getClass().getSimpleName()) + ", cast " + castIngot
                       + ", ingotIron ores " + legacybridge.v1122.net.minecraftforge.oredict.OreDictionary.getOres("ingotIron").size()
-                      + ", table recipes " + ((java.util.Collection<?>) call(registry, null, "getAllTableCastingRecipes")).size()
+                      + ", table recipes " + ((Collection<?>) call(registry, null, "getAllTableCastingRecipes")).size()
                       + ", iron ingot recipes " + ironIngotRecipes(registry, castIngot, moltenIron) + ")" : ""));
             if (failed == null && !castName.equals("minecraft:iron_ingot")) failed = "casting";
 
@@ -164,15 +176,15 @@ final class LegacySmokeTinkers {
         var states = new legacybridge.v1122.net.minecraft.block.state.IBlockState[3];
         Object log = Class.forName("slimeknights.tconstruct.shared.TinkerCommons", true, cl).getField("blockSlimeCongealed").get(null);
         Object[] blocks = {log, world.getField("slimeLeaves").get(null), world.getField("slimeVineBlue3").get(null)};
-        for (int i = 0; i < 3; i++) states[i] = ((legacybridge.v1122.net.minecraft.block.Block) blocks[i]).func_176223_P();
+        for (int i = 0; i < 3; i++) states[i] = ((Block) blocks[i]).func_176223_P();
         BlockPos at = new BlockPos(600, 200, 600);
         level.setChunkForced(at.getX() >> 4, at.getZ() >> 4, true);
         for (BlockPos p : BlockPos.betweenClosed(at.offset(-6, -1, -6), at.offset(6, 14, 6))) level.setBlock(p, Blocks.AIR.defaultBlockState(), 2);
         var w = LegacyWorlds.get(level);
-        w.func_180501_a(new legacybridge.v1122.net.minecraft.util.math.BlockPos(at.getX(), at.getY() - 1, at.getZ()), ((legacybridge.v1122.net.minecraft.block.Block) world.getField("slimeGrass").get(null)).func_176223_P(), 2);
+        w.func_180501_a(new legacybridge.v1122.net.minecraft.util.math.BlockPos(at.getX(), at.getY() - 1, at.getZ()), ((Block) world.getField("slimeGrass").get(null)).func_176223_P(), 2);
         var state = legacybridge.v1122.net.minecraft.block.state.IBlockState.class;
         Object tree = gen.getConstructor(int.class, int.class, state, state, state, boolean.class).newInstance(5, 4, states[0], states[1], states[2], false);
-        gen.getMethod("generateTree", java.util.Random.class, legacybridge.v1122.net.minecraft.world.World.class, legacybridge.v1122.net.minecraft.util.math.BlockPos.class)
+        gen.getMethod("generateTree", java.util.Random.class, World.class, legacybridge.v1122.net.minecraft.util.math.BlockPos.class)
                 .invoke(tree, new java.util.Random(7), w, new legacybridge.v1122.net.minecraft.util.math.BlockPos(at.getX(), at.getY(), at.getZ()));
         int vines = 0, logs = 0, sideless = 0;
         BlockPos one = null;
@@ -188,7 +200,7 @@ final class LegacySmokeTinkers {
         if (logs < 5 || vines < 8 || sideless > 0) return found;
         one = at.offset(6, 0, 6); // clear of the leaves: a solid block above adds the top face
         var pos = new legacybridge.v1122.net.minecraft.util.math.BlockPos(one.getX(), one.getY(), one.getZ());
-        var lb = (legacybridge.v1122.net.minecraft.block.Block) blocks[2];
+        var lb = (Block) blocks[2];
         w.func_180501_a(pos, lb.func_176203_a(4), 2); // north only
         var box = level.getBlockState(one).getShape(level, one).bounds();
         boolean thin = box.maxZ - box.minZ < 0.1, open = level.getBlockState(one).getCollisionShape(level, one).isEmpty();
@@ -217,12 +229,12 @@ final class LegacySmokeTinkers {
 
     /** Lava in the tank, then an iron ingot melted in the formed smeltery by its own ticking (a few thousand ticks at once); the molten amount. */
     static int fuelAndMelt(ServerLevel level, BlockPos base, Object controller) throws ReflectiveOperationException {
-        var cap = legacybridge.v1122.net.minecraftforge.fluids.capability.CapabilityFluidHandler.FLUID_HANDLER_CAPABILITY;
+        var cap = CapabilityFluidHandler.FLUID_HANDLER_CAPABILITY;
         Object tank = LegacyWorlds.get(level).func_175625_s(new legacybridge.v1122.net.minecraft.util.math.BlockPos(base.getX() + 1, base.getY() + 1, base.getZ()));
         Object tankHandler = call(tank.getClass(), tank, "getCapability", cap, null);
-        call(tankHandler.getClass(), tankHandler, "fill", new legacybridge.v1122.net.minecraftforge.fluids.FluidStack(legacybridge.v1122.net.minecraftforge.fluids.FluidRegistry.LAVA, 1000), true);
+        call(tankHandler.getClass(), tankHandler, "fill", new FluidStack(legacybridge.v1122.net.minecraftforge.fluids.FluidRegistry.LAVA, 1000), true);
         call(controller.getClass(), controller, "checkMultiblockStructure"); // takes in the drain and the fuel tank
-        call(controller.getClass(), controller, "func_70299_a", 0, new legacybridge.v1122.net.minecraft.item.ItemStack(legacybridge.v1122.net.minecraft.item.Item.func_111206_d("iron_ingot")));
+        call(controller.getClass(), controller, "func_70299_a", 0, new ItemStack(Item.func_111206_d("iron_ingot")));
         Object liquids = call(controller.getClass(), controller, "getTank");
         for (int ticks = 0; ticks < 6000 && (int) call(liquids.getClass(), liquids, "getFluidAmount") < 144; ticks++) call(controller.getClass(), controller, "func_73660_a");
         return (int) call(liquids.getClass(), liquids, "getFluidAmount");
@@ -233,13 +245,13 @@ final class LegacySmokeTinkers {
         Class<?> fluids = Class.forName("slimeknights.tconstruct.shared.TinkerFluids", true, cl);
         var liquids = call(controller.getClass(), controller, "getTank");
         call(liquids.getClass(), liquids, "setCapacity", 100000); // room for the test whatever the smeltery's size
-        call(liquids.getClass(), liquids, "fill", new legacybridge.v1122.net.minecraftforge.fluids.FluidStack((legacybridge.v1122.net.minecraftforge.fluids.Fluid) fluids.getField("copper").get(null), 432), true);
-        call(liquids.getClass(), liquids, "fill", new legacybridge.v1122.net.minecraftforge.fluids.FluidStack((legacybridge.v1122.net.minecraftforge.fluids.Fluid) fluids.getField("tin").get(null), 144), true);
+        call(liquids.getClass(), liquids, "fill", new FluidStack((Fluid) fluids.getField("copper").get(null), 432), true);
+        call(liquids.getClass(), liquids, "fill", new FluidStack((Fluid) fluids.getField("tin").get(null), 144), true);
         for (int i = 0; i < 200; i++) call(controller.getClass(), controller, "func_73660_a");
         int bronze = 0;
         StringBuilder all = new StringBuilder();
         for (Object o : (java.util.List<?>) call(liquids.getClass(), liquids, "getFluids")) {
-            var f = (legacybridge.v1122.net.minecraftforge.fluids.FluidStack) o;
+            var f = (FluidStack) o;
             all.append(f.getFluid().getName()).append(' ').append(f.amount).append(", ");
             if (f.getFluid().getName().equals("bronze")) bronze = f.amount;
         }
@@ -249,10 +261,10 @@ final class LegacySmokeTinkers {
         BlockPos at = base.offset(0, 0, 5);
         level.setBlock(at.below(), Blocks.STONE.defaultBlockState(), 2);
         Object basin = placeTinkers(level, at, "casting", 1); // CastingType.BASIN
-        Object handler = call(basin.getClass(), basin, "getCapability", legacybridge.v1122.net.minecraftforge.fluids.capability.CapabilityFluidHandler.FLUID_HANDLER_CAPABILITY, null);
-        int filled = (int) call(handler.getClass(), handler, "fill", new legacybridge.v1122.net.minecraftforge.fluids.FluidStack((legacybridge.v1122.net.minecraftforge.fluids.Fluid) fluids.getField("iron").get(null), 1296), true);
-        for (int i = 0; i < 2000 && ((legacybridge.v1122.net.minecraft.item.ItemStack) call(basin.getClass(), basin, "func_70301_a", 1)).func_190926_b(); i++) call(basin.getClass(), basin, "func_73660_a");
-        var out = (legacybridge.v1122.net.minecraft.item.ItemStack) call(basin.getClass(), basin, "func_70301_a", 1);
+        Object handler = call(basin.getClass(), basin, "getCapability", CapabilityFluidHandler.FLUID_HANDLER_CAPABILITY, null);
+        int filled = (int) call(handler.getClass(), handler, "fill", new FluidStack((Fluid) fluids.getField("iron").get(null), 1296), true);
+        for (int i = 0; i < 2000 && ((ItemStack) call(basin.getClass(), basin, "func_70301_a", 1)).func_190926_b(); i++) call(basin.getClass(), basin, "func_73660_a");
+        var out = (ItemStack) call(basin.getClass(), basin, "func_70301_a", 1);
         String made = out.func_190926_b() ? "nothing" : String.valueOf(out.func_77973_b().getRegistryName());
         RESULT.put("basin", "poured " + filled + " mB molten iron, basin gives " + made);
         return made.equals("minecraft:iron_block") ? null : "basin";
@@ -266,7 +278,7 @@ final class LegacySmokeTinkers {
         if (faucet == null || table == null || drain == null) { RESULT.put("smelteryMelt", "tiles: faucet " + faucet + ", table " + table + ", drain " + drain); return "smelteryMelt"; }
         int molten = fuelAndMelt(level, base, controller);
         Object liquids = call(controller.getClass(), controller, "getTank");
-        String metal = molten == 0 ? "-" : ((legacybridge.v1122.net.minecraftforge.fluids.FluidStack) ((java.util.List<?>) call(liquids.getClass(), liquids, "getFluids")).get(0)).getFluid().getName();
+        String metal = molten == 0 ? "-" : ((FluidStack) ((java.util.List<?>) call(liquids.getClass(), liquids, "getFluids")).get(0)).getFluid().getName();
         RESULT.put("smelteryMelt", "lava fuel + iron ingot -> " + molten + " mB " + metal + " in the smeltery, drain " + drain.getClass().getSimpleName());
         if (molten != 144 || !metal.equals("iron")) return "smelteryMelt";
         // cast: the ingot cast sits on the table, the faucet pours the drain's iron onto it
@@ -274,8 +286,8 @@ final class LegacySmokeTinkers {
         call(table.getClass(), table, "func_70299_a", 0, smeltery.getField("castIngot").get(null));
         boolean poured = (boolean) call(faucet.getClass(), faucet, "activate");
         for (int i = 0; i < 40; i++) call(faucet.getClass(), faucet, "func_73660_a");
-        for (int i = 0; i < 400 && ((legacybridge.v1122.net.minecraft.item.ItemStack) call(table.getClass(), table, "func_70301_a", 1)).func_190926_b(); i++) call(table.getClass(), table, "func_73660_a");
-        var out = (legacybridge.v1122.net.minecraft.item.ItemStack) call(table.getClass(), table, "func_70301_a", 1);
+        for (int i = 0; i < 400 && ((ItemStack) call(table.getClass(), table, "func_70301_a", 1)).func_190926_b(); i++) call(table.getClass(), table, "func_73660_a");
+        var out = (ItemStack) call(table.getClass(), table, "func_70301_a", 1);
         String made = out.func_190926_b() ? "nothing" : String.valueOf(out.func_77973_b().getRegistryName());
         RESULT.put("smelteryCast", "faucet poured " + poured + ", smeltery left " + call(liquids.getClass(), liquids, "getFluidAmount") + " mB, table gives " + made);
         return made.equals("minecraft:iron_ingot") ? null : "smelteryCast";
@@ -286,7 +298,7 @@ final class LegacySmokeTinkers {
     private static net.minecraft.world.phys.Vec3 showHome; // where the player was: the saved position would otherwise stay on the scene's platform
 
     /** Builds the scene on a stone floor at the player's spot (north of it) and fills the tool tables; the player stands south-east looking at the smeltery's front (north side). */
-    static void showcase(ServerLevel level, net.minecraft.server.level.ServerPlayer sp) {
+    static void showcase(ServerLevel level, ServerPlayer sp) {
         try {
             var item = BuiltInRegistries.ITEM.getValue(Identifier.fromNamespaceAndPath("tconstruct", "pickaxe"));
             ClassLoader cl = item.getClass().getClassLoader();
@@ -303,8 +315,8 @@ final class LegacySmokeTinkers {
             Object[][] tanks = {{4, "iron"}, {6, "gold"}};
             for (Object[] t : tanks) {
                 Object te = placeTinkers(level, at.offset((int) t[0], 0, 0), "seared_tank", 0);
-                Object handler = call(te.getClass(), te, "getCapability", legacybridge.v1122.net.minecraftforge.fluids.capability.CapabilityFluidHandler.FLUID_HANDLER_CAPABILITY, null);
-                call(handler.getClass(), handler, "fill", new legacybridge.v1122.net.minecraftforge.fluids.FluidStack((legacybridge.v1122.net.minecraftforge.fluids.Fluid) fluids.getField((String) t[1]).get(null), 1000), true);
+                Object handler = call(te.getClass(), te, "getCapability", CapabilityFluidHandler.FLUID_HANDLER_CAPABILITY, null);
+                call(handler.getClass(), handler, "fill", new FluidStack((Fluid) fluids.getField((String) t[1]).get(null), 1000), true);
             }
             // tool tables on the left: crafting station 0, stencil table 1, part builder 2, tool station 3
             for (int i = 0; i < 3; i++) placeTinkers(level, at.offset(-4 - 2 * i, 0, 0), "tooltables", new int[] {3, 2, 1}[i]);
@@ -313,11 +325,11 @@ final class LegacySmokeTinkers {
             String[][] parts = {{"toolRod", "wood"}, {"pickHead", "cobalt"}, {"binding", "stone"}}; // slots 1..3 of the tool station
             for (int i = 0; i < 3; i++) call(station.getClass(), station, "func_70299_a", i + 1, part(tools, mats, parts[i][0], parts[i][1]));
             Object builder = world.func_175625_s(new legacybridge.v1122.net.minecraft.util.math.BlockPos(at.getX() - 6, at.getY(), at.getZ()));
-            var pattern = new legacybridge.v1122.net.minecraft.item.ItemStack((legacybridge.v1122.net.minecraft.item.Item) tools.getField("pattern").get(null));
-            Class.forName("slimeknights.tconstruct.library.tools.Pattern", true, cl).getMethod("setTagForPart", legacybridge.v1122.net.minecraft.item.ItemStack.class, legacybridge.v1122.net.minecraft.item.Item.class)
-                    .invoke(null, pattern, (legacybridge.v1122.net.minecraft.item.Item) tools.getField("pickHead").get(null));
+            var pattern = new ItemStack((Item) tools.getField("pattern").get(null));
+            Class.forName("slimeknights.tconstruct.library.tools.Pattern", true, cl).getMethod("setTagForPart", ItemStack.class, Item.class)
+                    .invoke(null, pattern, (Item) tools.getField("pickHead").get(null));
             call(builder.getClass(), builder, "func_70299_a", 0, pattern);
-            call(builder.getClass(), builder, "func_70299_a", 1, new legacybridge.v1122.net.minecraft.item.ItemStack(legacybridge.v1122.net.minecraft.item.Item.func_111206_d("iron_ingot"), 4));
+            call(builder.getClass(), builder, "func_70299_a", 1, new ItemStack(Item.func_111206_d("iron_ingot"), 4));
             sp.connection.teleport(at.getX() + 0.5, at.getY() + 2.2, at.getZ() - 8.5, 0F, 18F); // south-facing, front of the smeltery (the controller looks north)
             sp.getAbilities().flying = true;
             sp.onUpdateAbilities();
@@ -327,13 +339,13 @@ final class LegacySmokeTinkers {
     }
 
     /** Stands the player two blocks from the block (the window closes when the player is too far), then opens its window. */
-    private static boolean openNear(net.minecraft.server.level.ServerPlayer sp, BlockPos pos) {
+    private static boolean openNear(ServerPlayer sp, BlockPos pos) {
         sp.connection.teleport(pos.getX() + 0.5, pos.getY() + 1, pos.getZ() - 2.5, 0F, 20F);
         return LegacyMenus.open(sp, pos, net.minecraft.core.Direction.UP, net.minecraft.world.phys.Vec3.atCenterOf(pos));
     }
 
     /** Showcase: what the player holds / looks at next. "south" views the back of the smeltery (drain, faucet, casting table); "broken" puts a broken pickaxe in the tool station and the hand. */
-    static void showcaseStep(ServerLevel level, net.minecraft.server.level.ServerPlayer sp, String what) {
+    static void showcaseStep(ServerLevel level, ServerPlayer sp, String what) {
         try {
             BlockPos at = showBase;
             var world = LegacyWorlds.get(level);
@@ -349,10 +361,10 @@ final class LegacySmokeTinkers {
                     var stack = showcaseStack("tconstruct:pickaxe");
                     var legacy = LegacyStacks.toLegacy(stack);
                     ClassLoader cl = BuiltInRegistries.ITEM.getValue(Identifier.parse("tconstruct:pickaxe")).getClass().getClassLoader();
-                    Class.forName("slimeknights.tconstruct.library.utils.ToolHelper", true, cl).getMethod("breakTool", legacybridge.v1122.net.minecraft.item.ItemStack.class, legacybridge.v1122.net.minecraft.entity.EntityLivingBase.class).invoke(null, legacy, null);
+                    Class.forName("slimeknights.tconstruct.library.utils.ToolHelper", true, cl).getMethod("breakTool", ItemStack.class, legacybridge.v1122.net.minecraft.entity.EntityLivingBase.class).invoke(null, legacy, null);
                     sp.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, LegacyStacks.toModern(legacy));
                     Object station = world.func_175625_s(new legacybridge.v1122.net.minecraft.util.math.BlockPos(at.getX() - 4, at.getY(), at.getZ()));
-                    for (int i = 1; i <= 3; i++) call(station.getClass(), station, "func_70299_a", i, legacybridge.v1122.net.minecraft.item.ItemStack.field_190927_a);
+                    for (int i = 1; i <= 3; i++) call(station.getClass(), station, "func_70299_a", i, ItemStack.field_190927_a);
                     call(station.getClass(), station, "func_70299_a", 0, legacy.func_77946_l()); // a broken tool alone in the station's tool slot
                 }
                 default -> { }
@@ -362,14 +374,14 @@ final class LegacySmokeTinkers {
         }
     }
 
-    private static legacybridge.v1122.net.minecraft.entity.monster.EntitySlime slime;
+    private static EntitySlime slime;
     private static ServerLevel slimeLevel;
     private static final BlockPos SLIME_POS = new BlockPos(540, 0, 540);
 
     private static boolean startSlime(ServerLevel level, ClassLoader cl) throws ReflectiveOperationException {
         var world = LegacyWorlds.get(level);
         Class<?> c = Class.forName("slimeknights.tconstruct.world.entity.EntityBlueSlime", true, cl);
-        var s = (legacybridge.v1122.net.minecraft.entity.monster.EntitySlime) c.getConstructor(legacybridge.v1122.net.minecraft.world.World.class).newInstance(world);
+        var s = (EntitySlime) c.getConstructor(World.class).newInstance(world);
         BlockPos pos = SLIME_POS.atY(level.getMaxY() - 40);
         level.setChunkForced(pos.getX() >> 4, pos.getZ() >> 4, true);
         s.func_70012_b(pos.getX() + 0.5D, pos.getY(), pos.getZ() + 0.5D, 0.0F, 0.0F);
@@ -383,7 +395,7 @@ final class LegacySmokeTinkers {
         return spawned && bridged && hit && s.func_110143_aJ() <= 0.0F;
     }
 
-    private static legacybridge.v1122.net.minecraft.entity.monster.EntitySlime hopper;
+    private static EntitySlime hopper;
     private static double hopX, hopZ;
 
     private static void startHopper(ServerLevel level, ClassLoader cl) throws ReflectiveOperationException {
@@ -392,8 +404,8 @@ final class LegacySmokeTinkers {
         level.setChunkForced(pos.getX() >> 4, pos.getZ() >> 4, true);
         for (var e : level.getEntities((net.minecraft.world.entity.Entity) null, new net.minecraft.world.phys.AABB(pos).inflate(12, 8, 12))) if (!(e instanceof net.minecraft.world.entity.player.Player)) e.discard();
         for (int dx = -7; dx <= 7; dx++) for (int dz = -7; dz <= 7; dz++) for (int dy = -1; dy <= 3; dy++)
-            level.setBlockAndUpdate(pos.offset(dx, dy, dz), (dy < 0 ? net.minecraft.world.level.block.Blocks.STONE : net.minecraft.world.level.block.Blocks.AIR).defaultBlockState());
-        var s = (legacybridge.v1122.net.minecraft.entity.monster.EntitySlime) Class.forName("slimeknights.tconstruct.world.entity.EntityBlueSlime", true, cl).getConstructor(legacybridge.v1122.net.minecraft.world.World.class).newInstance(world);
+            level.setBlockAndUpdate(pos.offset(dx, dy, dz), (dy < 0 ? Blocks.STONE : Blocks.AIR).defaultBlockState());
+        var s = (EntitySlime) Class.forName("slimeknights.tconstruct.world.entity.EntityBlueSlime", true, cl).getConstructor(World.class).newInstance(world);
         s.func_70012_b(pos.getX() + 0.5D, pos.getY(), pos.getZ() + 0.5D, 0.0F, 0.0F);
         if (world.func_72838_d(s)) { hopper = s; hopX = s.field_70165_t; hopZ = s.field_70161_v; }
         else RESULT.put("slimeHop", "the second slime did not spawn");
@@ -420,18 +432,18 @@ final class LegacySmokeTinkers {
     /** Diagnostic: the table recipes that make an iron ingot, with their fluid (and whether it is molten iron itself) and cast match. */
     private static String ironIngotRecipes(Class<?> registry, Object castIngot, Object moltenIron) throws ReflectiveOperationException {
         StringBuilder sb = new StringBuilder();
-        for (Object r : (java.util.Collection<?>) call(registry, null, "getAllTableCastingRecipes")) {
+        for (Object r : (Collection<?>) call(registry, null, "getAllTableCastingRecipes")) {
             Class<?> c = r.getClass();
             while (c != null && !c.getSimpleName().equals("CastingRecipe")) c = c.getSuperclass();
             if (c == null) continue;
             java.lang.reflect.Field fl = c.getDeclaredField("fluid");
             fl.setAccessible(true);
-            var f = ((legacybridge.v1122.net.minecraftforge.fluids.FluidStack) fl.get(r)).getFluid();
+            var f = ((FluidStack) fl.get(r)).getFluid();
             if (!f.getName().equals("iron")) continue;
             Object castMatch = c.getField("cast").get(r);
             Object m = castMatch == null ? "no cast" : call(castMatch.getClass(), castMatch, "matches",
-                    legacybridge.v1122.net.minecraft.util.NonNullList.func_191197_a(1, castIngot));
-            var res = (legacybridge.v1122.net.minecraft.item.ItemStack) call(r.getClass(), r, "getResult", castIngot, moltenIron);
+                    NonNullList.func_191197_a(1, castIngot));
+            var res = (ItemStack) call(r.getClass(), r, "getResult", castIngot, moltenIron);
             if (sb.length() < 900) sb.append('[').append(r.getClass().getSimpleName()).append(f == moltenIron ? " same fluid" : " other fluid object")
                     .append(", cast ").append(m).append(", gives ").append(res == null || res.func_190926_b() ? "-" : res.func_77973_b().getRegistryName()).append(']');
         }
@@ -442,7 +454,7 @@ final class LegacySmokeTinkers {
     private static Object placeTinkers(ServerLevel level, BlockPos pos, String path, int meta) {
         var item = BuiltInRegistries.ITEM.getOptional(Identifier.fromNamespaceAndPath("tconstruct", path)).orElse(null);
         if (!(item instanceof LegacyBridgeBlockItem bi)) throw new IllegalStateException("no tconstruct:" + path + " block item");
-        return LegacySmokeMachines.place(level, pos, bi, (legacybridge.v1122.net.minecraft.item.ItemBlock) bi.legacy(), meta, path.equals("tooltables") || path.equals("casting") ? placer : null); // the smeltery blocks take their facing from the metadata, not the placer
+        return LegacySmokeMachines.place(level, pos, bi, (ItemBlock) bi.legacy(), meta, path.equals("tooltables") || path.equals("casting") ? placer : null); // the smeltery blocks take their facing from the metadata, not the placer
     }
 
     private static net.minecraft.world.entity.player.Player placer; // showcase: Tinkers' tables and casting blocks read the placer's facing
@@ -464,12 +476,12 @@ final class LegacySmokeTinkers {
                 String field = java.util.regex.Pattern.compile("_(.)").matcher(id.substring(id.indexOf(':') + 1)).replaceAll(m -> m.group(1).toUpperCase());
                 stack = part(tools, mats, field, System.getenv().getOrDefault("SHOWCASE_MATERIAL", "cobalt")); // SHOWCASE_MATERIAL=netherrack: a TinkerMaterials field
             } else {
-                var parts = legacybridge.v1122.net.minecraft.util.NonNullList.func_191196_a();
+                var parts = NonNullList.func_191196_a();
                 for (var r : recipe) parts.add(part(tools, mats, r[0], r[1]));
-                parts.add(legacybridge.v1122.net.minecraft.item.ItemStack.field_190927_a);
-                stack = Class.forName("slimeknights.tconstruct.library.utils.ToolBuilder", true, cl).getMethod("tryBuildTool", legacybridge.v1122.net.minecraft.util.NonNullList.class, String.class).invoke(null, parts, "showcase");
+                parts.add(ItemStack.field_190927_a);
+                stack = Class.forName("slimeknights.tconstruct.library.utils.ToolBuilder", true, cl).getMethod("tryBuildTool", NonNullList.class, String.class).invoke(null, parts, "showcase");
             }
-            return LegacyStacks.toModern((legacybridge.v1122.net.minecraft.item.ItemStack) stack);
+            return LegacyStacks.toModern((ItemStack) stack);
         } catch (ReflectiveOperationException | RuntimeException e) {
             LegacyBridgeMod.LOG.error("showcase: no Tinkers stack for {}", id, e);
             return null;

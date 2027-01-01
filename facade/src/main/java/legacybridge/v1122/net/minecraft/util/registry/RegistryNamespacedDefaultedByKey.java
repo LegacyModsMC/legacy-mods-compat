@@ -2,7 +2,6 @@
 package legacybridge.v1122.net.minecraft.util.registry;
 
 /** Namespaced registry where unknown keys/values resolve to the entry under a default key. */
-@SuppressWarnings({"all", "unchecked", "rawtypes"})
 public class RegistryNamespacedDefaultedByKey<K, V> extends RegistryNamespaced<K, V> {
     private final K defaultValueKey;
     private V defaultValue;

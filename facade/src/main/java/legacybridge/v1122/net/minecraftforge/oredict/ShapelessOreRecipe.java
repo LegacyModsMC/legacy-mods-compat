@@ -7,9 +7,9 @@ import legacybridge.v1122.net.minecraft.item.crafting.Ingredient;
 import legacybridge.v1122.net.minecraft.util.NonNullList;
 import legacybridge.v1122.net.minecraft.util.ResourceLocation;
 import legacybridge.v1122.net.minecraftforge.common.crafting.CraftingHelper;
+import legacybridge.v1122.net.minecraft.util.JsonUtils;
 
 /** Forge 1.12.2: a shapeless recipe whose ingredients are any Ingredient (ore names, items, stacks). */
-@SuppressWarnings({"all", "unchecked", "rawtypes"})
 public class ShapelessOreRecipe extends legacybridge.v1122.net.minecraftforge.registries.IForgeRegistryEntry.Impl implements legacybridge.v1122.net.minecraft.item.crafting.IRecipe {
     protected ItemStack output = ItemStack.field_190927_a;
     protected NonNullList<Ingredient> input = NonNullList.func_191196_a();
@@ -63,11 +63,11 @@ public class ShapelessOreRecipe extends legacybridge.v1122.net.minecraftforge.re
 
     /** The "forge:ore_shapeless" JSON recipe type. */
     public static ShapelessOreRecipe factory(legacybridge.v1122.net.minecraftforge.common.crafting.JsonContext context, com.google.gson.JsonObject json) {
-        String group = legacybridge.v1122.net.minecraft.util.JsonUtils.func_151219_a(json, "group", "");
+        String group = JsonUtils.func_151219_a(json, "group", "");
         NonNullList<Ingredient> ings = NonNullList.func_191196_a();
-        for (com.google.gson.JsonElement ele : legacybridge.v1122.net.minecraft.util.JsonUtils.func_151214_t(json, "ingredients")) ings.add(CraftingHelper.getIngredient(ele, context));
+        for (com.google.gson.JsonElement ele : JsonUtils.func_151214_t(json, "ingredients")) ings.add(CraftingHelper.getIngredient(ele, context));
         if (ings.isEmpty()) throw new com.google.gson.JsonParseException("No ingredients for shapeless recipe");
-        ItemStack result = CraftingHelper.getItemStack(legacybridge.v1122.net.minecraft.util.JsonUtils.func_152754_s(json, "result"), context);
+        ItemStack result = CraftingHelper.getItemStack(JsonUtils.func_152754_s(json, "result"), context);
         return new ShapelessOreRecipe(group.isEmpty() ? null : new ResourceLocation(group), ings, result);
     }
 }

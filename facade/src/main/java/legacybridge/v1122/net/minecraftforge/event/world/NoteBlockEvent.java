@@ -1,7 +1,6 @@
 package legacybridge.v1122.net.minecraftforge.event.world;
 
 /** Forge 1.12.2: a note block sounds. */
-@SuppressWarnings({"all", "unchecked", "rawtypes"})
 public class NoteBlockEvent extends BlockEvent {
     private int note;
     protected NoteBlockEvent() {}

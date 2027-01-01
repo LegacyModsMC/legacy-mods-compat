@@ -3,12 +3,11 @@ package legacybridge.v1122.net.minecraft.block.properties;
 
 import legacybridge.v1122.net.minecraft.util.EnumFacing;
 
-@SuppressWarnings({"all", "unchecked", "rawtypes"})
 public class PropertyDirection extends PropertyEnum<EnumFacing> {
     protected PropertyDirection(String name, java.util.Collection<EnumFacing> values) { super(name, EnumFacing.class, values); }
 
     /** create(name): all six faces */
-    public static PropertyDirection func_177714_a(java.lang.String p0) { return func_177712_a(p0, com.google.common.base.Predicates.alwaysTrue()); }
+    public static PropertyDirection func_177714_a(String p0) { return func_177712_a(p0, com.google.common.base.Predicates.alwaysTrue()); }
 
     /** create(name, filter) */
     public static PropertyDirection func_177712_a(String name, com.google.common.base.Predicate<EnumFacing> filter) {

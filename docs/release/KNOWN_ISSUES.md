@@ -9,6 +9,7 @@ What you may notice, mod by mod. Every mod in [MODS.md](MODS.md) works for norma
 
 ## All mods
 - **Looks:** drawing goes through the modern engine, so some items and blocks look a little different from 1.12.2.
+- **Look-at mods (Jade):** old mods' mobs show no health bar.
 - **Old worlds:** a 1.12.2 world can't be opened.
 - Mod items only know the 1.12.2 game: they may ignore blocks and items added since.
 
@@ -18,7 +19,7 @@ What you may notice, mod by mod. Every mod in [MODS.md](MODS.md) works for norma
 - **Gravitation Suite Classic and IC2 Classic:** their sounds are not checked.
 - **CompactSolars:** batteries left in a solar array are gone after a restart. That is the original mod's fault (1.12.2 did it too): take them out first.
 - **BuildCraft:** the builder, architect table and blueprints are not finished; a creative engine breaks with pink bits.
-- **ProjectE:** items newer than 1.12.2 have no EMC, unless a recipe gives them one.
+- **ProjectE:** items newer than 1.12.2 have no EMC, unless a recipe gives them one. A Dark Matter or Red Matter furnace may look wrong while it is lit.
 - **UniDict:** villager trades and ProjectE's philosopher's stone smelting are not unified.
 - **Chickens and Roost:** their settings files and death drops are not checked.
 - **Hatchery:** the crystals in the rooster window sit slightly off their slots. The mod draws them there itself.

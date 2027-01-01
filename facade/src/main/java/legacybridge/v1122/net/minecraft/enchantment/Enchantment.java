@@ -4,8 +4,9 @@ package legacybridge.v1122.net.minecraft.enchantment;
 
 import legacybridge.v1122.net.minecraft.util.ResourceLocation;
 import legacybridge.v1122.net.minecraft.util.registry.RegistryNamespaced;
+import java.util.Set;
+import legacybridge.v1122.net.minecraft.entity.EnumCreatureAttribute;
 
-@SuppressWarnings({"all", "unchecked", "rawtypes"})
 public abstract class Enchantment extends legacybridge.v1122.net.minecraftforge.registries.IForgeRegistryEntry.Impl {
     /** REGISTRY: enchantments by name and numeric id. shortcut: a mod's own get the next free numbers in registration order, not saved with the world (a stack in a world save keeps its modern name; only a number a mod saved itself could shift when the mods change). */
     public static final RegistryNamespaced field_185264_b = new RegistryNamespaced();
@@ -32,7 +33,7 @@ public abstract class Enchantment extends legacybridge.v1122.net.minecraftforge.
                 e.maxBase = Integer.parseInt(c[9].substring(1));
                 e.treasure = c[10].contains("T");
                 e.curse = c[10].contains("C");
-                e.conflicts = java.util.Set.of(c[11].split(","));
+                e.conflicts = Set.of(c[11].split(","));
                 ResourceLocation key = new ResourceLocation(c[1]);
                 e.setRegistryName(key);
                 field_185264_b.func_177775_a(Integer.parseInt(c[0]), key, e);
@@ -73,32 +74,31 @@ public abstract class Enchantment extends legacybridge.v1122.net.minecraftforge.
     public Enchantment func_77322_b(String name) { field_77350_z = name; return this; }
 
     /** calcDamageByCreature: the damage bonus against that kind of creature, as 1.12.2's EnchantmentDamage (0 for others). */
-    public float func_152376_a(int level, legacybridge.v1122.net.minecraft.entity.EnumCreatureAttribute creature) {
+    public float func_152376_a(int level, EnumCreatureAttribute creature) {
         if (!vanillaClass.equals("EnchantmentDamage")) return 0F;
         return switch (field_77350_z) {
             case "damage.all" -> 1.0F + Math.max(0, level - 1) * 0.5F;
-            case "damage.undead" -> creature == legacybridge.v1122.net.minecraft.entity.EnumCreatureAttribute.UNDEAD ? level * 2.5F : 0F;
-            case "damage.arthropods" -> creature == legacybridge.v1122.net.minecraft.entity.EnumCreatureAttribute.ARTHROPOD ? level * 2.5F : 0F;
+            case "damage.undead" -> creature == EnumCreatureAttribute.UNDEAD ? level * 2.5F : 0F;
+            case "damage.arthropods" -> creature == EnumCreatureAttribute.ARTHROPOD ? level * 2.5F : 0F;
             default -> 0F;
         };
     }
     /** getRarity */
-    public legacybridge.v1122.net.minecraft.enchantment.Enchantment.Rarity func_77324_c() { return legacyBridgeRarity; }
+    public Enchantment.Rarity func_77324_c() { return legacyBridgeRarity; }
     public enum Rarity {
         COMMON, UNCOMMON, RARE, VERY_RARE;
         /** getWeight */
         public int func_185270_a() { return new int[] {10, 5, 2, 1}[ordinal()]; }
     }
-    // ---- added by tools/stubgen --merge
-    public legacybridge.v1122.net.minecraft.enchantment.EnumEnchantmentType field_77351_y;
+    public EnumEnchantmentType field_77351_y;
     /** getMinEnchantability */
     public int func_77321_a(int p0) { return minBase + (p0 - 1) * minPerLevel; }
     /** getMaxEnchantability */
     public int func_77317_b(int p0) { return switch (maxKind) { case 'm' -> func_77321_a(p0) + maxBase; case 'd' -> 1 + p0 * 10 + maxBase; default -> maxBase; }; }
     /** isCompatibleWith */
-    public boolean func_191560_c(legacybridge.v1122.net.minecraft.enchantment.Enchantment p0) { return func_77326_a(p0) && p0.func_77326_a(this); }
+    public boolean func_191560_c(Enchantment p0) { return func_77326_a(p0) && p0.func_77326_a(this); }
     /** canApplyTogether */
-    protected boolean func_77326_a(legacybridge.v1122.net.minecraft.enchantment.Enchantment other) { return this != other && !conflicts.contains(legacyBridgePath(other)); }
+    protected boolean func_77326_a(Enchantment other) { return this != other && !conflicts.contains(legacyBridgePath(other)); }
     /** canApply: at the enchanting table, or by the anvil's extras */
     public boolean func_92089_a(legacybridge.v1122.net.minecraft.item.ItemStack p0) {
         var item = p0.func_77973_b();
@@ -120,10 +120,9 @@ public abstract class Enchantment extends legacybridge.v1122.net.minecraftforge.
     private int minBase = 11, minPerLevel = 10, maxBase = 5; // 1.12.2's defaults: from 1 + 10 x level, 5 wide
     private char maxKind = 'm';
     private boolean treasure, curse;
-    private java.util.Set<String> conflicts = java.util.Set.of();
+    private Set<String> conflicts = Set.of();
     private static String legacyBridgePath(Enchantment e) { return e.getRegistryName() == null ? "" : e.getRegistryName().func_110623_a(); }
-    // ---- added by tools/stubgen --merge
-    protected Enchantment(legacybridge.v1122.net.minecraft.enchantment.Enchantment.Rarity p0, legacybridge.v1122.net.minecraft.enchantment.EnumEnchantmentType p1, legacybridge.v1122.net.minecraft.inventory.EntityEquipmentSlot[] p2) { legacyBridgeRarity = p0; field_77351_y = p1; legacyBridgeSlots = p2; }
+    protected Enchantment(Enchantment.Rarity p0, EnumEnchantmentType p1, legacybridge.v1122.net.minecraft.inventory.EntityEquipmentSlot[] p2) { legacyBridgeRarity = p0; field_77351_y = p1; legacyBridgeSlots = p2; }
     /** The equipment it works from (applicableEquipmentTypes). */
     public legacybridge.v1122.net.minecraft.inventory.EntityEquipmentSlot[] legacyBridgeSlots = {};
 }

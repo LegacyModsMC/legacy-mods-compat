@@ -22,13 +22,13 @@ import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import legacybridge.v1122.net.minecraftforge.common.config.Configuration;
 
 /**
  * Forge 1.12.2's chunk tickets (IC2's chunk loader, BuildCraft's quarry, ChickenChunks): a mod asks for a ticket in a
  * world and forces chunks with it; a chunk stays loaded while any ticket holds it. Tickets are saved with their world, and
  * when it loads each mod gets its own back in its callback, which forces the chunks it still wants.
  */
-@SuppressWarnings({"all", "unchecked", "rawtypes"})
 public class ForgeChunkManager {
     /** 1.12.2's default limits. shortcut: only reported, never enforced (mods' own limits in getConfig aren't read) */
     private static final int MAX_TICKETS = 200, MAX_CHUNKS = 25, MAX_PLAYER_TICKETS = 500;
@@ -224,10 +224,10 @@ public class ForgeChunkManager {
         NORMAL, ENTITY;
     }
     public static void syncConfigDefaults() {}
-    private static legacybridge.v1122.net.minecraftforge.common.config.Configuration config;
+    private static Configuration config;
     /** getConfig: Forge's forgeChunkLoading.cfg, where mods add their own ticket limits. shortcut: the limits aren't enforced. */
-    public static synchronized legacybridge.v1122.net.minecraftforge.common.config.Configuration getConfig() {
-        if (config == null) config = new legacybridge.v1122.net.minecraftforge.common.config.Configuration(new java.io.File(legacybridge.facade.backend.Backend.Holder.get().configDir().toFile(), "forgeChunkLoading.cfg"));
+    public static synchronized Configuration getConfig() {
+        if (config == null) config = new Configuration(new java.io.File(legacybridge.facade.backend.Backend.Holder.get().configDir().toFile(), "forgeChunkLoading.cfg"));
         return config;
     }
 }

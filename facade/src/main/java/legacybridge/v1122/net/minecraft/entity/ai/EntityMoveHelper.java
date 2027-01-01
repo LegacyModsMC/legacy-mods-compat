@@ -1,12 +1,11 @@
 // Started as a GENERATED STUB (tools/stubgen); hand-implemented to 1.12.2 semantics (D21: mob AI).
 package legacybridge.v1122.net.minecraft.entity.ai;
 
-@SuppressWarnings({"all", "unchecked", "rawtypes"})
 public class EntityMoveHelper {
     public legacybridge.v1122.net.minecraft.entity.EntityLiving field_75648_a; // entity
     public double field_75646_b, field_75647_c, field_75644_d; // posX, posY, posZ
     public double field_75645_e; // speed
-    public legacybridge.v1122.net.minecraft.entity.ai.EntityMoveHelper.Action field_188491_h = Action.WAIT;
+    public EntityMoveHelper.Action field_188491_h = Action.WAIT;
     public EntityMoveHelper(legacybridge.v1122.net.minecraft.entity.EntityLiving entity) {
         field_75648_a = entity;
         field_75646_b = entity.field_70165_t; field_75647_c = entity.field_70163_u; field_75644_d = entity.field_70161_v;
@@ -40,7 +39,6 @@ public class EntityMoveHelper {
         return from + Math.max(-max, Math.min(max, d));
     }
     public enum Action { WAIT, MOVE_TO, STRAFE, JUMPING; }
-    // ---- added by tools/stubgen --merge
     public double func_179917_d() {
         return field_75646_b; // getX
     }
@@ -50,7 +48,6 @@ public class EntityMoveHelper {
     public double func_179918_f() {
         return field_75644_d; // getZ
     }
-    // ---- added by tools/stubgen --merge
     public float field_188489_f;
     public float field_188490_g;
 }

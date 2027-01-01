@@ -19,6 +19,7 @@ import legacybridge.v1122.net.minecraft.enchantment.EnumEnchantmentType;
 import legacybridge.v1122.net.minecraftforge.fml.common.registry.ForgeRegistries;
 import legacybridge.v1122.net.minecraft.nbt.NBTTagCompound;
 import legacybridge.v1122.net.minecraft.nbt.NBTTagList;
+import java.util.Map;
 
 /**
  * Enchantments across the bridge: a legacy stack's 1.12.2 "ench" list (id, lvl) and the modern stack's enchantments
@@ -84,13 +85,13 @@ final class LegacyEnchantments {
 
     // ---- mods' own enchantments: data-pack files with the rules their code gives
 
-    private static final java.util.Map<EnumEnchantmentType, List<String>> TODAY = java.util.Map.ofEntries( // the modern items of a 1.12.2 type, newer ones too
-            java.util.Map.entry(EnumEnchantmentType.ALL, List.of("#minecraft:enchantable/durability")), java.util.Map.entry(EnumEnchantmentType.BREAKABLE, List.of("#minecraft:enchantable/durability")),
-            java.util.Map.entry(EnumEnchantmentType.ARMOR, List.of("#minecraft:enchantable/armor")), java.util.Map.entry(EnumEnchantmentType.ARMOR_FEET, List.of("#minecraft:enchantable/foot_armor")),
-            java.util.Map.entry(EnumEnchantmentType.ARMOR_LEGS, List.of("#minecraft:enchantable/leg_armor")), java.util.Map.entry(EnumEnchantmentType.ARMOR_CHEST, List.of("#minecraft:enchantable/chest_armor")),
-            java.util.Map.entry(EnumEnchantmentType.ARMOR_HEAD, List.of("#minecraft:enchantable/head_armor")), java.util.Map.entry(EnumEnchantmentType.WEAPON, List.of("#minecraft:swords")),
-            java.util.Map.entry(EnumEnchantmentType.DIGGER, List.of("#minecraft:axes", "#minecraft:pickaxes", "#minecraft:shovels")), java.util.Map.entry(EnumEnchantmentType.FISHING_ROD, List.of("#minecraft:enchantable/fishing")),
-            java.util.Map.entry(EnumEnchantmentType.BOW, List.of("#minecraft:enchantable/bow")), java.util.Map.entry(EnumEnchantmentType.WEARABLE, List.of("#minecraft:enchantable/equippable")));
+    private static final Map<EnumEnchantmentType, List<String>> TODAY = Map.ofEntries( // the modern items of a 1.12.2 type, newer ones too
+            Map.entry(EnumEnchantmentType.ALL, List.of("#minecraft:enchantable/durability")), Map.entry(EnumEnchantmentType.BREAKABLE, List.of("#minecraft:enchantable/durability")),
+            Map.entry(EnumEnchantmentType.ARMOR, List.of("#minecraft:enchantable/armor")), Map.entry(EnumEnchantmentType.ARMOR_FEET, List.of("#minecraft:enchantable/foot_armor")),
+            Map.entry(EnumEnchantmentType.ARMOR_LEGS, List.of("#minecraft:enchantable/leg_armor")), Map.entry(EnumEnchantmentType.ARMOR_CHEST, List.of("#minecraft:enchantable/chest_armor")),
+            Map.entry(EnumEnchantmentType.ARMOR_HEAD, List.of("#minecraft:enchantable/head_armor")), Map.entry(EnumEnchantmentType.WEAPON, List.of("#minecraft:swords")),
+            Map.entry(EnumEnchantmentType.DIGGER, List.of("#minecraft:axes", "#minecraft:pickaxes", "#minecraft:shovels")), Map.entry(EnumEnchantmentType.FISHING_ROD, List.of("#minecraft:enchantable/fishing")),
+            Map.entry(EnumEnchantmentType.BOW, List.of("#minecraft:enchantable/bow")), Map.entry(EnumEnchantmentType.WEARABLE, List.of("#minecraft:enchantable/equippable")));
 
     /** shortcut: the levels and rules only; a mod class's own damage or protection sums (calcDamageByCreature, calcModifierDamage, onEntityDamaged) don't reach the modern hit, add them when a mod's enchantment has some. */
     static void write(Path dir) throws IOException {

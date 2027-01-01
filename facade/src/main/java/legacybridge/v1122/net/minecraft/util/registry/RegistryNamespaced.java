@@ -4,7 +4,6 @@ package legacybridge.v1122.net.minecraft.util.registry;
 import java.util.*;
 
 /** Key <-> value with numeric ids (1.12.2 used these for block/item ids). */
-@SuppressWarnings({"all", "unchecked", "rawtypes"})
 public class RegistryNamespaced<K, V> extends RegistrySimple<K, V> implements legacybridge.v1122.net.minecraft.util.IObjectIntIterable<V> {
     /** underlyingIntegerMap */
     public final legacybridge.v1122.net.minecraft.util.IntIdentityHashBiMap<V> field_148759_a = new legacybridge.v1122.net.minecraft.util.IntIdentityHashBiMap<>(256);

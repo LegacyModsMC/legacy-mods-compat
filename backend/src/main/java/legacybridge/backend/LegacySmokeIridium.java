@@ -11,6 +11,8 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.TreeMap;
+import legacybridge.v1122.net.minecraft.item.ItemStack;
+import net.minecraft.server.MinecraftServer;
 
 /**
  * Iridium Source 2.0.1 (platinum ore -> iridium through IC2 machines), through its own code: platinum ore generates
@@ -26,12 +28,12 @@ final class LegacySmokeIridium {
     private static final String NS = "iridiumsource";
     private static final Map<net.minecraft.resources.ResourceKey<Level>, int[]> AREAS = new LinkedHashMap<>();
     private static MinecraftServerHolder holder;
-    private record MinecraftServerHolder(net.minecraft.server.MinecraftServer server) {}
+    private record MinecraftServerHolder(MinecraftServer server) {}
     private static final List<String> failed = new ArrayList<>();
 
     private static Identifier id(String path) { return Identifier.fromNamespaceAndPath(NS, path); }
 
-    static void run(net.minecraft.server.MinecraftServer server) {
+    static void run(MinecraftServer server) {
         if (BuiltInRegistries.ITEM.getOptional(id("platina_190")).isEmpty()) { RESULT.put("status", "ok"); RESULT.put("note", "skipped: Iridium Source not loaded"); return; }
         holder = new MinecraftServerHolder(server);
         try {
@@ -73,14 +75,14 @@ final class LegacySmokeIridium {
 
     // ---- recipes
 
-    private static String name(legacybridge.v1122.net.minecraft.item.ItemStack s) { return LegacySmokeRecipes.stackName(LegacyStacks.toModern(s)); }
+    private static String name(ItemStack s) { return LegacySmokeRecipes.stackName(LegacyStacks.toModern(s)); }
 
-    private static legacybridge.v1122.net.minecraft.item.ItemStack stack(String path) {
+    private static ItemStack stack(String path) {
         return LegacyStacks.toLegacy(new net.minecraft.world.item.ItemStack(BuiltInRegistries.ITEM.getValue(id(path))));
     }
 
     /** What an IC2 machine manager makes of one input: "outputs ... meta ..." or "no recipe". */
-    private static String machine(Object manager, legacybridge.v1122.net.minecraft.item.ItemStack in) throws ReflectiveOperationException {
+    private static String machine(Object manager, ItemStack in) throws ReflectiveOperationException {
         Class<?> api = Class.forName("ic2.api.recipe.IMachineRecipeManager", true, manager.getClass().getClassLoader());
         Object res = api.getMethod("apply", Object.class, boolean.class).invoke(manager, in, false);
         if (res == null) return "no recipe";
@@ -88,7 +90,7 @@ final class LegacySmokeIridium {
         Object recipe = res.getClass().getMethod("getRecipe").invoke(res);
         Object meta = recipe.getClass().getMethod("getMetaData").invoke(recipe);
         List<String> names = new ArrayList<>();
-        for (Object o : (Iterable<?>) outputs) names.add(name((legacybridge.v1122.net.minecraft.item.ItemStack) o));
+        for (Object o : (Iterable<?>) outputs) names.add(name((ItemStack) o));
         return names + " meta " + meta;
     }
 
@@ -128,7 +130,7 @@ final class LegacySmokeIridium {
 
     // ---- world generation
 
-    private static void worldgenStart(net.minecraft.server.MinecraftServer server) {
+    private static void worldgenStart(MinecraftServer server) {
         int base = 3000 + (int) (System.currentTimeMillis() / 1000 % 100000) * 4; // a new spot each run: the smoke world is kept
         record Spot(net.minecraft.resources.ResourceKey<Level> dim, int cx, int cz) {}
         // the end's ground is the main island around 0,0 (chunks 0..2 are inside it); the others are fresh

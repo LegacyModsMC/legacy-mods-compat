@@ -1,9 +1,8 @@
-// GENERATED STUB by tools/stubgen from the 1.12.2 API surface used by the target mods.
-// Edit freely: stubgen never overwrites an existing file. Unimplemented members call Stub.hit(...).
 package legacybridge.v1122.net.minecraft.entity.passive;
 
-@SuppressWarnings({"all", "unchecked", "rawtypes"})
-public class EntityChicken extends legacybridge.v1122.net.minecraft.entity.passive.EntityAnimal {
+import legacybridge.v1122.net.minecraft.init.Items;
+
+public class EntityChicken extends EntityAnimal {
     protected EntityChicken() {}
     public EntityChicken(legacybridge.v1122.net.minecraft.world.World world) { super(world); func_70105_a(0.4F, 0.7F); field_70887_j = field_70146_Z.nextInt(6000) + 6000; }
     // ---- 1.12.2's chicken: its goals, attributes and seeds (D21: mob AI). shortcut: no vanilla egg laying
@@ -40,15 +39,14 @@ public class EntityChicken extends legacybridge.v1122.net.minecraft.entity.passi
     /** isBreedingItem: the seeds that tempt it */
     @Override public boolean func_70877_b(legacybridge.v1122.net.minecraft.item.ItemStack stack) { return stack != null && !stack.func_190926_b() && new SeedSet().contains(stack.func_77973_b()); }
     /** createChild */
-    public legacybridge.v1122.net.minecraft.entity.passive.EntityChicken func_90011_a(legacybridge.v1122.net.minecraft.entity.EntityAgeable mate) { return new EntityChicken(field_70170_p); }
+    public EntityChicken func_90011_a(legacybridge.v1122.net.minecraft.entity.EntityAgeable mate) { return new EntityChicken(field_70170_p); }
     /** TEMPTATION_ITEMS, read when asked (the Items fields are filled after this class may load) */
     private static final class SeedSet extends java.util.AbstractSet<Object> {
-        private static java.util.List<Object> items() { return java.util.Arrays.asList(legacybridge.v1122.net.minecraft.init.Items.field_151014_N, legacybridge.v1122.net.minecraft.init.Items.field_151081_bc, legacybridge.v1122.net.minecraft.init.Items.field_151080_bb, legacybridge.v1122.net.minecraft.init.Items.field_185163_cU); }
+        private static java.util.List<Object> items() { return java.util.Arrays.asList(Items.field_151014_N, Items.field_151081_bc, Items.field_151080_bb, Items.field_185163_cU); }
         @Override public boolean contains(Object o) { return o != null && items().contains(o); }
         @Override public java.util.Iterator<Object> iterator() { return items().iterator(); }
         @Override public int size() { return 4; }
     }
-    // ---- added by tools/stubgen --merge
     public float field_70889_i = 1.0F;
     public float field_70886_e;
     public float field_70883_f;

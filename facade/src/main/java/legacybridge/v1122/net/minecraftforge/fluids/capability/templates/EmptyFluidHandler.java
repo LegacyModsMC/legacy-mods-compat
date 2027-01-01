@@ -4,7 +4,6 @@ package legacybridge.v1122.net.minecraftforge.fluids.capability.templates;
 import legacybridge.v1122.net.minecraftforge.fluids.FluidStack;
 import legacybridge.v1122.net.minecraftforge.fluids.capability.IFluidTankProperties;
 
-@SuppressWarnings({"all", "unchecked", "rawtypes"})
 public class EmptyFluidHandler implements legacybridge.v1122.net.minecraftforge.fluids.capability.IFluidHandler, legacybridge.v1122.net.minecraftforge.fluids.IFluidTank {
     public static final IFluidTankProperties[] EMPTY_TANK_PROPERTIES_ARRAY = new IFluidTankProperties[0];
     public static final EmptyFluidHandler INSTANCE = new EmptyFluidHandler();

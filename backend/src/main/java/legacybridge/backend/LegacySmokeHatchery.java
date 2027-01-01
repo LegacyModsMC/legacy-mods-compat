@@ -24,6 +24,9 @@ import java.util.Map;
 
 import static legacybridge.backend.LegacySmokeTools.call;
 import static legacybridge.backend.LegacySmokeTools.field;
+import legacybridge.v1122.net.minecraft.init.Items;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.Entity;
 
 /**
  * Hatchery 2.2.2 through its own code: the game's own chickens breeding with the mod's behaviour (they drop a hatchery egg,
@@ -67,9 +70,10 @@ final class LegacySmokeHatchery {
     }
 
     /** An empty walled pen on stone. */
+    private static final Chicken[] breeders = new Chicken[2];
     private static BlockPos pen(int x) {
         BlockPos at = new BlockPos(x, level.getMaxY() - 40, Z);
-        for (var e : level.getEntities((net.minecraft.world.entity.Entity) null, new AABB(at).inflate(8))) if (!(e instanceof net.minecraft.world.entity.player.Player)) e.discard();
+        for (var e : level.getEntities((Entity) null, new AABB(at).inflate(8))) if (!(e instanceof net.minecraft.world.entity.player.Player)) e.discard();
         for (int dx = -4; dx <= 4; dx++) for (int dz = -4; dz <= 4; dz++) for (int dy = -1; dy <= 3; dy++) {
             boolean wall = dy < 0 || dy < 2 && (Math.abs(dx) == 4 || Math.abs(dz) == 4);
             level.setBlockAndUpdate(at.offset(dx, dy, dz), (wall ? Blocks.STONE : Blocks.AIR).defaultBlockState());
@@ -89,14 +93,14 @@ final class LegacySmokeHatchery {
         return LegacySmokeMachines.place(level, p, item, (legacybridge.v1122.net.minecraft.item.ItemBlock) item.legacy(), 0, player(p.south(2)));
     }
 
-    private static net.minecraft.server.level.ServerPlayer player(BlockPos p) {
+    private static ServerPlayer player(BlockPos p) {
         var fake = net.neoforged.neoforge.common.util.FakePlayerFactory.get(level, new com.mojang.authlib.GameProfile(java.util.UUID.fromString("1e9ac4b0-0b0a-4b0a-9b0a-0b0a0b0a0f15"), "[LegacyBridgeHatchery]"));
         fake.setGameMode(net.minecraft.world.level.GameType.SURVIVAL);
         fake.setPos(p.getX() + 0.5, p.getY(), p.getZ() + 0.5);
         return fake;
     }
 
-    private static Object use(net.minecraft.server.level.ServerPlayer p, BlockPos on) {
+    private static Object use(ServerPlayer p, BlockPos on) {
         p.setShiftKeyDown(level.getBlockState(on).is(((LegacyBridgeBlockItem) BuiltInRegistries.ITEM.getValue(id("pen"))).getBlock())); // else the pen opens its window, as in 1.12.2
         return p.gameMode.useItemOn(p, level, p.getMainHandItem(), InteractionHand.MAIN_HAND, new BlockHitResult(Vec3.atCenterOf(on).add(0, 0.5, 0), Direction.UP, on, false));
     }
@@ -118,7 +122,7 @@ final class LegacySmokeHatchery {
     private static void setup() {
         step("breedSetup", () -> {
             breedPos = pen(3000);
-            for (int i = 0; i < 2; i++) chicken(breedPos.offset(i, 0, 0)).setInLove(null);
+            for (int i = 0; i < 2; i++) (breeders[i] = chicken(breedPos.offset(i, 0, 0))).setInLove(null);
             return null;
         });
         step("roosterSetup", () -> {
@@ -176,7 +180,7 @@ final class LegacySmokeHatchery {
         step("machineSetup", () -> {
             BlockPos m = pen(3080);
             shredder = place("shredder", m.offset(-3, 0, 0));
-            call(field(shredder, "inputInventory"), "setStackInSlot", 0, new ItemStack(legacybridge.v1122.net.minecraft.init.Items.field_151008_G, 4));
+            call(field(shredder, "inputInventory"), "setStackInSlot", 0, new ItemStack(Items.field_151008_G, 4));
             mixer = place("fertilizer_mixer", m.offset(-1, 0, 0));
             call(field(mixer, "inputInventory"), "setStackInSlot", 0, stack("chickenmanure", 4));
             call(field(mixer, "waterTank"), "fillInternal", new FluidStack(FluidRegistry.WATER, 4000), true);
@@ -189,7 +193,7 @@ final class LegacySmokeHatchery {
             eggMachine = LegacyWorlds.get(level).func_175625_s(new legacybridge.v1122.net.minecraft.util.math.BlockPos(m.getX() + 3, m.getY(), m.getZ()));
             if (eggMachine == null) return "the egg machine was not placed";
             var in = field(eggMachine, "inputInventory");
-            call(in, "setStackInSlot", field(eggMachine, "EggInSlot"), new ItemStack(legacybridge.v1122.net.minecraft.init.Items.field_151110_aK, 64));
+            call(in, "setStackInSlot", field(eggMachine, "EggInSlot"), new ItemStack(Items.field_151110_aK, 64));
             call(in, "setStackInSlot", field(eggMachine, "PlasticInSlot"), stack("plastic", 16));
             return null;
         });
@@ -197,6 +201,7 @@ final class LegacySmokeHatchery {
 
     static void tick() {
         if (level == null) return;
+        if (breeders[1] != null) breeders[1].setPos(breeders[1].getX(), breeders[1].getY(), breeders[0].getZ()); // see LegacySmokeChickens.tick
         if (!started) {
             for (int x = 3000; x <= 3080; x += 20) for (int dx = -5; dx <= 5; dx += 10) for (int dz = -5; dz <= 5; dz += 10)
                 if (!level.isPositionEntityTicking(new BlockPos(x + dx, 0, Z + dz)) || !level.areEntitiesLoaded(net.minecraft.world.level.ChunkPos.pack(new BlockPos(x + dx, 0, Z + dz)))) return;
@@ -270,17 +275,17 @@ final class LegacySmokeHatchery {
 
     // ---- showcase (-PshowcaseHatchery=true): SHOTS=10
     private static BlockPos showAt;
-    private static net.minecraft.world.entity.Entity showRooster;
+    private static Entity showRooster;
     /** Block, how far right of the middle and which row. */
     private static final Object[][] SHOW = {{"nest", -5, 0}, {"pen", -3, 0}, {"shredder", -1, 0}, {"fertilizer_mixer", 1, 0}, {"digester_generator", 3, 0}, {"feeder", -5, -3}, {"nursery_block", -3, -3}, {"manure_block", -1, -3}, {"fertilized_dirt", 1, -3}, {"shredder", 3, -3}};
 
     private static void put(Object te, String inventory, int slot, ItemStack st) throws ReflectiveOperationException { call(field(te, inventory), "setStackInSlot", slot, st); }
 
-    static void showcaseScene(net.minecraft.server.level.ServerPlayer sp) {
+    static void showcaseScene(ServerPlayer sp) {
         try {
             level = (ServerLevel) sp.level();
             showAt = (LegacyShowcase.center() != null ? LegacyShowcase.center() : sp.blockPosition()).offset(-30, 40, -30); // in the open: light
-            for (var e : level.getEntities((net.minecraft.world.entity.Entity) null, new AABB(showAt).inflate(16))) if (e != sp) e.discard();
+            for (var e : level.getEntities((Entity) null, new AABB(showAt).inflate(16))) if (e != sp) e.discard();
             for (int dx = -9; dx <= 9; dx++) for (int dz = -7; dz <= 7; dz++) for (int dy = -1; dy <= 4; dy++)
                 level.setBlock(showAt.offset(dx, dy, dz), (dy < 0 ? Blocks.STONE : Blocks.AIR).defaultBlockState(), 3);
             for (var b : SHOW) place((String) b[0], showAt.offset((int) b[1], 0, (int) b[2]));
@@ -290,8 +295,8 @@ final class LegacySmokeHatchery {
             fake.setItemInHand(InteractionHand.MAIN_HAND, LegacyStacks.toModern(stack("hatcheryegg", 1)));
             use(fake, showAt.offset(-5, 0, 0));
             call(show(1), "trySetEntity", LegacyMobView.of(chicken(showAt.offset(-3, 0, 0))));
-            put(show(1), "inventory", 0, new ItemStack(legacybridge.v1122.net.minecraft.init.Items.field_151008_G, 5));
-            put(show(2), "inputInventory", 0, new ItemStack(legacybridge.v1122.net.minecraft.init.Items.field_151008_G, 40));
+            put(show(1), "inventory", 0, new ItemStack(Items.field_151008_G, 5));
+            put(show(2), "inputInventory", 0, new ItemStack(Items.field_151008_G, 40));
             put(show(3), "inputInventory", 0, stack("chickenmanure", 30));
             call(field(show(3), "waterTank"), "fillInternal", new FluidStack(FluidRegistry.WATER, 4000), true);
             call(field(show(4), "fertlizerTank"), "fillInternal", new FluidStack(FluidRegistry.getFluid("liquid_fertilizer"), 3000), true);
@@ -302,9 +307,9 @@ final class LegacySmokeHatchery {
             r.func_70012_b(showAt.getX() + 1.5, showAt.getY(), showAt.getZ() + 2.5, 0F, 0F);
             call(r, "setSeeds", 20);
             world.func_72838_d(r);
-            showRooster = (net.minecraft.world.entity.Entity) r.legacyBridgeModern;
+            showRooster = (Entity) r.legacyBridgeModern;
             for (String n : new String[]{"hatcheryegg", "prize_egg", "animalnet", "sprayer"}) {
-                var it = new ItemEntity(level, showAt.getX() - 4 + 2.0 * java.util.List.of("hatcheryegg", "prize_egg", "animalnet", "sprayer").indexOf(n) + 0.5, showAt.getY(), showAt.getZ() + 3.5, LegacyStacks.toModern(stack(n, 1)), 0, 0, 0);
+                var it = new ItemEntity(level, showAt.getX() - 4 + 2.0 * List.of("hatcheryegg", "prize_egg", "animalnet", "sprayer").indexOf(n) + 0.5, showAt.getY(), showAt.getZ() + 3.5, LegacyStacks.toModern(stack(n, 1)), 0, 0, 0);
                 it.setNeverPickUp();
                 level.addFreshEntity(it);
             }
@@ -320,7 +325,7 @@ final class LegacySmokeHatchery {
     }
 
     /** 0-1: close-ups of the nest and pen, and of the rooster; then the windows of rooster, pen, shredder, mixer, generator and egg machine. */
-    static void showcaseTurn(net.minecraft.server.level.ServerPlayer sp, int which) {
+    static void showcaseTurn(ServerPlayer sp, int which) {
         try {
             LegacyMenus.closeLast(sp.getUUID());
             sp.closeContainer();

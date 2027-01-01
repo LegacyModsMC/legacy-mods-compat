@@ -1,7 +1,6 @@
 package legacybridge.v1122.net.minecraft.client.renderer.vertex;
 
 /** 1.12.2's vertex formats, element by element (CodeChickenLib's CCRenderState writes whatever the format lists). */
-@SuppressWarnings({"all", "unchecked", "rawtypes"})
 public class DefaultVertexFormats {
     public static final VertexFormatElement field_181713_m = new VertexFormatElement(0, VertexFormatElement.EnumType.FLOAT, VertexFormatElement.EnumUsage.POSITION, 3); // POSITION_3F
     public static final VertexFormatElement field_181714_n = new VertexFormatElement(0, VertexFormatElement.EnumType.UBYTE, VertexFormatElement.EnumUsage.COLOR, 4); // COLOR_4UB

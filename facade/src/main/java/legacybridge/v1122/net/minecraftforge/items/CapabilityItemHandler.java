@@ -1,12 +1,13 @@
 package legacybridge.v1122.net.minecraftforge.items;
 
+import legacybridge.v1122.net.minecraftforge.common.capabilities.Capability;
+
 /** Forge's item handler capability, registered with the capability manager as Forge did. */
-@SuppressWarnings({"all", "unchecked", "rawtypes"})
 public class CapabilityItemHandler {
     /** Forge's storage: the non-empty slots as a list of stacks with their "Slot". shortcut: no default instance (Forge's ItemStackHandler isn't in the facade yet). */
-    public static legacybridge.v1122.net.minecraftforge.common.capabilities.Capability ITEM_HANDLER_CAPABILITY = legacybridge.v1122.net.minecraftforge.common.capabilities.CapabilityManager.INSTANCE.legacyBridgeBuiltIn(IItemHandler.class,
-            new legacybridge.v1122.net.minecraftforge.common.capabilities.Capability.IStorage<IItemHandler>() {
-                public legacybridge.v1122.net.minecraft.nbt.NBTBase writeNBT(legacybridge.v1122.net.minecraftforge.common.capabilities.Capability<IItemHandler> c, IItemHandler h, legacybridge.v1122.net.minecraft.util.EnumFacing side) {
+    public static Capability ITEM_HANDLER_CAPABILITY = legacybridge.v1122.net.minecraftforge.common.capabilities.CapabilityManager.INSTANCE.legacyBridgeBuiltIn(IItemHandler.class,
+            new Capability.IStorage<IItemHandler>() {
+                public legacybridge.v1122.net.minecraft.nbt.NBTBase writeNBT(Capability<IItemHandler> c, IItemHandler h, legacybridge.v1122.net.minecraft.util.EnumFacing side) {
                     var list = new legacybridge.v1122.net.minecraft.nbt.NBTTagList();
                     for (int i = 0; i < h.getSlots(); i++) {
                         var s = h.getStackInSlot(i);
@@ -18,7 +19,7 @@ public class CapabilityItemHandler {
                     }
                     return list;
                 }
-                public void readNBT(legacybridge.v1122.net.minecraftforge.common.capabilities.Capability<IItemHandler> c, IItemHandler h, legacybridge.v1122.net.minecraft.util.EnumFacing side, legacybridge.v1122.net.minecraft.nbt.NBTBase nbt) {
+                public void readNBT(Capability<IItemHandler> c, IItemHandler h, legacybridge.v1122.net.minecraft.util.EnumFacing side, legacybridge.v1122.net.minecraft.nbt.NBTBase nbt) {
                     if (!(h instanceof IItemHandlerModifiable m) || !(nbt instanceof legacybridge.v1122.net.minecraft.nbt.NBTTagList list)) return;
                     for (int i = 0; i < m.getSlots(); i++) m.setStackInSlot(i, legacybridge.v1122.net.minecraft.item.ItemStack.field_190927_a);
                     for (int i = 0; i < list.func_74745_c(); i++) {

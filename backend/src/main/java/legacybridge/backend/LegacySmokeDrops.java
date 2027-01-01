@@ -8,6 +8,8 @@ import net.minecraft.world.level.block.Blocks;
 
 import java.util.LinkedHashMap;
 import java.util.Map;
+import net.minecraft.world.entity.item.ItemEntity;
+import net.minecraft.world.phys.AABB;
 
 /**
  * Contents of legacy containers drop exactly once when a player breaks them (breakBlock now runs for tile entity blocks too, so a
@@ -58,15 +60,15 @@ final class LegacySmokeDrops {
             var coal = new legacybridge.v1122.net.minecraft.item.ItemStack(legacybridge.v1122.net.minecraft.init.Items.field_151044_h, n);
             setSlot(te, coal);
             var coalItem = LegacyStacks.toModern(coal).getItem();
-            for (var e : level.getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class, new net.minecraft.world.phys.AABB(pos).inflate(6))) e.discard();
+            for (var e : level.getEntitiesOfClass(ItemEntity.class, new AABB(pos).inflate(6))) e.discard();
             boolean broke = fake.gameMode.destroyBlock(pos);
             int got = 0;
             var other = new java.util.ArrayList<String>();
-            for (var e : level.getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class, new net.minecraft.world.phys.AABB(pos).inflate(2))) {
+            for (var e : level.getEntitiesOfClass(ItemEntity.class, new AABB(pos).inflate(2))) {
                 if (e.getItem().is(coalItem)) got += e.getItem().getCount(); else other.add(e.getItem().toString());
                 e.discard();
             }
-            RESULT.put(name, (got == n ? "" : "FAIL ") + "destroyBlock " + broke + ", coal dropped " + got + " (want " + n + "), other drops " + other + ", block now " + level.getBlockState(pos).getBlock() + ", tool ok " + fake.hasCorrectToolForDrops(bi.getBlock().defaultBlockState()) + ", items far " + level.getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class, new net.minecraft.world.phys.AABB(pos).inflate(40)).size());
+            RESULT.put(name, (got == n ? "" : "FAIL ") + "destroyBlock " + broke + ", coal dropped " + got + " (want " + n + "), other drops " + other + ", block now " + level.getBlockState(pos).getBlock() + ", tool ok " + fake.hasCorrectToolForDrops(bi.getBlock().defaultBlockState()) + ", items far " + level.getEntitiesOfClass(ItemEntity.class, new AABB(pos).inflate(40)).size());
         } catch (Throwable t) {
             RESULT.put(name, "FAIL " + t);
         }

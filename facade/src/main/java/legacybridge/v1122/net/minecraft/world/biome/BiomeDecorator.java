@@ -1,5 +1,3 @@
-// GENERATED STUB by tools/stubgen from the 1.12.2 API surface used by the target mods.
-// Edit freely: stubgen never overwrites an existing file. Unimplemented members call Stub.hit(...).
 package legacybridge.v1122.net.minecraft.world.biome;
 
 import legacybridge.v1122.net.minecraft.block.BlockFlower.EnumFlowerType;
@@ -7,8 +5,8 @@ import legacybridge.v1122.net.minecraft.block.state.IBlockState;
 import legacybridge.v1122.net.minecraft.init.Blocks;
 import legacybridge.v1122.net.minecraft.util.math.BlockPos;
 import legacybridge.v1122.net.minecraft.world.World;
+import java.util.Random;
 
-@SuppressWarnings({"all", "unchecked", "rawtypes"})
 public class BiomeDecorator {
     public int field_76833_y; // waterlilyPerChunk
     public int field_76832_z; // treesPerChunk
@@ -22,7 +20,7 @@ public class BiomeDecorator {
      * genDecorations for a mod's biome: its trees, flowers, grass and mushrooms, 1.12.2's counts and spots.
      * shortcut: no water lilies, reeds, cactus or pumpkins; ores, lakes and springs come from the modern biome file.
      */
-    void legacyBridgeDecorate(World world, java.util.Random rand, Biome biome, BlockPos chunk) {
+    void legacyBridgeDecorate(World world, Random rand, Biome biome, BlockPos chunk) {
         int trees = field_76832_z + (rand.nextFloat() < 0.1F ? 1 : 0); // extraTreeChance
         for (int i = 0; i < trees; i++) {
             var tree = biome.func_150567_a(rand);
@@ -44,10 +42,10 @@ public class BiomeDecorator {
         }
     }
 
-    private static BlockPos spot(java.util.Random rand, BlockPos chunk) { return chunk.func_177982_a(rand.nextInt(16) + 8, 0, rand.nextInt(16) + 8); }
+    private static BlockPos spot(Random rand, BlockPos chunk) { return chunk.func_177982_a(rand.nextInt(16) + 8, 0, rand.nextInt(16) + 8); }
 
     /** 1.12.2's random height up to a little above the ground, so part of the tries land on the surface; null over a hole. */
-    private static BlockPos anyHeight(World world, java.util.Random rand, BlockPos chunk) {
+    private static BlockPos anyHeight(World world, Random rand, BlockPos chunk) {
         BlockPos top = world.func_175645_m(spot(rand, chunk));
         int y = top.func_177956_o() + 32;
         return y > 0 ? new BlockPos(top.func_177958_n(), rand.nextInt(y), top.func_177952_p()) : null;
@@ -59,7 +57,7 @@ public class BiomeDecorator {
     }
 
     /** WorldGenFlowers/WorldGenBush: 64 tries around a spot, on grass or dirt. */
-    private static void scatter(World world, java.util.Random rand, BlockPos at, IBlockState plant) {
+    private static void scatter(World world, Random rand, BlockPos at, IBlockState plant) {
         for (int i = 0; i < 64; i++) legacyBridgePlant(world, at.func_177982_a(rand.nextInt(8) - rand.nextInt(8), rand.nextInt(4) - rand.nextInt(4), rand.nextInt(8) - rand.nextInt(8)), plant);
     }
 
@@ -69,15 +67,7 @@ public class BiomeDecorator {
         var soil = world.func_180495_p(p.func_177977_b()).func_177230_c();
         return (soil == Blocks.field_150349_c || soil == Blocks.field_150346_d) && world.func_180501_a(p, plant, 2);
     }
-    // ---- added by tools/stubgen --merge
     public boolean field_185425_a;
-    public legacybridge.v1122.net.minecraft.util.math.BlockPos field_180294_c;
-    public void func_180292_a(legacybridge.v1122.net.minecraft.world.World p0, java.util.Random p1, legacybridge.v1122.net.minecraft.world.biome.Biome p2, legacybridge.v1122.net.minecraft.util.math.BlockPos p3) {
-        legacybridge.facade.Stub.hit("BiomeDecorator.func_180292_a(Lnet/minecraft/world/World;Ljava/util/Random;Lnet/minecraft/world/biome/Biome;Lnet/minecraft/util/math/BlockPos;)V");
-    }
-    protected void func_150513_a(legacybridge.v1122.net.minecraft.world.biome.Biome p0, legacybridge.v1122.net.minecraft.world.World p1, java.util.Random p2) {
-        legacybridge.facade.Stub.hit("BiomeDecorator.func_150513_a(Lnet/minecraft/world/biome/Biome;Lnet/minecraft/world/World;Ljava/util/Random;)V");
-    }
-    // ---- added by tools/stubgen --merge
+    public BlockPos field_180294_c;
     public boolean field_76808_K = true; // generateFalls
 }

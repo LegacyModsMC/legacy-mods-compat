@@ -18,7 +18,6 @@ import legacybridge.v1122.net.minecraft.util.math.BlockPos;
 import legacybridge.v1122.net.minecraft.world.IBlockAccess;
 import legacybridge.v1122.net.minecraft.world.World;
 
-@SuppressWarnings({"all", "unchecked", "rawtypes"})
 public class BlockTrapDoor extends Block {
     public static PropertyDirection field_176284_a = BlockHorizontal.field_185512_D;
     public static PropertyBool field_176283_b = PropertyBool.func_177716_a("open");

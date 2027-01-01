@@ -9,6 +9,8 @@ import net.minecraft.resources.Identifier;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.component.CustomData;
 import java.util.Map;
+import legacybridge.v1122.net.minecraft.nbt.NBTTagCompound;
+import net.minecraft.world.item.Item;
 
 /**
  * Legacy (1.12.2) item stacks <-> modern ones (D17). Bridged items carry their metadata as custom model
@@ -17,10 +19,10 @@ import java.util.Map;
 final class LegacyStacks {
     private LegacyStacks() {}
 
-    private static final java.util.Map<net.minecraft.world.item.Item, Integer> LEVELS = new java.util.concurrent.ConcurrentHashMap<>();
+    private static final Map<Item, Integer> LEVELS = new java.util.concurrent.ConcurrentHashMap<>();
 
     /** How many charge-level models the item has (0 if none). */
-    private static int levels(net.minecraft.world.item.Item modern) {
+    private static int levels(Item modern) {
         return LEVELS.computeIfAbsent(modern, m -> {
             Identifier id = BuiltInRegistries.ITEM.getKey(m);
             return LegacyContent.levelModels(id.getNamespace(), id.getPath()).size();
@@ -30,7 +32,7 @@ final class LegacyStacks {
     static ItemStack toModern(legacybridge.v1122.net.minecraft.item.ItemStack l) {
         if (l == null || l.func_190926_b()) return ItemStack.EMPTY;
         var item = l.func_77973_b();
-        net.minecraft.world.item.Item modern = LegacyRegistration.modernItem(item);
+        Item modern = LegacyRegistration.modernItem(item);
         ItemStack out;
         if (modern != null) {
             int levels = levels(modern);
@@ -83,7 +85,7 @@ final class LegacyStacks {
         }
         var out = new legacybridge.v1122.net.minecraft.item.ItemStack(item, m.getCount(), meta);
         CustomData data = m.get(DataComponents.CUSTOM_DATA);
-        if (data != null) out.func_77982_d((legacybridge.v1122.net.minecraft.nbt.NBTTagCompound) LegacyNbt.toLegacy(data.copyTag()));
+        if (data != null) out.func_77982_d((NBTTagCompound) LegacyNbt.toLegacy(data.copyTag()));
         LegacyEnchantments.toLegacy(m, out);
         if (!LegacyExtras.pack(m, out)) return null;
         var name = m.get(DataComponents.CUSTOM_NAME);
@@ -92,7 +94,7 @@ final class LegacyStacks {
     }
 
     /** 1.12.2 keeps a stack's given name in its NBT (display.Name), today it is a component: moves it there, returns the tag without it (null when nothing is left). */
-    private static legacybridge.v1122.net.minecraft.nbt.NBTTagCompound named(legacybridge.v1122.net.minecraft.nbt.NBTTagCompound tag, ItemStack out) {
+    private static NBTTagCompound named(NBTTagCompound tag, ItemStack out) {
         if (tag == null || !tag.func_150297_b("display", 10) || !tag.func_74775_l("display").func_150297_b("Name", 8)) return tag;
         String name = tag.func_74775_l("display").func_74779_i("Name");
         var styled = out.get(DataComponents.CUSTOM_NAME); // came through LegacyExtras with its colours
@@ -112,7 +114,7 @@ final class LegacyStacks {
      * tags (c:ingots/copper -> ingotCopper -> IC2's copper ingot). Null if none: such items can't go into legacy code.
      */
     private static legacybridge.v1122.net.minecraft.item.ItemStack byOreName(ItemStack m) {
-        for (var tag : (Iterable<net.minecraft.tags.TagKey<net.minecraft.world.item.Item>>) m.typeHolder().tags()::iterator) {
+        for (var tag : (Iterable<net.minecraft.tags.TagKey<Item>>) m.typeHolder().tags()::iterator) {
             var id = tag.location();
             if (!id.getNamespace().equals("c")) continue;
             String[] parts = id.getPath().split("/");

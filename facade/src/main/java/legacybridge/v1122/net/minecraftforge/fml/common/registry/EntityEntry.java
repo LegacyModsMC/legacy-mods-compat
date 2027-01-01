@@ -2,7 +2,8 @@
 // RegistryEvent.Register<EntityEntry> and register through EntityRegistry.registerModEntity.
 package legacybridge.v1122.net.minecraftforge.fml.common.registry;
 
-@SuppressWarnings({"all", "unchecked", "rawtypes"})
+import legacybridge.v1122.net.minecraft.entity.EntityList;
+
 public class EntityEntry extends legacybridge.v1122.net.minecraftforge.registries.IForgeRegistryEntry.Impl {
     private final Class cls;
     private final String name;
@@ -14,11 +15,11 @@ public class EntityEntry extends legacybridge.v1122.net.minecraftforge.registrie
 
     public Class getEntityClass() { return cls; }
     public String getName() { return name; }
-    private legacybridge.v1122.net.minecraft.entity.EntityList.EntityEggInfo egg;
-    public legacybridge.v1122.net.minecraft.entity.EntityList.EntityEggInfo getEgg() {
+    private EntityList.EntityEggInfo egg;
+    public EntityList.EntityEggInfo getEgg() {
         return egg;
     }
-    public void setEgg(legacybridge.v1122.net.minecraft.entity.EntityList.EntityEggInfo p0) {
+    public void setEgg(EntityList.EntityEggInfo p0) {
         egg = p0;
     }
 }

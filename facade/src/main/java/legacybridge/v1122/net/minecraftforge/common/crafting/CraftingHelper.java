@@ -17,12 +17,12 @@ import java.util.*;
 import java.util.function.BiFunction;
 import java.util.function.BooleanSupplier;
 import java.util.function.Function;
+import legacybridge.v1122.net.minecraftforge.fml.common.Loader;
 
 /**
  * Forge 1.12.2's recipe helpers: ingredients from objects and JSON, the shaped-recipe argument parser, and
  * loading each mod's assets/&lt;modid&gt;/recipes/*.json (with _constants.json and _factories.json) into the recipe registry.
  */
-@SuppressWarnings({"all", "unchecked", "rawtypes"})
 public class CraftingHelper {
     private static final org.apache.logging.log4j.Logger LOG = org.apache.logging.log4j.LogManager.getLogger("LegacyBridge");
     private static final Gson GSON = new GsonBuilder().setPrettyPrinting().disableHtmlEscaping().create();
@@ -34,7 +34,7 @@ public class CraftingHelper {
         // Forge's built-in conditions
         registerC("forge:mod_loaded", (ctx, json) -> {
             String modid = JsonUtils.func_151200_h(json, "modid");
-            return () -> legacybridge.v1122.net.minecraftforge.fml.common.Loader.isModLoaded(modid);
+            return () -> Loader.isModLoaded(modid);
         });
         registerC("minecraft:item_exists", (ctx, json) -> {
             String itemName = ctx.appendModId(JsonUtils.func_151200_h(json, "item"));
@@ -282,7 +282,7 @@ public class CraftingHelper {
      * Forge fired the recipe RegistryEvent straight after; the bridge's lifecycle does (LegacyLifecycle).
      */
     public static void loadRecipes(boolean revertFrozen) {
-        var loader = legacybridge.v1122.net.minecraftforge.fml.common.Loader.instance();
+        var loader = Loader.instance();
         ModContainer old = loader.activeModContainer();
         loader.setActiveModContainer(null);
         List<ModContainer> mods = new ArrayList<>();
@@ -332,7 +332,7 @@ public class CraftingHelper {
             }
             return true;
         }, (root, file) -> {
-            var loader = legacybridge.v1122.net.minecraftforge.fml.common.Loader.instance();
+            var loader = Loader.instance();
             loader.setActiveModContainer(mod);
             String relative = root.relativize(file).toString();
             if (!relative.endsWith(".json") || relative.startsWith("_")) return true;

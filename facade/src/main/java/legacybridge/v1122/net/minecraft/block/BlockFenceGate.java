@@ -16,7 +16,6 @@ import legacybridge.v1122.net.minecraft.util.math.BlockPos;
 import legacybridge.v1122.net.minecraft.world.IBlockAccess;
 import legacybridge.v1122.net.minecraft.world.World;
 
-@SuppressWarnings({"all", "unchecked", "rawtypes"})
 public class BlockFenceGate extends BlockHorizontal {
     public static PropertyBool field_176466_a = PropertyBool.func_177716_a("open");
     public static PropertyBool field_176465_b = PropertyBool.func_177716_a("powered");
@@ -54,6 +53,8 @@ public class BlockFenceGate extends BlockHorizontal {
         boolean powered = world.func_175640_z(pos);
         if (powered != (Boolean) state.func_177229_b(field_176465_b)) world.func_180501_a(pos, state.func_177226_a(field_176465_b, powered).func_177226_a(field_176466_a, powered), 2);
     }
+    /** isPassable */
+    @Override public boolean func_176205_b(IBlockAccess world, BlockPos pos) { return (Boolean) world.func_180495_p(pos).func_177229_b(field_176466_a); }
     private static boolean alongX(IBlockState s) { return ((EnumFacing) s.func_177229_b(field_185512_D)).func_176740_k() == EnumFacing.Axis.Z; }
     @Override public AxisAlignedBB func_185496_a(IBlockState s, IBlockAccess world, BlockPos pos) {
         return alongX(s) ? new AxisAlignedBB(0, 0, 0.375, 1, 1, 0.625) : new AxisAlignedBB(0.375, 0, 0, 0.625, 1, 1);

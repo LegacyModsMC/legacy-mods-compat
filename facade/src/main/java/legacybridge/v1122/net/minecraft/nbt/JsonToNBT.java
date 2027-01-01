@@ -4,7 +4,6 @@ package legacybridge.v1122.net.minecraft.nbt;
  * 1.12.2's JsonToNBT: SNBT text -> tags ({id:1b,list:[1,2],name:"x"}, typed number suffixes b s l f d, true/false as bytes,
  * [B;..] and [I;..] arrays). shortcut: no [L;..] arrays (1.12.2 has none); the list's element type is the first element's, as 1.12.2.
  */
-@SuppressWarnings({"all", "unchecked", "rawtypes"})
 public class JsonToNBT {
     private final String s;
     private int i;

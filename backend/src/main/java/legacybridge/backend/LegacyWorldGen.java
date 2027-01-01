@@ -34,6 +34,11 @@ final class LegacyWorldGen {
         if (chunk.getData(PENDING)) synchronized (QUEUE) { QUEUE.computeIfAbsent(level, k -> new LinkedHashSet<>()).add(chunk.getPos()); }
     }
 
+    /** Really gone: its saved mark brings it back with the next Load. */
+    static void onChunkUnload(ChunkEvent.Unload e) {
+        if (e.getLevel() instanceof ServerLevel level) unqueue(level, e.getChunk().getPos());
+    }
+
     static void tick(ServerLevel level) {
         // a snapshot: generating a chunk loads neighbours, whose Load events add to the queue while we walk it
         List<ChunkPos> q;
@@ -42,7 +47,7 @@ final class LegacyWorldGen {
         for (ChunkPos p : q) {
             if (done >= PER_TICK) break;
             var chunk = level.getChunkSource().getChunkNow(p.x(), p.z());
-            if (chunk == null) { unqueue(level, p); continue; } // unloaded: its saved mark brings it back next time
+            if (chunk == null) continue; // out of reach for now: it may come back without a Load event, so only onChunkUnload takes it off
             // all 8 neighbours fully loaded: populate writes into x..x+1 and the game's shape updates read one block further; a chunk still
             // generating would make this (server) thread wait for a worker that needs the legacy generator lock populate holds (deadlock, 19 Dec)
             if (!around(level, p)) continue;
@@ -69,6 +74,14 @@ final class LegacyWorldGen {
             var chunk = level.getChunk(at.x() + dx, at.z() + dz);
             if (chunk.getData(PENDING)) populate(level, chunk);
         }
+    }
+
+    /** The chunk made and populated if it isn't yet, and kept loaded a while with its neighbours (15 s): a mod that asks for one asks for the next beside it soon. */
+    static void provide(ServerLevel level, ChunkPos at) {
+        var chunk = level.getChunkSource().getChunkNow(at.x(), at.z());
+        if (chunk != null && !chunk.getData(PENDING)) return;
+        level.getChunkSource().addTicketWithRadius(net.minecraft.server.level.TicketType.PORTAL, at, 2);
+        populateNow(level, at);
     }
 
     private static void unqueue(ServerLevel level, ChunkPos p) { synchronized (QUEUE) { var set = QUEUE.get(level); if (set != null) set.remove(p); } }

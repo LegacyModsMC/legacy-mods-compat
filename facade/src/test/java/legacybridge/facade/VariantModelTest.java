@@ -11,6 +11,7 @@ import org.junit.jupiter.api.Test;
 import java.util.Map;
 
 import static org.junit.jupiter.api.Assertions.*;
+import legacybridge.facade.backend.Backend;
 
 /** A mod asking for a variant of a 1.12.2 block state file as a model: turns, moves, submodels, layers. */
 class VariantModelTest {
@@ -26,14 +27,14 @@ class VariantModelTest {
         "models/block/post.json", "{\"elements\": [{\"from\": [0, 0, 0], \"to\": [16, 16, 4], \"faces\": {\"north\": {\"texture\": \"#all\", \"cullface\": \"north\"}}}], \"textures\": {\"all\": \"tt:b\"}}");
 
     @BeforeEach void files() {
-        legacybridge.facade.backend.Backend.Holder.install(new legacybridge.facade.backend.Backend() {
+        Backend.Holder.install(new Backend() {
             public boolean isPhysicalClient() { return true; } public boolean isServerThread() { return true; } public java.nio.file.Path configDir() { return java.nio.file.Path.of("config"); }
             public boolean[] spriteOpaque(String name) { if (!name.equals("tt:mask")) return null; var px = new boolean[256]; for (int x = 4; x < 12; x++) px[x] = true; px[14] = true; return px; } // two runs in the top row
             public float[] spriteUv(String name) { return new float[] {0, 1, 0, 1, 16, 16}; }
             public java.io.InputStream clientResource(String ns, String file) { var s = FILES.get(file); return s == null ? null : new java.io.ByteArrayInputStream(s.getBytes()); }
         });
     }
-    @AfterEach void reset() { legacybridge.facade.backend.Backend.Holder.reset(); }
+    @AfterEach void reset() { Backend.Holder.reset(); }
 
     private static java.util.List<?> quads(String variant, EnumFacing side) throws Exception {
         var m = legacybridge.v1122.net.minecraftforge.client.model.ModelLoaderRegistry.getModel(new ModelResourceLocation(variant));

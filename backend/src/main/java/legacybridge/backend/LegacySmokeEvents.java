@@ -26,6 +26,17 @@ import net.neoforged.neoforge.event.EventHooks;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.TreeSet;
+import java.util.function.Consumer;
+import legacybridge.v1122.net.minecraft.entity.EntityCreature;
+import net.minecraft.core.Direction;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.util.ProblemReporter;
+import net.minecraft.world.entity.EntitySpawnReason;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.item.context.UseOnContext;
+import net.neoforged.neoforge.common.NeoForge;
+import net.neoforged.neoforge.event.entity.EntityJoinLevelEvent;
 
 /**
  * Smoke test for LegacyForgeEvents and Forge's PotentialSpawns, through what the mods do with them: a note block sets off Thaumcraft's arcane
@@ -74,8 +85,8 @@ final class LegacySmokeEvents {
         try {
             check("place", () -> place(fake, listener));
             check("watch", () -> {
-                net.neoforged.neoforge.common.NeoForge.EVENT_BUS.post(new net.neoforged.neoforge.event.level.ChunkWatchEvent.Sent(fake, l.getChunk(10, 11), l));
-                net.neoforged.neoforge.common.NeoForge.EVENT_BUS.post(new net.neoforged.neoforge.event.level.ChunkWatchEvent.UnWatch(fake, new net.minecraft.world.level.ChunkPos(10, 11), l));
+                NeoForge.EVENT_BUS.post(new net.neoforged.neoforge.event.level.ChunkWatchEvent.Sent(fake, l.getChunk(10, 11), l));
+                NeoForge.EVENT_BUS.post(new net.neoforged.neoforge.event.level.ChunkWatchEvent.UnWatch(fake, new net.minecraft.world.level.ChunkPos(10, 11), l));
                 return ok(listener.watched.equals("Watch 10,11 truetrue; UnWatch 10,11 truetrue; "), listener.watched);
             });
             check("toss", () -> {
@@ -132,25 +143,25 @@ final class LegacySmokeEvents {
         }
     }
 
-    private static net.minecraft.world.level.block.state.BlockState state(Block b, net.minecraft.core.Direction facing) {
+    private static net.minecraft.world.level.block.state.BlockState state(Block b, Direction facing) {
         for (var s : b.getStateDefinition().getPossibleStates()) for (var v : s.getValues().toList()) if (v.toString().equalsIgnoreCase("facing=" + facing)) return s;
         return b.defaultBlockState();
     }
 
     /** A Tinkers item frame (type 3, cobalt) for a wall: hung by a click, filled and turned by two more, saved and loaded, emptied by a hit. A second one loses its wall. */
-    static LegacyBridgeEntity hang(net.minecraft.server.level.ServerLevel level, net.minecraft.server.level.ServerPlayer p, BlockPos wall, net.minecraft.core.Direction side, int type) {
+    static LegacyBridgeEntity hang(ServerLevel level, ServerPlayer p, BlockPos wall, Direction side, int type) {
         level.setBlock(wall, Blocks.STONE.defaultBlockState(), 3);
         var legacy = ((LegacyBridgeItem) stack("tconstruct:fancy_frame").getItem()).legacy();
         p.setItemInHand(InteractionHand.MAIN_HAND, LegacyStacks.toModern(new legacybridge.v1122.net.minecraft.item.ItemStack(legacy, 1, type)));
         NeoForgeWorldAccess.LAST_SPAWNED = null;
-        p.getMainHandItem().useOn(new net.minecraft.world.item.context.UseOnContext(level, p, InteractionHand.MAIN_HAND, p.getMainHandItem(), new BlockHitResult(Vec3.atCenterOf(wall).relative(side, 0.5), side, wall, false)));
+        p.getMainHandItem().useOn(new UseOnContext(level, p, InteractionHand.MAIN_HAND, p.getMainHandItem(), new BlockHitResult(Vec3.atCenterOf(wall).relative(side, 0.5), side, wall, false)));
         return NeoForgeWorldAccess.LAST_SPAWNED instanceof LegacyBridgeEntity e ? e : null;
     }
 
     private static LegacyBridgeEntity falling;
 
-    private static String frame(net.minecraft.server.level.ServerPlayer fake) throws ReflectiveOperationException {
-        var side = net.minecraft.core.Direction.WEST;
+    private static String frame(ServerPlayer fake) throws ReflectiveOperationException {
+        var side = Direction.WEST;
         var hung = hang(level, fake, base.offset(20, 1, 9), side, 3);
         boolean used = fake.getMainHandItem().isEmpty();
         if (hung == null) return "FAIL no frame came";
@@ -159,10 +170,10 @@ final class LegacySmokeEvents {
         for (int i = 0; i < 3; i++) hung.interact(fake, InteractionHand.MAIN_HAND, hung.position());
         int left = fake.getMainHandItem().getCount();
         fake.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
-        var out = net.minecraft.world.level.storage.TagValueOutput.createWithContext(net.minecraft.util.ProblemReporter.DISCARDING, level.registryAccess());
+        var out = net.minecraft.world.level.storage.TagValueOutput.createWithContext(ProblemReporter.DISCARDING, level.registryAccess());
         hung.saveWithoutId(out);
-        var back = (LegacyBridgeEntity) hung.getType().create(level, net.minecraft.world.entity.EntitySpawnReason.LOAD);
-        back.load(net.minecraft.world.level.storage.TagValueInput.create(net.minecraft.util.ProblemReporter.DISCARDING, level.registryAccess(), out.buildResult()));
+        var back = (LegacyBridgeEntity) hung.getType().create(level, EntitySpawnReason.LOAD);
+        back.load(net.minecraft.world.level.storage.TagValueInput.create(ProblemReporter.DISCARDING, level.registryAccess(), out.buildResult()));
         var again = (legacybridge.v1122.net.minecraft.entity.item.EntityItemFrame) back.legacy();
         String type = String.valueOf(again.getClass().getMethod("getType").invoke(again)), kept = again.func_82335_i().func_82833_r() + " turned " + again.func_82333_j() + " facing " + again.func_174811_aO();
         var box = back.getBoundingBox();
@@ -179,10 +190,10 @@ final class LegacySmokeEvents {
     /** What item entities come while something runs. */
     private static final class ServerPlayerDrops {
         String of(Runnable r) {
-            var left = new java.util.TreeSet<String>();
-            java.util.function.Consumer<net.neoforged.neoforge.event.entity.EntityJoinLevelEvent> drops = e -> { if (e.getEntity() instanceof ItemEntity i) { left.add(BuiltInRegistries.ITEM.getKey(i.getItem().getItem()).toString()); e.setCanceled(true); } };
-            net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener(net.neoforged.neoforge.event.entity.EntityJoinLevelEvent.class, drops);
-            try { r.run(); } finally { net.neoforged.neoforge.common.NeoForge.EVENT_BUS.unregister(drops); }
+            var left = new TreeSet<String>();
+            Consumer<EntityJoinLevelEvent> drops = e -> { if (e.getEntity() instanceof ItemEntity i) { left.add(BuiltInRegistries.ITEM.getKey(i.getItem().getItem()).toString()); e.setCanceled(true); } };
+            NeoForge.EVENT_BUS.addListener(EntityJoinLevelEvent.class, drops);
+            try { r.run(); } finally { NeoForge.EVENT_BUS.unregister(drops); }
             return left.toString();
         }
     }
@@ -212,10 +223,10 @@ final class LegacySmokeEvents {
         ticks++;
         if (note == null) return;
         if (ticks == 5) for (int i = 0; i < 2; i++) {
-            var z = BuiltInRegistries.ENTITY_TYPE.getValue(Identifier.parse("thaumcraft:brainyzombie")).create(level, net.minecraft.world.entity.EntitySpawnReason.COMMAND);
+            var z = BuiltInRegistries.ENTITY_TYPE.getValue(Identifier.parse("thaumcraft:brainyzombie")).create(level, EntitySpawnReason.COMMAND);
             z.snapTo(base.getX() + 16.5 + i * 2, base.getY() + 1, base.getZ() + 11.5);
             level.addFreshEntity(z);
-            brainy[i] = (legacybridge.v1122.net.minecraft.entity.EntityCreature) ((LegacyBridgeEntity) z).legacy();
+            brainy[i] = (EntityCreature) ((LegacyBridgeEntity) z).legacy();
         }
         if (ticks == 25) {
             var by = undying == null ? null : LegacyMobView.of(undying);
@@ -231,7 +242,7 @@ final class LegacySmokeEvents {
         if (ticks > 20 && ticks < 40) heard |= level.getBestNeighborSignal(ear.above()) > 0 || level.getBestNeighborSignal(ear.north()) > 0;
     }
 
-    private static final legacybridge.v1122.net.minecraft.entity.EntityCreature[] brainy = new legacybridge.v1122.net.minecraft.entity.EntityCreature[2];
+    private static final EntityCreature[] brainy = new EntityCreature[2];
     private static boolean helped;
 
     static void finish() {
@@ -250,23 +261,23 @@ final class LegacySmokeEvents {
         RESULT.put("status", bad.isEmpty() ? "ok" : String.join("; ", bad));
     }
 
-    private static String place(net.minecraft.server.level.ServerPlayer fake, Listener listener) {
+    private static String place(ServerPlayer fake, Listener listener) {
         var on = base.offset(1, 0, 4);
         fake.snapTo(on.getX() + 3, on.getY() + 1, on.getZ() + 0.5);
         fake.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.COBBLESTONE, 2));
-        var hit = new BlockHitResult(Vec3.atCenterOf(on).add(0, 0.5, 0), net.minecraft.core.Direction.UP, on, false);
+        var hit = new BlockHitResult(Vec3.atCenterOf(on).add(0, 0.5, 0), Direction.UP, on, false);
         listener.refuse = true;
-        fake.getMainHandItem().useOn(new net.minecraft.world.item.context.UseOnContext(level, fake, InteractionHand.MAIN_HAND, fake.getMainHandItem(), hit));
+        fake.getMainHandItem().useOn(new UseOnContext(level, fake, InteractionHand.MAIN_HAND, fake.getMainHandItem(), hit));
         listener.refuse = false;
         boolean refused = level.getBlockState(on.above()).isAir();
-        fake.getMainHandItem().useOn(new net.minecraft.world.item.context.UseOnContext(level, fake, InteractionHand.MAIN_HAND, fake.getMainHandItem(), hit));
+        fake.getMainHandItem().useOn(new UseOnContext(level, fake, InteractionHand.MAIN_HAND, fake.getMainHandItem(), hit));
         boolean placed = level.getBlockState(on.above()).is(Blocks.COBBLESTONE);
         fake.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
         return ok(refused && placed && listener.placed.equals("minecraft:air -> minecraft:cobblestone on minecraft:dirt"), listener.placed + ", refused " + refused + ", placed when allowed " + placed);
     }
 
     /** Ores mined by a player: an Aether and a Thaumcraft one, and none with silk touch. */
-    private static String experience(net.minecraft.server.level.ServerPlayer fake) {
+    private static String experience(ServerPlayer fake) {
         var pick = new ItemStack(Items.DIAMOND_PICKAXE);
         var silk = new ItemStack(Items.DIAMOND_PICKAXE);
         silk.enchant(level.registryAccess().lookupOrThrow(net.minecraft.core.registries.Registries.ENCHANTMENT).getOrThrow(net.minecraft.world.item.enchantment.Enchantments.SILK_TOUCH), 1);
@@ -276,17 +287,17 @@ final class LegacySmokeEvents {
         return ok(zanite >= 3 && zanite <= 5 && quartz >= 4 && quartz <= 16 && silkZanite == 0, "zanite " + zanite + ", four quartz " + quartz + ", zanite by silk touch " + silkZanite);
     }
 
-    private static int mined(net.minecraft.server.level.ServerPlayer fake, ItemStack tool, String ore) {
+    private static int mined(ServerPlayer fake, ItemStack tool, String ore) {
         var at = base.offset(1, 1, 6);
         level.setBlock(at, block(ore).defaultBlockState(), 3);
         fake.setItemInHand(InteractionHand.MAIN_HAND, tool.copy());
         var state = level.getBlockState(at);
         level.removeBlock(at, false);
         var sum = new int[1]; // the entity lookup lags a tick behind a spawn
-        java.util.function.Consumer<net.neoforged.neoforge.event.entity.EntityJoinLevelEvent> orbs = e -> { if (e.getEntity() instanceof net.minecraft.world.entity.ExperienceOrb o) { sum[0] += o.getValue(); e.setCanceled(true); } };
-        net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener(net.neoforged.neoforge.event.entity.EntityJoinLevelEvent.class, orbs);
+        Consumer<EntityJoinLevelEvent> orbs = e -> { if (e.getEntity() instanceof net.minecraft.world.entity.ExperienceOrb o) { sum[0] += o.getValue(); e.setCanceled(true); } };
+        NeoForge.EVENT_BUS.addListener(EntityJoinLevelEvent.class, orbs);
         try { state.getBlock().playerDestroy(level, fake, at, state, null, fake.getMainHandItem()); }
-        finally { net.neoforged.neoforge.common.NeoForge.EVENT_BUS.unregister(orbs); }
+        finally { NeoForge.EVENT_BUS.unregister(orbs); }
         return sum[0];
     }
 
@@ -294,21 +305,21 @@ final class LegacySmokeEvents {
     private static net.minecraft.world.entity.monster.zombie.Zombie champion, undying, tainted;
     private static String loot = "", taintedLoot = "";
 
-    private static void become(net.minecraft.world.entity.LivingEntity e, Object modifier) throws ReflectiveOperationException {
+    private static void become(LivingEntity e, Object modifier) throws ReflectiveOperationException {
         var attribute = LegacyMobView.of(e).func_110148_a((legacybridge.v1122.net.minecraft.entity.ai.attributes.IAttribute) thaumcraft("thaumcraft.api.ThaumcraftApiHelper").getField("CHAMPION_MOD").get(null));
         attribute.func_111124_b((legacybridge.v1122.net.minecraft.entity.ai.attributes.AttributeModifier) modifier.getClass().getField("ATTRIBUTE_MOD_NONE").get(null));
         attribute.func_111121_a((legacybridge.v1122.net.minecraft.entity.ai.attributes.AttributeModifier) modifier.getClass().getField("attributeMod").get(modifier));
     }
 
     private static net.minecraft.world.entity.monster.zombie.Zombie husk(int x) {
-        var h = EntityTypes.HUSK.create(level, net.minecraft.world.entity.EntitySpawnReason.COMMAND); // no sunburn
+        var h = EntityTypes.HUSK.create(level, EntitySpawnReason.COMMAND); // no sunburn
         h.setNoAi(true);
         h.setBaby(false);
         h.snapTo(base.getX() + x + 0.5, base.getY() + 1, base.getZ() + 11.5);
         return h;
     }
 
-    private static double mark(net.minecraft.world.entity.LivingEntity m) throws ReflectiveOperationException {
+    private static double mark(LivingEntity m) throws ReflectiveOperationException {
         return ((legacybridge.v1122.net.minecraft.entity.EntityLivingBase) LegacyMobView.of(m)).func_110148_a((legacybridge.v1122.net.minecraft.entity.ai.attributes.IAttribute) thaumcraft("thaumcraft.api.ThaumcraftApiHelper").getField("CHAMPION_MOD").get(null)).func_111126_e();
     }
     private static Class<?> thaumcraft(String name) throws ReflectiveOperationException { return Class.forName(name, true, ((LegacyBridgeItem) stack("thaumcraft:bath_salts").getItem()).legacy().getClass().getClassLoader()); }
@@ -324,10 +335,10 @@ final class LegacySmokeEvents {
         } while (mark(champion) == TAINTED);
         level.addFreshEntity(champion);
         double mark = mark(champion);
-        var out = net.minecraft.world.level.storage.TagValueOutput.createWithContext(net.minecraft.util.ProblemReporter.DISCARDING, level.registryAccess());
+        var out = net.minecraft.world.level.storage.TagValueOutput.createWithContext(ProblemReporter.DISCARDING, level.registryAccess());
         champion.saveWithoutId(out);
         var back = husk(6);
-        back.load(net.minecraft.world.level.storage.TagValueInput.create(net.minecraft.util.ProblemReporter.DISCARDING, level.registryAccess(), out.buildResult()));
+        back.load(net.minecraft.world.level.storage.TagValueInput.create(ProblemReporter.DISCARDING, level.registryAccess(), out.buildResult()));
         // the second becomes an undying one: it heals from LivingUpdateEvent
         var mods = (Object[]) thaumcraft("thaumcraft.common.entities.monster.mods.ChampionModifier").getField("mods").get(null);
         for (var m : mods) if (m.getClass().getField("effect").get(m).getClass().getSimpleName().equals("ChampionModUndying")) become(undying, m);
@@ -341,43 +352,43 @@ final class LegacySmokeEvents {
                 + "; saved and loaded " + mark(back) + ", '" + back.getName().getString() + "', health " + back.getMaxHealth());
     }
 
-    private static String killed(net.minecraft.world.entity.LivingEntity m) {
-        var left = new java.util.TreeSet<String>();
-        java.util.function.Consumer<net.neoforged.neoforge.event.entity.EntityJoinLevelEvent> drops = e -> {
+    private static String killed(LivingEntity m) {
+        var left = new TreeSet<String>();
+        Consumer<EntityJoinLevelEvent> drops = e -> {
             if (e.getEntity() instanceof ItemEntity i) left.add(BuiltInRegistries.ITEM.getKey(i.getItem().getItem()).toString());
             else if (e.getEntity() instanceof net.minecraft.world.entity.ExperienceOrb o) left.add("experience");
         };
-        net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener(net.neoforged.neoforge.event.entity.EntityJoinLevelEvent.class, drops);
+        NeoForge.EVENT_BUS.addListener(EntityJoinLevelEvent.class, drops);
         try { m.setAbsorptionAmount(0); m.hurtServer(level, level.damageSources().playerAttack(someone()), 10000F); }
-        finally { net.neoforged.neoforge.common.NeoForge.EVENT_BUS.unregister(drops); }
+        finally { NeoForge.EVENT_BUS.unregister(drops); }
         return left + (m.isAlive() ? ", still alive" : "");
     }
 
     /** A hit by a FakePlayer earns no loot bag. */
-    private static net.minecraft.server.level.ServerPlayer someone() {
-        return new net.minecraft.server.level.ServerPlayer(level.getServer(), level, new com.mojang.authlib.GameProfile(java.util.UUID.nameUUIDFromBytes(new byte[] {7}), "Hunter"), net.minecraft.server.level.ClientInformation.createDefault());
+    private static ServerPlayer someone() {
+        return new ServerPlayer(level.getServer(), level, new com.mojang.authlib.GameProfile(java.util.UUID.nameUUIDFromBytes(new byte[] {7}), "Hunter"), net.minecraft.server.level.ClientInformation.createDefault());
     }
 
     /** What a hammer asks for its neighbours: a modern mod's veto counts, an ore's experience comes back. */
-    private static String breakAsked(net.minecraft.server.level.ServerPlayer fake) {
+    private static String breakAsked(ServerPlayer fake) {
         var at = base.offset(1, 1, 6);
         level.setBlock(at, Blocks.LAPIS_ORE.defaultBlockState(), 3);
         var world = LegacyWorlds.get(level);
         var pos = new legacybridge.v1122.net.minecraft.util.math.BlockPos(at.getX(), at.getY(), at.getZ());
         var lp = (legacybridge.v1122.net.minecraft.entity.player.EntityPlayerMP) LegacyMenus.player(fake);
         fake.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.DIAMOND_PICKAXE));
-        java.util.function.Consumer<net.neoforged.neoforge.event.level.block.BreakBlockEvent> veto = e -> e.setCanceled(true);
+        Consumer<net.neoforged.neoforge.event.level.block.BreakBlockEvent> veto = e -> e.setCanceled(true);
         int xp = legacybridge.v1122.net.minecraftforge.common.ForgeHooks.onBlockBreakEvent(world, null, lp, pos);
-        net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener(net.neoforged.neoforge.event.level.block.BreakBlockEvent.class, veto);
+        NeoForge.EVENT_BUS.addListener(net.neoforged.neoforge.event.level.block.BreakBlockEvent.class, veto);
         int refused = legacybridge.v1122.net.minecraftforge.common.ForgeHooks.onBlockBreakEvent(world, null, lp, pos);
-        net.neoforged.neoforge.common.NeoForge.EVENT_BUS.unregister(veto);
+        NeoForge.EVENT_BUS.unregister(veto);
         fake.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
         level.setBlock(at, Blocks.AIR.defaultBlockState(), 3);
         return ok(xp >= 2 && xp <= 5 && refused == -1, "lapis ore holds " + xp + ", with a veto " + refused);
     }
 
     private static String enderference() {
-        var man = EntityTypes.ENDERMAN.create(level, net.minecraft.world.entity.EntitySpawnReason.COMMAND);
+        var man = EntityTypes.ENDERMAN.create(level, EntitySpawnReason.COMMAND);
         man.setNoAi(true);
         man.snapTo(base.getX() + 0.5, base.getY() + 1, base.getZ() + 8.5);
         level.addFreshEntity(man);
@@ -389,7 +400,7 @@ final class LegacySmokeEvents {
         } finally { man.discard(); }
     }
 
-    private static String hunger(net.minecraft.server.level.ServerPlayer fake) {
+    private static String hunger(ServerPlayer fake) {
         var hunger = effect("thaumcraft:unnaturalhunger");
         fake.forceAddEffect(new MobEffectInstance(hunger, 1000), null);
         try {
@@ -411,7 +422,7 @@ final class LegacySmokeEvents {
         @SuppressWarnings("unchecked") var islands = (List<Object>) found.getClass().getMethod("getIslands").invoke(found);
         var box = new legacybridge.v1122.net.minecraft.world.gen.structure.StructureBoundingBox(base.getX(), base.getY() - 8, base.getZ(), base.getX() + 8, base.getY() + 8, base.getZ() + 8);
         islands.add(box);
-        var kinds = new java.util.TreeSet<String>(); // animals still come: only the island's monsters are Tinkers' to choose
+        var kinds = new TreeSet<String>(); // animals still come: only the island's monsters are Tinkers' to choose
         try {
             for (int i = 0; i < 60 && !kinds.contains("tconstruct:blueslime"); i++) {
                 NeoForgeWorldAccess.LAST_SPAWNED = null;

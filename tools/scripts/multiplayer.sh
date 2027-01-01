@@ -74,6 +74,7 @@ sm, cm = s.get("machines") or {}, c.get("machines") or {}
 checks["machines"] = "ok" if sm and all(cm.get(k) == v and "facing=" in v for k, v in sm.items()) and all(c.get("looks", {}).values()) else f"server {sm} client {cm} looks {c.get('looks')}"
 checks["window"] = "ok" if c.get("window") == "LegacyScreen" and c.get("windowLegacyGui") else f"window={c.get('window')} gui={c.get('windowLegacyGui')}"
 checks["windowButton"] = "ok" if s.get("redstoneModeBefore") is not None and s.get("redstoneModeAfter") not in (None, s.get("redstoneModeBefore")) else f"redstoneMode {s.get('redstoneModeBefore')} -> {s.get('redstoneModeAfter')}"
+checks["reportZip"] = "ok" if s.get("reportZip") == c.get("reportZip") == "ok" else f"server {s.get('reportZip')} client {c.get('reportZip')}"
 checks["dynamite"] = "ok" if any(k.startswith("dynamite") for k in c) else "no dynamite seen by the client"
 checks["boat"] = "ok" if s.get("boatRiddenByPlayer") and (s.get("boatMoved") or 0) > 2 and "boat" in str(c.get("ridingAfterClick")).lower() and c.get("ridingAfterSneak") == "null" else f"server ridden={s.get('boatRiddenByPlayer')} moved={s.get('boatMoved')} client riding={c.get('ridingAfterClick')} after sneak={c.get('ridingAfterSneak')} rowed={c.get('boatRowedOnClient')} placed={s.get('boatPlaced')} ice={s.get('boatPoolIce')}"
 checks["treetapSound"] = "ok" if any("Treetap" in f for f in c.get("soundsPlayed") or []) else f"click={c.get('treetapClick')} played={c.get('soundsPlayed')} rubber {s.get('rubberBeforeTap')} -> {s.get('rubberAfterTap')}"
@@ -119,6 +120,7 @@ if s.get("chickenCatcher") is not None: # Chickens + Roost loaded: the client ri
     checks["breedSeeds"] = "ok" if str(s.get("breedInLove", "")).startswith("seeds used 2,") else f"clicks {c.get('breedClick-1')} {c.get('breedClick1')} spawn {s.get('breedSpawn')} server {s.get('breedInLove')}"
     checks["breedInLove"] = "ok" if str(s.get("breedInLove", "")).endswith("true/true") else f"server {s.get('breedInLove')}"
     checks["breedBaby"] = "ok" if "chickens:whitechicken" in str(s.get("breedBaby")) else f"no baby chicken ({s.get('breedBaby')})"
+    checks["breedLegs"] = "ok" if (c.get("legsSwung") or 0) > 9 * (c.get("legsStill") or 0) else f"ticks a walking animal's legs swung {c.get('legsSwung')}, stood still {c.get('legsStill')}"
 if s.get("stateSent"): # World.setEntityState: the server's one-byte signals reached the client's own copies (a hurt chicken; Thaumcraft's bore told it digs)
     checks["entityStates"] = "ok" if c.get("stateHurt") and (s.get("stateSpawn") is None or str(c.get("stateBore")).endswith("true")) else f"sent {s.get('stateSent')} spawn {s.get('stateSpawn')} client hurt {c.get('stateHurt')} bore {c.get('stateBore')}"
 if s.get("bcMarkerConnected") is not None: # BuildCraft by the client: a quarry placed on linked Land Marks drops them (lasers gone), the wrench turns an engine
@@ -133,6 +135,8 @@ if s.get("peGiven"): # ProjectE by the client: Gem of Eternal Density sneak/plai
     if c.get("tcRenderShapes"): checks["tcTesrBlocksInvisible"] = "ok" if "bellows INVISIBLE" in c["tcRenderShapes"] and "hungry_chest INVISIBLE" in c["tcRenderShapes"] else f"render shapes {c.get('tcRenderShapes')}"
     if "travellerFrom" in s: checks["travellerBootsStep"] = "ok" if (c.get("travellerStep") or 0) >= 1.0 else f"step height {c.get('travellerStep')}, walked {c.get('travellerWalked')} ticks"  # Thaumcraft: charged Traveller boots raise the client step height to 1 while the player walks forward
     checks["armourHint"] = "ok" if any("Step Assist" in l and "pe.key" not in l and "pe.gem" not in l and (c.get("armourKey") or "?") in l for l in ar) else f"key {c.get('armourKey')} tooltip {ar}"
+    bar = {k[10:]: v for k, v in c.items() if k.startswith("armourBar_")} # special armour's points, by the boots worn
+    checks["armourBar"] = "ok" if bar.get("item.pe_gem_armor_0", 0) >= 20 and 3 < bar.get("quantum_boots", 0) < 20 and bar.get("air", 0) == 0 else f"points shown {bar}"
     checks["gemBootsFov"] = "ok" if abs((c.get("gemFovMin") or 0) - 1.1) < 0.05 and abs((c.get("gemFovMax") or 9) - 1.1) < 0.05 else f"zoom {c.get('gemFovMin')}..{c.get('gemFovMax')}, want 1.1"
     checks["torchPlaced"] = "ok" if str(s.get("torchStanding")).endswith("interdiction_torch 5") and str(s.get("torchWall")).endswith("interdiction_torch 4") else f"standing {s.get('torchStanding')} wall {s.get('torchWall')}"
     landed = lambda n, h: s.get(n + "End") is not None and s[n + "End"] < 205 and s.get(n + "From", 0) > 200 + h - 2
@@ -175,7 +179,7 @@ if "machinePig_valkyrie_pickaxe" in s: # reach, set bonuses and the bed, in the 
     def n(d, k): v = d.get(k); return float(v) if v is not None else -1.0
     pig = [n(s, "machinePig_" + k) for k in ("valkyrie_pickaxe", "iron_pickaxe", "valkyrie_lance")]
     gone = [s.get("machineBlockGone_" + k) for k in ("valkyrie_pickaxe", "iron_pickaxe")]
-    checks["aetherMachineReach"] = "ok" if 0 <= pig[0] < 10 and pig[1] == 10 and 0 <= pig[2] < 10 and gone == [True, False] else f"pig health pickaxe/iron/lance {pig}, block gone {gone}"
+    checks["aetherMachineReach"] = "ok" if 0 <= pig[0] < 10 and pig[1] == 10 and 0 <= pig[2] < 10 and gone == [True, False] else f"pig health pickaxe/iron/lance {pig}, block gone {gone}, aim {[c.get('machineReachAim' + str(k)) for k in range(3)]}"
     o = [n(s, "machineObsidianLoss0"), n(s, "machineObsidianLoss1")]
     checks["aetherMachineObsidianSet"] = "ok" if o == [8, 4] else f"damage from 8 without/with {o}"
     fire = [n(s, "machineFireLoss0"), n(s, "machineFireLoss1"), n(s, "machineFireTicks0"), n(s, "machineFireTicks1")]
@@ -194,6 +198,12 @@ if "labelLeft" in s: # drawn on what is looked at: a jar's aspect through goggle
     checks["labelHopper"] = "ok" if c.get("labelHopper") == "GuiWoodenHopper 37 slots, first at 80 with 3" else f"Tinkers' wooden hopper window: {c.get('labelHopper')}"
     hung = c.get("labelSpawned") or []
     checks["labelSpawnData"] = "ok" if any(h.startswith("ARDITE south Diamond Sword") for h in hung) and any(h.startswith("CLEAR south Golden Apple") for h in hung) and any(h.startswith("arrow showcase,") for h in hung) and all("1 items" in h for h in hung) else f"frames and arrow as the client has them: {hung}"
+placed = {k: v for k, v in s.items() if k.startswith("labelCrumbs_")}
+if placed: # pipes, chests and machines make their own crumbs when hit and broken
+    # not asked of the chest when hit (its renderer draws it, and the game then makes none) nor of IC2's generator when broken (as in 1.12.2, only its cables and the like)
+    want = {"enderstorage:ender_storage": (0, 1), "ic2:te": (1, 0)}
+    few = {i: c.get("labelCrumbs_" + b) for i, b in placed.items() if any(g < w for g, w in zip(c.get("labelCrumbs_" + b) or (-1, -1), want.get(b, (1, 1))))}
+    checks["labelCrumbs"] = "ok" if not few else f"own crumbs [hit, broken] by item: {few} of {placed}"
 if s.get("labelFogIn"): # IC2's coolant, over the player's eyes, has a fog of its own
     checks["labelFluidFog"] = "ok" if c.get("labelFogBefore") == 0 and (c.get("labelFog") or 0) > 0 else f"fog density in {s['labelFogIn']}: {c.get('labelFog')}, before {c.get('labelFogBefore')}"
 if c.get("labelDressed"): # what mobs hold and wear, their arm swings, and armour with a shape of its own
@@ -301,9 +311,9 @@ if any(k.startswith("ob:") for k in s): # OpenBlocks: the server and the client 
         ok = a == b == "ok"
         checks["ob" + n[0].upper() + n[1:]] = "ok" if ok else f"server {a}, client {b}"
 if any(k.startswith("bones:") for k in s): # the ChickenBones set, the same way
-    for n in "itemPlaced itemFilter itemSetting itemsMove fluidsMove gridPlaced gridTakenBack gridCrafts loaderPlaced loaderRadius loaderShape spotPlaced loaderReleases wirelessPlaced frequencies unlit leverLights leverOff jammerPlaced remoteFrequency remoteLights remoteOff snifferWindow triangulatorWindow sawCuts coversPlaced breakOne glowingPart mapLand rejoinParts rejoinFilter rejoinFrequencyWindow spotReleases".split():
+    for n in "itemPlaced itemFilter itemSetting itemsMove fluidsMove gridPlaced gridTakenBack gridCrafts loaderPlaced loaderRadius loaderShape spotPlaced loaderReleases wirelessPlaced frequencies unlit leverLights leverOff jammerPlaced remoteFrequency remoteLights remoteOff snifferWindow triangulatorWindow triangulatorIcon sawCuts coversPlaced breakOne glowingPart mapLand rejoinParts rejoinFilter rejoinFrequencyWindow spotReleases".split():
         a, b = s.get("bones:" + n), c.get("bones:" + n)
-        if n in ("snifferWindow", "triangulatorWindow", "rejoinFilter", "rejoinFrequencyWindow"): a = "ok" # a window: the client's own
+        if n in ("snifferWindow", "triangulatorWindow", "triangulatorIcon", "rejoinFilter", "rejoinFrequencyWindow"): a = "ok" # a window: the client's own
         checks["bones" + n[0].upper() + n[1:]] = "ok" if a == b == "ok" else f"server {a}, client {b}"
 if any(k.startswith("lp:") for k in s): # Logistics Pipes: what the server saw, and what the client's windows showed
     for n in "placed powered moduleIn upgradeIn filterSet sideTaken supplierSet extracted supplied ordered received crafted remoteOrdered rejoinSettings supplierTaken rejoinSupplied rejoinOrdered brokeBack".split():
@@ -322,6 +332,7 @@ if s.get("mystStarted"): # Mystcraft by the client: the binder's window, a void 
     checks["mystArrive"] = "ok" if re.fullmatch("on minecraft:(cobble)?stone, void true, health full", str(s.get("mystArrived"))) and re.fullmatch("on minecraft:(cobble)?stone, alive true", str(c.get("mystClientArrived"))) and not s.get("mystDied") else f"server {s.get('mystArrived')} client {c.get('mystClientArrived')} died {s.get('mystDied')} steps {c.get('mystSteps')}"
     checks["mystShift"] = "ok" if c.get("mystShift") else f"a shift-click left no book in the bag; steps {c.get('mystSteps')}"
     checks["mystTerrain"] = "ok" if s.get("mystTerrain") == "[mystcraft:terrainvoid]" else f"{s.get('mystTerrain')}"
+    checks["mystUnstable"] = "ok" if s.get("mystUnstable") and c.get("mystClientUnstable") and not s.get("mystDied") else f"score {s.get('mystScore')} server {s.get('mystUnstable')} client {c.get('mystClientUnstable')} died {s.get('mystDied')} steps {c.get('mystSteps')}"
     checks["mystReturn"] = "ok" if str(s.get("mystBack")) == "minecraft:overworld home" and c.get("mystClientBack") == "minecraft:overworld" else f"server {s.get('mystBack')} client {c.get('mystClientBack')} steps {c.get('mystSteps')}"
 errs = {k: v for d in (s, c) for k, v in d.items() if k.startswith("error@") or k == "missing"}
 if errs: checks["errors"] = str(errs)[:400]

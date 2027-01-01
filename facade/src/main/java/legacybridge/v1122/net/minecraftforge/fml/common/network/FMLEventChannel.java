@@ -2,7 +2,10 @@
 // Sending is still stubbed: packet transport arrives in Phase 4 (custom payloads in Tier 3).
 package legacybridge.v1122.net.minecraftforge.fml.common.network;
 
-@SuppressWarnings({"all", "unchecked", "rawtypes"})
+import legacybridge.facade.backend.Backend;
+import legacybridge.v1122.net.minecraft.entity.player.EntityPlayerMP;
+import legacybridge.v1122.net.minecraftforge.fml.common.network.internal.FMLProxyPacket;
+
 public class FMLEventChannel {
     private final String name;
     private final java.util.List<Object> listeners = new java.util.concurrent.CopyOnWriteArrayList<>();
@@ -17,29 +20,29 @@ public class FMLEventChannel {
 
     private final legacybridge.v1122.net.minecraftforge.fml.common.eventhandler.EventBus bus = new legacybridge.v1122.net.minecraftforge.fml.common.eventhandler.EventBus();
 
-    public void register(java.lang.Object p0) {
+    public void register(Object p0) {
         listeners.add(java.util.Objects.requireNonNull(p0, "listener"));
         bus.register(p0);
     }
 
     // sending (D20): the bridge carries the packet's bytes on a modern payload
-    public void sendToAll(legacybridge.v1122.net.minecraftforge.fml.common.network.internal.FMLProxyPacket p) {
-        legacybridge.facade.backend.Backend.Holder.get().sendToClients(name, p.legacyBridgeBytes(), null);
+    public void sendToAll(FMLProxyPacket p) {
+        Backend.Holder.get().sendToClients(name, p.legacyBridgeBytes(), null);
     }
-    public void sendTo(legacybridge.v1122.net.minecraftforge.fml.common.network.internal.FMLProxyPacket p, legacybridge.v1122.net.minecraft.entity.player.EntityPlayerMP player) {
-        if (player instanceof legacybridge.facade.world.BridgedPlayer bp) legacybridge.facade.backend.Backend.Holder.get().sendToClients(name, p.legacyBridgeBytes(), bp.legacyBridgeId());
+    public void sendTo(FMLProxyPacket p, EntityPlayerMP player) {
+        if (player instanceof legacybridge.facade.world.BridgedPlayer bp) Backend.Holder.get().sendToClients(name, p.legacyBridgeBytes(), bp.legacyBridgeId());
     }
-    public void sendToServer(legacybridge.v1122.net.minecraftforge.fml.common.network.internal.FMLProxyPacket p) {
-        legacybridge.facade.backend.Backend.Holder.get().sendToServer(name, p.legacyBridgeBytes());
+    public void sendToServer(FMLProxyPacket p) {
+        Backend.Holder.get().sendToServer(name, p.legacyBridgeBytes());
     }
 
     /** Set by a SimpleNetworkWrapper on its own channel: it decodes the bytes itself (no packet events). */
-    public java.util.function.BiConsumer<byte[], legacybridge.v1122.net.minecraft.entity.player.EntityPlayerMP> legacyBridgeRaw;
+    public java.util.function.BiConsumer<byte[], EntityPlayerMP> legacyBridgeRaw;
 
     /** A packet arrived for this channel: from a player (server side), or from the server (sender null, client side). */
-    public void legacyBridgeReceive(byte[] data, legacybridge.v1122.net.minecraft.entity.player.EntityPlayerMP sender) {
+    public void legacyBridgeReceive(byte[] data, EntityPlayerMP sender) {
         if (legacyBridgeRaw != null) { legacyBridgeRaw.accept(data, sender); return; }
-        var packet = new legacybridge.v1122.net.minecraftforge.fml.common.network.internal.FMLProxyPacket(
+        var packet = new FMLProxyPacket(
                 new legacybridge.v1122.net.minecraft.network.PacketBuffer(io.netty.buffer.Unpooled.wrappedBuffer(data)), name);
         bus.post(sender == null ? new FMLNetworkEvent.ClientCustomPacketEvent(packet)
                 : new FMLNetworkEvent.ServerCustomPacketEvent(packet, legacybridge.v1122.net.minecraft.network.NetHandlerPlayServer.legacyBridgeFor(sender)));

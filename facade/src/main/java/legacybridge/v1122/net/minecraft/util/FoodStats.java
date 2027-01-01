@@ -1,8 +1,5 @@
-// GENERATED STUB by tools/stubgen from the 1.12.2 API surface used by the target mods.
-// Edit freely: stubgen never overwrites an existing file. Unimplemented members call Stub.hit(...).
 package legacybridge.v1122.net.minecraft.util;
 
-@SuppressWarnings({"all", "unchecked", "rawtypes"})
 public class FoodStats {
     /** A player's hunger, as 1.12.2 mods see it: the modern player's food data (a legacy player with none: always full). */
     private final java.util.UUID player;

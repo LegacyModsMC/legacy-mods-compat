@@ -16,6 +16,10 @@ import net.minecraft.world.item.ItemDisplayContext;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import java.util.concurrent.ConcurrentHashMap;
+import org.joml.Matrix4f;
 
 /**
  * Client (D20 note "mod entities"): a bridged mod entity is drawn by the 1.12.2 Render its mod registered
@@ -35,16 +39,14 @@ final class LegacyEntityRenderer extends EntityRenderer<LegacyBridgeEntity, Lega
         boolean flash; // the block was drawn again (white, untextured): 1.12.2 TNT-style flash
     }
 
-    private static final java.util.Set<String> FAILED = java.util.concurrent.ConcurrentHashMap.newKeySet();
-    private static final java.util.Set<String> DRAWN = java.util.concurrent.ConcurrentHashMap.newKeySet();
-    private static final java.util.Set<String> FLASHED = java.util.concurrent.ConcurrentHashMap.newKeySet();
+    private static final Set<String> FAILED = ConcurrentHashMap.newKeySet();
+    private static final Set<String> DRAWN = ConcurrentHashMap.newKeySet();
+    private static final Set<String> FLASHED = ConcurrentHashMap.newKeySet();
     private final ItemModelResolver itemModels;
-    private final net.minecraft.client.renderer.block.BlockModelResolver blockModels;
 
     LegacyEntityRenderer(EntityRendererProvider.Context ctx) {
         super(ctx);
         itemModels = ctx.getItemModelResolver();
-        blockModels = ctx.getBlockModelResolver();
     }
 
     /** Kept in this client-only class: a dedicated server must never load it. */
@@ -103,10 +105,8 @@ final class LegacyEntityRenderer extends EntityRenderer<LegacyBridgeEntity, Lega
         var seen = new java.util.HashSet<Object>();
         for (var b : LegacyWorldRender.blocks()) { // renderBlockBrightness (IC2's primed explosives)
             if (!seen.add(b.state())) { state.flash = true; if (FLASHED.add(name)) LegacyBridgeMod.LOG.info("legacy entity renderer {} flashes", name); continue; } // IC2 draws it a second time as its white flash
-            var modern = NeoForgeWorldAccess.modernState((legacybridge.v1122.net.minecraft.block.state.IBlockState) b.state());
-            if (modern == null) continue;
-            var drawn = new net.minecraft.client.renderer.block.BlockModelRenderState();
-            blockModels.update(drawn, modern, net.minecraft.client.renderer.entity.TntRenderer.BLOCK_DISPLAY_CONTEXT);
+            var drawn = LegacyLooks.drawn((legacybridge.v1122.net.minecraft.block.state.IBlockState) b.state());
+            if (drawn == null) continue;
             state.blocks.add(drawn);
             state.blockMatrices.add(b.matrix());
         }
@@ -131,10 +131,10 @@ final class LegacyEntityRenderer extends EntityRenderer<LegacyBridgeEntity, Lega
     private enum Look { CUTOUT, TRANSLUCENT, ADDITIVE, UNLIT }
 
     private static void submitQuads(List<LegacyWorldRender.Quad> drawn, PoseStack pose, SubmitNodeCollector collector, int entityLight, int overlay) {
-        java.util.Map<java.util.Map.Entry<String, Look>, List<LegacyWorldRender.Quad>> byTexture = new java.util.LinkedHashMap<>();
+        Map<Map.Entry<String, Look>, List<LegacyWorldRender.Quad>> byTexture = new java.util.LinkedHashMap<>();
         for (var q : drawn) {
             if (q.through() && q.blend() && q.texture().equals(legacybridge.facade.client.LegacyRender.WHITE)) { backdrop(q, pose, collector, entityLight); continue; }
-            byTexture.computeIfAbsent(java.util.Map.entry(q.texture(), q.additive() ? Look.ADDITIVE : q.unlit() ? Look.UNLIT : q.blend() ? Look.TRANSLUCENT : Look.CUTOUT), k -> new ArrayList<>()).add(q);
+            byTexture.computeIfAbsent(Map.entry(q.texture(), q.additive() ? Look.ADDITIVE : q.unlit() ? Look.UNLIT : q.blend() ? Look.TRANSLUCENT : Look.CUTOUT), k -> new ArrayList<>()).add(q);
         }
         byTexture.forEach((key, quads) -> {
             Identifier id = Identifier.tryParse(key.getKey());
@@ -164,7 +164,7 @@ final class LegacyEntityRenderer extends EntityRenderer<LegacyBridgeEntity, Lega
     private static void backdrop(LegacyWorldRender.Quad q, PoseStack pose, SubmitNodeCollector collector, int light) {
         float[] c = q.xyz();
         pose.pushPose();
-        pose.last().pose().mul(new org.joml.Matrix4f( // the unit square onto corners 0 (origin), 3 (x) and 1 (y)
+        pose.last().pose().mul(new Matrix4f( // the unit square onto corners 0 (origin), 3 (x) and 1 (y)
                 c[9] - c[0], c[10] - c[1], c[11] - c[2], 0,
                 c[3] - c[0], c[4] - c[1], c[5] - c[2], 0,
                 0, 0, 0, 0,
@@ -193,7 +193,7 @@ final class LegacyEntityRenderer extends EntityRenderer<LegacyBridgeEntity, Lega
         for (int i = 0; i < state.blocks.size(); i++) {
             float[] m = state.blockMatrices.get(i);
             pose.pushPose();
-            pose.mulPose(new org.joml.Matrix4f(m[0], m[4], m[8], m[12], m[1], m[5], m[9], m[13], m[2], m[6], m[10], m[14], m[3], m[7], m[11], m[15]));
+            pose.mulPose(new Matrix4f(m[0], m[4], m[8], m[12], m[1], m[5], m[9], m[13], m[2], m[6], m[10], m[14], m[3], m[7], m[11], m[15]));
             net.minecraft.client.renderer.entity.TntMinecartRenderer.submitWhiteSolidBlock(state.blocks.get(i), pose, collector, state.lightCoords, state.flash, state.outlineColor);
             pose.popPose();
         }
@@ -201,7 +201,7 @@ final class LegacyEntityRenderer extends EntityRenderer<LegacyBridgeEntity, Lega
         for (int i = 0; i < state.items.size(); i++) {
             float[] m = state.itemMatrices.get(i);
             pose.pushPose();
-            pose.mulPose(new org.joml.Matrix4f(m[0], m[4], m[8], m[12], m[1], m[5], m[9], m[13], m[2], m[6], m[10], m[14], m[3], m[7], m[11], m[15]));
+            pose.mulPose(new Matrix4f(m[0], m[4], m[8], m[12], m[1], m[5], m[9], m[13], m[2], m[6], m[10], m[14], m[3], m[7], m[11], m[15]));
             state.items.get(i).submit(pose, collector, state.lightCoords, overlay, state.outlineColor);
             pose.popPose();
         }

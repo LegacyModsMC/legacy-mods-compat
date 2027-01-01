@@ -1,8 +1,7 @@
-// GENERATED STUB by tools/stubgen from the 1.12.2 API surface used by the target mods.
-// Edit freely: stubgen never overwrites an existing file. Unimplemented members call Stub.hit(...).
 package legacybridge.v1122.net.minecraft.util.math;
 
-@SuppressWarnings({"all", "unchecked", "rawtypes"})
+import legacybridge.v1122.net.minecraft.util.EnumFacing;
+
 public class AxisAlignedBB {
     public final double field_72340_a; // minX
     public final double field_72338_b; // minY
@@ -84,12 +83,12 @@ public class AxisAlignedBB {
         return offset;
     }
     /** calculateIntercept, as 1.12.2: where the segment a->b first enters this box, with the face it enters by; null if it misses */
-    public legacybridge.v1122.net.minecraft.util.math.RayTraceResult func_72327_a(Vec3d a, Vec3d b) {
+    public RayTraceResult func_72327_a(Vec3d a, Vec3d b) {
         Vec3d best = null;
-        legacybridge.v1122.net.minecraft.util.EnumFacing side = null;
+        EnumFacing side = null;
         double[] bounds = {field_72340_a, field_72336_d, field_72338_b, field_72337_e, field_72339_c, field_72334_f};
-        legacybridge.v1122.net.minecraft.util.EnumFacing[] faces = {legacybridge.v1122.net.minecraft.util.EnumFacing.WEST, legacybridge.v1122.net.minecraft.util.EnumFacing.EAST,
-                legacybridge.v1122.net.minecraft.util.EnumFacing.DOWN, legacybridge.v1122.net.minecraft.util.EnumFacing.UP, legacybridge.v1122.net.minecraft.util.EnumFacing.NORTH, legacybridge.v1122.net.minecraft.util.EnumFacing.SOUTH};
+        EnumFacing[] faces = {EnumFacing.WEST, EnumFacing.EAST,
+                EnumFacing.DOWN, EnumFacing.UP, EnumFacing.NORTH, EnumFacing.SOUTH};
         double[] from = {a.field_72450_a, a.field_72448_b, a.field_72449_c}, d = {b.field_72450_a - a.field_72450_a, b.field_72448_b - a.field_72448_b, b.field_72449_c - a.field_72449_c};
         for (int f = 0; f < 6; f++) {
             int axis = f / 2;
@@ -103,18 +102,16 @@ public class AxisAlignedBB {
             Vec3d hit = new Vec3d(p[0], p[1], p[2]);
             if (best == null || a.func_72436_e(hit) < a.func_72436_e(best)) { best = hit; side = faces[f]; }
         }
-        return best == null ? null : new legacybridge.v1122.net.minecraft.util.math.RayTraceResult(best, side);
+        return best == null ? null : new RayTraceResult(best, side);
     }
-    // ---- added by tools/stubgen --merge
     /** contract: the side the vector points to pulled in by it */
     public AxisAlignedBB func_191195_a(double x, double y, double z) {
         return new AxisAlignedBB(field_72340_a - Math.min(x, 0), field_72338_b - Math.min(y, 0), field_72339_c - Math.min(z, 0), field_72336_d - Math.max(x, 0), field_72337_e - Math.max(y, 0), field_72334_f - Math.max(z, 0));
     }
     /** setMaxY */
-    public legacybridge.v1122.net.minecraft.util.math.AxisAlignedBB func_186666_e(double p0) { return new AxisAlignedBB(field_72340_a, field_72338_b, field_72339_c, field_72336_d, p0, field_72334_f); }
+    public AxisAlignedBB func_186666_e(double p0) { return new AxisAlignedBB(field_72340_a, field_72338_b, field_72339_c, field_72336_d, p0, field_72334_f); }
     /** getAverageEdgeLength */
     public double func_72320_b() { return (field_72336_d - field_72340_a + field_72337_e - field_72338_b + field_72334_f - field_72339_c) / 3.0D; }
-    // ---- added by tools/stubgen --merge
     /** hasNaN */
     public boolean func_181656_b() { return Double.isNaN(field_72340_a) || Double.isNaN(field_72338_b) || Double.isNaN(field_72339_c) || Double.isNaN(field_72336_d) || Double.isNaN(field_72337_e) || Double.isNaN(field_72334_f); }
 }

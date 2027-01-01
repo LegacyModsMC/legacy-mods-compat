@@ -1,7 +1,6 @@
 package legacybridge.v1122.net.minecraft.world.gen;
 
 /** Two-dimensional simplex noise from a shuffled table; the End's and copies of its islands grow from it. */
-@SuppressWarnings({"all", "unchecked", "rawtypes"})
 public class NoiseGeneratorSimplex {
     private static final double SKEW = (Math.sqrt(3) - 1) / 2, UNSKEW = (3 - Math.sqrt(3)) / 6;
     private static final int[][] DIRECTIONS = {{1, 1}, {-1, 1}, {1, -1}, {-1, -1}, {1, 0}, {-1, 0}, {1, 0}, {-1, 0}, {0, 1}, {0, -1}, {0, 1}, {0, -1}};

@@ -1,18 +1,21 @@
 // Started as a GENERATED STUB by tools/stubgen from the 1.12.2 API surface used by the target mods.
-// Edit freely: stubgen never overwrites an existing file. Unimplemented members call Stub.hit(...).
 package legacybridge.v1122.net.minecraftforge.fluids;
 
-@SuppressWarnings({"all", "unchecked", "rawtypes"})
-public class BlockFluidClassic extends legacybridge.v1122.net.minecraftforge.fluids.BlockFluidBase {
+import legacybridge.v1122.net.minecraft.block.material.Material;
+import legacybridge.v1122.net.minecraft.util.math.BlockPos;
+import legacybridge.v1122.net.minecraft.world.IBlockAccess;
+import legacybridge.v1122.net.minecraft.world.World;
+
+public class BlockFluidClassic extends BlockFluidBase {
     protected FluidStack stack;
-    public BlockFluidClassic(Fluid fluid, legacybridge.v1122.net.minecraft.block.material.Material material, legacybridge.v1122.net.minecraft.block.material.MapColor mapColor) {
+    public BlockFluidClassic(Fluid fluid, Material material, legacybridge.v1122.net.minecraft.block.material.MapColor mapColor) {
         super(fluid, material, mapColor);
         stack = new FluidStack(fluid, 1000); // Fluid.BUCKET_VOLUME
     }
-    public BlockFluidClassic(Fluid fluid, legacybridge.v1122.net.minecraft.block.material.Material material) { this(fluid, material, material.func_151565_r()); }
+    public BlockFluidClassic(Fluid fluid, Material material) { this(fluid, material, material.func_151565_r()); }
     @Override public int getMaxRenderHeightMeta() { return 0; }
     /** isSourceBlock: a full block of this fluid */
-    public boolean isSourceBlock(legacybridge.v1122.net.minecraft.world.IBlockAccess world, legacybridge.v1122.net.minecraft.util.math.BlockPos pos) {
+    public boolean isSourceBlock(IBlockAccess world, BlockPos pos) {
         var state = world.func_180495_p(pos);
         return state.func_177230_c() == this && ((Integer) state.func_177229_b(LEVEL)) == 0;
     }
@@ -22,13 +25,13 @@ public class BlockFluidClassic extends legacybridge.v1122.net.minecraftforge.flu
     protected int[] flowCost = new int[4];
     private static final int[][] SIDES = {{-1, 0}, {1, 0}, {0, -1}, {0, 1}};
 
-    public int getQuantaValue(legacybridge.v1122.net.minecraft.world.IBlockAccess world, legacybridge.v1122.net.minecraft.util.math.BlockPos pos) {
+    public int getQuantaValue(IBlockAccess world, BlockPos pos) {
         if (world.func_175623_d(pos)) return 0;
         var state = world.func_180495_p(pos);
         return state.func_177230_c() != this ? -1 : quantaPerBlock - (Integer) state.func_177229_b(LEVEL);
     }
 
-    @Override public void func_180650_b(legacybridge.v1122.net.minecraft.world.World world, legacybridge.v1122.net.minecraft.util.math.BlockPos pos, legacybridge.v1122.net.minecraft.block.state.IBlockState state, java.util.Random rand) {
+    @Override public void func_180650_b(World world, BlockPos pos, legacybridge.v1122.net.minecraft.block.state.IBlockState state, java.util.Random rand) {
         int quantaRemaining = quantaPerBlock - (Integer) state.func_177229_b(LEVEL);
         if (quantaRemaining < quantaPerBlock) { // not a source: its level follows the fluid above or beside it
             int expQuanta;
@@ -60,29 +63,29 @@ public class BlockFluidClassic extends legacybridge.v1122.net.minecraftforge.flu
         }
     }
 
-    protected void flowIntoBlock(legacybridge.v1122.net.minecraft.world.World world, legacybridge.v1122.net.minecraft.util.math.BlockPos pos, int meta) {
+    protected void flowIntoBlock(World world, BlockPos pos, int meta) {
         if (meta >= 0 && displaceIfPossible(world, pos)) world.func_180501_a(pos, func_176223_P().func_177226_a(LEVEL, meta), 3);
     }
 
-    protected boolean canFlowInto(legacybridge.v1122.net.minecraft.world.IBlockAccess world, legacybridge.v1122.net.minecraft.util.math.BlockPos pos) {
+    protected boolean canFlowInto(IBlockAccess world, BlockPos pos) {
         if (world.func_175623_d(pos)) return true;
         var state = world.func_180495_p(pos);
         var block = state.func_177230_c();
         if (block == this) return true;
         if (displacements.containsKey(block)) return (Boolean) displacements.get(block);
         var m = state.func_185904_a();
-        if (m.func_76230_c() || m == legacybridge.v1122.net.minecraft.block.material.Material.field_151586_h || m == legacybridge.v1122.net.minecraft.block.material.Material.field_151587_i
-                || m == legacybridge.v1122.net.minecraft.block.material.Material.field_151567_E) return false;
+        if (m.func_76230_c() || m == Material.field_151586_h || m == Material.field_151587_i
+                || m == Material.field_151567_E) return false;
         int d = getDensity(world, pos);
         return d == Integer.MAX_VALUE || density > d;
     }
 
-    public boolean isFlowingVertically(legacybridge.v1122.net.minecraft.world.IBlockAccess world, legacybridge.v1122.net.minecraft.util.math.BlockPos pos) {
+    public boolean isFlowingVertically(IBlockAccess world, BlockPos pos) {
         var above = pos.func_177982_a(0, -densityDir, 0);
         return world.func_180495_p(above).func_177230_c() == this || world.func_180495_p(pos).func_177230_c() == this && canFlowInto(world, pos.func_177982_a(0, densityDir, 0));
     }
 
-    protected boolean[] getOptimalFlowDirections(legacybridge.v1122.net.minecraft.world.World world, legacybridge.v1122.net.minecraft.util.math.BlockPos pos) {
+    protected boolean[] getOptimalFlowDirections(World world, BlockPos pos) {
         for (int side = 0; side < 4; side++) {
             flowCost[side] = 1000;
             var p = pos.func_177982_a(SIDES[side][0], 0, SIDES[side][1]);
@@ -94,7 +97,7 @@ public class BlockFluidClassic extends legacybridge.v1122.net.minecraftforge.flu
         return isOptimalFlowDirection;
     }
 
-    protected int calculateFlowCost(legacybridge.v1122.net.minecraft.world.World world, legacybridge.v1122.net.minecraft.util.math.BlockPos pos, int recurseDepth, int side) {
+    protected int calculateFlowCost(World world, BlockPos pos, int recurseDepth, int side) {
         int cost = 1000;
         for (int adj = 0; adj < 4; adj++) {
             if (adj == (side ^ 1)) continue; // not back where it came from
@@ -107,7 +110,7 @@ public class BlockFluidClassic extends legacybridge.v1122.net.minecraftforge.flu
         return cost;
     }
     /** drain: a source block gives a bucket and is gone */
-    @Override public FluidStack drain(legacybridge.v1122.net.minecraft.world.World world, legacybridge.v1122.net.minecraft.util.math.BlockPos pos, boolean doDrain) {
+    @Override public FluidStack drain(World world, BlockPos pos, boolean doDrain) {
         if (!isSourceBlock(world, pos)) return null;
         if (doDrain) world.func_175698_g(pos);
         return stack.copy();

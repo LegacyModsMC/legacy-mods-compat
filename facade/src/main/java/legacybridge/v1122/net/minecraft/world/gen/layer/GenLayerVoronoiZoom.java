@@ -1,9 +1,8 @@
 package legacybridge.v1122.net.minecraft.world.gen.layer;
 
 /** Zooms x4 with jittered cell centres so borders become irregular (nearest of the 4 surrounding centres wins). */
-@SuppressWarnings({"all", "unchecked", "rawtypes"})
-public class GenLayerVoronoiZoom extends legacybridge.v1122.net.minecraft.world.gen.layer.GenLayer {
-    public GenLayerVoronoiZoom(long salt, legacybridge.v1122.net.minecraft.world.gen.layer.GenLayer parent) { super(salt); field_75909_a = parent; }
+public class GenLayerVoronoiZoom extends GenLayer {
+    public GenLayerVoronoiZoom(long salt, GenLayer parent) { super(salt); field_75909_a = parent; }
     public int[] func_75904_a(int x, int z, int w, int h) {
         int px = x >> 2, pz = z >> 2, pw = ((x + w - 1) >> 2) - px + 2, ph = ((z + h - 1) >> 2) - pz + 2;
         int[] in = field_75909_a.func_75904_a(px, pz, pw, ph);

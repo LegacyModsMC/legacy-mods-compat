@@ -6,6 +6,7 @@ import java.lang.reflect.Method;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import legacybridge.v1122.net.minecraftforge.fml.common.Loader;
 
 /**
  * Smoke test for the rendering foundation, through CodeChickenLib's and iChunUtil's own client code. The world drawing capture
@@ -19,7 +20,7 @@ final class LegacySmokeRendering {
     static final Map<String, String> RESULT = new LinkedHashMap<>();
 
     static void run() {
-        var ccl = legacybridge.v1122.net.minecraftforge.fml.common.Loader.instance().legacyContainer("codechickenlib");
+        var ccl = Loader.instance().legacyContainer("codechickenlib");
         if (ccl == null || ccl.mod() == null) { RESULT.put("status", "ok"); RESULT.put("note", "skipped: CodeChickenLib not loaded"); return; }
         ClassLoader cl = ccl.mod().getClass().getClassLoader();
         String failed = null;
@@ -56,7 +57,7 @@ final class LegacySmokeRendering {
             if (failed == null && models.size() != 2) failed = "objParser";
 
             // 3. a real .obj of Thaumcraft through the game's resource manager (CCL's ResourceLocation overload), drawn
-            if (legacybridge.v1122.net.minecraftforge.fml.common.Loader.instance().legacyContainer("thaumcraft") != null) {
+            if (Loader.instance().legacyContainer("thaumcraft") != null) {
                 var rl = new legacybridge.v1122.net.minecraft.util.ResourceLocation("thaumcraft", "models/obj/orb.obj");
                 Map<?, ?> orb = (Map<?, ?>) objC.getMethod("parseModels", rl.getClass(), int.class, transC).invoke(null, rl, 7, null);
                 int[] drawn = {0};
@@ -75,7 +76,7 @@ final class LegacySmokeRendering {
             }
 
             // 3b. Thaumcraft's own OBJ stack (WavefrontObject through the Tessellator: GL_TRIANGLES / GL_QUADS), what its golems, pillars and tile renderers draw with
-            var tc = legacybridge.v1122.net.minecraftforge.fml.common.Loader.instance().legacyContainer("thaumcraft");
+            var tc = Loader.instance().legacyContainer("thaumcraft");
             if (tc != null && tc.mod() != null) {
                 ClassLoader tcl = tc.mod().getClass().getClassLoader();
                 var rl = new legacybridge.v1122.net.minecraft.util.ResourceLocation("thaumcraft", "models/obj/golem_base.obj");
@@ -86,7 +87,7 @@ final class LegacySmokeRendering {
             }
 
             // 4. iChunUtil's ModelBase subclasses draw through ModelRenderer / ModelBox / TexturedQuad / Tessellator
-            if (legacybridge.v1122.net.minecraftforge.fml.common.Loader.instance().legacyContainer("ichunutil") != null) {
+            if (Loader.instance().legacyContainer("ichunutil") != null) {
                 StringBuilder models4 = new StringBuilder();
                 for (String name : new String[] {"ModelSnout", "ModelBee", "ModelAngelPeriphs"}) {
                     Class<?> mc = Class.forName("me.ichun.mods.ichunutil.client.model." + name, true, cl);

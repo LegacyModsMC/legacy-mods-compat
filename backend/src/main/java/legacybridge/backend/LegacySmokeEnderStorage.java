@@ -15,6 +15,11 @@ import java.util.Map;
 
 import static legacybridge.backend.LegacySmokeTools.call;
 import static legacybridge.backend.LegacySmokeTools.field;
+import legacybridge.v1122.net.minecraft.nbt.NBTTagCompound;
+import legacybridge.v1122.net.minecraftforge.fluids.FluidStack;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.level.block.Blocks;
 
 /**
  * EnderStorage 2.4.6.137 (needs CodeChickenLib), through its own code: names and textures; the ender chest, ender tank
@@ -128,7 +133,7 @@ final class LegacySmokeEnderStorage {
         var block = (LegacyBridgeBlock) item.getBlock();
         level.setBlock(pos, block.defaultBlockState().setValue(block.meta(), meta), 3);
         var stack = new legacybridge.v1122.net.minecraft.item.ItemStack(legacyItem, 1, meta);
-        stack.func_77982_d(new legacybridge.v1122.net.minecraft.nbt.NBTTagCompound());
+        stack.func_77982_d(new NBTTagCompound());
         call(freq, "writeToStack", stack); // as a crafted or picked-up chest carries it
         LegacyMachines.placeLegacy(level, pos, Direction.UP, legacyItem, stack, player);
         return LegacyWorlds.get(level).func_175625_s(new legacybridge.v1122.net.minecraft.util.math.BlockPos(pos.getX(), pos.getY(), pos.getZ()));
@@ -147,7 +152,7 @@ final class LegacySmokeEnderStorage {
         var player = net.neoforged.neoforge.common.util.FakePlayerFactory.get(level, new com.mojang.authlib.GameProfile(java.util.UUID.fromString("1e9ac4b0-0b0a-4b0a-9b0a-0b0a0b0a0e01"), "[LegacyBridgeEnder]"));
         level.setChunkForced(1200 >> 4, 1200 >> 4, true);
         level.getChunk(1200 >> 4, 1200 >> 4);
-        for (var p : BlockPos.betweenClosed(at(-1, -1).below(), at(9, 9).above(2))) level.setBlock(p, net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(), 3);
+        for (var p : BlockPos.betweenClosed(at(-1, -1).below(), at(9, 9).above(2))) level.setBlock(p, Blocks.AIR.defaultBlockState(), 3);
         player.snapTo(at(0, 0).getX() + 0.5, at(0, 0).getY(), at(0, 0).getZ() + 4.5, 0, 0);
         // the storage of a run is keyed by colours: every run gets its own, because the saved ones persist in the smoke world
         String[] colours = {"red", "blue", "green", "yellow", "white", "black", "pink", "lime", "cyan", "orange", "purple", "gray"};
@@ -172,7 +177,7 @@ final class LegacySmokeEnderStorage {
         RESULT.put("chestBothWays", back);
         if (!back.equals("minecraft:gold_ingot@0x3")) failed.add("chestBothWays");
         // the chest keeps its frequency in its tile NBT (the block's own save)
-        var tag = (legacybridge.v1122.net.minecraft.nbt.NBTTagCompound) call(chest1, "func_189515_b", new legacybridge.v1122.net.minecraft.nbt.NBTTagCompound());
+        var tag = (NBTTagCompound) call(chest1, "func_189515_b", new NBTTagCompound());
         RESULT.put("chestTileNbt", String.valueOf(tag));
         // placed again from that NBT: the same frequency
         Object reread = chest3.getClass().getConstructor().newInstance();
@@ -190,7 +195,7 @@ final class LegacySmokeEnderStorage {
         RESULT.put("saveAndReload", "new manager reads " + after + (saved ? " (ok)" : " (WRONG)"));
         if (!saved) failed.add("saveAndReload");
         // a save file over 2 MB: a mod's own files had no size limit in 1.12.2 (packets did)
-        var big = new legacybridge.v1122.net.minecraft.nbt.NBTTagCompound();
+        var big = new NBTTagCompound();
         for (int i = 0; i < 100; i++) big.func_74778_a("k" + i, "x".repeat(30000));
         var file = new java.io.ByteArrayOutputStream();
         legacybridge.v1122.net.minecraft.nbt.CompressedStreamTools.func_74799_a(big, file);
@@ -198,29 +203,29 @@ final class LegacySmokeEnderStorage {
         if (!big.equals(readBack)) failed.add("bigSaveFile");
         // ender tanks
         Object tank1 = place(at(0, 4), 1, fluidFreq, player), tank2 = place(at(2, 4), 1, fluidFreq, player), tank3 = place(at(4, 4), 1, fOther, player);
-        var water = new legacybridge.v1122.net.minecraftforge.fluids.FluidStack(legacybridge.v1122.net.minecraftforge.fluids.FluidRegistry.WATER, 3000);
+        var water = new FluidStack(legacybridge.v1122.net.minecraftforge.fluids.FluidRegistry.WATER, 3000);
         Object filled = call(call(tank1, "getStorage"), "fill", water, true);
-        var inTank2 = (legacybridge.v1122.net.minecraftforge.fluids.FluidStack) call(call(tank2, "getStorage"), "getFluid");
-        var inTank3 = (legacybridge.v1122.net.minecraftforge.fluids.FluidStack) call(call(tank3, "getStorage"), "getFluid");
+        var inTank2 = (FluidStack) call(call(tank2, "getStorage"), "getFluid");
+        var inTank3 = (FluidStack) call(call(tank3, "getStorage"), "getFluid");
         boolean tanks = Integer.valueOf(3000).equals(filled) && inTank2 != null && inTank2.amount == 3000 && (inTank3 == null || inTank3.amount == 0);
         RESULT.put("tankShared", "filled " + filled + ", same frequency holds " + (inTank2 == null ? null : inTank2.getFluid().getName() + " " + inTank2.amount) + ", other holds " + (inTank3 == null ? null : inTank3.amount) + (tanks ? " (ok)" : " (WRONG)"));
         if (!tanks) failed.add("tankShared");
         // drained again through the tile's fluid capability
-        var drained = (legacybridge.v1122.net.minecraftforge.fluids.FluidStack) call(call(tank2, "getStorage"), "drain", 1000, true);
-        var left = (legacybridge.v1122.net.minecraftforge.fluids.FluidStack) call(call(tank1, "getStorage"), "getFluid");
+        var drained = (FluidStack) call(call(tank2, "getStorage"), "drain", 1000, true);
+        var left = (FluidStack) call(call(tank1, "getStorage"), "getFluid");
         boolean drainOk = drained != null && drained.amount == 1000 && left != null && left.amount == 2000;
         RESULT.put("tankDrain", "drained " + (drained == null ? null : drained.amount) + " from the second, the first has " + (left == null ? null : left.amount) + (drainOk ? " (ok)" : " (WRONG)"));
         if (!drainOk) failed.add("tankDrain");
         // pouch: its stack carries the frequency; right-click opens the same storage the chest shows
         var pouchItem = (LegacyBridgeItem) BuiltInRegistries.ITEM.getValue(id("ender_pouch"));
         var pouch = new legacybridge.v1122.net.minecraft.item.ItemStack(pouchItem.legacy(), 1, 0);
-        pouch.func_77982_d(new legacybridge.v1122.net.minecraft.nbt.NBTTagCompound());
+        pouch.func_77982_d(new NBTTagCompound());
         call(fA, "writeToStack", pouch);
         var fromPouch = callStatic("codechicken.enderstorage.api.Frequency", "readFromStack", pouch);
         var pouchStorage = call(callStatic("codechicken.enderstorage.manager.EnderStorageManager", "instance", false), "getStorage", fromPouch, "item");
         String pouchSees = stackText(call(pouchStorage, "func_70301_a", 3));
         var lp = LegacyMenus.player(player);
-        player.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, LegacyStacks.toModern(pouch));
+        player.setItemInHand(InteractionHand.MAIN_HAND, LegacyStacks.toModern(pouch));
         lp.field_71071_by.field_70462_a.set(0, pouch);
         var result = call(pouchItem.legacy(), "func_77659_a", LegacyWorlds.get(level), lp, legacybridge.v1122.net.minecraft.util.EnumHand.MAIN_HAND);
         int open = (Integer) call(pouchStorage, "openCount");
@@ -244,7 +249,7 @@ final class LegacySmokeEnderStorage {
         breakPlayer = player; breakFreq = freqOf(chest1); breakStorage = call(chest1, "getStorage");
     }
 
-    private static net.minecraft.server.level.ServerPlayer breakPlayer;
+    private static ServerPlayer breakPlayer;
     private static String breakFreq;
     private static Object breakStorage;
 
@@ -252,7 +257,7 @@ final class LegacySmokeEnderStorage {
     private static void breaking() throws Throwable {
         BlockPos pos = at(2, 0);
         breakPlayer.setGameMode(net.minecraft.world.level.GameType.SURVIVAL);
-        breakPlayer.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, new ItemStack(Items.DIAMOND_PICKAXE)); // its stone material drops only for a pickaxe, as in 1.12.2
+        breakPlayer.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.DIAMOND_PICKAXE)); // its stone material drops only for a pickaxe, as in 1.12.2
         for (var e : level.getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class, new net.minecraft.world.phys.AABB(pos).inflate(6))) e.discard();
         boolean destroyed = breakPlayer.gameMode.destroyBlock(pos);
         String dropped = "none";
@@ -271,7 +276,7 @@ final class LegacySmokeEnderStorage {
     }
 
     /** The multiplayer test's chest: placed at pos with a fixed frequency and 7 diamonds in slot 3 (server side); returns the frequency as the server's tile prints it. */
-    static String mpChest(ServerLevel l, BlockPos pos, net.minecraft.server.level.ServerPlayer sp) throws Throwable {
+    static String mpChest(ServerLevel l, BlockPos pos, ServerPlayer sp) throws Throwable {
         level = l;
         cl = ((LegacyBridgeBlockItem) BuiltInRegistries.ITEM.getValue(id("ender_storage"))).legacy().getClass().getClassLoader();
         var tile = place(pos, 0, frequency("pink", "cyan", "lime"), sp);
@@ -280,19 +285,19 @@ final class LegacySmokeEnderStorage {
     }
 
     /** What the mod's ray trace from this player's eyes finds at pos (its block activation needs a hit). */
-    static String mpProbe(ServerLevel l, BlockPos pos, net.minecraft.server.level.ServerPlayer sp) throws Throwable {
+    static String mpProbe(ServerLevel l, BlockPos pos, ServerPlayer sp) throws Throwable {
         var lp = LegacyMenus.player(sp);
         var r = callStatic("codechicken.lib.raytracer.RayTracer", "retraceBlock", LegacyWorlds.get(l), lp, new legacybridge.v1122.net.minecraft.util.math.BlockPos(pos.getX(), pos.getY(), pos.getZ()));
         return "eye " + sp.getEyePosition() + " yaw " + sp.getYRot() + " pitch " + sp.getXRot() + " -> " + r;
     }
 
     /** The showcase client's scene: a chest and a tank (own frequencies) on a stone floor in front of the player, who holds a pouch of the chest's frequency. */
-    static void showcase(ServerLevel l, net.minecraft.server.level.ServerPlayer sp) {
+    static void showcase(ServerLevel l, ServerPlayer sp) {
         try {
             level = l;
             cl = ((LegacyBridgeBlockItem) BuiltInRegistries.ITEM.getValue(id("ender_storage"))).legacy().getClass().getClassLoader();
             BlockPos base = new BlockPos(sp.blockPosition().getX(), Math.min(sp.blockPosition().getY() + 40, 250), sp.blockPosition().getZ() - 6);
-            for (var p : BlockPos.betweenClosed(base.offset(-4, -1, -2), base.offset(4, 3, 6))) level.setBlock(p, p.getY() < base.getY() ? net.minecraft.world.level.block.Blocks.STONE.defaultBlockState() : net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(), 3);
+            for (var p : BlockPos.betweenClosed(base.offset(-4, -1, -2), base.offset(4, 3, 6))) level.setBlock(p, p.getY() < base.getY() ? Blocks.STONE.defaultBlockState() : Blocks.AIR.defaultBlockState(), 3);
             sp.connection.teleport(base.getX() + 0.5, base.getY() + 1.6, base.getZ() + 3.3, 180F, 25F);
             sp.getAbilities().flying = true;
             sp.onUpdateAbilities();
@@ -301,12 +306,12 @@ final class LegacySmokeEnderStorage {
             // a viewer has the chest open: the server tile sees it, sends the block event, the client lid rises
             call(call(callStatic("codechicken.enderstorage.manager.EnderStorageManager", "instance", false), "getStorage", chestFreq, "item"), "openInventory");
             place(base.offset(1, 0, 0), 1, tankFreq, sp);
-            var water = new legacybridge.v1122.net.minecraftforge.fluids.FluidStack(legacybridge.v1122.net.minecraftforge.fluids.FluidRegistry.WATER, 12000);
+            var water = new FluidStack(legacybridge.v1122.net.minecraftforge.fluids.FluidRegistry.WATER, 12000);
             call(call(callStatic("codechicken.enderstorage.manager.EnderStorageManager", "instance", false), "getStorage", tankFreq, "liquid"), "fill", water, true);
             var pouch = new legacybridge.v1122.net.minecraft.item.ItemStack(((LegacyBridgeItem) BuiltInRegistries.ITEM.getValue(id("ender_pouch"))).legacy(), 1, 0);
-            pouch.func_77982_d(new legacybridge.v1122.net.minecraft.nbt.NBTTagCompound());
+            pouch.func_77982_d(new NBTTagCompound());
             call(chestFreq, "writeToStack", pouch);
-            sp.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, LegacyStacks.toModern(pouch));
+            sp.setItemInHand(InteractionHand.MAIN_HAND, LegacyStacks.toModern(pouch));
         } catch (Throwable t) {
             LegacyBridgeMod.LOG.error("showcase: EnderStorage scene failed", t);
         }

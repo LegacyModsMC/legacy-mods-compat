@@ -16,7 +16,6 @@ import java.util.Optional;
  * Forge 1.12.2's block state container with unlisted properties: values a block fills in getExtendedState for drawing
  * (pipe connections, ...), which aren't part of the saved state. Each extended state remembers its clean state.
  */
-@SuppressWarnings({"all", "unchecked", "rawtypes"})
 public class ExtendedBlockState extends legacybridge.v1122.net.minecraft.block.state.BlockStateContainer {
     private final ImmutableSet<IUnlistedProperty<?>> unlistedProperties;
 

@@ -13,6 +13,10 @@ import net.minecraft.client.renderer.item.ItemStackRenderState;
 import net.minecraft.client.renderer.special.SpecialModelRenderer;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.item.ItemStack;
+import legacybridge.v1122.net.minecraft.client.renderer.block.model.ItemCameraTransforms;
+import net.minecraft.world.item.ItemDisplayContext;
+import org.joml.Matrix4f;
+import org.joml.Matrix4fc;
 
 /**
  * Client: a 1.12.2 item whose model's parent is "builtin/entity" (mod chests, beds): drawn by its own
@@ -31,7 +35,7 @@ final class LegacyBuiltinItem implements ItemModel {
     record Unbaked(String display) implements ItemModel.Unbaked {
         static final MapCodec<Unbaked> CODEC = RecordCodecBuilder.mapCodec(i -> i.group(Codec.STRING.fieldOf("display").forGetter(Unbaked::display)).apply(i, Unbaked::new));
         @Override public MapCodec<Unbaked> type() { return CODEC; }
-        @Override public ItemModel bake(ItemModel.BakingContext context, org.joml.Matrix4fc transform) {
+        @Override public ItemModel bake(ItemModel.BakingContext context, Matrix4fc transform) {
             return new LegacyBuiltinItem(transform, context.blockModelBaker().getModel(Identifier.parse(display)).getTopTransforms());
         }
         @Override public void resolveDependencies(Resolver resolver) { resolver.markDependency(Identifier.parse(display)); }
@@ -39,10 +43,10 @@ final class LegacyBuiltinItem implements ItemModel {
 
     static void register(net.neoforged.neoforge.client.event.RegisterItemModelsEvent e) { e.register(TYPE, Unbaked.CODEC); }
 
-    private final org.joml.Matrix4fc transform;
+    private final Matrix4fc transform;
     private final net.minecraft.client.resources.model.cuboid.ItemTransforms transforms;
 
-    private LegacyBuiltinItem(org.joml.Matrix4fc transform, net.minecraft.client.resources.model.cuboid.ItemTransforms transforms) {
+    private LegacyBuiltinItem(Matrix4fc transform, net.minecraft.client.resources.model.cuboid.ItemTransforms transforms) {
         this.transform = transform;
         this.transforms = transforms;
     }
@@ -58,7 +62,7 @@ final class LegacyBuiltinItem implements ItemModel {
     };
 
     @Override
-    public void update(ItemStackRenderState state, ItemStack stack, net.minecraft.client.renderer.item.ItemModelResolver resolver, net.minecraft.world.item.ItemDisplayContext context,
+    public void update(ItemStackRenderState state, ItemStack stack, net.minecraft.client.renderer.item.ItemModelResolver resolver, ItemDisplayContext context,
                        net.minecraft.client.multiplayer.ClientLevel level, net.minecraft.world.entity.ItemOwner owner, int seed) {
         var legacy = LegacyStacks.toLegacy(stack);
         if (legacy == null) return;
@@ -70,11 +74,11 @@ final class LegacyBuiltinItem implements ItemModel {
      * renderer the mod put in the game's place, or by the item's own renderer; placed as the model's handlePerspective says.
      */
     static void byModel(ItemStackRenderState state, Object identity, legacybridge.v1122.net.minecraft.item.ItemStack stack, legacybridge.v1122.net.minecraft.client.renderer.block.model.IBakedModel model,
-                        net.minecraft.world.item.ItemDisplayContext context, org.joml.Matrix4fc transform) {
-        var local = new org.joml.Matrix4f().translation(0.5F, 0.5F, 0.5F); // the 1.12.2 renderers move the unit cube to the middle themselves
-        legacybridge.v1122.net.minecraft.client.renderer.block.model.ItemCameraTransforms.TransformType type;
-        try { type = legacybridge.v1122.net.minecraft.client.renderer.block.model.ItemCameraTransforms.TransformType.valueOf(context.name()); }
-        catch (IllegalArgumentException newer) { type = legacybridge.v1122.net.minecraft.client.renderer.block.model.ItemCameraTransforms.TransformType.FIXED; } // views newer than 1.12.2 (on a shelf)
+                        ItemDisplayContext context, Matrix4fc transform) {
+        var local = new Matrix4f().translation(0.5F, 0.5F, 0.5F); // the 1.12.2 renderers move the unit cube to the middle themselves
+        ItemCameraTransforms.TransformType type;
+        try { type = ItemCameraTransforms.TransformType.valueOf(context.name()); }
+        catch (IllegalArgumentException newer) { type = ItemCameraTransforms.TransformType.FIXED; } // views newer than 1.12.2 (on a shelf)
         var placed = model.handlePerspective(type);
         if (placed != null && placed.getLeft() instanceof legacybridge.v1122.net.minecraft.client.renderer.block.model.IBakedModel m) model = m;
         perspective(local, placed, context);
@@ -89,17 +93,17 @@ final class LegacyBuiltinItem implements ItemModel {
     }
 
     /** Multiplies in the matrix of a handlePerspective answer; false when it gives none. */
-    static boolean perspective(org.joml.Matrix4f local, org.apache.commons.lang3.tuple.Pair<?, ?> placed, net.minecraft.world.item.ItemDisplayContext context) {
+    static boolean perspective(Matrix4f local, org.apache.commons.lang3.tuple.Pair<?, ?> placed, ItemDisplayContext context) {
         float[] columns = placed == null ? null : legacybridge.v1122.net.minecraftforge.common.model.TRSRTransformation.legacyBridgeColumns(placed.getRight());
         if (columns == null) return false;
-        var by = new org.joml.Matrix4f().set(columns);
+        var by = new Matrix4f().set(columns);
         if (context.leftHand()) local.scale(-1, 1, 1).mul(by).scale(-1, 1, 1); // as Forge: the matrix is the right hand's
         else local.mul(by);
         return true;
     }
 
     static void layer(ItemStackRenderState state, Object identity, legacybridge.v1122.net.minecraft.item.ItemStack legacy, List<LegacyWorldRender.Quad> quads,
-                              org.joml.Matrix4fc transform, net.minecraft.client.resources.model.cuboid.ItemTransform place) {
+                              Matrix4fc transform, net.minecraft.client.resources.model.cuboid.ItemTransform place) {
         if (!quads.isEmpty()) DREW.add(legacy.func_77973_b());
         state.appendModelIdentityElement(identity);
         state.appendModelIdentityElement(legacy.func_77973_b());

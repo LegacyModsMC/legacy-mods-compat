@@ -5,11 +5,11 @@ import legacybridge.v1122.net.minecraft.client.renderer.GlStateManager;
 import legacybridge.v1122.net.minecraft.entity.EntityLiving;
 import legacybridge.v1122.net.minecraft.entity.EntityLivingBase;
 import legacybridge.v1122.net.minecraft.entity.monster.EntitySlime;
+import legacybridge.v1122.net.minecraft.util.ResourceLocation;
 
-@SuppressWarnings({"all", "unchecked", "rawtypes"})
 public class RenderSlime extends RenderLiving {
-    private static final legacybridge.v1122.net.minecraft.util.ResourceLocation field_110897_a =
-            new legacybridge.v1122.net.minecraft.util.ResourceLocation("textures/entity/slime/slime.png"); // SLIME_TEXTURES
+    private static final ResourceLocation field_110897_a =
+            new ResourceLocation("textures/entity/slime/slime.png"); // SLIME_TEXTURES
 
     public RenderSlime(RenderManager manager) {
         super(manager, new legacybridge.v1122.net.minecraft.client.model.ModelSlime(16), 0.25F);
@@ -40,9 +40,9 @@ public class RenderSlime extends RenderLiving {
         GlStateManager.func_179152_a(f * size, 1.0F / f * size, f * size);
     }
 
-    @Override protected legacybridge.v1122.net.minecraft.util.ResourceLocation func_110775_a(legacybridge.v1122.net.minecraft.entity.Entity e) {
+    @Override protected ResourceLocation func_110775_a(legacybridge.v1122.net.minecraft.entity.Entity e) {
         return e instanceof EntitySlime s ? func_110775_a(s) : null;
     }
     /** getEntityTexture */
-    protected legacybridge.v1122.net.minecraft.util.ResourceLocation func_110775_a(EntitySlime e) { return field_110897_a; }
+    protected ResourceLocation func_110775_a(EntitySlime e) { return field_110897_a; }
 }

@@ -2,7 +2,6 @@
 package legacybridge.v1122.net.minecraft.util.registry;
 
 /** Unknown keys give the default value (e.g. the default dispenser behaviour). */
-@SuppressWarnings({"all", "unchecked", "rawtypes"})
 public class RegistryDefaulted<K, V> extends RegistrySimple<K, V> {
     private final V defaultObject;
 

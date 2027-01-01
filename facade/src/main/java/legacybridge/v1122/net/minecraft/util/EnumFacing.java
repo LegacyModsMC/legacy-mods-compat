@@ -4,8 +4,7 @@ package legacybridge.v1122.net.minecraft.util;
 import legacybridge.v1122.net.minecraft.util.math.Vec3i;
 
 /** The six 1.12.2 block faces. Index, opposite and horizontal index match 1.12.2 (saved data depends on them). */
-@SuppressWarnings({"all", "unchecked", "rawtypes"})
-public enum EnumFacing implements legacybridge.v1122.net.minecraft.util.IStringSerializable {
+public enum EnumFacing implements IStringSerializable {
     DOWN(0, 1, -1, "down", AxisDirection.NEGATIVE, Axis.Y, new Vec3i(0, -1, 0)),
     UP(1, 0, -1, "up", AxisDirection.POSITIVE, Axis.Y, new Vec3i(0, 1, 0)),
     NORTH(2, 3, 2, "north", AxisDirection.NEGATIVE, Axis.Z, new Vec3i(0, 0, -1)),
@@ -113,16 +112,16 @@ public enum EnumFacing implements legacybridge.v1122.net.minecraft.util.IStringS
     }
 
     /** getName */
-    public java.lang.String func_176610_l() { return name; }
+    public String func_176610_l() { return name; }
     /** getName2 */
-    public java.lang.String func_176742_j() { return name; }
+    public String func_176742_j() { return name; }
 
     @Override public String toString() { return name; }
 
     /** getDirectionVec */
     public Vec3i func_176730_m() { return directionVec; }
 
-    public enum Axis implements com.google.common.base.Predicate<legacybridge.v1122.net.minecraft.util.EnumFacing>, legacybridge.v1122.net.minecraft.util.IStringSerializable {
+    public enum Axis implements com.google.common.base.Predicate<EnumFacing>, IStringSerializable {
         X("x", Plane.HORIZONTAL), Y("y", Plane.VERTICAL), Z("z", Plane.HORIZONTAL);
 
         private final String name;
@@ -135,12 +134,12 @@ public enum EnumFacing implements legacybridge.v1122.net.minecraft.util.IStringS
         /** isHorizontal */
         public boolean func_176722_c() { return plane == Plane.HORIZONTAL; }
         /** getName */
-        public java.lang.String func_176719_a() { return name; }
-        public java.lang.String func_176610_l() { return name; }
+        public String func_176719_a() { return name; }
+        public String func_176610_l() { return name; }
         /** getPlane */
         public Plane func_176716_d() { return plane; }
-        public java.lang.String toString() { return name; }
-        public boolean apply(legacybridge.v1122.net.minecraft.util.EnumFacing p0) { return p0 != null && p0.func_176740_k() == this; }
+        public String toString() { return name; }
+        public boolean apply(EnumFacing p0) { return p0 != null && p0.func_176740_k() == this; }
     }
 
     public enum AxisDirection {
@@ -156,19 +155,18 @@ public enum EnumFacing implements legacybridge.v1122.net.minecraft.util.IStringS
         public String toString() { return description; }
     }
 
-    public enum Plane implements com.google.common.base.Predicate<legacybridge.v1122.net.minecraft.util.EnumFacing>, java.lang.Iterable<legacybridge.v1122.net.minecraft.util.EnumFacing> {
+    public enum Plane implements com.google.common.base.Predicate<EnumFacing>, Iterable<EnumFacing> {
         HORIZONTAL, VERTICAL;
 
         /** facings(): a fresh array each call, in 1.12.2's order. */
-        public legacybridge.v1122.net.minecraft.util.EnumFacing[] func_179516_a() {
+        public EnumFacing[] func_179516_a() {
             return this == HORIZONTAL ? new EnumFacing[]{NORTH, EAST, SOUTH, WEST} : new EnumFacing[]{UP, DOWN};
         }
-        public boolean apply(legacybridge.v1122.net.minecraft.util.EnumFacing p0) { return p0 != null && p0.func_176740_k().func_176716_d() == this; }
+        public boolean apply(EnumFacing p0) { return p0 != null && p0.func_176740_k().func_176716_d() == this; }
         public java.util.Iterator iterator() { return com.google.common.collect.Iterators.forArray(func_179516_a()); }
     }
-    // ---- added by tools/stubgen --merge
     /** byName: "north" etc., null if none */
-    public static legacybridge.v1122.net.minecraft.util.EnumFacing func_176739_a(java.lang.String name) {
+    public static EnumFacing func_176739_a(String name) {
         if (name != null) for (var f : values()) if (f.name().equalsIgnoreCase(name)) return f;
         return null;
     }
@@ -177,13 +175,12 @@ public enum EnumFacing implements legacybridge.v1122.net.minecraft.util.IStringS
         for (EnumFacing f : values()) if (f.axis == axis && f.axisDirection == direction) return f;
         throw new IllegalArgumentException("No such direction: " + direction + " " + axis);
     }
-    // ---- added by tools/stubgen --merge
     /** getHorizontalAngle */
     public float func_185119_l() { return (float) ((horizontalIndex & 3) * 90); }
     /** random */
-    public static legacybridge.v1122.net.minecraft.util.EnumFacing func_176741_a(java.util.Random p0) { return values()[p0.nextInt(values().length)]; }
+    public static EnumFacing func_176741_a(java.util.Random p0) { return values()[p0.nextInt(values().length)]; }
     /** getDirectionFromEntityLiving: up or down when the placer stands close above or below, else towards the placer */
-    public static legacybridge.v1122.net.minecraft.util.EnumFacing func_190914_a(legacybridge.v1122.net.minecraft.util.math.BlockPos p0, legacybridge.v1122.net.minecraft.entity.EntityLivingBase p1) {
+    public static EnumFacing func_190914_a(legacybridge.v1122.net.minecraft.util.math.BlockPos p0, legacybridge.v1122.net.minecraft.entity.EntityLivingBase p1) {
         if (Math.abs(p1.field_70165_t - (p0.func_177958_n() + 0.5D)) < 2.0D && Math.abs(p1.field_70161_v - (p0.func_177952_p() + 0.5D)) < 2.0D) {
             double eye = p1.field_70163_u + p1.func_70047_e();
             if (eye - p0.func_177956_o() > 2.0D) return UP;

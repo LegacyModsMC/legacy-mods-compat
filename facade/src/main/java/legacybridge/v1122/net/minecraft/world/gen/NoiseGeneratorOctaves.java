@@ -1,8 +1,7 @@
 package legacybridge.v1122.net.minecraft.world.gen;
 
 /** Sum of Perlin octaves (Ken Perlin's public-domain "improved noise"); own implementation, not 1.12.2's exact terrain noise. */
-@SuppressWarnings({"all", "unchecked", "rawtypes"})
-public class NoiseGeneratorOctaves extends legacybridge.v1122.net.minecraft.world.gen.NoiseGenerator {
+public class NoiseGeneratorOctaves extends NoiseGenerator {
     private final int[][] perms;
     private final double[][] offsets;
     public NoiseGeneratorOctaves(java.util.Random rand, int octaves) {

@@ -1,22 +1,34 @@
-// GENERATED STUB by tools/stubgen from the 1.12.2 API surface used by the target mods.
-// Edit freely: stubgen never overwrites an existing file. Unimplemented members call Stub.hit(...).
 package legacybridge.v1122.net.minecraft.entity;
 
-@SuppressWarnings({"all", "unchecked", "rawtypes"})
-public abstract class EntityLiving extends legacybridge.v1122.net.minecraft.entity.EntityLivingBase {
+import legacybridge.facade.backend.Backend;
+import legacybridge.v1122.net.minecraft.entity.ai.EntityAITasks;
+import legacybridge.v1122.net.minecraft.entity.ai.EntityJumpHelper;
+import legacybridge.v1122.net.minecraft.entity.ai.EntityLookHelper;
+import legacybridge.v1122.net.minecraft.entity.ai.EntityMoveHelper;
+import legacybridge.v1122.net.minecraft.entity.ai.EntitySenses;
+import legacybridge.v1122.net.minecraft.entity.player.EntityPlayer;
+import legacybridge.v1122.net.minecraft.inventory.EntityEquipmentSlot;
+import legacybridge.v1122.net.minecraft.item.ItemStack;
+import legacybridge.v1122.net.minecraft.nbt.NBTTagCompound;
+import legacybridge.v1122.net.minecraft.nbt.NBTTagList;
+import legacybridge.v1122.net.minecraft.pathfinding.PathNavigate;
+import legacybridge.v1122.net.minecraft.pathfinding.PathNodeType;
+import legacybridge.v1122.net.minecraft.world.DifficultyInstance;
+
+public abstract class EntityLiving extends EntityLivingBase {
     /** getSlotForItemStack: armour in its slot, a shield in the off hand, else the main hand */
-    public static legacybridge.v1122.net.minecraft.inventory.EntityEquipmentSlot func_184640_d(legacybridge.v1122.net.minecraft.item.ItemStack stack) {
+    public static EntityEquipmentSlot func_184640_d(ItemStack stack) {
         var item = stack == null ? null : stack.func_77973_b();
         if (item instanceof legacybridge.v1122.net.minecraft.item.ItemArmor a && a.field_77881_a != null) return a.field_77881_a;
         if (item != null) { var s = item.getEquipmentSlot(stack); if (s != null) return s; }
-        return legacybridge.v1122.net.minecraft.inventory.EntityEquipmentSlot.MAINHAND;
+        return EntityEquipmentSlot.MAINHAND;
     }
     private final float[] legacyBridgeDropChances = {0.085F, 0.085F, 0.085F, 0.085F, 0.085F, 0.085F}; // by slot ordinal
     /** setDropChance */
-    public void func_184642_a(legacybridge.v1122.net.minecraft.inventory.EntityEquipmentSlot slot, float chance) { legacyBridgeDropChances[slot.ordinal()] = chance; }
+    public void func_184642_a(EntityEquipmentSlot slot, float chance) { legacyBridgeDropChances[slot.ordinal()] = chance; }
     /** dropEquipment: what it wears and holds, by chance if a player killed it (above 1: always, and undamaged) */
     protected void func_82160_b(boolean byPlayer, int looting) {
-        for (var slot : legacybridge.v1122.net.minecraft.inventory.EntityEquipmentSlot.values()) {
+        for (var slot : EntityEquipmentSlot.values()) {
             var stack = func_184582_a(slot);
             float chance = legacyBridgeDropChances[slot.ordinal()];
             if (stack.func_190926_b() || !byPlayer && chance <= 1F || field_70146_Z.nextFloat() - looting * 0.01F >= chance
@@ -28,44 +40,44 @@ public abstract class EntityLiving extends legacybridge.v1122.net.minecraft.enti
     protected EntityLiving() {}
     public EntityLiving(legacybridge.v1122.net.minecraft.world.World world) {
         super(world);
-        field_70714_bg = new legacybridge.v1122.net.minecraft.entity.ai.EntityAITasks();
-        field_70715_bh = new legacybridge.v1122.net.minecraft.entity.ai.EntityAITasks();
-        field_70765_h = new legacybridge.v1122.net.minecraft.entity.ai.EntityMoveHelper(this);
-        legacyBridgeLook = new legacybridge.v1122.net.minecraft.entity.ai.EntityLookHelper(this);
+        field_70714_bg = new EntityAITasks();
+        field_70715_bh = new EntityAITasks();
+        field_70765_h = new EntityMoveHelper(this);
+        legacyBridgeLook = new EntityLookHelper(this);
         field_70699_by = func_175447_b(world);
         func_184651_r(); // initEntityAI (a mod's goals are added here, before its own fields are set, as in 1.12.2)
     }
     /** A stand-in for one of the game's own mobs: its helpers and task lists reach the real one (backend LegacyMobGoals). */
-    public void legacyBridgeMind(legacybridge.v1122.net.minecraft.entity.ai.EntityLookHelper look, legacybridge.v1122.net.minecraft.entity.ai.EntityMoveHelper move, legacybridge.v1122.net.minecraft.entity.ai.EntityJumpHelper jump,
-            legacybridge.v1122.net.minecraft.pathfinding.PathNavigate walk, legacybridge.v1122.net.minecraft.entity.ai.EntityAITasks tasks, legacybridge.v1122.net.minecraft.entity.ai.EntityAITasks targets) {
+    public void legacyBridgeMind(EntityLookHelper look, EntityMoveHelper move, EntityJumpHelper jump,
+            PathNavigate walk, EntityAITasks tasks, EntityAITasks targets) {
         legacyBridgeLook = look; field_70765_h = move; legacyBridgeJump = jump; field_70699_by = walk; field_70714_bg = tasks; field_70715_bh = targets;
     }
     /** getNewNavigator */
-    protected legacybridge.v1122.net.minecraft.pathfinding.PathNavigate func_175447_b(legacybridge.v1122.net.minecraft.world.World world) { return new legacybridge.v1122.net.minecraft.pathfinding.PathNavigateGround(this, world); }
-    private legacybridge.v1122.net.minecraft.entity.ai.EntityLookHelper legacyBridgeLook;
-    private legacybridge.v1122.net.minecraft.entity.ai.EntityJumpHelper legacyBridgeJump = new legacybridge.v1122.net.minecraft.entity.ai.EntityJumpHelper(this);
-    private legacybridge.v1122.net.minecraft.entity.EntityLivingBase legacyBridgeTarget;
+    protected PathNavigate func_175447_b(legacybridge.v1122.net.minecraft.world.World world) { return new legacybridge.v1122.net.minecraft.pathfinding.PathNavigateGround(this, world); }
+    private EntityLookHelper legacyBridgeLook;
+    private EntityJumpHelper legacyBridgeJump = new EntityJumpHelper(this);
+    private EntityLivingBase legacyBridgeTarget;
     /** initEntityAI */
     protected void func_184651_r() {}
     /** getLookHelper */
-    public legacybridge.v1122.net.minecraft.entity.ai.EntityLookHelper func_70671_ap() { return legacyBridgeLook; }
+    public EntityLookHelper func_70671_ap() { return legacyBridgeLook; }
     /** getNavigator */
-    public legacybridge.v1122.net.minecraft.pathfinding.PathNavigate func_70661_as() { return field_70699_by; }
-    private legacybridge.v1122.net.minecraft.entity.ai.EntitySenses legacyBridgeSenses;
+    public PathNavigate func_70661_as() { return field_70699_by; }
+    private EntitySenses legacyBridgeSenses;
     /** getEntitySenses */
-    public legacybridge.v1122.net.minecraft.entity.ai.EntitySenses func_70635_at() { if (legacyBridgeSenses == null) legacyBridgeSenses = new legacybridge.v1122.net.minecraft.entity.ai.EntitySenses(this); return legacyBridgeSenses; }
+    public EntitySenses func_70635_at() { if (legacyBridgeSenses == null) legacyBridgeSenses = new EntitySenses(this); return legacyBridgeSenses; }
     /** getAttackTarget */
-    public legacybridge.v1122.net.minecraft.entity.EntityLivingBase func_70638_az() { return legacyBridgeTarget; }
+    public EntityLivingBase func_70638_az() { return legacyBridgeTarget; }
     /** setAttackTarget */
-    public void func_70624_b(legacybridge.v1122.net.minecraft.entity.EntityLivingBase target) { legacyBridgeTarget = target; }
+    public void func_70624_b(EntityLivingBase target) { legacyBridgeTarget = target; }
     /** canAttackClass */
     public boolean func_70686_a(Class type) { return true; }
     /** getTalkInterval */
     public int func_70627_aG() { return 80; }
     /** getExperiencePoints: more for each thing it wears or holds */
-    protected int func_70693_a(legacybridge.v1122.net.minecraft.entity.player.EntityPlayer player) {
+    protected int func_70693_a(EntityPlayer player) {
         int xp = field_70728_aV;
-        if (xp > 0) for (var slot : legacybridge.v1122.net.minecraft.inventory.EntityEquipmentSlot.values()) if (!func_184582_a(slot).func_190926_b()) xp += 1 + field_70146_Z.nextInt(3);
+        if (xp > 0) for (var slot : EntityEquipmentSlot.values()) if (!func_184582_a(slot).func_190926_b()) xp += 1 + field_70146_Z.nextInt(3);
         return xp;
     }
     /** getAmbientSound */
@@ -79,7 +91,7 @@ public abstract class EntityLiving extends legacybridge.v1122.net.minecraft.enti
     /** getVerticalFaceSpeed */
     public int func_70646_bf() { return 40; }
     /** faceEntity */
-    public void func_70625_a(legacybridge.v1122.net.minecraft.entity.Entity target, float yawSpeed, float pitchSpeed) {
+    public void func_70625_a(Entity target, float yawSpeed, float pitchSpeed) {
         double x = target.field_70165_t - field_70165_t, z = target.field_70161_v - field_70161_v;
         double y = target.field_70163_u + target.func_70047_e() - (field_70163_u + func_70047_e());
         field_70125_A = turn(field_70125_A, (float) -Math.toDegrees(Math.atan2(y, Math.sqrt(x * x + z * z))), pitchSpeed);
@@ -91,9 +103,9 @@ public abstract class EntityLiving extends legacybridge.v1122.net.minecraft.enti
     /** getMaxSpawnedInChunk */
     public int func_70641_bl() { return 4; }
     /** setEquipmentBasedOnDifficulty */
-    protected void func_180481_a(legacybridge.v1122.net.minecraft.world.DifficultyInstance difficulty) {}
+    protected void func_180481_a(DifficultyInstance difficulty) {}
     /** onInitialSpawn */
-    public legacybridge.v1122.net.minecraft.entity.IEntityLivingData func_180482_a(legacybridge.v1122.net.minecraft.world.DifficultyInstance difficulty, legacybridge.v1122.net.minecraft.entity.IEntityLivingData data) { return data; }
+    public IEntityLivingData func_180482_a(DifficultyInstance difficulty, IEntityLivingData data) { return data; }
 
     /** onLivingUpdate, server side: the AI goals think, the move helper steers, then the body moves (travel). A client's copy only
      * follows the server's position, except the mount its own player steers, which travels here as 1.12.2's did. */
@@ -123,6 +135,22 @@ public abstract class EntityLiving extends legacybridge.v1122.net.minecraft.enti
         func_85033_bc();
     }
 
+    /** dropFewItems: up to two of its drop, more with Looting (the way 1.12.2 mobs without a loot table drop: most of Mo' Creatures) */
+    @Override protected void func_70628_a(boolean byPlayer, int looting) {
+        var item = func_146068_u();
+        if (item == null) return;
+        int n = field_70146_Z.nextInt(3);
+        if (looting > 0) n += field_70146_Z.nextInt(looting + 1);
+        for (int i = 0; i < n; i++) func_145779_a(item, 1);
+    }
+    /** onEntityUpdate: now and then it makes its idle sound */
+    @Override public void func_70030_z() {
+        super.func_70030_z();
+        if (legacyBridgeVanilla || field_70170_p == null || !func_70089_S() || field_70146_Z.nextInt(1000) >= field_70757_a++) return;
+        field_70757_a = -func_70627_aG();
+        func_70642_aH();
+    }
+
     /** dropLoot: the mod's loot table (a 1.12.2 JSON in its jar) when it names one, else dropFewItems */
     @Override protected void func_184610_a(boolean byPlayer, int looting, legacybridge.v1122.net.minecraft.util.DamageSource source) {
         var id = func_184647_J();
@@ -144,8 +172,7 @@ public abstract class EntityLiving extends legacybridge.v1122.net.minecraft.enti
         if (sound != null) func_184185_a(sound, func_70599_aP(), func_70647_i());
     }
     /** canBeLeashedTo */
-    public boolean func_184652_a(legacybridge.v1122.net.minecraft.entity.player.EntityPlayer p0) { return !func_110167_bD() && !(this instanceof legacybridge.v1122.net.minecraft.entity.monster.IMob); }
-    // ---- added by tools/stubgen --merge
+    public boolean func_184652_a(EntityPlayer p0) { return !func_110167_bD() && !(this instanceof legacybridge.v1122.net.minecraft.entity.monster.IMob); }
     /** spawnExplosionParticle: a puff of smoke; the server tells the clients */
     public void func_70656_aK() {
         if (!field_70170_p.field_72995_K) { field_70170_p.func_72960_a(this, (byte) 20); return; }
@@ -156,25 +183,20 @@ public abstract class EntityLiving extends legacybridge.v1122.net.minecraft.enti
                     field_70161_v + field_70146_Z.nextFloat() * field_70130_N * 2.0F - field_70130_N - dz * 10.0D, dx, dy, dz, new int[0]);
         }
     }
-    // ---- added by tools/stubgen --merge
     public int field_70728_aV;
-    public legacybridge.v1122.net.minecraft.entity.ai.EntityMoveHelper field_70765_h;
-    public legacybridge.v1122.net.minecraft.pathfinding.PathNavigate field_70699_by;
-    public legacybridge.v1122.net.minecraft.entity.ai.EntityAITasks field_70714_bg;
-    public legacybridge.v1122.net.minecraft.entity.ai.EntityAITasks field_70715_bh;
+    public EntityMoveHelper field_70765_h;
+    public PathNavigate field_70699_by;
+    public EntityAITasks field_70714_bg;
+    public EntityAITasks field_70715_bh;
     /** getPathPriority: what the mob set, else the kind's own */
-    public float func_184643_a(legacybridge.v1122.net.minecraft.pathfinding.PathNodeType p0) {
+    public float func_184643_a(PathNodeType p0) {
         Float set = legacyBridgePathPriority.get(p0);
         return set == null ? p0.func_186289_a() : set;
     }
     /** setPathPriority */
-    public void func_184644_a(legacybridge.v1122.net.minecraft.pathfinding.PathNodeType p0, float p1) { legacyBridgePathPriority.put(p0, p1); }
+    public void func_184644_a(PathNodeType p0, float p1) { legacyBridgePathPriority.put(p0, p1); }
     /** handleStatusUpdate: 20 = the puff of spawnExplosionParticle */
     @Override public void func_70103_a(byte p0) { if (p0 == 20) func_70656_aK(); else super.func_70103_a(p0); }
-    public float func_70663_b(float p0, float p1, float p2) {
-        legacybridge.facade.Stub.hit("EntityLiving.func_70663_b(FFF)F");
-        return 0F;
-    }
     /** isNotColliding */
     public boolean func_70058_J() { return !field_70170_p.func_72953_d(func_174813_aQ()) && field_70170_p.func_184144_a(this, func_174813_aQ()).isEmpty() && field_70170_p.func_72917_a(func_174813_aQ(), this); }
     /** getMaxFallHeight: 3 blocks, more while chasing with health to spare */
@@ -184,28 +206,28 @@ public abstract class EntityLiving extends legacybridge.v1122.net.minecraft.enti
         return Math.max(i, 0) + 3;
     }
     /** setEnchantmentBasedOnDifficulty */
-    protected void func_180483_b(legacybridge.v1122.net.minecraft.world.DifficultyInstance difficulty) {
+    protected void func_180483_b(DifficultyInstance difficulty) {
         float f = difficulty.func_180170_c();
-        for (var slot : legacybridge.v1122.net.minecraft.inventory.EntityEquipmentSlot.values()) {
-            if (slot == legacybridge.v1122.net.minecraft.inventory.EntityEquipmentSlot.OFFHAND) continue;
+        for (var slot : EntityEquipmentSlot.values()) {
+            if (slot == EntityEquipmentSlot.OFFHAND) continue;
             var stack = func_184582_a(slot);
-            if (!stack.func_190926_b() && field_70146_Z.nextFloat() < (slot == legacybridge.v1122.net.minecraft.inventory.EntityEquipmentSlot.MAINHAND ? 0.25F : 0.5F) * f)
+            if (!stack.func_190926_b() && field_70146_Z.nextFloat() < (slot == EntityEquipmentSlot.MAINHAND ? 0.25F : 0.5F) * f)
                 func_184201_a(slot, legacybridge.v1122.net.minecraft.enchantment.EnchantmentHelper.func_77504_a(field_70146_Z, stack, (int) (5F + f * field_70146_Z.nextInt(18)), false));
         }
     }
     /** enablePersistence */
     public void func_110163_bv() {
         legacyBridgePersistent = true;
-        if (legacyBridgeVanilla) legacybridge.facade.backend.Backend.Holder.get().persist(this);
+        if (legacyBridgeVanilla) Backend.Holder.get().persist(this);
     }
     /** canPickUpLoot */
     public boolean func_98052_bS() { return legacyBridgePicksUpLoot; }
     /** setCanPickUpLoot */
     public void func_98053_h(boolean p0) { legacyBridgePicksUpLoot = p0; }
     /** processInteract: a right-click a mob handles itself (EntityAnimal: feeding) */
-    protected boolean func_184645_a(legacybridge.v1122.net.minecraft.entity.player.EntityPlayer player, legacybridge.v1122.net.minecraft.util.EnumHand hand) { return false; }
+    protected boolean func_184645_a(EntityPlayer player, legacybridge.v1122.net.minecraft.util.EnumHand hand) { return false; }
     /** processInitialInteract: final in 1.12.2; its lead comes first (off, or on), then processInteract */
-    @Override public boolean func_184230_a(legacybridge.v1122.net.minecraft.entity.player.EntityPlayer player, legacybridge.v1122.net.minecraft.util.EnumHand hand) {
+    @Override public boolean func_184230_a(EntityPlayer player, legacybridge.v1122.net.minecraft.util.EnumHand hand) {
         if (func_110167_bD() && func_110166_bE() == player) { func_110160_i(true, !player.func_184812_l_()); return true; }
         var held = player.func_184586_b(hand);
         if (held.func_190926_b() || held.func_77973_b() != legacybridge.v1122.net.minecraft.init.Items.field_151058_ca || !func_184652_a(player)) return func_184645_a(player, hand);
@@ -214,15 +236,14 @@ public abstract class EntityLiving extends legacybridge.v1122.net.minecraft.enti
         return true;
     }
     /** getLeashed */
-    public boolean func_110167_bD() { return legacybridge.facade.backend.Backend.Holder.get().leashed(this); }
+    public boolean func_110167_bD() { return Backend.Holder.get().leashed(this); }
     /** getLeashHolder. shortcut: null while tied to a fence (the knot has no legacy entity) */
-    public legacybridge.v1122.net.minecraft.entity.Entity func_110166_bE() { return legacybridge.facade.backend.Backend.Holder.get().leashHolder(this); }
+    public Entity func_110166_bE() { return Backend.Holder.get().leashHolder(this); }
     /** clearLeashed (tell the clients, drop the lead) */
-    public void func_110160_i(boolean send, boolean drop) { legacybridge.facade.backend.Backend.Holder.get().leash(this, null, drop); }
+    public void func_110160_i(boolean send, boolean drop) { Backend.Holder.get().leash(this, null, drop); }
     private boolean legacyBridgeNoAi;
     /** setNoAI. shortcut: kept for isAIDisabled only, the mob still thinks; upgrade when a mod freezes its mobs */
     public void func_94061_f(boolean p0) { legacyBridgeNoAi = p0; }
-    // ---- added by tools/stubgen --merge
     /** setJumping */
     public void func_70637_d(boolean jumping) { field_70703_bu = jumping; }
     private boolean legacyBridgePersistent;
@@ -245,61 +266,52 @@ public abstract class EntityLiving extends legacybridge.v1122.net.minecraft.enti
     }
     /** isNoDespawnRequired */
     public boolean func_104002_bU() { return legacyBridgePersistent; }
-    private static final legacybridge.v1122.net.minecraft.inventory.EntityEquipmentSlot[] LEGACY_BRIDGE_ARMOR = {legacybridge.v1122.net.minecraft.inventory.EntityEquipmentSlot.FEET, legacybridge.v1122.net.minecraft.inventory.EntityEquipmentSlot.LEGS, legacybridge.v1122.net.minecraft.inventory.EntityEquipmentSlot.CHEST, legacybridge.v1122.net.minecraft.inventory.EntityEquipmentSlot.HEAD}, LEGACY_BRIDGE_HANDS = {legacybridge.v1122.net.minecraft.inventory.EntityEquipmentSlot.MAINHAND, legacybridge.v1122.net.minecraft.inventory.EntityEquipmentSlot.OFFHAND};
+    private static final EntityEquipmentSlot[] LEGACY_BRIDGE_ARMOR = {EntityEquipmentSlot.FEET, EntityEquipmentSlot.LEGS, EntityEquipmentSlot.CHEST, EntityEquipmentSlot.HEAD}, LEGACY_BRIDGE_HANDS = {EntityEquipmentSlot.MAINHAND, EntityEquipmentSlot.OFFHAND};
     /** writeEntityToNBT: what it wears and holds, too. The lead is saved by the bridge's entity. shortcut: no own loot table (nothing here has one) */
-    @Override public void func_70014_b(legacybridge.v1122.net.minecraft.nbt.NBTTagCompound nbt) {
+    @Override public void func_70014_b(NBTTagCompound nbt) {
         super.func_70014_b(nbt);
         nbt.func_74757_a("PersistenceRequired", legacyBridgePersistent);
         nbt.func_74757_a("CanPickUpLoot", legacyBridgePicksUpLoot);
-        legacybridge.v1122.net.minecraft.nbt.NBTTagList armor = new legacybridge.v1122.net.minecraft.nbt.NBTTagList(), hands = new legacybridge.v1122.net.minecraft.nbt.NBTTagList();
-        for (var slot : LEGACY_BRIDGE_ARMOR) armor.func_74742_a(func_184582_a(slot).func_77955_b(new legacybridge.v1122.net.minecraft.nbt.NBTTagCompound()));
-        for (var slot : LEGACY_BRIDGE_HANDS) hands.func_74742_a(func_184582_a(slot).func_77955_b(new legacybridge.v1122.net.minecraft.nbt.NBTTagCompound()));
+        NBTTagList armor = new NBTTagList(), hands = new NBTTagList();
+        for (var slot : LEGACY_BRIDGE_ARMOR) armor.func_74742_a(func_184582_a(slot).func_77955_b(new NBTTagCompound()));
+        for (var slot : LEGACY_BRIDGE_HANDS) hands.func_74742_a(func_184582_a(slot).func_77955_b(new NBTTagCompound()));
         nbt.func_74782_a("ArmorItems", armor);
         nbt.func_74782_a("HandItems", hands);
-        legacybridge.v1122.net.minecraft.nbt.NBTTagList armorChances = new legacybridge.v1122.net.minecraft.nbt.NBTTagList(), handChances = new legacybridge.v1122.net.minecraft.nbt.NBTTagList();
+        NBTTagList armorChances = new NBTTagList(), handChances = new NBTTagList();
         for (var slot : LEGACY_BRIDGE_ARMOR) armorChances.func_74742_a(new legacybridge.v1122.net.minecraft.nbt.NBTTagFloat(legacyBridgeDropChances[slot.ordinal()]));
         for (var slot : LEGACY_BRIDGE_HANDS) handChances.func_74742_a(new legacybridge.v1122.net.minecraft.nbt.NBTTagFloat(legacyBridgeDropChances[slot.ordinal()]));
         nbt.func_74782_a("ArmorDropChances", armorChances);
         nbt.func_74782_a("HandDropChances", handChances);
     }
-    @Override public void func_70037_a(legacybridge.v1122.net.minecraft.nbt.NBTTagCompound nbt) {
+    @Override public void func_70037_a(NBTTagCompound nbt) {
         super.func_70037_a(nbt);
         legacyBridgePersistent |= nbt.func_74767_n("PersistenceRequired");
         if (nbt.func_74764_b("CanPickUpLoot")) legacyBridgePicksUpLoot = nbt.func_74767_n("CanPickUpLoot");
-        legacybridge.v1122.net.minecraft.nbt.NBTTagList armor = nbt.func_150295_c("ArmorItems", 10), hands = nbt.func_150295_c("HandItems", 10);
-        for (int i = 0; i < Math.min(4, armor.func_74745_c()); i++) func_184201_a(LEGACY_BRIDGE_ARMOR[i], new legacybridge.v1122.net.minecraft.item.ItemStack(armor.func_150305_b(i)));
-        legacybridge.v1122.net.minecraft.nbt.NBTTagList armorChances = nbt.func_150295_c("ArmorDropChances", 5), handChances = nbt.func_150295_c("HandDropChances", 5);
+        NBTTagList armor = nbt.func_150295_c("ArmorItems", 10), hands = nbt.func_150295_c("HandItems", 10);
+        for (int i = 0; i < Math.min(4, armor.func_74745_c()); i++) func_184201_a(LEGACY_BRIDGE_ARMOR[i], new ItemStack(armor.func_150305_b(i)));
+        NBTTagList armorChances = nbt.func_150295_c("ArmorDropChances", 5), handChances = nbt.func_150295_c("HandDropChances", 5);
         for (int i = 0; i < Math.min(4, armorChances.func_74745_c()); i++) func_184642_a(LEGACY_BRIDGE_ARMOR[i], armorChances.func_150308_e(i));
         for (int i = 0; i < Math.min(2, handChances.func_74745_c()); i++) func_184642_a(LEGACY_BRIDGE_HANDS[i], handChances.func_150308_e(i));
-        for (int i = 0; i < Math.min(2, hands.func_74745_c()); i++) func_184201_a(LEGACY_BRIDGE_HANDS[i], new legacybridge.v1122.net.minecraft.item.ItemStack(hands.func_150305_b(i)));
+        for (int i = 0; i < Math.min(2, hands.func_74745_c()); i++) func_184201_a(LEGACY_BRIDGE_HANDS[i], new ItemStack(hands.func_150305_b(i)));
     }
     /** getMoveHelper */
-    public legacybridge.v1122.net.minecraft.entity.ai.EntityMoveHelper func_70605_aq() { return field_70765_h; }
+    public EntityMoveHelper func_70605_aq() { return field_70765_h; }
     /** getJumpHelper */
-    public legacybridge.v1122.net.minecraft.entity.ai.EntityJumpHelper func_70683_ar() { return legacyBridgeJump; }
-    public void func_70615_aA() {
-        legacybridge.facade.Stub.hit("EntityLiving.func_70615_aA()V");
-    }
-    public void func_175456_n() {
-        legacybridge.facade.Stub.hit("EntityLiving.func_175456_n()V");
-    }
+    public EntityJumpHelper func_70683_ar() { return legacyBridgeJump; }
     /** setMoveForward */
     public void func_191989_p(float p0) { field_191988_bg = p0; }
     /** canBeSteered: mounts say yes */
     public boolean func_82171_bF() { return false; }
-    private final java.util.Map<legacybridge.v1122.net.minecraft.pathfinding.PathNodeType, Float> legacyBridgePathPriority = new java.util.EnumMap<>(legacybridge.v1122.net.minecraft.pathfinding.PathNodeType.class);
+    private final java.util.Map<PathNodeType, Float> legacyBridgePathPriority = new java.util.EnumMap<>(PathNodeType.class);
     private boolean legacyBridgePicksUpLoot;
-    // ---- added by tools/stubgen --merge
     public void func_184646_p(float p0) {
         field_70702_br = p0; // setMoveStrafing
     }
     /** setLeashHolder (tell the clients) */
-    public void func_110162_b(legacybridge.v1122.net.minecraft.entity.Entity holder, boolean send) { if (holder != null) legacybridge.facade.backend.Backend.Holder.get().leash(this, holder, false); }
-    // ---- added by tools/stubgen --merge
+    public void func_110162_b(Entity holder, boolean send) { if (holder != null) Backend.Holder.get().leash(this, holder, false); }
     public int field_70757_a; // livingSoundTime
     /** isAIDisabled */
     public boolean func_175446_cd() { return legacyBridgeNoAi; }
-    // ---- added by tools/stubgen --merge
     /** registerFixesMob: old saves aren't upgraded here */
-    public static void func_189752_a(legacybridge.v1122.net.minecraft.util.datafix.DataFixer p0, java.lang.Class p1) {  }
+    public static void func_189752_a(legacybridge.v1122.net.minecraft.util.datafix.DataFixer p0, Class p1) {  }
 }

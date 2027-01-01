@@ -13,12 +13,12 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 
 /**
  * Messages one mod queues for another. Each mod receives what was sent before the IMC step in one IMCEvent (after init,
  * before postInit); messages sent later wait until the receiver calls fetchRuntimeMessages, as in 1.12.2.
  */
-@SuppressWarnings({"all", "unchecked", "rawtypes"})
 public class FMLInterModComms {
     private static final Map<String, List<IMCMessage>> QUEUE = new HashMap<>();
 
@@ -92,14 +92,14 @@ public class FMLInterModComms {
         public NBTTagCompound getNBTValue() { return (NBTTagCompound) value; }
         public ResourceLocation getResourceLocationValue() { return (ResourceLocation) value; }
         /** The sender's Function, loaded by class name and created with its no-argument constructor. */
-        public java.util.Optional getFunctionValue(Class from, Class to) {
+        public Optional getFunctionValue(Class from, Class to) {
             try {
                 LegacyModContainer src = Loader.instance().legacyContainer(sender); // the class lives in the sender's jar
                 ClassLoader cl = src != null && src.mod() != null ? src.mod().getClass().getClassLoader() : FMLInterModComms.class.getClassLoader();
                 Class<?> c = Class.forName(((FunctionName) value).className(), true, cl);
-                return java.util.Optional.of(c.getDeclaredConstructor().newInstance());
+                return Optional.of(c.getDeclaredConstructor().newInstance());
             } catch (ReflectiveOperationException | ClassCastException e) {
-                return java.util.Optional.empty();
+                return Optional.empty();
             }
         }
         @Override public String toString() { return sender; }

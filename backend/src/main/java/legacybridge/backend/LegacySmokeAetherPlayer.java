@@ -9,6 +9,11 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.Blocks;
+import com.mojang.authlib.GameProfile;
+import java.util.UUID;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.item.Items;
+import net.neoforged.neoforge.common.util.FakePlayerFactory;
 
 /**
  * The Aether's player side on the server (the real-client half is LegacyMpAetherPlayer): its advancements and start-up loot are loaded, life
@@ -31,8 +36,8 @@ final class LegacySmokeAetherPlayer {
             l.getChunk(FLOOR);
             for (BlockPos p : BlockPos.betweenClosed(FLOOR.offset(-5, 0, -5), FLOOR.offset(5, 4, 5)))
                 l.setBlock(p, p.getY() == FLOOR.getY() ? Blocks.STONE.defaultBlockState() : p.getY() < FLOOR.getY() + 3 && (Math.abs(p.getX() - FLOOR.getX()) == 5 || Math.abs(p.getZ() - FLOOR.getZ()) == 5) ? Blocks.GLASS.defaultBlockState() : Blocks.AIR.defaultBlockState(), 2);
-            l.getEntitiesOfClass(LegacyBridgeEntity.class, area()).forEach(net.minecraft.world.entity.Entity::discard); // the smoke world is kept
-            l.getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class, area()).forEach(net.minecraft.world.entity.Entity::discard);
+            l.getEntitiesOfClass(LegacyBridgeEntity.class, area()).forEach(Entity::discard); // the smoke world is kept
+            l.getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class, area()).forEach(Entity::discard);
 
             var server = l.getServer();
             long advancements = server.getAdvancements().getAllAdvancements().stream().filter(a -> a.id().getNamespace().equals("aether_legacy")).count();
@@ -41,7 +46,7 @@ final class LegacySmokeAetherPlayer {
             var gift = loot.getRandomItems(new net.minecraft.world.level.storage.loot.LootParams.Builder(l).create(net.minecraft.world.level.storage.loot.parameters.LootContextParamSets.EMPTY));
             RESULT.put("startLoot", gift.stream().map(s -> BuiltInRegistries.ITEM.getKey(s.getItem()).toString()).sorted().toList().toString());
 
-            var p = net.neoforged.neoforge.common.util.FakePlayerFactory.get(l, new com.mojang.authlib.GameProfile(java.util.UUID.randomUUID(), "[LegacyBridgeAether]"));
+            var p = FakePlayerFactory.get(l, new GameProfile(UUID.randomUUID(), "[LegacyBridgeAether]"));
             p.snapTo(FLOOR.getX() + 0.5, FLOOR.getY() + 1, FLOOR.getZ() + 0.5, 0F, 0F);
             p.setItemInHand(InteractionHand.MAIN_HAND, item("aether_legacy:life_shard").copyWithCount(1));
             for (int i = 0; i < 11; i++) {
@@ -53,19 +58,19 @@ final class LegacySmokeAetherPlayer {
             LegacyPlayerCaps.save(p);
             RESULT.put("saved", String.valueOf(LegacyPlayerCaps.SAVED == null ? null : p.getData(LegacyPlayerCaps.SAVED)));
 
-            var again = net.neoforged.neoforge.common.util.FakePlayerFactory.get(l, new com.mojang.authlib.GameProfile(java.util.UUID.randomUUID(), "[LegacyBridgeAether2]"));
+            var again = FakePlayerFactory.get(l, new GameProfile(UUID.randomUUID(), "[LegacyBridgeAether2]"));
             if (LegacyPlayerCaps.SAVED != null) again.setData(LegacyPlayerCaps.SAVED, p.getData(LegacyPlayerCaps.SAVED).copy()); // as a relog reads it
             LegacyMenus.player(again);
             LegacyPlayerCaps.save(again);
             RESULT.put("reloaded", String.valueOf(LegacyPlayerCaps.SAVED == null ? null : again.getData(LegacyPlayerCaps.SAVED)));
 
             var cow = spawn("passive.mountable.EntityFlyingCow", 2, 2);
-            p.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(net.minecraft.world.item.Items.BUCKET));
+            p.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.BUCKET));
             cow.interact(p, InteractionHand.MAIN_HAND, cow.position());
             RESULT.put("milk", BuiltInRegistries.ITEM.getKey(p.getMainHandItem().getItem()).toString());
 
             var sheep = spawn("passive.EntitySheepuff", -2, 2);
-            p.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(net.minecraft.world.item.Items.SHEARS));
+            p.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.SHEARS));
             sheep.interact(p, InteractionHand.MAIN_HAND, sheep.position());
 
             for (int i = 0; i < 2; i++) {
@@ -115,7 +120,7 @@ final class LegacySmokeAetherPlayer {
 
     /** What the worn accessories do, on a player standing on the floor. */
     private static void effects(ServerLevel l) throws ReflectiveOperationException {
-        var p = wearer = net.neoforged.neoforge.common.util.FakePlayerFactory.get(l, new com.mojang.authlib.GameProfile(java.util.UUID.randomUUID(), "[LegacyBridgeAetherW]"));
+        var p = wearer = FakePlayerFactory.get(l, new GameProfile(UUID.randomUUID(), "[LegacyBridgeAetherW]"));
         p.snapTo(FLOOR.getX() + 0.5, FLOOR.getY() + 1, FLOOR.getZ() + 0.5, 0F, 0F);
         p.setOnGround(true);
         var lp = LegacyMenus.player(p);
@@ -248,7 +253,7 @@ final class LegacySmokeAetherPlayer {
             boolean bunny = name.equals("EntityAerbunny");
             var mob = spawn("passive.mountable." + name, 2, -1);
             if (name.equals("EntityMoa")) mob.legacy().getClass().getMethod("setPlayerGrown", boolean.class).invoke(mob.legacy(), true); // only a hatched moa takes a saddle
-            p.setItemInHand(InteractionHand.MAIN_HAND, bunny ? ItemStack.EMPTY : new ItemStack(net.minecraft.world.item.Items.SADDLE));
+            p.setItemInHand(InteractionHand.MAIN_HAND, bunny ? ItemStack.EMPTY : new ItemStack(Items.SADDLE));
             mob.interact(p, InteractionHand.MAIN_HAND, mob.position());
             if (bunny ? mob.getVehicle() != p : !p.getMainHandItem().isEmpty()) broken.add(name + (bunny ? " wasn't picked up: vehicle " + mob.getVehicle() : " didn't take the saddle"));
             if (bunny) { // its hop goal asks the jump controller; without one every aerbunny stopped at its first hop
@@ -314,7 +319,7 @@ final class LegacySmokeAetherPlayer {
                 : null;
         RESULT.put("status", why == null ? "ok" : "FAIL " + why);
         // the smoke world is kept: nothing of this run may count in the next
-        level.getEntitiesOfClass(net.minecraft.world.entity.Entity.class, area(), x -> !(x instanceof net.minecraft.world.entity.player.Player)).forEach(net.minecraft.world.entity.Entity::discard);
+        level.getEntitiesOfClass(Entity.class, area(), x -> !(x instanceof net.minecraft.world.entity.player.Player)).forEach(Entity::discard);
         level.setChunkForced(FLOOR.getX() >> 4, FLOOR.getZ() >> 4, false);
     }
 }

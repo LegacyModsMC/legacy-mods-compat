@@ -4,7 +4,6 @@ import legacybridge.v1122.net.minecraft.client.renderer.GlStateManager;
 import legacybridge.v1122.net.minecraft.entity.Entity;
 
 /** 1.12.2's double chest model. */
-@SuppressWarnings({"all", "unchecked", "rawtypes"})
 public class ModelLargeChest extends ModelChest {
     public ModelLargeChest() {
         field_78090_t = 128;

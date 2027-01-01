@@ -4,7 +4,6 @@ package legacybridge.v1122.net.minecraft.client.renderer.block.model;
 import legacybridge.v1122.net.minecraft.util.EnumFacing;
 import legacybridge.v1122.org.lwjgl.util.vector.Vector3f;
 
-@SuppressWarnings({"all", "unchecked", "rawtypes"})
 public class FaceBakery {
     public FaceBakery() {}
 
@@ -20,7 +19,7 @@ public class FaceBakery {
     };
 
     /** makeBakedQuad. shortcut: element rotation (partRotation) and uvLock are ignored and the shade colour is left white (today's game shades by face); add them when a mod's model needs them. */
-    public legacybridge.v1122.net.minecraft.client.renderer.block.model.BakedQuad func_178414_a(Vector3f from, Vector3f to, BlockPartFace face, legacybridge.v1122.net.minecraft.client.renderer.texture.TextureAtlasSprite sprite, EnumFacing facing, ModelRotation rotation, BlockPartRotation partRotation, boolean uvLocked, boolean shade) {
+    public BakedQuad func_178414_a(Vector3f from, Vector3f to, BlockPartFace face, legacybridge.v1122.net.minecraft.client.renderer.texture.TextureAtlasSprite sprite, EnumFacing facing, ModelRotation rotation, BlockPartRotation partRotation, boolean uvLocked, boolean shade) {
         if (rotation == null) rotation = ModelRotation.X0_Y0;
         float[] pos = {from.x / 16F, from.y / 16F, from.z / 16F, to.x / 16F, to.y / 16F, to.z / 16F};
         int[] data = new int[28];
@@ -79,10 +78,5 @@ public class FaceBakery {
                 if (f(copy, j) == x && f(copy, j + 1) == y && f(copy, j + 2) == z) { d[i + 4] = copy[j + 4]; d[i + 5] = copy[j + 5]; }
             }
         }
-    }
-    // ---- added by tools/stubgen --merge
-    public static legacybridge.v1122.net.minecraft.util.EnumFacing func_178410_a(int[] p0) {
-        legacybridge.facade.Stub.hit("FaceBakery.func_178410_a([I)Lnet/minecraft/util/EnumFacing;");
-        return null;
     }
 }

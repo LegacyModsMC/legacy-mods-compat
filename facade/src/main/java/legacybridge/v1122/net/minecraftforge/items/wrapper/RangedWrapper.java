@@ -4,7 +4,6 @@ import legacybridge.v1122.net.minecraft.item.ItemStack;
 import legacybridge.v1122.net.minecraftforge.items.IItemHandlerModifiable;
 
 /** Forge 1.12.2's RangedWrapper: slots [minSlot, maxSlot) of another handler. */
-@SuppressWarnings({"all", "unchecked", "rawtypes"})
 public class RangedWrapper implements IItemHandlerModifiable {
     private final IItemHandlerModifiable compose;
     private final int minSlot, maxSlot;

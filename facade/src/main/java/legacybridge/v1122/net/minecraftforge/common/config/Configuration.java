@@ -49,7 +49,6 @@ import static legacybridge.v1122.net.minecraftforge.common.config.Property.Type.
  * {@code <name>_<date>.errored} and a fresh one is used, as in Forge.
  * shortcut: Forge's multi-config files (START:/END: blocks via a static PARENT config) aren't supported; no target mod used them.
  */
-@SuppressWarnings({"all", "unchecked", "rawtypes"})
 public class Configuration {
     public static final String CATEGORY_GENERAL = "general";
     public static final String CATEGORY_CLIENT = "client";

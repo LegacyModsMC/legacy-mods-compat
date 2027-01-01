@@ -2,23 +2,27 @@
 // with gravity, stops at the first block or entity on its path and calls onImpact (ProjectE's lens and element projectiles).
 package legacybridge.v1122.net.minecraft.entity.projectile;
 
-@SuppressWarnings({"all", "unchecked", "rawtypes"})
-public abstract class EntityThrowable extends legacybridge.v1122.net.minecraft.entity.Entity implements legacybridge.v1122.net.minecraft.entity.IProjectile {
-    protected legacybridge.v1122.net.minecraft.entity.EntityLivingBase field_70192_c; // thrower
+import legacybridge.v1122.net.minecraft.entity.Entity;
+import legacybridge.v1122.net.minecraft.entity.EntityLivingBase;
+import legacybridge.v1122.net.minecraft.util.math.Vec3d;
+import legacybridge.v1122.net.minecraft.world.World;
+
+public abstract class EntityThrowable extends Entity implements legacybridge.v1122.net.minecraft.entity.IProjectile {
+    protected EntityLivingBase field_70192_c; // thrower
     private String field_85053_h; // throwerName
-    private legacybridge.v1122.net.minecraft.entity.Entity field_184539_ar; // ignoreEntity
+    private Entity field_184539_ar; // ignoreEntity
     private int field_184540_as; // ignoreTime
     public int field_70191_b; // throwableShake
 
-    public EntityThrowable(legacybridge.v1122.net.minecraft.world.World world) {
+    public EntityThrowable(World world) {
         super(world);
         func_70105_a(0.25F, 0.25F);
     }
-    public EntityThrowable(legacybridge.v1122.net.minecraft.world.World world, double x, double y, double z) {
+    public EntityThrowable(World world, double x, double y, double z) {
         this(world);
         func_70107_b(x, y, z);
     }
-    public EntityThrowable(legacybridge.v1122.net.minecraft.world.World world, legacybridge.v1122.net.minecraft.entity.EntityLivingBase thrower) {
+    public EntityThrowable(World world, EntityLivingBase thrower) {
         this(world, thrower.field_70165_t, thrower.field_70163_u + thrower.func_70047_e() - 0.1F, thrower.field_70161_v);
         field_70192_c = thrower;
         func_184538_a(thrower, thrower.field_70125_A, thrower.field_70177_z, 0.0F, 1.5F, 1.0F);
@@ -26,7 +30,7 @@ public abstract class EntityThrowable extends legacybridge.v1122.net.minecraft.e
     protected EntityThrowable() {}
 
     /** shoot(thrower, pitch, yaw, pitchOffset, velocity, inaccuracy): from where it looks, plus the thrower's own motion. */
-    public void func_184538_a(legacybridge.v1122.net.minecraft.entity.Entity thrower, float pitch, float yaw, float pitchOffset, float velocity, float inaccuracy) {
+    public void func_184538_a(Entity thrower, float pitch, float yaw, float pitchOffset, float velocity, float inaccuracy) {
         float x = -(float) Math.sin(yaw * 0.017453292F) * (float) Math.cos(pitch * 0.017453292F);
         float y = -(float) Math.sin((pitch + pitchOffset) * 0.017453292F);
         float z = (float) Math.cos(yaw * 0.017453292F) * (float) Math.cos(pitch * 0.017453292F);
@@ -58,17 +62,17 @@ public abstract class EntityThrowable extends legacybridge.v1122.net.minecraft.e
     @Override public void func_70071_h_() {
         super.func_70071_h_();
         if (field_70191_b > 0) --field_70191_b;
-        var from = new legacybridge.v1122.net.minecraft.util.math.Vec3d(field_70165_t, field_70163_u, field_70161_v);
-        var to = new legacybridge.v1122.net.minecraft.util.math.Vec3d(field_70165_t + field_70159_w, field_70163_u + field_70181_x, field_70161_v + field_70179_y);
+        var from = new Vec3d(field_70165_t, field_70163_u, field_70161_v);
+        var to = new Vec3d(field_70165_t + field_70159_w, field_70163_u + field_70181_x, field_70161_v + field_70179_y);
         var hit = field_70170_p.func_72933_a(from, to);
-        if (hit != null) to = new legacybridge.v1122.net.minecraft.util.math.Vec3d(hit.field_72307_f.field_72450_a, hit.field_72307_f.field_72448_b, hit.field_72307_f.field_72449_c);
+        if (hit != null) to = new Vec3d(hit.field_72307_f.field_72450_a, hit.field_72307_f.field_72448_b, hit.field_72307_f.field_72449_c);
         if (!field_70170_p.field_72995_K) {
-            legacybridge.v1122.net.minecraft.entity.Entity nearest = null;
+            Entity nearest = null;
             double best = 0;
             boolean touching = false;
             var list = field_70170_p.func_72839_b(this, func_174813_aQ().func_72321_a(field_70159_w, field_70181_x, field_70179_y).func_186662_g(1.0D));
             for (Object o : list) {
-                var e = (legacybridge.v1122.net.minecraft.entity.Entity) o;
+                var e = (Entity) o;
                 if (!e.func_70067_L()) continue;
                 if (e == field_184539_ar) touching = true;
                 else if (field_70192_c != null && field_70173_aa < 2 && field_184539_ar == null) { field_184539_ar = e; touching = true; }
@@ -106,11 +110,6 @@ public abstract class EntityThrowable extends legacybridge.v1122.net.minecraft.e
         if (field_85053_h != null && field_85053_h.isEmpty()) field_85053_h = null;
     }
     /** getThrower. shortcut: one remembered only by name (after a reload) is not looked up again; null until a mod needs it */
-    public legacybridge.v1122.net.minecraft.entity.EntityLivingBase func_85052_h() { return field_70192_c; }
-    // ---- added by tools/stubgen --merge
-    public legacybridge.v1122.net.minecraft.entity.Entity field_184539_c;
-    public boolean func_70112_a(double p0) {
-        legacybridge.facade.Stub.hit("EntityThrowable.func_70112_a(D)Z");
-        return false;
-    }
+    public EntityLivingBase func_85052_h() { return field_70192_c; }
+    public Entity field_184539_c;
 }

@@ -5,6 +5,7 @@ import net.neoforged.neoforgespi.transformation.ClassProcessor;
 import net.neoforged.neoforgespi.transformation.ProcessorName;
 
 import java.util.concurrent.atomic.AtomicInteger;
+import org.objectweb.asm.tree.ClassNode;
 
 /** Relocates legacy API references in classes of claimed 1.12.2 jars, in memory, as they load; opens what those mods want opened in the facade. */
 public final class LegacyClassProcessor implements ClassProcessor {
@@ -38,7 +39,7 @@ public final class LegacyClassProcessor implements ClassProcessor {
     public ComputeFlags processClass(TransformationContext context) {
         byte[] made = MADE.get(context.type().getClassName());
         if (made != null) { // the mod built it from classes that have their new names
-            var node = new org.objectweb.asm.tree.ClassNode();
+            var node = new ClassNode();
             new org.objectweb.asm.ClassReader(made).accept(node, 0);
             LegacyRelocator.copy(node, context.node());
             return ComputeFlags.SIMPLE_REWRITE;
@@ -56,12 +57,12 @@ public final class LegacyClassProcessor implements ClassProcessor {
     }
 
     /** Through the mods' transformers. */
-    private static void patch(org.objectweb.asm.tree.ClassNode node, String name) {
+    private static void patch(ClassNode node, String name) {
         var writer = new org.objectweb.asm.ClassWriter(0);
         node.accept(writer);
         byte[] before = writer.toByteArray(), after = patcher.apply(name, before);
         if (java.util.Arrays.equals(before, after)) return;
-        var out = new org.objectweb.asm.tree.ClassNode();
+        var out = new ClassNode();
         new org.objectweb.asm.ClassReader(after).accept(out, 0);
         LegacyRelocator.copy(out, node);
     }

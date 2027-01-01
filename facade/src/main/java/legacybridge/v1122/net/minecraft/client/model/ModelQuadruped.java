@@ -4,7 +4,6 @@ import legacybridge.v1122.net.minecraft.client.renderer.GlStateManager;
 import legacybridge.v1122.net.minecraft.entity.Entity;
 
 /** 1.12.2's four-legged model: head, body and legs (the Aether's Sheepuff and Flying Cow build on it). */
-@SuppressWarnings({"all", "unchecked", "rawtypes"})
 public class ModelQuadruped extends ModelBase {
     public ModelRenderer field_78150_a, field_78148_b, field_78149_c, field_78146_d, field_78147_e, field_78144_f; // head, body, legs 1-4
     public float field_78145_g = 8F, field_78151_h = 4F; // child y and z offsets

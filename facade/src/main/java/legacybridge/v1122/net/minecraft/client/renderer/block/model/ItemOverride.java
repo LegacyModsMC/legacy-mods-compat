@@ -1,13 +1,14 @@
 package legacybridge.v1122.net.minecraft.client.renderer.block.model;
 
+import legacybridge.v1122.net.minecraft.util.ResourceLocation;
+
 /** 1.12.2's item model override: another model once the item's properties reach these values. */
-@SuppressWarnings({"all", "unchecked", "rawtypes"})
 public class ItemOverride {
-    private final legacybridge.v1122.net.minecraft.util.ResourceLocation field_188028_a; // location
-    private final java.util.Map<legacybridge.v1122.net.minecraft.util.ResourceLocation, Float> field_188029_b; // mapResourceValues
-    public ItemOverride(legacybridge.v1122.net.minecraft.util.ResourceLocation location, java.util.Map values) { field_188028_a = location; field_188029_b = values; }
+    private final ResourceLocation field_188028_a; // location
+    private final java.util.Map<ResourceLocation, Float> field_188029_b; // mapResourceValues
+    public ItemOverride(ResourceLocation location, java.util.Map values) { field_188028_a = location; field_188029_b = values; }
     /** getLocation */
-    public legacybridge.v1122.net.minecraft.util.ResourceLocation func_188026_a() { return field_188028_a; }
+    public ResourceLocation func_188026_a() { return field_188028_a; }
     /** matchesItemStack */
     boolean func_188027_a(legacybridge.v1122.net.minecraft.item.ItemStack stack, legacybridge.v1122.net.minecraft.world.World world, legacybridge.v1122.net.minecraft.entity.EntityLivingBase holder) {
         for (var e : field_188029_b.entrySet()) {

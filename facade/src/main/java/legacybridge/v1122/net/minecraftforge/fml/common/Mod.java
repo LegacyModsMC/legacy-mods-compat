@@ -1,52 +1,55 @@
-// GENERATED STUB by tools/stubgen from the 1.12.2 API surface used by the target mods.
-// Edit freely: stubgen never overwrites an existing file. Unimplemented members call Stub.hit(...).
 package legacybridge.v1122.net.minecraftforge.fml.common;
 
-@SuppressWarnings({"all", "unchecked", "rawtypes"})
-@java.lang.annotation.Retention(java.lang.annotation.RetentionPolicy.RUNTIME)
-@java.lang.annotation.Target({java.lang.annotation.ElementType.TYPE})
+import java.lang.annotation.ElementType;
+import java.lang.annotation.Retention;
+import java.lang.annotation.RetentionPolicy;
+import java.lang.annotation.Target;
+import legacybridge.v1122.net.minecraftforge.fml.relauncher.Side;
+
+@Retention(RetentionPolicy.RUNTIME)
+@Target({ElementType.TYPE})
 public @interface Mod {
-    java.lang.String modid();
-    java.lang.String name() default "";
-    java.lang.String version() default "";
-    java.lang.String dependencies() default "";
+    String modid();
+    String name() default "";
+    String version() default "";
+    String dependencies() default "";
     boolean useMetadata() default false;
     boolean clientSideOnly() default false;
     boolean serverSideOnly() default false;
-    java.lang.String acceptedMinecraftVersions() default "";
-    java.lang.String acceptableRemoteVersions() default "";
-    java.lang.String acceptableSaveVersions() default "";
-    java.lang.String certificateFingerprint() default "";
-    java.lang.String modLanguage() default "java";
-    java.lang.String modLanguageAdapter() default "";
+    String acceptedMinecraftVersions() default "";
+    String acceptableRemoteVersions() default "";
+    String acceptableSaveVersions() default "";
+    String certificateFingerprint() default "";
+    String modLanguage() default "java";
+    String modLanguageAdapter() default "";
     boolean canBeDeactivated() default false;
-    java.lang.String guiFactory() default "";
-    java.lang.String updateJSON() default "";
-    legacybridge.v1122.net.minecraftforge.fml.common.Mod.CustomProperty[] customProperties() default {};
+    String guiFactory() default "";
+    String updateJSON() default "";
+    Mod.CustomProperty[] customProperties() default {};
 
-    @java.lang.annotation.Retention(java.lang.annotation.RetentionPolicy.RUNTIME)
-    @java.lang.annotation.Target({})
+    @Retention(RetentionPolicy.RUNTIME)
+    @Target({})
     public @interface CustomProperty {
-        java.lang.String k();
-        java.lang.String v();
+        String k();
+        String v();
     }
 
-    @java.lang.annotation.Retention(java.lang.annotation.RetentionPolicy.RUNTIME)
-    @java.lang.annotation.Target({java.lang.annotation.ElementType.TYPE})
+    @Retention(RetentionPolicy.RUNTIME)
+    @Target({ElementType.TYPE})
     public @interface EventBusSubscriber {
-        legacybridge.v1122.net.minecraftforge.fml.relauncher.Side[] value() default {legacybridge.v1122.net.minecraftforge.fml.relauncher.Side.CLIENT, legacybridge.v1122.net.minecraftforge.fml.relauncher.Side.SERVER};
-        java.lang.String modid() default "";
+        Side[] value() default {Side.CLIENT, Side.SERVER};
+        String modid() default "";
     }
 
-    @java.lang.annotation.Retention(java.lang.annotation.RetentionPolicy.RUNTIME)
-    @java.lang.annotation.Target({java.lang.annotation.ElementType.METHOD})
+    @Retention(RetentionPolicy.RUNTIME)
+    @Target({ElementType.METHOD})
     public @interface EventHandler {
     }
 
-    @java.lang.annotation.Retention(java.lang.annotation.RetentionPolicy.RUNTIME)
-    @java.lang.annotation.Target({java.lang.annotation.ElementType.FIELD})
+    @Retention(RetentionPolicy.RUNTIME)
+    @Target({ElementType.FIELD})
     public @interface Instance {
-        java.lang.String value() default "";
-        java.lang.String owner() default "";
+        String value() default "";
+        String owner() default "";
     }
 }

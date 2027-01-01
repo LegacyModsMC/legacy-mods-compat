@@ -4,7 +4,6 @@ import legacybridge.v1122.net.minecraft.client.renderer.GlStateManager;
 import legacybridge.v1122.net.minecraft.entity.Entity;
 
 /** 1.12.2's pig: a short quadruped with a snout (the Phyg). */
-@SuppressWarnings({"all", "unchecked", "rawtypes"})
 public class ModelPig extends ModelQuadruped {
     public ModelPig() { this(0F); }
     public ModelPig(float size) {

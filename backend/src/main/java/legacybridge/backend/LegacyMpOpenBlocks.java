@@ -24,6 +24,15 @@ import java.util.Map;
 
 import static legacybridge.backend.LegacySmokeTools.call;
 import static legacybridge.backend.LegacySmokeTools.field;
+import net.minecraft.client.CameraType;
+import net.minecraft.client.KeyMapping;
+import net.minecraft.client.Minecraft;
+import net.minecraft.commands.arguments.EntityAnchorArgument;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.animal.pig.Pig;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.level.ClipContext;
+import net.minecraft.world.level.Level;
 
 /**
  * Multiplayer, OpenBlocks as a player uses it: every machine window opened by a right-click and filled by slot clicks, the XP
@@ -65,18 +74,18 @@ final class LegacyMpOpenBlocks {
     private static net.minecraft.world.level.block.Block block(String path) { return BuiltInRegistries.BLOCK.getValue(id("openblocks:" + path)); }
     private static ItemStack item(String name, int n) { return new ItemStack(BuiltInRegistries.ITEM.getValue(id(name)), n); }
     private static String name(ItemStack s) { return s.isEmpty() ? "empty" : BuiltInRegistries.ITEM.getKey(s.getItem()).getPath(); }
-    private static int count(net.minecraft.world.entity.player.Player p, net.minecraft.world.item.Item i) { return p.getInventory().countItem(i); }
+    private static int count(Player p, net.minecraft.world.item.Item i) { return p.getInventory().countItem(i); }
     private static void check(Map<String, Object> out, String name, boolean ok, String why) { out.put("ob:" + name, ok ? "ok" : why); }
 
     /** The machine's own slots of the open window: index:item. */
-    private static String slots(net.minecraft.world.entity.player.Player p) {
+    private static String slots(Player p) {
         var out = new ArrayList<String>();
         var menu = p.containerMenu;
         for (int i = 0; i < menu.slots.size(); i++) if (menu.getSlot(i).container != p.getInventory()) out.add(i + ":" + name(menu.getSlot(i).getItem()));
         return out + (menu.getCarried().isEmpty() ? "" : " carried " + name(menu.getCarried()));
     }
 
-    private static Object tile(net.minecraft.world.level.Level l, BlockPos at) {
+    private static Object tile(Level l, BlockPos at) {
         return l.getBlockEntity(at) instanceof LegacyBridgeBlockEntity be ? be.legacy() : null;
     }
     private static int fluid(Object te) {
@@ -92,7 +101,7 @@ final class LegacyMpOpenBlocks {
     private static void clear(net.minecraft.server.level.ServerLevel l) {
         for (var p : BlockPos.betweenClosed(FLOOR.offset(-10, -1, -10), FLOOR.offset(10, 8, 10)))
             l.setBlock(p, p.getY() <= FLOOR.getY() ? Blocks.STONE.defaultBlockState() : Blocks.AIR.defaultBlockState(), 2);
-        for (var e : l.getEntities((net.minecraft.world.entity.Entity) null, new AABB(FLOOR).inflate(14), e -> !(e instanceof net.minecraft.world.entity.player.Player))) e.discard();
+        for (var e : l.getEntities((Entity) null, new AABB(FLOOR).inflate(14), e -> !(e instanceof Player))) e.discard();
     }
 
     private static void stand(ServerPlayer sp, double dx, double dy, double dz, float yaw, float pitch) {
@@ -238,6 +247,12 @@ final class LegacyMpOpenBlocks {
             if (grave != null) p.connection.teleport(grave.getX() + 0.5, grave.getY(), grave.getZ() + 1.8, 180F, 45F);
             p.getInventory().setSelectedSlot(8);
         }
+        if (t > 240 && t <= 380 && grave != null && l.getBlockState(grave).isAir()) { // the last seconds: what lies where, and where the player walks
+            var lying = l.getEntitiesOfClass(ItemEntity.class, new AABB(FLOOR).inflate(12)).stream().map(e -> name(e.getItem()) + String.format(" %.2f %.2f %.2f", e.getX(), e.getY(), e.getZ())).toList();
+            log(out, "graveLog", t, String.format("player %.2f %.2f %.2f, lying ", sp.getX(), sp.getY(), sp.getZ()) + lying);
+        }
+        if (t == 344 && grave != null) // they fly off at random, now and then just out of reach of the player, who walks over the grave's place from 345
+            for (var e : l.getEntitiesOfClass(ItemEntity.class, new AABB(grave).inflate(4))) { e.setPos(Vec3.atBottomCenterOf(grave)); e.setDeltaMovement(Vec3.ZERO); }
         if (t == 380) {
             int diamonds = count(sp, Items.DIAMOND), swords = count(sp, Items.IRON_SWORD), helmets = count(sp, Items.GOLDEN_HELMET);
             check(out, "graveItemsBack", diamonds == 7 && swords == 1 && helmets == 1, diamonds + " diamonds, " + swords + " swords, " + helmets + " helmets; grave block " + (grave == null ? "none" : l.getBlockState(grave)));
@@ -298,7 +313,7 @@ final class LegacyMpOpenBlocks {
             l.setBlock(AT.above(5), Blocks.GLASS.defaultBlockState(), 3); // to stand on, the magnet hanging in front
         }
         if (t == 30) fallFrom = magnet(l, sp);
-        if (t == 50) out.put("craneReeling", "using " + sp.isUsingItem() + ", sneaking " + sp.isShiftKeyDown());
+        if (t >= 20 && t <= 90) log(out, "craneLog", t, String.format("magnet %.2f, using %s, sneaking %s", magnet(l, sp), sp.isUsingItem(), sp.isShiftKeyDown()));
         if (t == 90) {
             double now = magnet(l, sp);
             check(out, "craneMagnet", !Double.isNaN(fallFrom) && fallFrom - now > 0.5, "magnet height " + fallFrom + " -> " + now + ", using " + sp.isUsingItem() + ", sneaking " + sp.isShiftKeyDown());
@@ -316,15 +331,21 @@ final class LegacyMpOpenBlocks {
         if (t >= 95 && t <= 135 && !"ok".equals(out.get("ob:craneGrabs"))) check(out, "craneGrabs", held(l, sp), "no pig hangs on the magnet");
         if (t == 190) {
             sp.setItemSlot(EquipmentSlot.CHEST, ItemStack.EMPTY);
-            for (var pig : l.getEntitiesOfClass(net.minecraft.world.entity.animal.pig.Pig.class, new AABB(sp.blockPosition()).inflate(24))) pig.discard();
+            for (var pig : l.getEntitiesOfClass(Pig.class, new AABB(sp.blockPosition()).inflate(24))) pig.discard();
         }
     }
 
-    private static boolean held(net.minecraft.world.level.Level l, net.minecraft.world.entity.player.Player p) {
-        return l.getEntitiesOfClass(net.minecraft.world.entity.animal.pig.Pig.class, new AABB(p.blockPosition()).inflate(24)).stream().anyMatch(pig -> pig.isPassenger());
+    /** One line for each change, with its tick. */
+    private static void log(Map<String, Object> out, String name, int t, String now) {
+        String all = (String) out.getOrDefault(name, "");
+        if (!all.endsWith(": " + now)) out.put(name, (all.isEmpty() ? "" : all + " | ") + t + ": " + now);
     }
 
-    private static double magnet(net.minecraft.world.level.Level l, net.minecraft.world.entity.player.Player p) {
+    private static boolean held(Level l, Player p) {
+        return l.getEntitiesOfClass(Pig.class, new AABB(p.blockPosition()).inflate(24)).stream().anyMatch(pig -> pig.isPassenger());
+    }
+
+    private static double magnet(Level l, Player p) {
         for (var e : l.getEntitiesOfClass(LegacyBridgeEntity.class, new AABB(p.blockPosition()).inflate(24)))
             if (e.legacy() != null && e.legacy().getClass().getName().contains("EntityMagnet")) return e.getY();
         return Double.NaN;
@@ -345,7 +366,7 @@ final class LegacyMpOpenBlocks {
         if (t == 14 || t == 28 || t == 44) { // what the pointer and the server saw, to explain a failure without another run
             var lp = LegacyMenus.player(sp);
             var eye = sp.position().add(0, 1.62, 0);
-            var hit = l.clip(new net.minecraft.world.level.ClipContext(eye, eye.add(sp.getLookAngle().scale(10)), net.minecraft.world.level.ClipContext.Block.OUTLINE, net.minecraft.world.level.ClipContext.Fluid.NONE, sp));
+            var hit = l.clip(new ClipContext(eye, eye.add(sp.getLookAngle().scale(10)), ClipContext.Block.OUTLINE, ClipContext.Fluid.NONE, sp));
             out.merge("pointerLog", t + ": held " + sp.getMainHandItem().getHoverName().getString() + " " + sp.getMainHandItem().getComponentsPatch() + ", sneaking " + sp.isShiftKeyDown() + "/" + lp.func_70093_af()
                     + ", pitch " + sp.getXRot() + " yaw " + sp.getYRot() + ", ray " + hit.getBlockPos() + " " + l.getBlockState(hit.getBlockPos()).getBlock(), (a, b) -> a + " | " + b);
         }
@@ -355,7 +376,7 @@ final class LegacyMpOpenBlocks {
             ((net.minecraft.world.level.block.entity.ChestBlockEntity) l.getBlockEntity(CANNON_AT.west())).setItem(0, new ItemStack(Items.GOLD_INGOT));
         }
         if (t == 140) {
-            var shot = l.getEntities((net.minecraft.world.entity.Entity) null, new AABB(FLOOR).inflate(14), e -> !(e instanceof net.minecraft.world.entity.player.Player));
+            var shot = l.getEntities((Entity) null, new AABB(FLOOR).inflate(14), e -> !(e instanceof Player));
             boolean near = shot.stream().anyMatch(e -> e.position().distanceTo(Vec3.atCenterOf(TARGET.above())) < 2.5);
             var chest = l.getBlockEntity(CANNON_AT.west()) instanceof net.minecraft.world.level.block.entity.ChestBlockEntity c ? name(c.getItem(0)) : "none";
             check(out, "cannonShoots", near && chest.equals("empty"), "entities " + shot.stream().map(e -> e.getType().toShortString() + e.position()).toList() + ", target " + TARGET + ", chest " + chest);
@@ -415,7 +436,7 @@ final class LegacyMpOpenBlocks {
         private static long mineFrom;
         private static double fallFrom;
 
-        static void client(net.minecraft.client.Minecraft mc, int t, Map<String, Object> out) {
+        static void client(Minecraft mc, int t, Map<String, Object> out) {
             var p = mc.player;
             if (p == null || mc.level == null) return;
             if (t < SETTLE) return;
@@ -446,22 +467,23 @@ final class LegacyMpOpenBlocks {
                 if (s == 10) mc.gameMode.useItem(p, InteractionHand.MAIN_HAND);
                 if (s == 14) fallFrom = p.getY();
                 if (s == 54) check(out, "gliderFlies", fallFrom - p.getY() > 0.5 && fallFrom - p.getY() < 14, "fell " + (fallFrom - p.getY()));
-                if (s == 40) { mc.options.setCameraType(net.minecraft.client.CameraType.THIRD_PERSON_BACK); }
+                if (s == 40) { mc.options.setCameraType(CameraType.THIRD_PERSON_BACK); }
                 if (s == 52) shot(mc, out, "glider");
-                if (s == 56) { mc.options.setCameraType(net.minecraft.client.CameraType.FIRST_PERSON); mc.gameMode.useItem(p, InteractionHand.MAIN_HAND); }
+                if (s == 56) { mc.options.setCameraType(CameraType.FIRST_PERSON); mc.gameMode.useItem(p, InteractionHand.MAIN_HAND); }
             } else if (t < CANNON) {
                 int s = t - CRANE;
+                if (s >= 20 && s <= 90) log(out, "craneLog", s, String.format("magnet %.2f, using %s, sneaking %s", magnet(mc.level, p), p.isUsingItem(), p.isShiftKeyDown()));
                 if (s == 26) key(mc, mc.options.keyShift, true);
                 if (s == 30) { fallFrom = magnet(mc.level, p); mc.gameMode.useItem(p, InteractionHand.MAIN_HAND); key(mc, mc.options.keyUse, true); }
                 if (s == 80) { key(mc, mc.options.keyUse, false); key(mc, mc.options.keyShift, false); }
-                if (s == 94) net.minecraft.client.KeyMapping.click(mc.options.keyAttack.getKey());
-                if (s == 114) check(out, "craneGrabs", held(mc.level, p), "no pig hangs on the magnet: " + mc.level.getEntitiesOfClass(net.minecraft.world.entity.animal.pig.Pig.class, new AABB(p.blockPosition()).inflate(24)).stream().map(pig -> pig.position() + " vehicle " + pig.getVehicle()).toList());
-                if (s == 70) mc.options.setCameraType(net.minecraft.client.CameraType.THIRD_PERSON_BACK);
+                if (s == 94) KeyMapping.click(mc.options.keyAttack.getKey());
+                if (s == 114) check(out, "craneGrabs", held(mc.level, p), "no pig hangs on the magnet: " + mc.level.getEntitiesOfClass(Pig.class, new AABB(p.blockPosition()).inflate(24)).stream().map(pig -> pig.position() + " vehicle " + pig.getVehicle()).toList());
+                if (s == 70) mc.options.setCameraType(CameraType.THIRD_PERSON_BACK);
                 if (s == 88) shot(mc, out, "crane");
                 if (s == 90) {
                     double now = magnet(mc.level, p);
                     check(out, "craneMagnet", !Double.isNaN(fallFrom) && fallFrom - now > 0.5, "magnet height " + fallFrom + " -> " + now);
-                    mc.options.setCameraType(net.minecraft.client.CameraType.FIRST_PERSON);
+                    mc.options.setCameraType(CameraType.FIRST_PERSON);
                 }
             } else if (t >= SHOWER) {
                 int s = t - SHOWER;
@@ -473,20 +495,20 @@ final class LegacyMpOpenBlocks {
             } else {
                 int s = t - CANNON;
                 if (s == 8) key(mc, mc.options.keyShift, true);
-                if (s == 16) p.lookAt(net.minecraft.commands.arguments.EntityAnchorArgument.Anchor.EYES, Vec3.atCenterOf(CANNON_AT).add(0, -0.4, 0));
+                if (s == 16) p.lookAt(EntityAnchorArgument.Anchor.EYES, Vec3.atCenterOf(CANNON_AT).add(0, -0.4, 0));
                 if (s == 20) mc.gameMode.useItem(p, InteractionHand.MAIN_HAND); // the pointer takes the cannon
-                if (s == 30) { p.lookAt(net.minecraft.commands.arguments.EntityAnchorArgument.Anchor.EYES, Vec3.atCenterOf(TARGET).add(0, 0.15, 0)); }
+                if (s == 30) { p.lookAt(EntityAnchorArgument.Anchor.EYES, Vec3.atCenterOf(TARGET).add(0, 0.15, 0)); }
                 if (s == 34) mc.gameMode.useItem(p, InteractionHand.MAIN_HAND); // and points at where it should shoot
                 if (s == 40) key(mc, mc.options.keyShift, false);
                 if (s == 120) shot(mc, out, "cannon");
                 if (s == 140) {
-                    boolean near = !mc.level.getEntities((net.minecraft.world.entity.Entity) null, new AABB(TARGET.above()).inflate(2.5), e -> !(e instanceof net.minecraft.world.entity.player.Player)).isEmpty();
+                    boolean near = !mc.level.getEntities((Entity) null, new AABB(TARGET.above()).inflate(2.5), e -> !(e instanceof Player)).isEmpty();
                     check(out, "cannonShoots", near, "nothing near the target");
                 }
             }
         }
 
-        private static void grave(net.minecraft.client.Minecraft mc, int s, Map<String, Object> out) {
+        private static void grave(Minecraft mc, int s, Map<String, Object> out) {
             var p = mc.player;
             if (s == 60) grave = null;
             // after a respawn far away the grave's chunk is only here again once the server has put the player beside it (its step 80)
@@ -496,23 +518,23 @@ final class LegacyMpOpenBlocks {
                 if (grave != null) out.put("graveSeenAt", s + ", the player at " + p.position());
             }
             // aimed well before the picture: a screenshot shows the frame drawn before this tick
-            if (s == 220 && grave != null) p.lookAt(net.minecraft.commands.arguments.EntityAnchorArgument.Anchor.EYES, Vec3.atBottomCenterOf(grave).add(0, 0.2, 0));
-            if (s == 240 && grave != null) { out.put("graveLook", mc.level.getBlockState(grave) + " " + mc.level.getBlockState(grave).getRenderShape() + " eyes " + p.getEyePosition() + " grave " + grave); p.lookAt(net.minecraft.commands.arguments.EntityAnchorArgument.Anchor.EYES, Vec3.atBottomCenterOf(grave).add(0, 0.2, 0)); shot(mc, out, "grave"); }
+            if (s == 220 && grave != null) p.lookAt(EntityAnchorArgument.Anchor.EYES, Vec3.atBottomCenterOf(grave).add(0, 0.2, 0));
+            if (s == 240 && grave != null) { out.put("graveLook", mc.level.getBlockState(grave) + " " + mc.level.getBlockState(grave).getRenderShape() + " eyes " + p.getEyePosition() + " grave " + grave); p.lookAt(EntityAnchorArgument.Anchor.EYES, Vec3.atBottomCenterOf(grave).add(0, 0.2, 0)); shot(mc, out, "grave"); }
             if (s >= 242 && s < 340 && grave != null && !mc.level.getBlockState(grave).isAir()) {
                 if (mineFrom == 0) mineFrom = System.nanoTime();
                 mc.mouseHandler.grabMouse();
-                p.lookAt(net.minecraft.commands.arguments.EntityAnchorArgument.Anchor.EYES, Vec3.atBottomCenterOf(grave).add(0, 0.2, 0));
+                p.lookAt(EntityAnchorArgument.Anchor.EYES, Vec3.atBottomCenterOf(grave).add(0, 0.2, 0));
                 key(mc, mc.options.keyAttack, true);
             }
             if (s == 340 || grave != null && s > 242 && mc.level.getBlockState(grave).isAir()) key(mc, mc.options.keyAttack, false);
-            if (s == 345 && grave != null) { p.lookAt(net.minecraft.commands.arguments.EntityAnchorArgument.Anchor.EYES, Vec3.atBottomCenterOf(grave)); key(mc, mc.options.keyUp, true); } // over the dropped items
-            if (s == 352) key(mc, mc.options.keyUp, false);
+            if (s == 345 && grave != null) { p.lookAt(EntityAnchorArgument.Anchor.EYES, Vec3.atBottomCenterOf(grave)); key(mc, mc.options.keyUp, true); } // over the dropped items
+            if (s == 375 || grave != null && s > 345 && p.getZ() <= grave.getZ() + 0.5) key(mc, mc.options.keyUp, false);
             if (s == 379) out.put("graveMined", "attack from the first step to here: " + (System.nanoTime() - mineFrom) / 1_000_000 + " ms");
             if (s == 380) check(out, "graveItemsBack", count(p, Items.DIAMOND) == 7 && count(p, Items.IRON_SWORD) == 1 && count(p, Items.GOLDEN_HELMET) == 1,
                     count(p, Items.DIAMOND) + " diamonds, " + count(p, Items.IRON_SWORD) + " swords, grave " + (grave == null ? "none" : mc.level.getBlockState(grave).toString()));
         }
 
-        private static void window(net.minecraft.client.Minecraft mc, int k, int t, Map<String, Object> out) {
+        private static void window(Minecraft mc, int k, int t, Map<String, Object> out) {
             var w = WINDOWS[k];
             var p = mc.player;
             if (t == 2) p.getInventory().setSelectedSlot(0);
@@ -541,16 +563,16 @@ final class LegacyMpOpenBlocks {
             if (t == 92) p.closeContainer();
         }
 
-        private static void key(net.minecraft.client.Minecraft mc, net.minecraft.client.KeyMapping k, boolean down) { net.minecraft.client.KeyMapping.set(k.getKey(), down); }
+        private static void key(Minecraft mc, KeyMapping k, boolean down) { KeyMapping.set(k.getKey(), down); }
 
-        private static void click(net.minecraft.client.Minecraft mc, BlockPos at, Direction face, boolean look) {
+        private static void click(Minecraft mc, BlockPos at, Direction face, boolean look) {
             var on = Vec3.atCenterOf(at).add(face.getStepX() * 0.5, face.getStepY() * 0.5, face.getStepZ() * 0.5);
-            if (look) mc.player.lookAt(net.minecraft.commands.arguments.EntityAnchorArgument.Anchor.EYES, on);
+            if (look) mc.player.lookAt(EntityAnchorArgument.Anchor.EYES, on);
             mc.gameMode.useItemOn(mc.player, InteractionHand.MAIN_HAND, new BlockHitResult(on, face, at, false));
         }
 
         /** Pick the stack up from the player's part of the window and put it in that machine slot; put back what was refused. */
-        static void move(net.minecraft.client.Minecraft mc, String item, int slot) {
+        static void move(Minecraft mc, String item, int slot) {
             var menu = mc.player.containerMenu;
             for (int i = 0; i < menu.slots.size(); i++) {
                 var s = menu.slots.get(i);
@@ -562,7 +584,7 @@ final class LegacyMpOpenBlocks {
             }
         }
 
-        private static void shot(net.minecraft.client.Minecraft mc, Map<String, Object> out, String name) {
+        private static void shot(Minecraft mc, Map<String, Object> out, String name) {
             mc.gui.hud.getChat().clearMessages(false);
             mc.gui.toastManager().clear();
             net.minecraft.client.Screenshot.grab(mc.gameDirectory, "openblocks-" + name + ".png", mc.gameRenderer.mainRenderTarget(), 1, m -> {});

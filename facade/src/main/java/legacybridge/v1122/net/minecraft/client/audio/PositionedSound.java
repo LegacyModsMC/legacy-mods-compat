@@ -1,12 +1,14 @@
 package legacybridge.v1122.net.minecraft.client.audio;
 
+import legacybridge.v1122.net.minecraft.util.ResourceLocation;
+import legacybridge.v1122.net.minecraft.util.SoundCategory;
+
 /** 1.12.2's sound with a place, volume and pitch. */
-@SuppressWarnings({"all", "unchecked", "rawtypes"})
-public abstract class PositionedSound implements legacybridge.v1122.net.minecraft.client.audio.ISound {
+public abstract class PositionedSound implements ISound {
     /** positionedSoundLocation */
-    protected legacybridge.v1122.net.minecraft.util.ResourceLocation field_147664_a;
+    protected ResourceLocation field_147664_a;
     /** category */
-    protected legacybridge.v1122.net.minecraft.util.SoundCategory field_184368_b;
+    protected SoundCategory field_184368_b;
     /** volume, pitch, x, y, z */
     protected float field_147662_b = 1F, field_147663_c = 1F, field_147660_d, field_147661_e, field_147658_f;
     /** repeat */
@@ -16,16 +18,16 @@ public abstract class PositionedSound implements legacybridge.v1122.net.minecraf
     /** attenuationType */
     protected ISound.AttenuationType field_147666_i = ISound.AttenuationType.LINEAR;
     protected PositionedSound() {}
-    protected PositionedSound(legacybridge.v1122.net.minecraft.util.SoundEvent sound, legacybridge.v1122.net.minecraft.util.SoundCategory category) {
+    protected PositionedSound(legacybridge.v1122.net.minecraft.util.SoundEvent sound, SoundCategory category) {
         this(sound.func_187503_a() != null ? sound.func_187503_a() : sound.getRegistryName(), category);
     }
-    protected PositionedSound(legacybridge.v1122.net.minecraft.util.ResourceLocation location, legacybridge.v1122.net.minecraft.util.SoundCategory category) {
+    protected PositionedSound(ResourceLocation location, SoundCategory category) {
         field_147664_a = location;
         field_184368_b = category;
     }
     /** getSoundLocation */
-    @Override public legacybridge.v1122.net.minecraft.util.ResourceLocation func_147650_b() { return field_147664_a; }
-    @Override public legacybridge.v1122.net.minecraft.util.SoundCategory func_184365_d() { return field_184368_b; }
+    @Override public ResourceLocation func_147650_b() { return field_147664_a; }
+    @Override public SoundCategory func_184365_d() { return field_184368_b; }
     @Override public float func_147653_e() { return field_147662_b; }
     @Override public float func_147655_f() { return field_147663_c; }
     @Override public float func_147649_g() { return field_147660_d; }

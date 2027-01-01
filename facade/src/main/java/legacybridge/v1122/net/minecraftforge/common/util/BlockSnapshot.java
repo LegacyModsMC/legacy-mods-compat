@@ -5,7 +5,6 @@ import legacybridge.v1122.net.minecraft.util.math.BlockPos;
 import legacybridge.v1122.net.minecraft.world.World;
 
 /** 1.12.2's BlockSnapshot: a block position and its state at one moment. shortcut: no tile entity NBT, flags are ignored (always 3). */
-@SuppressWarnings({"all", "unchecked", "rawtypes"})
 public class BlockSnapshot {
     private final World world;
     private final BlockPos pos;

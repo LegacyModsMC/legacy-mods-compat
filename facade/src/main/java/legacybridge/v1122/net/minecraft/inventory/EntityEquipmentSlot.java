@@ -1,8 +1,6 @@
 // Started as a GENERATED STUB by tools/stubgen from the 1.12.2 API surface used by the target mods.
-// Edit freely: stubgen never overwrites an existing file. Unimplemented members call Stub.hit(...).
 package legacybridge.v1122.net.minecraft.inventory;
 
-@SuppressWarnings({"all", "unchecked", "rawtypes"})
 public enum EntityEquipmentSlot {
     MAINHAND(Type.HAND, 0, 0, "mainhand"), OFFHAND(Type.HAND, 1, 5, "offhand"),
     FEET(Type.ARMOR, 0, 1, "feet"), LEGS(Type.ARMOR, 1, 2, "legs"), CHEST(Type.ARMOR, 2, 3, "chest"), HEAD(Type.ARMOR, 3, 4, "head");

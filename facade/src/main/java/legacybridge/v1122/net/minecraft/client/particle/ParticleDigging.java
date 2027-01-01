@@ -5,7 +5,6 @@ import legacybridge.v1122.net.minecraft.block.state.IBlockState;
 import legacybridge.v1122.net.minecraft.client.renderer.BufferBuilder;
 import legacybridge.v1122.net.minecraft.util.math.BlockPos;
 
-@SuppressWarnings({"all", "unchecked", "rawtypes"})
 public class ParticleDigging extends Particle {
     private IBlockState field_174847_a; // sourceState
     private BlockPos field_181019_az;   // sourcePos

@@ -10,6 +10,15 @@ import net.neoforged.neoforge.network.PacketDistributor;
 import net.neoforged.neoforge.network.event.RegisterPayloadHandlersEvent;
 import net.neoforged.neoforge.network.handling.IPayloadContext;
 import net.neoforged.neoforge.server.ServerLifecycleHooks;
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.StandardCopyOption;
+import java.util.HashMap;
+import java.util.List;
+import legacybridge.v1122.mezz.jei.network.packets.PacketRecipeTransfer;
+import legacybridge.v1122.net.minecraft.client.multiplayer.WorldClient;
+import legacybridge.v1122.net.minecraftforge.fml.common.gameevent.TickEvent;
+import net.minecraft.client.Minecraft;
 
 /**
  * Forge 1.12.2 network channels over one modern payload, legacybridge:channel = channel name + bytes (D20).
@@ -31,19 +40,19 @@ final class LegacyNetwork {
     }
 
     /** The server's numeric ids of blocks, items and the rest, sent before a client joins: 1.12.2 mods send stacks and states by number. */
-    record Ids(java.util.Map<String, java.util.List<String>> names) implements CustomPacketPayload {
+    record Ids(java.util.Map<String, List<String>> names) implements CustomPacketPayload {
         static final Type<Ids> TYPE = new Type<>(Identifier.fromNamespaceAndPath("legacybridge", "ids"));
         static final StreamCodec<net.minecraft.network.FriendlyByteBuf, Ids> CODEC = StreamCodec.composite(
-                ByteBufCodecs.map(java.util.HashMap::new, ByteBufCodecs.STRING_UTF8, ByteBufCodecs.STRING_UTF8.apply(ByteBufCodecs.list())), Ids::names, Ids::new);
+                ByteBufCodecs.map(HashMap::new, ByteBufCodecs.STRING_UTF8, ByteBufCodecs.STRING_UTF8.apply(ByteBufCodecs.list())), Ids::names, Ids::new);
         @Override public Type<Ids> type() { return TYPE; }
 
-        private static java.util.List<legacybridge.facade.registry.LegacyRegistry<?>> registries() {
+        private static List<legacybridge.facade.registry.LegacyRegistry<?>> registries() {
             var all = legacybridge.v1122.net.minecraftforge.fml.common.registry.ForgeRegistries.inEventOrder();
             all.removeIf(r -> r == legacybridge.v1122.net.minecraftforge.fml.common.registry.ForgeRegistries.RECIPES); // thousands, never sent by number
             return all;
         }
         static Ids ours() {
-            var names = new java.util.HashMap<String, java.util.List<String>>();
+            var names = new HashMap<String, List<String>>();
             for (var r : registries()) names.put(r.registryName(), r.idNames());
             return new Ids(names);
         }
@@ -66,19 +75,19 @@ final class LegacyNetwork {
             var file = file(server);
             var gson = new com.google.gson.Gson();
             try {
-                if (java.nio.file.Files.exists(file)) {
+                if (Files.exists(file)) {
                     try {
-                        new Ids(gson.fromJson(java.nio.file.Files.readString(file), new com.google.gson.reflect.TypeToken<java.util.Map<String, java.util.List<String>>>() {}.getType())).use();
+                        new Ids(gson.fromJson(Files.readString(file), new com.google.gson.reflect.TypeToken<java.util.Map<String, List<String>>>() {}.getType())).use();
                     } catch (RuntimeException | java.nio.charset.CharacterCodingException e) {
                         LegacyBridgeMod.LOG.error("{} can't be read; kept as ids.json.broken. Things mods saved by number may be wrong", file, e);
-                        java.nio.file.Files.move(file, file.resolveSibling("ids.json.broken"), java.nio.file.StandardCopyOption.REPLACE_EXISTING);
+                        Files.move(file, file.resolveSibling("ids.json.broken"), StandardCopyOption.REPLACE_EXISTING);
                     }
                 }
-                java.nio.file.Files.createDirectories(file.getParent());
+                Files.createDirectories(file.getParent());
                 var tmp = file.resolveSibling("ids.json.tmp");
-                java.nio.file.Files.writeString(tmp, gson.toJson(ours().names()));
-                java.nio.file.Files.move(tmp, file, java.nio.file.StandardCopyOption.REPLACE_EXISTING, java.nio.file.StandardCopyOption.ATOMIC_MOVE);
-            } catch (java.io.IOException e) { LegacyBridgeMod.LOG.error("The world's numeric ids could not be kept in {}", file, e); }
+                Files.writeString(tmp, gson.toJson(ours().names()));
+                Files.move(tmp, file, StandardCopyOption.REPLACE_EXISTING, StandardCopyOption.ATOMIC_MOVE);
+            } catch (IOException e) { LegacyBridgeMod.LOG.error("The world's numeric ids could not be kept in {}", file, e); }
         }
     }
 
@@ -101,33 +110,33 @@ final class LegacyNetwork {
     /** A JEI 4 recipe transfer (the bridge's own channel name; legacy channels can't contain '|'). */
     static final String JEI_TRANSFER = "legacybridge|jei_transfer";
 
-    static byte[] encode(legacybridge.v1122.mezz.jei.network.packets.PacketRecipeTransfer t) {
+    static byte[] encode(PacketRecipeTransfer t) {
         var bytes = new java.io.ByteArrayOutputStream();
         try (var out = new java.io.DataOutputStream(bytes)) {
             out.writeInt(t.recipeMap.size());
             for (var e : t.recipeMap.entrySet()) { out.writeInt(e.getKey()); out.writeInt(e.getValue()); }
-            for (var list : java.util.List.of(t.craftingSlots, t.inventorySlots)) { out.writeInt(list.size()); for (int i : list) out.writeInt(i); }
+            for (var list : List.of(t.craftingSlots, t.inventorySlots)) { out.writeInt(list.size()); for (int i : list) out.writeInt(i); }
             out.writeBoolean(t.maxTransfer);
             out.writeBoolean(t.requireCompleteSets);
-        } catch (java.io.IOException e) { throw new java.io.UncheckedIOException(e); }
+        } catch (IOException e) { throw new java.io.UncheckedIOException(e); }
         return bytes.toByteArray();
     }
 
-    static legacybridge.v1122.mezz.jei.network.packets.PacketRecipeTransfer decode(byte[] data) throws java.io.IOException {
+    static PacketRecipeTransfer decode(byte[] data) throws IOException {
         try (var in = new java.io.DataInputStream(new java.io.ByteArrayInputStream(data))) {
             int n = in.readInt();
-            if (n < 0 || n > 256) throw new java.io.IOException("bad recipe map size " + n);
-            var map = new java.util.HashMap<Integer, Integer>();
+            if (n < 0 || n > 256) throw new IOException("bad recipe map size " + n);
+            var map = new HashMap<Integer, Integer>();
             for (int i = 0; i < n; i++) map.put(in.readInt(), in.readInt());
-            var lists = new java.util.ArrayList<java.util.List<Integer>>();
+            var lists = new java.util.ArrayList<List<Integer>>();
             for (int l = 0; l < 2; l++) {
                 int m = in.readInt();
-                if (m < 0 || m > 512) throw new java.io.IOException("bad slot list size " + m);
+                if (m < 0 || m > 512) throw new IOException("bad slot list size " + m);
                 var list = new java.util.ArrayList<Integer>();
                 for (int i = 0; i < m; i++) list.add(in.readInt());
                 lists.add(list);
             }
-            return new legacybridge.v1122.mezz.jei.network.packets.PacketRecipeTransfer(map, lists.get(0), lists.get(1), in.readBoolean(), in.readBoolean());
+            return new PacketRecipeTransfer(map, lists.get(0), lists.get(1), in.readBoolean(), in.readBoolean());
         }
     }
 
@@ -142,7 +151,7 @@ final class LegacyNetwork {
                 t.apply(lp);
                 LegacyMenus.applyInventory(sp, lp, before, -1);
             } finally { LegacyMenus.close(lp, before); }
-        } catch (java.io.IOException | RuntimeException e) {
+        } catch (IOException | RuntimeException e) {
             LegacyBridgeMod.LOG.warn("JEI recipe transfer from {} failed", sp.getName().getString(), e);
         }
     }
@@ -172,13 +181,13 @@ final class LegacyNetwork {
     private static void fromServer(Payload p, IPayloadContext ctx) {
         if (legacybridge.facade.world.BridgedPlayer.WINDOW_PROPERTY.equals(p.channel())) { if (p.data().length == 8) LegacyScreen.windowProperty(java.nio.ByteBuffer.wrap(p.data()).getInt(), java.nio.ByteBuffer.wrap(p.data()).getInt(4)); return; }
         if (legacybridge.v1122.net.minecraft.item.ItemMap.LAND.equals(p.channel())) {
-            if (LegacyWorlds.get(ctx.player().level()) instanceof legacybridge.v1122.net.minecraft.client.multiplayer.WorldClient w) legacybridge.v1122.net.minecraft.item.ItemMap.legacyBridgeLand(p.data(), w);
+            if (LegacyWorlds.get(ctx.player().level()) instanceof WorldClient w) legacybridge.v1122.net.minecraft.item.ItemMap.legacyBridgeLand(p.data(), w);
             return;
         }
         var ch = channel(p);
         if (ch == null) return;
         var mc = legacybridge.v1122.net.minecraft.client.Minecraft.func_71410_x();
-        if (LegacyWorlds.get(ctx.player().level()) instanceof legacybridge.v1122.net.minecraft.client.multiplayer.WorldClient w) {
+        if (LegacyWorlds.get(ctx.player().level()) instanceof WorldClient w) {
             mc.field_71441_e = w;
             // the player made at login has no world until the next client tick; BuildCraft drops messages until it does (Land Mark lasers on rejoin)
             if (mc.field_71439_g != null) mc.field_71439_g.field_70170_p = w;
@@ -214,12 +223,12 @@ final class LegacyNetwork {
     static final class Client {
         /** Forge 1.12.2's ClientTickEvent each client tick (mods run their client work there), with Minecraft.world current. */
         static void tick(boolean start) {
-            var level = net.minecraft.client.Minecraft.getInstance().level;
+            var level = Minecraft.getInstance().level;
             var mc = legacybridge.v1122.net.minecraft.client.Minecraft.func_71410_x();
-            mc.field_71441_e = level != null && LegacyWorlds.get(level) instanceof legacybridge.v1122.net.minecraft.client.multiplayer.WorldClient w ? w : null;
+            mc.field_71441_e = level != null && LegacyWorlds.get(level) instanceof WorldClient w ? w : null;
             mc.field_71438_f.field_72769_h = mc.field_71441_e;
             // Minecraft.player: mods read where the player is (IC2 fades its sounds by distance)
-            var player = net.minecraft.client.Minecraft.getInstance().player;
+            var player = Minecraft.getInstance().player;
             var lp = mc.field_71439_g;
             if (lp != null && player != null) {
                 lp.field_70170_p = mc.field_71441_e;
@@ -228,29 +237,31 @@ final class LegacyNetwork {
                 lp.field_70177_z = player.getYRot(); lp.field_70125_A = player.getXRot();
                 lp.legacyBridgeEyeHeight = player.getEyeHeight();
             }
-            legacybridge.v1122.net.minecraftforge.common.ForgeHooks.legacyBridgePost(new legacybridge.v1122.net.minecraftforge.fml.common.gameevent.TickEvent.ClientTickEvent(
-                        start ? legacybridge.v1122.net.minecraftforge.fml.common.gameevent.TickEvent.Phase.START : legacybridge.v1122.net.minecraftforge.fml.common.gameevent.TickEvent.Phase.END));
+            legacybridge.v1122.net.minecraftforge.common.ForgeHooks.legacyBridgePost(new TickEvent.ClientTickEvent(
+                        start ? TickEvent.Phase.START : TickEvent.Phase.END));
+            if (!start) LegacyClientAssets.paintSprites();
+            if (!start) LegacyLooks.buildNext();
             if (!start) LegacyPlayerLooks.tick(mc.field_71441_e);
             if (!start && level != null) LegacyBridgeBlockEntity.redrawNow(level);
         }
 
         static void chat(net.minecraft.network.chat.Component message, boolean actionBar) {
             runOnClient(() -> {
-                var p = net.minecraft.client.Minecraft.getInstance().player;
+                var p = Minecraft.getInstance().player;
                 if (p == null) return;
                 if (actionBar) p.sendOverlayMessage(message); else p.sendSystemMessage(message);
             });
         }
 
         static void uiClick() {
-            runOnClient(() -> net.minecraft.client.Minecraft.getInstance().getSoundManager().play(net.minecraft.client.resources.sounds.SimpleSoundInstance.forUI(net.minecraft.sounds.SoundEvents.UI_BUTTON_CLICK, 1.0F)));
+            runOnClient(() -> Minecraft.getInstance().getSoundManager().play(net.minecraft.client.resources.sounds.SimpleSoundInstance.forUI(net.minecraft.sounds.SoundEvents.UI_BUTTON_CLICK, 1.0F)));
         }
 
-        static net.minecraft.world.entity.Entity player() { return net.minecraft.client.Minecraft.getInstance().player; }
+        static net.minecraft.world.entity.Entity player() { return Minecraft.getInstance().player; }
 
-        static boolean isThread() { return net.minecraft.client.Minecraft.getInstance().isSameThread(); }
+        static boolean isThread() { return Minecraft.getInstance().isSameThread(); }
         static void runOnClient(Runnable task) {
-            var mc = net.minecraft.client.Minecraft.getInstance();
+            var mc = Minecraft.getInstance();
             if (mc.isSameThread()) task.run(); else mc.execute(task);
         }
         static void sendToServer(String channel, byte[] data) { net.neoforged.neoforge.client.network.ClientPacketDistributor.sendToServer(new Payload(channel, data)); }

@@ -1,8 +1,7 @@
 package legacybridge.v1122.net.minecraft.entity.ai;
 
 /** Walks to its attack target while that is within reach (iron golems). */
-@SuppressWarnings({"all", "unchecked", "rawtypes"})
-public class EntityAIMoveTowardsTarget extends legacybridge.v1122.net.minecraft.entity.ai.EntityAIBase {
+public class EntityAIMoveTowardsTarget extends EntityAIBase {
     private final legacybridge.v1122.net.minecraft.entity.EntityCreature mob;
     private final double speed;
     private final float reach;
@@ -12,7 +11,7 @@ public class EntityAIMoveTowardsTarget extends legacybridge.v1122.net.minecraft.
     @Override public boolean func_75250_a() {
         target = mob.func_70638_az();
         if (target == null || target.func_70068_e(mob) > (double) (reach * reach)) return false;
-        to = legacybridge.v1122.net.minecraft.entity.ai.RandomPositionGenerator.func_75464_a(mob, 16, 7, new legacybridge.v1122.net.minecraft.util.math.Vec3d(target.field_70165_t, target.field_70163_u, target.field_70161_v));
+        to = RandomPositionGenerator.func_75464_a(mob, 16, 7, new legacybridge.v1122.net.minecraft.util.math.Vec3d(target.field_70165_t, target.field_70163_u, target.field_70161_v));
         return to != null;
     }
     @Override public boolean func_75253_b() { return !mob.func_70661_as().func_75500_f() && target.func_70089_S() && target.func_70068_e(mob) < (double) (reach * reach); }

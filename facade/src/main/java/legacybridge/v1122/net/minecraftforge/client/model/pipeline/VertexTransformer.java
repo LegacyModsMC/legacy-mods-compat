@@ -1,10 +1,9 @@
 package legacybridge.v1122.net.minecraftforge.client.model.pipeline;
 
 /** Forge's vertex pipeline stage: passes everything to its parent consumer (a subclass changes what it puts). */
-@SuppressWarnings({"all", "unchecked", "rawtypes"})
-public class VertexTransformer implements legacybridge.v1122.net.minecraftforge.client.model.pipeline.IVertexConsumer {
-    public legacybridge.v1122.net.minecraftforge.client.model.pipeline.IVertexConsumer parent;
-    public VertexTransformer(legacybridge.v1122.net.minecraftforge.client.model.pipeline.IVertexConsumer p0) { parent = p0; }
+public class VertexTransformer implements IVertexConsumer {
+    public IVertexConsumer parent;
+    public VertexTransformer(IVertexConsumer p0) { parent = p0; }
     public void put(int p0, float[] p1) { parent.put(p0, p1); }
     @Override public legacybridge.v1122.net.minecraft.client.renderer.vertex.VertexFormat getVertexFormat() { return parent.getVertexFormat(); }
     @Override public void setQuadTint(int p0) { parent.setQuadTint(p0); }

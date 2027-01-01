@@ -9,6 +9,7 @@ import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.nio.file.Files;
 
 /**
  * ProjectE works EMC out from recipes, but its mapper reads only the four standard recipe classes, so IC2's own (AdvRecipe) and its
@@ -63,10 +64,10 @@ final class LegacyEmcRecipes {
     private static void startingValues() {
         if (loaderOf("ic2") == null) return;
         var file = legacybridge.facade.backend.Backend.Holder.get().configDir().resolve("ProjectE/customConversions/legacybridge.json");
-        if (java.nio.file.Files.exists(file)) return;
+        if (Files.exists(file)) return;
         try {
-            java.nio.file.Files.createDirectories(file.getParent());
-            java.nio.file.Files.writeString(file, """
+            Files.createDirectories(file.getParent());
+            Files.writeString(file, """
                     {
                       "comment": "Starting EMC for raw materials no recipe makes. Written once by Legacy Mods Compat: change the numbers as you like, or set one to 0 to take it out.",
                       "values": {

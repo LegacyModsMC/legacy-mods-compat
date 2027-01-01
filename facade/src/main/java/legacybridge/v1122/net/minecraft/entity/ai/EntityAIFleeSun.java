@@ -1,8 +1,7 @@
 package legacybridge.v1122.net.minecraft.entity.ai;
 
 /** A mob burning in the daylight runs for a dark spot nearby. */
-@SuppressWarnings({"all", "unchecked", "rawtypes"})
-public class EntityAIFleeSun extends legacybridge.v1122.net.minecraft.entity.ai.EntityAIBase {
+public class EntityAIFleeSun extends EntityAIBase {
     private final legacybridge.v1122.net.minecraft.entity.EntityCreature mob;
     private final double speed;
     private legacybridge.v1122.net.minecraft.util.math.BlockPos shade;

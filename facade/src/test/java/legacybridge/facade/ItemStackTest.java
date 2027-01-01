@@ -7,6 +7,7 @@ import legacybridge.v1122.net.minecraft.item.ItemStack;
 import org.junit.jupiter.api.Test;
 
 import static org.junit.jupiter.api.Assertions.*;
+import legacybridge.v1122.net.minecraft.util.ResourceLocation;
 
 class ItemStackTest {
     @Test
@@ -22,9 +23,9 @@ class ItemStackTest {
     /** An item model's overrides: the last whose values are all reached, as 1.12.2. */
     @Test
     void modelOverrides() {
-        var key = new legacybridge.v1122.net.minecraft.util.ResourceLocation("tt:level");
-        var list = new legacybridge.v1122.net.minecraft.client.renderer.block.model.ItemOverrideList(java.util.List.of(new legacybridge.v1122.net.minecraft.client.renderer.block.model.ItemOverride(new legacybridge.v1122.net.minecraft.util.ResourceLocation("tt:low"), java.util.Map.of(key, 1F)),
-                new legacybridge.v1122.net.minecraft.client.renderer.block.model.ItemOverride(new legacybridge.v1122.net.minecraft.util.ResourceLocation("tt:high"), java.util.Map.of(key, 5F))));
+        var key = new ResourceLocation("tt:level");
+        var list = new legacybridge.v1122.net.minecraft.client.renderer.block.model.ItemOverrideList(java.util.List.of(new legacybridge.v1122.net.minecraft.client.renderer.block.model.ItemOverride(new ResourceLocation("tt:low"), java.util.Map.of(key, 1F)),
+                new legacybridge.v1122.net.minecraft.client.renderer.block.model.ItemOverride(new ResourceLocation("tt:high"), java.util.Map.of(key, 5F))));
         float[] level = {0};
         var item = new Item();
         item.func_185043_a(key, new legacybridge.v1122.net.minecraft.item.IItemPropertyGetter() {

@@ -7,8 +7,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 /** 1.12.2 block position. Immutable; MutableBlockPos overrides the getters and always returns new immutable results. */
-@SuppressWarnings({"all", "unchecked", "rawtypes"})
-public class BlockPos extends legacybridge.v1122.net.minecraft.util.math.Vec3i {
+public class BlockPos extends Vec3i {
     /** 1.12.2 BlockPos.ORIGIN. */
     public static final BlockPos field_177992_a = new BlockPos(0, 0, 0);
 
@@ -16,8 +15,8 @@ public class BlockPos extends legacybridge.v1122.net.minecraft.util.math.Vec3i {
     public BlockPos(double p0, double p1, double p2) { super(p0, p1, p2); }
     /** Entity position (posX, posY, posZ). */
     public BlockPos(legacybridge.v1122.net.minecraft.entity.Entity p0) { this(p0.field_70165_t, p0.field_70163_u, p0.field_70161_v); }
-    public BlockPos(legacybridge.v1122.net.minecraft.util.math.Vec3d p0) { this(p0.field_72450_a, p0.field_72448_b, p0.field_72449_c); }
-    public BlockPos(legacybridge.v1122.net.minecraft.util.math.Vec3i p0) { this(p0.getX(), p0.getY(), p0.getZ()); }
+    public BlockPos(Vec3d p0) { this(p0.field_72450_a, p0.field_72448_b, p0.field_72449_c); }
+    public BlockPos(Vec3i p0) { this(p0.getX(), p0.getY(), p0.getZ()); }
     protected BlockPos() { this(0, 0, 0); }
 
     /** add(int, int, int): returns this when the offset is zero, as 1.12.2 did. */
@@ -26,7 +25,7 @@ public class BlockPos extends legacybridge.v1122.net.minecraft.util.math.Vec3i {
     }
 
     /** subtract */
-    public BlockPos func_177973_b(legacybridge.v1122.net.minecraft.util.math.Vec3i p0) { return func_177982_a(-p0.getX(), -p0.getY(), -p0.getZ()); }
+    public BlockPos func_177973_b(Vec3i p0) { return func_177982_a(-p0.getX(), -p0.getY(), -p0.getZ()); }
 
     public BlockPos func_177984_a() { return func_177981_b(1); }                        // up()
     public BlockPos func_177981_b(int p0) { return func_177967_a(EnumFacing.UP, p0); }    // up(n)
@@ -46,7 +45,7 @@ public class BlockPos extends legacybridge.v1122.net.minecraft.util.math.Vec3i {
     }
 
     /** crossProduct (BlockPos-returning override; javac emits the Vec3i bridge, KNOWN_ISSUES K9). */
-    public BlockPos func_177955_d(legacybridge.v1122.net.minecraft.util.math.Vec3i p0) {
+    public BlockPos func_177955_d(Vec3i p0) {
         return new BlockPos(getY() * p0.getZ() - getZ() * p0.getY(), getZ() * p0.getX() - getX() * p0.getZ(),
                 getX() * p0.getY() - getY() * p0.getX());
     }
@@ -54,13 +53,13 @@ public class BlockPos extends legacybridge.v1122.net.minecraft.util.math.Vec3i {
     /** toImmutable */
     public BlockPos func_185334_h() { return this; }
 
-    public static class MutableBlockPos extends legacybridge.v1122.net.minecraft.util.math.BlockPos {
+    public static class MutableBlockPos extends BlockPos {
         protected int x, y, z;
 
         public MutableBlockPos() { this(0, 0, 0); }
         public MutableBlockPos(int p0, int p1, int p2) { super(0, 0, 0); x = p0; y = p1; z = p2; }
-        public MutableBlockPos(legacybridge.v1122.net.minecraft.util.math.BlockPos p0) { this(p0.getX(), p0.getY(), p0.getZ()); }
-        public MutableBlockPos(legacybridge.v1122.net.minecraft.util.math.Vec3i p0) { this(p0.getX(), p0.getY(), p0.getZ()); }
+        public MutableBlockPos(BlockPos p0) { this(p0.getX(), p0.getY(), p0.getZ()); }
+        public MutableBlockPos(Vec3i p0) { this(p0.getX(), p0.getY(), p0.getZ()); }
 
         /** move(EnumFacing) */
         public MutableBlockPos func_189536_c(EnumFacing p0) { x += p0.func_82601_c(); y += p0.func_96559_d(); z += p0.func_82599_e(); return this; }
@@ -81,14 +80,14 @@ public class BlockPos extends legacybridge.v1122.net.minecraft.util.math.Vec3i {
         /** setPos */
         /** setPos(double, double, double) */
         public MutableBlockPos func_189532_c(double x, double y, double z) { return func_181079_c(MathHelper.func_76128_c(x), MathHelper.func_76128_c(y), MathHelper.func_76128_c(z)); }
-        public legacybridge.v1122.net.minecraft.util.math.BlockPos.MutableBlockPos func_181079_c(int p0, int p1, int p2) {
+        public BlockPos.MutableBlockPos func_181079_c(int p0, int p1, int p2) {
             x = p0; y = p1; z = p2;
             return this;
         }
     }
 
     /** Pooled mutable position: retain() takes one from a small shared pool, release() gives it back. */
-    public static class PooledMutableBlockPos extends legacybridge.v1122.net.minecraft.util.math.BlockPos.MutableBlockPos {
+    public static class PooledMutableBlockPos extends BlockPos.MutableBlockPos {
         private static final List<PooledMutableBlockPos> POOL = new ArrayList<>();
         private boolean released;
 
@@ -96,7 +95,7 @@ public class BlockPos extends legacybridge.v1122.net.minecraft.util.math.Vec3i {
         protected PooledMutableBlockPos() { this(0, 0, 0); }
 
         /** retain() */
-        public static legacybridge.v1122.net.minecraft.util.math.BlockPos.PooledMutableBlockPos func_185346_s() {
+        public static BlockPos.PooledMutableBlockPos func_185346_s() {
             synchronized (POOL) {
                 if (!POOL.isEmpty()) {
                     PooledMutableBlockPos p = POOL.remove(POOL.size() - 1);
@@ -114,14 +113,13 @@ public class BlockPos extends legacybridge.v1122.net.minecraft.util.math.Vec3i {
             }
         }
 
-        public legacybridge.v1122.net.minecraft.util.math.BlockPos.PooledMutableBlockPos func_181079_c(int p0, int p1, int p2) {
+        public BlockPos.PooledMutableBlockPos func_181079_c(int p0, int p1, int p2) {
             super.func_181079_c(p0, p1, p2);
             return this;
         }
     }
-    // ---- added by tools/stubgen --merge
     /** add(Vec3i) (BuildCraft's Box.size: max - min + 1) */
-    public BlockPos func_177971_a(legacybridge.v1122.net.minecraft.util.math.Vec3i p0) { return func_177982_a(p0.getX(), p0.getY(), p0.getZ()); }
+    public BlockPos func_177971_a(Vec3i p0) { return func_177982_a(p0.getX(), p0.getY(), p0.getZ()); }
     /** rotate(Rotation) about the origin, as 1.12.2 */
     public BlockPos func_190942_a(legacybridge.v1122.net.minecraft.util.Rotation r) {
         int x = func_177958_n(), y = func_177956_o(), z = func_177952_p();
@@ -137,7 +135,7 @@ public class BlockPos extends legacybridge.v1122.net.minecraft.util.math.Vec3i {
     /** fromLong */
     public static BlockPos func_177969_a(long v) { return new BlockPos((int) (v << 0 >> 38), (int) (v << 26 >> 52), (int) (v << 38 >> 38)); }
     /** getAllInBox: every position in the box between two corners, x fastest, then y, then z (1.12.2's order). */
-    public static java.lang.Iterable<BlockPos> func_177980_a(BlockPos p0, BlockPos p1) {
+    public static Iterable<BlockPos> func_177980_a(BlockPos p0, BlockPos p1) {
         int x0 = Math.min(p0.func_177958_n(), p1.func_177958_n()), y0 = Math.min(p0.func_177956_o(), p1.func_177956_o()), z0 = Math.min(p0.func_177952_p(), p1.func_177952_p());
         int x1 = Math.max(p0.func_177958_n(), p1.func_177958_n()), y1 = Math.max(p0.func_177956_o(), p1.func_177956_o()), z1 = Math.max(p0.func_177952_p(), p1.func_177952_p());
         return () -> new java.util.Iterator<BlockPos>() {
@@ -152,20 +150,18 @@ public class BlockPos extends legacybridge.v1122.net.minecraft.util.math.Vec3i {
         };
     }
     // shortcut: getAllInBoxMutable returns immutable positions (a caller that reuses the mutable one still works), upgrade if a mod keeps the identity.
-    public static java.lang.Iterable<BlockPos> func_177975_b(BlockPos p0, BlockPos p1) { return func_177980_a(p0, p1); }
-    // ---- added by tools/stubgen --merge
+    public static Iterable<BlockPos> func_177975_b(BlockPos p0, BlockPos p1) { return func_177980_a(p0, p1); }
     /** add(double, double, double): floored, as 1.12.2 */
     public BlockPos func_177963_a(double p0, double p1, double p2) {
         return p0 == 0 && p1 == 0 && p2 == 0 ? this : new BlockPos(func_177958_n() + p0, func_177956_o() + p1, func_177952_p() + p2);
     }
-    // ---- added by tools/stubgen --merge
     public BlockPos func_177964_d(int p0) { return func_177967_a(EnumFacing.NORTH, p0); } // north(n)
     public BlockPos func_177970_e(int p0) { return func_177967_a(EnumFacing.SOUTH, p0); } // south(n)
     public BlockPos func_177985_f(int p0) { return func_177967_a(EnumFacing.WEST, p0); } // west(n)
     public BlockPos func_177965_g(int p0) { return func_177967_a(EnumFacing.EAST, p0); } // east(n)
     /** getAllInBox(x1, y1, z1, x2, y2, z2), corners in any order */
-    public static java.lang.Iterable func_191532_a(int p0, int p1, int p2, int p3, int p4, int p5) {
-        var all = new java.util.ArrayList<BlockPos>();
+    public static Iterable func_191532_a(int p0, int p1, int p2, int p3, int p4, int p5) {
+        var all = new ArrayList<BlockPos>();
         for (int z = Math.min(p2, p5); z <= Math.max(p2, p5); z++)
             for (int y = Math.min(p1, p4); y <= Math.max(p1, p4); y++)
                 for (int x = Math.min(p0, p3); x <= Math.max(p0, p3); x++) all.add(new BlockPos(x, y, z));

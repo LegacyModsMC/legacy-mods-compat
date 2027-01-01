@@ -3,7 +3,6 @@ package legacybridge.v1122.net.minecraftforge.items;
 import legacybridge.v1122.net.minecraft.item.ItemStack;
 
 /** Forge 1.12.2's SlotItemHandler: a window slot over one slot of an IItemHandler (no IInventory behind it). */
-@SuppressWarnings({"all", "unchecked", "rawtypes"})
 public class SlotItemHandler extends legacybridge.v1122.net.minecraft.inventory.Slot {
     private static final legacybridge.v1122.net.minecraft.inventory.IInventory EMPTY_INVENTORY = new legacybridge.v1122.net.minecraft.inventory.InventoryBasic("[Null]", true, 0);
     private final IItemHandler itemHandler;

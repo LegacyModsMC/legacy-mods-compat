@@ -28,6 +28,14 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
+import com.mojang.authlib.GameProfile;
+import java.util.Set;
+import java.util.UUID;
+import legacybridge.v1122.net.minecraft.inventory.IInventory;
+import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.world.entity.LightningBolt;
+import net.minecraft.world.phys.shapes.CollisionContext;
+import net.neoforged.neoforge.common.util.FakePlayer;
 
 /**
  * The Aether's mining, tools, block behaviour, buckets, recipes, weapons, projectiles and machines, through the player paths
@@ -64,10 +72,10 @@ final class LegacySmokeAetherItems {
         if (!legacybridge.v1122.net.minecraftforge.fml.common.Loader.isModLoaded("aether_legacy")) { RESULT.put("status", "ok"); RESULT.put("note", "skipped: The Aether not loaded"); return; }
         level = l;
         on = true;
-        player = new net.neoforged.neoforge.common.util.FakePlayer(l, new com.mojang.authlib.GameProfile(java.util.UUID.fromString("1e9ac4b0-0b0a-4b0a-9b0a-0b0a0ae70001"), "[LegacyAether]"));
+        player = new FakePlayer(l, new GameProfile(UUID.fromString("1e9ac4b0-0b0a-4b0a-9b0a-0b0a0ae70001"), "[LegacyAether]"));
         for (var p : BlockPos.betweenClosed(BASE.offset(-2, -1, -2), BASE.offset(40, 6, 46)))
             l.setBlock(p, p.getY() == BASE.getY() - 1 ? Blocks.STONE.defaultBlockState() : Blocks.AIR.defaultBlockState(), 2);
-        for (var e : l.getEntitiesOfClass(Entity.class, new AABB(net.minecraft.world.phys.Vec3.atLowerCornerOf(BASE.offset(-2, -1, -2)), net.minecraft.world.phys.Vec3.atLowerCornerOf(BASE.offset(41, 7, 47))), e -> !(e instanceof net.minecraft.world.entity.player.Player))) e.discard();
+        for (var e : l.getEntitiesOfClass(Entity.class, new AABB(Vec3.atLowerCornerOf(BASE.offset(-2, -1, -2)), Vec3.atLowerCornerOf(BASE.offset(41, 7, 47))), e -> !(e instanceof net.minecraft.world.entity.player.Player))) e.discard();
         step("mining", LegacySmokeAetherItems::mining);
         step("blocks", LegacySmokeAetherItems::blocks);
         step("recipes", LegacySmokeAetherItems::recipes);
@@ -111,7 +119,7 @@ final class LegacySmokeAetherItems {
     private static int wear(ItemStack s) { var l = LegacyStacks.toLegacy(s); return l == null || !l.func_77984_f() ? 0 : l.func_77952_i(); } // a mod item's wear is its 1.12.2 damage
     /** A fake player never ticks, so its swing never charges: charged here, as a player waiting between hits. */
     private static void charge() {
-        try { var f = net.minecraft.world.entity.LivingEntity.class.getDeclaredField("attackStrengthTicker"); f.setAccessible(true); f.setInt(player, 100); }
+        try { var f = LivingEntity.class.getDeclaredField("attackStrengthTicker"); f.setAccessible(true); f.setInt(player, 100); }
         catch (ReflectiveOperationException e) { throw new IllegalStateException(e); }
     }
 
@@ -358,7 +366,7 @@ final class LegacySmokeAetherItems {
         aether.getChunk(at);
         for (var p : BlockPos.betweenClosed(at.offset(-2, -1, -2), at.offset(2, 3, 2))) aether.setBlock(p, p.getY() < at.getY() ? Blocks.STONE.defaultBlockState() : Blocks.AIR.defaultBlockState(), 2);
         var overworld = player;
-        player = new net.neoforged.neoforge.common.util.FakePlayer(aether, new com.mojang.authlib.GameProfile(java.util.UUID.fromString("1e9ac4b0-0b0a-4b0a-9b0a-0b0a0ae70002"), "[LegacyAetherThere]"));
+        player = new FakePlayer(aether, new GameProfile(UUID.fromString("1e9ac4b0-0b0a-4b0a-9b0a-0b0a0ae70002"), "[LegacyAetherThere]"));
         try {
             stand(at.getX() - 0.5, at.getY(), at.getZ() + 0.5, -90F, 45F);
             hold(new ItemStack(Items.FLINT_AND_STEEL));
@@ -417,7 +425,7 @@ final class LegacySmokeAetherItems {
         var foot = placeBed(ground);
         var head = foot.east();
         check("skyrootBedPlaces", isBed(foot) && isBed(head) && player.getMainHandItem().isEmpty(), level.getBlockState(foot).getBlock() + " + " + level.getBlockState(head).getBlock() + " left " + name(player.getMainHandItem()));
-        double height = level.getBlockState(foot).getCollisionShape(level, foot, net.minecraft.world.phys.shapes.CollisionContext.empty()).max(Direction.Axis.Y);
+        double height = level.getBlockState(foot).getCollisionShape(level, foot, CollisionContext.empty()).max(Direction.Axis.Y);
         check("skyrootBedShape", Math.abs(height - 0.5625) < 0.001, height);
         long time = LegacyWorlds.get(level).func_72912_H().func_76073_f();
         hold(ItemStack.EMPTY);
@@ -458,7 +466,7 @@ final class LegacySmokeAetherItems {
         aether.getChunk(there);
         var overworld = player;
         var overworldLevel = level;
-        player = new net.neoforged.neoforge.common.util.FakePlayer(aether, new com.mojang.authlib.GameProfile(java.util.UUID.fromString("1e9ac4b0-0b0a-4b0a-9b0a-0b0a0ae70003"), "[LegacyAetherAsleep]"));
+        player = new FakePlayer(aether, new GameProfile(UUID.fromString("1e9ac4b0-0b0a-4b0a-9b0a-0b0a0ae70003"), "[LegacyAetherAsleep]"));
         level = aether;
         try {
             var bed = placeBed(there);
@@ -493,10 +501,10 @@ final class LegacySmokeAetherItems {
     // ---- every block: placed from its item, its shape, what it gives back ----
 
     private static double volume(BlockPos at) {
-        return level.getBlockState(at).getCollisionShape(level, at, net.minecraft.world.phys.shapes.CollisionContext.empty()).toAabbs().stream()
+        return level.getBlockState(at).getCollisionShape(level, at, CollisionContext.empty()).toAabbs().stream()
                 .mapToDouble(b -> b.getXsize() * b.getYsize() * b.getZsize()).sum();
     }
-    private static net.minecraft.world.phys.shapes.VoxelShape solid(BlockPos at) { return level.getBlockState(at).getCollisionShape(level, at, net.minecraft.world.phys.shapes.CollisionContext.empty()); }
+    private static net.minecraft.world.phys.shapes.VoxelShape solid(BlockPos at) { return level.getBlockState(at).getCollisionShape(level, at, CollisionContext.empty()); }
     private static double top(BlockPos at) { var s = solid(at); return s.isEmpty() ? 0 : s.max(Direction.Axis.Y); }
     private static double bottom(BlockPos at) { var s = solid(at); return s.isEmpty() ? 0 : s.min(Direction.Axis.Y); }
 
@@ -522,9 +530,9 @@ final class LegacySmokeAetherItems {
         return drops(at, 4, true);
     }
 
-    private static final Map<String, java.util.Set<String>> DROPS_ELSE = Map.of("aether_grass", java.util.Set.of("aether_dirt"), "enchanted_aether_grass", java.util.Set.of("aether_dirt"),
-            "ambrosium_ore", java.util.Set.of("ambrosium_shard"), "zanite_ore", java.util.Set.of("zanite_gemstone"), "berry_bush", java.util.Set.of("blue_berry"),
-            "skyroot_bookshelf", java.util.Set.of("book"), "aether_portal", java.util.Set.of(), "chest_mimic", java.util.Set.of(), "quicksoil_glass", java.util.Set.of(), "treasure_chest", java.util.Set.of());
+    private static final Map<String, Set<String>> DROPS_ELSE = Map.of("aether_grass", Set.of("aether_dirt"), "enchanted_aether_grass", Set.of("aether_dirt"),
+            "ambrosium_ore", Set.of("ambrosium_shard"), "zanite_ore", Set.of("zanite_gemstone"), "berry_bush", Set.of("blue_berry"),
+            "skyroot_bookshelf", Set.of("book"), "aether_portal", Set.of(), "chest_mimic", Set.of(), "quicksoil_glass", Set.of(), "treasure_chest", Set.of());
 
     private static void everyBlock() {
         var at = PAD.above();
@@ -647,7 +655,7 @@ final class LegacySmokeAetherItems {
         var at = BASE.offset(24, 0, 20);
         if (target != null) target.discard();
         target = mob(type, at.getX() + 0.5, at.getY(), at.getZ() + 0.5);
-        if (type == EntityTypes.ZOMBIE) target.setItemSlot(net.minecraft.world.entity.EquipmentSlot.HEAD, new ItemStack(Items.LEATHER_HELMET));
+        if (type == EntityTypes.ZOMBIE) target.setItemSlot(EquipmentSlot.HEAD, new ItemStack(Items.LEATHER_HELMET));
         stand(at.getX() - 1.5, at.getY(), at.getZ() + 0.5, -90F, 20F);
         player.setItemInHand(InteractionHand.MAIN_HAND, weapon);
         float before = target.getHealth();
@@ -663,11 +671,11 @@ final class LegacySmokeAetherItems {
         float holy = hit(item("holy_sword"), EntityTypes.ZOMBIE), plain = hit(item("minecraft:diamond_sword"), EntityTypes.ZOMBIE);
         check("holySwordSmitesUndead", holy >= 14F && holy > plain + 5F, "holy " + holy + " diamond " + plain);
         var box = new AABB(BASE.offset(24, 0, 20)).inflate(5);
-        level.getEntities((Entity) null, box, e -> e instanceof net.minecraft.world.entity.LightningBolt).forEach(Entity::discard);
+        level.getEntities((Entity) null, box, e -> e instanceof LightningBolt).forEach(Entity::discard);
         hit(item("lightning_sword"), EntityTypes.PIG);
-        int bolts = level.getEntities((Entity) null, box, e -> e instanceof net.minecraft.world.entity.LightningBolt).size();
+        int bolts = level.getEntities((Entity) null, box, e -> e instanceof LightningBolt).size();
         check("lightningSword", bolts >= 1, bolts + " bolt(s)");
-        level.getEntities((Entity) null, box, e -> e instanceof net.minecraft.world.entity.LightningBolt).forEach(Entity::discard);
+        level.getEntities((Entity) null, box, e -> e instanceof LightningBolt).forEach(Entity::discard);
         hit(item("gravitite_sword"), EntityTypes.PIG);
         check("gravititeSwordLaunches", target.getDeltaMovement().y > 0.5, target.getDeltaMovement().y);
         player.setHealth(10F);
@@ -712,9 +720,9 @@ final class LegacySmokeAetherItems {
     private static double attackDamage(ItemStack s) {
         player.getInventory().setSelectedSlot(0);
         player.getInventory().setItem(0, s);
-        s.inventoryTick(level, player, net.minecraft.world.entity.EquipmentSlot.MAINHAND);
+        s.inventoryTick(level, player, EquipmentSlot.MAINHAND);
         double[] sum = {0};
-        player.getMainHandItem().forEachModifier(net.minecraft.world.entity.EquipmentSlot.MAINHAND, (attribute, modifier) -> {
+        player.getMainHandItem().forEachModifier(EquipmentSlot.MAINHAND, (attribute, modifier) -> {
             if (attribute.is(net.minecraft.world.entity.ai.attributes.Attributes.ATTACK_DAMAGE)) sum[0] += modifier.amount();
         });
         return sum[0];
@@ -849,9 +857,9 @@ final class LegacySmokeAetherItems {
         return BASE.offset(30 + Integer.parseInt(m[1]), Integer.parseInt(m[2]), Integer.parseInt(m[3]));
     }
 
-    private static legacybridge.v1122.net.minecraft.inventory.IInventory machine(int i) {
+    private static IInventory machine(int i) {
         var at = machineAt(i);
-        return level.getBlockEntity(at) instanceof LegacyBridgeBlockEntity be && be.legacy() instanceof legacybridge.v1122.net.minecraft.inventory.IInventory inv ? inv : null;
+        return level.getBlockEntity(at) instanceof LegacyBridgeBlockEntity be && be.legacy() instanceof IInventory inv ? inv : null;
     }
 
     private static void machines() {
@@ -863,14 +871,14 @@ final class LegacySmokeAetherItems {
         level.setBlock(machineAt(3).below(), state("icestone", 0), 3); // and the freezer over icestone
     }
 
-    private static void put(legacybridge.v1122.net.minecraft.inventory.IInventory inv, int slot, ItemStack s) { inv.func_70299_a(slot, LegacyStacks.toLegacy(s)); }
-    private static String at(legacybridge.v1122.net.minecraft.inventory.IInventory inv, int slot) {
+    private static void put(IInventory inv, int slot, ItemStack s) { inv.func_70299_a(slot, LegacyStacks.toLegacy(s)); }
+    private static String at(IInventory inv, int slot) {
         var m = LegacyStacks.toModern(inv.func_70301_a(slot));
         return name(m) + "x" + m.getCount() + (wear(m) > 0 ? " damaged " + wear(m) : "");
     }
 
     /** Every moa by the incubator, however deep: a chick may hop off the edge. */
-    private static java.util.List<Entity> moas() {
+    private static List<Entity> moas() {
         return level.getEntities((Entity) null, new AABB(machineAt(4)).inflate(40, 300, 40), e -> e instanceof LegacyBridgeEntity b && b.legacy().getClass().getSimpleName().equals("EntityMoa"));
     }
     private static void clearMoas() { moas().forEach(Entity::discard); }

@@ -3,7 +3,6 @@ package legacybridge.v1122.net.minecraft.client.model;
 
 import legacybridge.v1122.net.minecraft.entity.Entity;
 
-@SuppressWarnings({"all", "unchecked", "rawtypes"})
 public class ModelPlayer extends ModelBiped {
     public ModelRenderer field_178734_a, field_178732_b, field_178733_c, field_178731_d, field_178730_v; // left/right arm, left/right leg, body wear
     private ModelRenderer cape;

@@ -4,7 +4,6 @@ package legacybridge.v1122.net.minecraftforge.fml.common.registry;
  * Forge 1.12.2's EntityEntryBuilder. shortcut: build() registers the entity at once through EntityRegistry.registerModEntity
  * (as the mods' own old code did), so the returned entry only names it; spawn lists and eggs are accepted by no method yet.
  */
-@SuppressWarnings({"all", "unchecked", "rawtypes"})
 public class EntityEntryBuilder {
     private Class cls;
     private legacybridge.v1122.net.minecraft.util.ResourceLocation id;

@@ -1,8 +1,5 @@
-// GENERATED STUB by tools/stubgen from the 1.12.2 API surface used by the target mods.
-// Edit freely: stubgen never overwrites an existing file. Unimplemented members call Stub.hit(...).
 package legacybridge.v1122.net.minecraft.client.gui.inventory;
 
-@SuppressWarnings({"all", "unchecked", "rawtypes"})
 public class GuiInventory extends legacybridge.v1122.net.minecraft.client.renderer.InventoryEffectRenderer implements legacybridge.v1122.net.minecraft.client.gui.recipebook.IRecipeShownListener {
     /** Stands for the game's own inventory screen: mods add buttons to it, and displayGuiScreen of one opens it. */
     public GuiInventory(legacybridge.v1122.net.minecraft.entity.player.EntityPlayer player) { super(player == null ? null : player.field_71069_bz); }

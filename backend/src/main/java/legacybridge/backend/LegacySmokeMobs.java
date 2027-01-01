@@ -12,6 +12,10 @@ import legacybridge.v1122.net.minecraftforge.fml.common.registry.EntityRegistry;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.block.Blocks;
+import java.util.Set;
+import legacybridge.v1122.net.minecraft.world.World;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.entity.Entity;
 
 /**
  * Smoke: every mob of every mod, each alone in a closed pen (full of water for the ones that breathe it) until the end of the run.
@@ -24,7 +28,7 @@ final class LegacySmokeMobs {
     static final Map<String, Object> RESULT = new LinkedHashMap<>();
     private static final int WIDE = 13, HIGH = 9, ROW = 12;
     private static final class Mob {
-        String name; EntityLiving legacy; net.minecraft.world.entity.Entity modern; net.minecraft.world.phys.Vec3 from; double moved;
+        String name; EntityLiving legacy; Entity modern; net.minecraft.world.phys.Vec3 from; double moved;
     }
     private static final List<Mob> MOBS = new ArrayList<>();
     private static final TreeSet<String> SPAWN = new TreeSet<>(), SAVE = new TreeSet<>();
@@ -45,7 +49,7 @@ final class LegacySmokeMobs {
         if (MOBS.isEmpty() && SPAWN.isEmpty()) {
             if (kinds.isEmpty() || !level.isPositionEntityTicking(base) || !level.isPositionEntityTicking(pen(kinds.size() - 1)) || !level.isPositionEntityTicking(pen(ROW - 1).offset(WIDE, 0, 0))) return;
             var all = new net.minecraft.world.phys.AABB(base).expandTowards(ROW * WIDE, HIGH, (kinds.size() / ROW + 1) * WIDE).inflate(8);
-            level.getEntities((net.minecraft.world.entity.Entity) null, all, e -> !(e instanceof net.minecraft.world.entity.player.Player)).forEach(net.minecraft.world.entity.Entity::discard);
+            level.getEntities((Entity) null, all, e -> !(e instanceof net.minecraft.world.entity.player.Player)).forEach(Entity::discard);
             for (int i = 0; i < kinds.size(); i++) put(kinds.get(i), pen(i));
         }
         for (var m : MOBS) if (!m.modern.isRemoved()) m.moved = Math.max(m.moved, m.modern.position().distanceTo(m.from));
@@ -57,7 +61,7 @@ final class LegacySmokeMobs {
             var world = LegacyWorlds.get(level);
             var m = new Mob();
             m.name = name;
-            m.legacy = (EntityLiving) r.type().getConstructor(legacybridge.v1122.net.minecraft.world.World.class).newInstance(world);
+            m.legacy = (EntityLiving) r.type().getConstructor(World.class).newInstance(world);
             boolean wet = m.legacy.func_70648_aU() && !m.legacy.func_70662_br(); // canBreatheUnderwater, and not because it is undead
             for (int x = 0; x < WIDE; x++) for (int z = 0; z < WIDE; z++) for (int y = 0; y < HIGH; y++) {
                 boolean shell = x == 0 || z == 0 || x == WIDE - 1 || z == WIDE - 1 || y == 0 || y == HIGH - 1;
@@ -86,6 +90,8 @@ final class LegacySmokeMobs {
         var gone = new TreeSet<String>();
         var unhurt = new TreeSet<String>();
         var snappedBack = new TreeSet<String>();
+        var dropless = new TreeSet<String>();
+        dropping = 0;
         for (var m : MOBS) {
             if (LegacyBridgeEntity.FAILED.contains(m.legacy.getClass().getName() + ":tick")) ticking.add(m.name);
             if (m.modern.isRemoved()) { gone.add(m.name); continue; }
@@ -96,6 +102,7 @@ final class LegacySmokeMobs {
             m.modern.tick();
             if (Math.abs(m.modern.getY() - high) > 5) snappedBack.add(m.name + " " + (m.modern.getY() - high));
             if (m.modern.isRemoved()) { gone.add(m.name); continue; }
+            drops(m, dropless);
             try {
                 float before = m.legacy.func_110143_aJ();
                 m.legacy.field_70172_ad = 0; // hurtResistantTime
@@ -121,7 +128,27 @@ final class LegacySmokeMobs {
         RESULT.put("neverMoved", still.toString());
         RESULT.put("goneEarly", gone.toString());
         RESULT.put("unhurt", unhurt.toString());
-        RESULT.put("status", MOBS.isEmpty() ? "no mob was ever placed" : SPAWN.isEmpty() && ticking.isEmpty() && SAVE.isEmpty() && snappedBack.isEmpty() && unsent.isEmpty() && !eggs.contains("wrong") ? "ok" : "failed");
+        RESULT.put("simpleDrops", dropping + " checked, nothing from " + dropless);
+        RESULT.put("status", MOBS.isEmpty() ? "no mob was ever placed" : SPAWN.isEmpty() && ticking.isEmpty() && SAVE.isEmpty() && snappedBack.isEmpty() && dropless.isEmpty() && dropping > 0 && unsent.isEmpty() && !eggs.contains("wrong") ? "ok" : "failed");
+    }
+
+    private static int dropping;
+    /** A mob that names one item as its drop, and leaves the dropping to 1.12.2, drops it (nothing did before 30 Dec). */
+    private static void drops(Mob m, Set<String> dropless) {
+        if (legacybridge.facade.Overrides.has(m.legacy.getClass(), null, "func_70628_a", "func_184610_a", "func_184647_J")) return; // func_184647_J: it has a loot table
+        try {
+            var drop = legacybridge.v1122.net.minecraft.entity.EntityLivingBase.class.getDeclaredMethod("func_146068_u");
+            var few = EntityLiving.class.getDeclaredMethod("func_70628_a", boolean.class, int.class);
+            drop.setAccessible(true);
+            few.setAccessible(true);
+            if (drop.invoke(m.legacy) == null) return;
+            dropping++;
+            m.legacy.capturedDrops = new ArrayList();
+            m.legacy.captureDrops = true;
+            for (int i = 0; i < 40; i++) few.invoke(m.legacy, true, 0);
+            if (m.legacy.capturedDrops.isEmpty()) dropless.add(m.name);
+        } catch (ReflectiveOperationException e) { dropless.add(m.name + ": " + e.getCause()); }
+        finally { m.legacy.captureDrops = false; }
     }
 
     /** Showcase: page n of a mod's mobs, smallest first (eight, in two rows, the back one on a step, facing the camera, AI off), the page before it cleared away. */
@@ -129,11 +156,11 @@ final class LegacySmokeMobs {
         if (sp == null) return;
         var l = sp.level();
         var world = LegacyWorlds.get(l);
-        var cast = new java.util.ArrayList<EntityLiving>();
+        var cast = new ArrayList<EntityLiving>();
         var ids = new java.util.IdentityHashMap<EntityLiving, Object>();
         for (var r : EntityRegistry.legacyBridgeRegistered()) if (r.id().toString().startsWith(modId + ":") && EntityLiving.class.isAssignableFrom(r.type()) && !java.lang.reflect.Modifier.isAbstract(r.type().getModifiers()))
             try {
-                var mob = (EntityLiving) r.type().getConstructor(legacybridge.v1122.net.minecraft.world.World.class).newInstance(world);
+                var mob = (EntityLiving) r.type().getConstructor(World.class).newInstance(world);
                 cast.add(mob);
                 ids.put(mob, r.id());
             } catch (ReflectiveOperationException | RuntimeException | LinkageError e) { LegacyBridgeMod.LOG.error("showcase: {} failed", r.id(), e); }
@@ -144,7 +171,7 @@ final class LegacySmokeMobs {
         double apart = Math.max(1.2, 1.5 * Math.max(last.field_70130_N, last.field_70131_O));
         int step = (int) Math.max(1, Math.round(apart * 0.6));
         var at = new BlockPos(3000, 200, 3000);
-        l.getEntitiesOfClass(LegacyBridgeEntity.class, new net.minecraft.world.phys.AABB(at).inflate(60)).forEach(net.minecraft.world.entity.Entity::discard);
+        l.getEntitiesOfClass(LegacyBridgeEntity.class, new net.minecraft.world.phys.AABB(at).inflate(60)).forEach(Entity::discard);
         for (int x = -20; x <= 20; x++) for (int z = -20; z <= 20; z++) for (int y = -1; y < 8; y++) l.setBlock(at.offset(x, y, z), (y < 0 || y < step && z <= -apart / 2 ? Blocks.SMOOTH_STONE : Blocks.AIR).defaultBlockState(), 2);
         sp.setGameMode(net.minecraft.world.level.GameType.CREATIVE);
         sp.getAbilities().flying = true;
@@ -173,10 +200,10 @@ final class LegacySmokeMobs {
                 var modern = LegacyStacks.toModern(egg);
                 n++;
                 if (modern.isEmpty() || modern.getHoverName().getString().contains(":")) { wrong.add(id + " named " + modern.getHoverName().getString()); continue; }
-                player.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, modern);
+                player.setItemInHand(InteractionHand.MAIN_HAND, modern);
                 var hit = new net.minecraft.world.phys.BlockHitResult(net.minecraft.world.phys.Vec3.atCenterOf(floor), net.minecraft.core.Direction.UP, floor.offset(WIDE / 2, 0, WIDE / 2), false);
                 NeoForgeWorldAccess.LAST_SPAWNED = null;
-                modern.useOn(new net.minecraft.world.item.context.UseOnContext(player, net.minecraft.world.InteractionHand.MAIN_HAND, hit));
+                modern.useOn(new net.minecraft.world.item.context.UseOnContext(player, InteractionHand.MAIN_HAND, hit));
                 var made = NeoForgeWorldAccess.LAST_SPAWNED;
                 if (made == null || !net.minecraft.core.registries.BuiltInRegistries.ENTITY_TYPE.getKey(made.getType()).toString().equals(id)) wrong.add(id + " made " + made);
                 if (made != null) made.discard();
@@ -184,13 +211,13 @@ final class LegacySmokeMobs {
         } catch (RuntimeException | LinkageError e) {
             LegacyBridgeMod.LOG.error("SMOKE mobs: eggs failed", e);
             wrong.add(e.toString());
-        } finally { player.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, net.minecraft.world.item.ItemStack.EMPTY); }
+        } finally { player.setItemInHand(InteractionHand.MAIN_HAND, net.minecraft.world.item.ItemStack.EMPTY); }
         if (n == 0 && kinds.stream().anyMatch(r -> r.egg() != null)) wrong.add("none on the tab");
         return n + " eggs" + (wrong.isEmpty() ? "" : ", wrong " + wrong);
     }
 
     /** The mods' own code: the valkyrie reads its place from the wrong key, the werewolf's setHealth caps its human form at 15. */
-    private static final java.util.Set<String> OWN_HABIT = java.util.Set.of("aether_legacy:valkyrie SafePos", "mocreatures:werewolf Health");
+    private static final Set<String> OWN_HABIT = Set.of("aether_legacy:valkyrie SafePos", "mocreatures:werewolf Health");
 
     /** A list (the attributes) says the same in any order. */
     private static String sorted(Object tag) {
@@ -206,7 +233,7 @@ final class LegacySmokeMobs {
         try {
             var saved = m.legacy.func_189511_e(new NBTTagCompound()); // writeToNBT
             var modern = LegacyNbt.toModern(saved);
-            var other = (EntityLiving) m.legacy.getClass().getConstructor(legacybridge.v1122.net.minecraft.world.World.class).newInstance(m.legacy.field_70170_p);
+            var other = (EntityLiving) m.legacy.getClass().getConstructor(World.class).newInstance(m.legacy.field_70170_p);
             other.func_70020_e((NBTTagCompound) LegacyNbt.toLegacy(modern)); // readFromNBT
             var again = other.func_189511_e(new NBTTagCompound());
             for (Object k : saved.func_150296_c()) if (!sorted(saved.func_74781_a((String) k)).equals(sorted(again.func_74781_a((String) k))) && !OWN_HABIT.contains(m.name + " " + k))

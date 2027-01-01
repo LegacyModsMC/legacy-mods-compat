@@ -55,6 +55,8 @@ import net.minecraft.world.level.levelgen.blending.Blender;
 import net.neoforged.neoforge.registries.RegisterEvent;
 import net.neoforged.neoforge.server.ServerLifecycleHooks;
 import org.jspecify.annotations.Nullable;
+import java.nio.file.Files;
+import java.util.HashSet;
 
 /**
  * Mods' own dimensions (D22): each 1.12.2 dimension a mod registered becomes a data-pack dimension {@code legacybridge:<name>},
@@ -155,7 +157,7 @@ final class LegacyDimensions {
         try {
             level.save(null, true, false);
             var name = world.field_73011_w.getSaveFolder();
-            if (name != null) FOLDERS.put(key, java.nio.file.Files.createDirectories(server.getWorldPath(LevelResource.ROOT).resolve(name)));
+            if (name != null) FOLDERS.put(key, Files.createDirectories(server.getWorldPath(LevelResource.ROOT).resolve(name)));
             level.close();
             try {
                 NeoForge.EVENT_BUS.post(new LevelEvent.Unload(level)); // as the stopping server: after closing
@@ -175,15 +177,15 @@ final class LegacyDimensions {
     /** A mod deleted the dimension's 1.12.2 folder to start it afresh: what the game saved for it is put aside, or the new one would have the old land. */
     private static void startAfresh(MinecraftServer server, ResourceKey<Level> key) throws IOException, ReflectiveOperationException {
         var folder = FOLDERS.remove(key);
-        if (folder == null || java.nio.file.Files.exists(folder)) return;
+        if (folder == null || Files.exists(folder)) return;
         var old = ((LevelStorageSource.LevelStorageAccess) field("storageSource").get(server)).getDimensionPath(key);
         for (var saved : List.of(old, NeoForgeWorldAccess.legacyDataDir(server, key)))
-            if (java.nio.file.Files.exists(saved)) java.nio.file.Files.move(saved, saved.resolveSibling(saved.getFileName() + ".old-" + System.currentTimeMillis()));
+            if (Files.exists(saved)) Files.move(saved, saved.resolveSibling(saved.getFileName() + ".old-" + System.currentTimeMillis()));
         LegacyBridgeMod.LOG.info("legacy dimension {}: its mod uses the number again, the old land is kept beside it as .old", key.identifier());
     }
 
     /** Levels being made: the mod's provider may ask for its own world while it is built. */
-    private static final Set<Integer> MAKING = new java.util.HashSet<>();
+    private static final Set<Integer> MAKING = new HashSet<>();
 
     /**
      * The level of a dimension a mod registered while the server runs (1.12.2's ages): made as the server makes its own at startup,
@@ -256,7 +258,7 @@ final class LegacyDimensions {
     static String write(Path dir) throws IOException {
         StringBuilder all = new StringBuilder();
         PACKED.clear();
-        Set<DimensionType> typed = new java.util.HashSet<>();
+        Set<DimensionType> typed = new HashSet<>();
         for (var e : DimensionManager.legacyBridgeModDimensions().entrySet()) {
             var key = keyOf(e.getValue()).identifier();
             JsonArray modBiomes = new JsonArray();
@@ -365,7 +367,7 @@ final class LegacyDimensions {
 
     private static int channel(double v) { return Math.clamp((int) (v * 255), 0, 255); }
 
-    private static boolean overrides(Object provider, String method) {
+    static boolean overrides(Object provider, String method) {
         return legacybridge.facade.Overrides.has(provider.getClass(), legacybridge.v1122.net.minecraft.world.WorldProvider.class, method);
     }
 
@@ -398,6 +400,7 @@ final class LegacyDimensions {
     static void tick(ServerLevel level) {
         if (idOf(level.dimension()) == null) return;
         var provider = LegacyWorlds.get(level).field_73011_w;
+        if (!level.players().isEmpty()) LegacyChunkEffects.tick(level, provider);
         var clock = level.dimensionType().defaultClock().orElse(null);
         if (clock == null) return;
         try {
@@ -451,7 +454,7 @@ final class LegacyDimensions {
 
     /** Mod biomes that belong to a mod dimension (they are not overworld biomes). */
     static Set<String> dimensionBiomes() {
-        Set<String> out = new java.util.HashSet<>();
+        Set<String> out = new HashSet<>();
         for (var t : DimensionManager.legacyBridgeModDimensions().values()) {
             if (ownBiomes(t)) out.addAll(biomesFor(t)); // the all-mod-biomes fallback leaves them overworld biomes
         }
@@ -530,11 +533,11 @@ final class LegacyDimensions {
         }
 
         /** The task queue the server thread runs while it waits for a chunk (private in ServerChunkCache). */
-        private static java.util.concurrent.Executor chunkTasks(ServerLevel level) {
+        private static Executor chunkTasks(ServerLevel level) {
             try {
                 var f = net.minecraft.server.level.ServerChunkCache.class.getDeclaredField("mainThreadProcessor");
                 f.setAccessible(true);
-                return (java.util.concurrent.Executor) f.get(level.getChunkSource());
+                return (Executor) f.get(level.getChunkSource());
             } catch (ReflectiveOperationException e) { throw new IllegalStateException(e); }
         }
 

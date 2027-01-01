@@ -10,6 +10,7 @@ import legacybridge.v1122.net.minecraft.nbt.NBTTagCompound;
 import org.junit.jupiter.api.Test;
 
 import static org.junit.jupiter.api.Assertions.*;
+import legacybridge.v1122.net.minecraft.item.ItemStack;
 
 class FluidTest {
     @Test
@@ -65,7 +66,7 @@ class FluidTest {
 
     @Test
     void itemStackFluidHandlerKeepsFluidInNbt() {
-        var cell = new legacybridge.v1122.net.minecraft.item.ItemStack(legacybridge.v1122.net.minecraft.init.Items.field_151034_e);
+        var cell = new ItemStack(legacybridge.v1122.net.minecraft.init.Items.field_151034_e);
         var h = new legacybridge.v1122.net.minecraftforge.fluids.capability.templates.FluidHandlerItemStack(cell, 1000);
         assertEquals(1000, h.fill(new FluidStack(FluidRegistry.WATER, 1500), true));
         assertEquals("water", cell.func_77978_p().func_74775_l("Fluid").func_74779_i("FluidName"));      // stored in the stack's NBT
@@ -75,12 +76,12 @@ class FluidTest {
         assertEquals(600, FluidStack.loadFluidStackFromNBT(cell.func_77978_p().func_74775_l("Fluid")).amount);
         h.drain(600, true);
         assertFalse(cell.func_77978_p().func_74764_b("Fluid"));                                            // emptied
-        assertNull(FluidStack.loadFluidStackFromNBT(new legacybridge.v1122.net.minecraft.nbt.NBTTagCompound()));
+        assertNull(FluidStack.loadFluidStackFromNBT(new NBTTagCompound()));
     }
 
     @Test
     void bucketWrapper() {
-        java.util.function.Function<String, legacybridge.v1122.net.minecraft.item.ItemStack> stack = n -> new legacybridge.v1122.net.minecraft.item.ItemStack(
+        java.util.function.Function<String, ItemStack> stack = n -> new ItemStack(
                 (legacybridge.v1122.net.minecraft.item.Item) legacybridge.v1122.net.minecraftforge.fml.common.registry.ForgeRegistries.ITEMS.getValue(new ResourceLocation(n)));
         if (stack.apply("minecraft:bucket").func_190926_b()) return; // another test reset the registries
         var w = new legacybridge.v1122.net.minecraftforge.fluids.capability.wrappers.FluidBucketWrapper(stack.apply("minecraft:water_bucket"));

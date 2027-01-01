@@ -1,6 +1,8 @@
 // Started as a GENERATED STUB (tools/stubgen); hand-implemented to 1.12.2 semantics (in-memory model; binary/JSON IO not yet).
 package legacybridge.v1122.net.minecraft.nbt;
 
+import java.util.UUID;
+
 /** Named tags. Typed getters return 0 / "" / a new empty tag when the key is missing or holds another type, as 1.12.2. */
 public class NBTTagCompound extends NBTBase {
     private static final java.util.regex.Pattern SIMPLE_VALUE = java.util.regex.Pattern.compile("[A-Za-z0-9._+-]+");
@@ -81,15 +83,14 @@ public class NBTTagCompound extends NBTBase {
     }
     @Override public boolean equals(Object o) { return super.equals(o) && field_74784_a.equals(((NBTTagCompound) o).field_74784_a); }
     @Override public int hashCode() { return super.hashCode() ^ field_74784_a.hashCode(); }
-    // ---- added by tools/stubgen --merge
     /** setUniqueId: {key}Most / {key}Least */
-    public void func_186854_a(java.lang.String key, java.util.UUID id) { func_74772_a(key + "Most", id.getMostSignificantBits()); func_74772_a(key + "Least", id.getLeastSignificantBits()); }
+    public void func_186854_a(String key, UUID id) { func_74772_a(key + "Most", id.getMostSignificantBits()); func_74772_a(key + "Least", id.getLeastSignificantBits()); }
     /** getUniqueId */
-    public java.util.UUID func_186857_a(java.lang.String key) { return new java.util.UUID(func_74763_f(key + "Most"), func_74763_f(key + "Least")); }
+    public UUID func_186857_a(String key) { return new UUID(func_74763_f(key + "Most"), func_74763_f(key + "Least")); }
     /** setByteArray */
-    public void func_74773_a(java.lang.String key, byte[] value) { field_74784_a.put(key, new NBTTagByteArray(value)); }
+    public void func_74773_a(String key, byte[] value) { field_74784_a.put(key, new NBTTagByteArray(value)); }
     /** getByteArray */
-    public byte[] func_74770_j(java.lang.String key) { return func_150297_b(key, 7) ? ((NBTTagByteArray) field_74784_a.get(key)).func_150292_c() : new byte[0]; }
+    public byte[] func_74770_j(String key) { return func_150297_b(key, 7) ? ((NBTTagByteArray) field_74784_a.get(key)).func_150292_c() : new byte[0]; }
     /** hasUniqueId */
-    public boolean func_186855_b(java.lang.String p0) { return func_150297_b(p0 + "Most", 99) && func_150297_b(p0 + "Least", 99); }
+    public boolean func_186855_b(String p0) { return func_150297_b(p0 + "Most", 99) && func_150297_b(p0 + "Least", 99); }
 }

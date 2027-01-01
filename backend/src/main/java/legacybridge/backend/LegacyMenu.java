@@ -9,6 +9,12 @@ import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.inventory.MenuType;
 import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.ItemStack;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.concurrent.ConcurrentHashMap;
+import legacybridge.v1122.net.minecraft.entity.player.InventoryPlayer;
+import legacybridge.v1122.net.minecraft.inventory.Container;
+import net.minecraft.world.inventory.ContainerInput;
 
 /**
  * The modern menu for a legacy (1.12.2) container (D17). Server side it wraps the legacy container's
@@ -23,31 +29,31 @@ public final class LegacyMenu extends AbstractContainerMenu {
     final BlockPos pos;
     final int machineSlots;
     /** Server only. */
-    final legacybridge.v1122.net.minecraft.inventory.Container legacy;
+    final Container legacy;
     /** Client only: how the client makes the mod's window, as 1.12.2 did on its side: the tile entity's own (IC2's IHasGui, handler "") or an IGuiHandler's client element. */
     String guiHandler = "";
     int guiId;
     private final Runnable onClose;
     /** Server: the mob whose click opened it, or null. */
     private final net.minecraft.world.entity.Entity of;
-    /** Server: the legacy slot number of each menu slot, and the legacy player. */
-    private int[] legacySlots;
+    /** The legacy slot number of each menu slot. */
+    int[] legacySlots;
 
     /** One slot of the layout: a machine slot (index in the legacy container) or a player inventory slot. */
     record Place(boolean machine, int index, int x, int y, int legacySlot) {}
 
-    LegacyMenu(int id, Inventory playerInv, legacybridge.v1122.net.minecraft.inventory.Container legacy, legacybridge.v1122.net.minecraft.entity.player.InventoryPlayer legacyPlayerInv, BlockPos pos, Runnable onClose) {
+    LegacyMenu(int id, Inventory playerInv, Container legacy, InventoryPlayer legacyPlayerInv, BlockPos pos, Runnable onClose) {
         this(id, playerInv, legacy, legacyPlayerInv, pos, onClose, null);
     }
 
     /** Server side. */
-    LegacyMenu(int id, Inventory playerInv, legacybridge.v1122.net.minecraft.inventory.Container legacy, legacybridge.v1122.net.minecraft.entity.player.InventoryPlayer legacyPlayerInv, BlockPos pos, Runnable onClose, net.minecraft.world.entity.Entity of) {
+    LegacyMenu(int id, Inventory playerInv, Container legacy, InventoryPlayer legacyPlayerInv, BlockPos pos, Runnable onClose, net.minecraft.world.entity.Entity of) {
         super(TYPE, id);
         this.pos = pos;
         this.legacy = legacy;
         this.onClose = onClose;
         this.of = of;
-        java.util.List<Place> layout = layout(legacy, legacyPlayerInv);
+        List<Place> layout = layout(legacy, legacyPlayerInv);
         int machine = 0;
         for (Place p : layout) {
             if (p.machine()) { addSlot(new LegacySlot(legacy.func_75139_a(p.index()))); machine++; }
@@ -65,23 +71,23 @@ public final class LegacyMenu extends AbstractContainerMenu {
         }
         this.machineSlots = machine;
         this.legacySlots = layout.stream().mapToInt(Place::legacySlot).toArray();
-        this.ownClicks = ownClicks(legacy.getClass());
+        this.ownClicks = ownClicks(legacy.getClass(), false);
         this.askedBy = LegacyMenus.player(playerInv.player);
         askedBy.legacyBridgeCloseAsked = false; // meant for the window before this one
     }
 
     /** Server: whose window it is. */
     private legacybridge.facade.world.BridgedPlayer askedBy;
-    /** Server: the mod's container overrides slotClick (ghost slots, "not the bag you have open"). */
+    /** The mod's container overrides slotClick (ghost slots, "not the bag you have open"). */
     private boolean ownClicks;
-    private static final java.util.Map<Class<?>, Boolean> OWN_CLICKS = new java.util.concurrent.ConcurrentHashMap<>();
+    private static final java.util.Map<Class<?>, Boolean> OWN_CLICKS = new ConcurrentHashMap<>(), OWN_CLIENT_CLICKS = new ConcurrentHashMap<>();
 
-    private static boolean ownClicks(Class<?> container) {
-        return OWN_CLICKS.computeIfAbsent(container, c -> {
+    private static boolean ownClicks(Class<?> container, boolean client) {
+        return (client ? OWN_CLIENT_CLICKS : OWN_CLICKS).computeIfAbsent(container, c -> {
             try {
                 var m = c.getMethod("func_184996_a", int.class, int.class, legacybridge.v1122.net.minecraft.inventory.ClickType.class, legacybridge.v1122.net.minecraft.entity.player.EntityPlayer.class);
-                return m.getDeclaringClass() != legacybridge.v1122.net.minecraft.inventory.Container.class
-                        && !m.isAnnotationPresent(legacybridge.v1122.net.minecraftforge.fml.relauncher.SideOnly.class); // client only (Tinkers' part builder): 1.12.2's server never had it
+                return m.getDeclaringClass() != Container.class
+                        && (client || !m.isAnnotationPresent(legacybridge.v1122.net.minecraftforge.fml.relauncher.SideOnly.class)); // client only (Tinkers' part builder): 1.12.2's server never had it
             } catch (ReflectiveOperationException | LinkageError e) { return false; }
         });
     }
@@ -121,18 +127,60 @@ public final class LegacyMenu extends AbstractContainerMenu {
         };
     }
 
-    /** shortcut: only the server runs the mod's click code; its client half (IC2 Classic's seed manager sends a packet from there) doesn't run. */
+    // ---- client: the window's own container (made with the mod's screen), which 1.12.2 kept in step with the server and drew the slots from
+    private Container clientLegacy;
+    private ItemStack[] shown;
+    private legacybridge.v1122.net.minecraft.item.ItemStack[] shownLegacy;
+
+    void clientLegacy(Container c) {
+        if (c == clientLegacy) return;
+        clientLegacy = c;
+        ownClicks = c != null && ownClicks(c.getClass(), true);
+        shown = new ItemStack[machineSlots];
+        shownLegacy = new legacybridge.v1122.net.minecraft.item.ItemStack[machineSlots];
+    }
+
+    /** What the server put in a machine slot goes into the mod's container; what that then holds is shown (ProjectE's table fills its outputs on the client only). */
+    void syncClient() {
+        for (int i = 0; clientLegacy != null && i < machineSlots; i++) {
+            if (legacySlots[i] < 0 || legacySlots[i] >= clientLegacy.field_75151_b.size()) continue;
+            Slot slot = slots.get(i);
+            try {
+                var ls = clientLegacy.func_75139_a(legacySlots[i]);
+                if (shown[i] == null || !ItemStack.matches(slot.getItem(), shown[i])) {
+                    shown[i] = slot.getItem().copy();
+                    var l = LegacyStacks.toLegacy(shown[i]);
+                    if (l == null) l = legacybridge.v1122.net.minecraft.item.ItemStack.field_190927_a;
+                    shownLegacy[i] = l.func_77946_l();
+                    ls.func_75215_d(l);
+                }
+                var own = ls.func_75211_c();
+                if (own == null || legacybridge.v1122.net.minecraft.item.ItemStack.func_77989_b(own, shownLegacy[i])) continue;
+                shownLegacy[i] = own.func_77946_l();
+                slot.set(LegacyStacks.toModern(own));
+                shown[i] = slot.getItem().copy();
+            } catch (RuntimeException | LinkageError e) {
+                if (CLIENT_FAILED.add(clientLegacy.getClass())) LegacyBridgeMod.LOG.error("client slot {} of {} failed (logged once)", legacySlots[i], clientLegacy.getClass().getName(), e);
+            }
+        }
+    }
+    private static final java.util.Set<Class<?>> CLIENT_FAILED = ConcurrentHashMap.newKeySet();
+
+    /** Both sides run the mod's click code, as in 1.12.2: the client's half may send a packet of its own first (ProjectE's table, IC2 Classic's seed manager). */
     @Override
-    public void clicked(int slotId, int button, net.minecraft.world.inventory.ContainerInput input, Player player) {
-        if (!ownClicks || player.level().isClientSide()) { super.clicked(slotId, button, input, player); return; }
-        boolean drag = input == net.minecraft.world.inventory.ContainerInput.QUICK_CRAFT, swap = input == net.minecraft.world.inventory.ContainerInput.SWAP;
+    public void clicked(int slotId, int button, ContainerInput input, Player player) {
+        boolean client = player.level().isClientSide();
+        var legacy = client ? clientLegacy : this.legacy;
+        if (!ownClicks || legacy == null) { super.clicked(slotId, button, input, player); return; }
+        boolean drag = input == ContainerInput.QUICK_CRAFT, swap = input == ContainerInput.SWAP;
         if (swap && button >= 9) return; // the off-hand key: 1.12.2 had none, and it would get round the mod's checks
         boolean machine = slotId >= 0 && slotId < machineSlots;
         // stacks 1.12.2 can't hold are moved the modern way (a machine slot refuses them there too)
         if (LegacyStacks.toLegacy(getCarried()) == null || !machine && !faithful(getCarried())
                 || !drag && slotId >= 0 && slotId < slots.size() && !machine && !faithful(slots.get(slotId).getItem())
                 || swap && !faithful(player.getInventory().getItem(button))) { super.clicked(slotId, button, input, player); return; }
-        var lp = LegacyMenus.player(player);
+        if (client) syncClient(); // clicked before this tick's
+        var lp = client ? legacybridge.v1122.net.minecraft.client.Minecraft.func_71410_x().field_71439_g : LegacyMenus.player(player);
         var before = LegacyMenus.syncInventory(player, lp);
         var held = LegacyStacks.toLegacy(getCarried());
         var heldBefore = held.func_77946_l();
@@ -145,7 +193,7 @@ public final class LegacyMenu extends AbstractContainerMenu {
             else if (now.func_77969_a(heldBefore) && legacybridge.v1122.net.minecraft.item.ItemStack.func_77970_a(now, heldBefore)) setCarried(getCarried().copyWithCount(now.func_190916_E()));
             else setCarried(LegacyStacks.toModern(now));
         } catch (LinkageError e) { // its click code can't run here at all
-            OWN_CLICKS.put(legacy.getClass(), ownClicks = false);
+            (client ? OWN_CLIENT_CLICKS : OWN_CLICKS).put(legacy.getClass(), ownClicks = false);
             LegacyBridgeMod.LOG.error("legacy slotClick of {} can't run; its clicks are done the modern way", legacy.getClass().getName(), e);
         } catch (RuntimeException e) {
             LegacyBridgeMod.LOG.error("legacy slotClick of {} failed; the click is ignored", legacy.getClass().getName(), e);
@@ -153,6 +201,7 @@ public final class LegacyMenu extends AbstractContainerMenu {
             LegacyMenus.close(lp, before);
             lp.field_71071_by.func_70437_b(legacybridge.v1122.net.minecraft.item.ItemStack.field_190927_a);
         }
+        if (client) syncClient();
     }
 
     /** A window button (1.12.2's enchant packet): the mod's container acts on it (enchantItem), and what that did to the inventory goes back. */
@@ -179,27 +228,25 @@ public final class LegacyMenu extends AbstractContainerMenu {
         this.onClose = null;
         this.of = null;
         int n = buf.readVarInt(), machine = 0;
-        java.util.List<Place> layout = new java.util.ArrayList<>();
+        List<Place> layout = new ArrayList<>();
         for (int i = 0; i < n; i++) layout.add(new Place(buf.readBoolean(), buf.readVarInt(), buf.readVarInt(), buf.readVarInt(), buf.readVarInt()));
         for (Place p : layout) if (p.machine()) machine++;
         SimpleContainer machineInv = new SimpleContainer(Math.max(machine, 1));
         int k = 0;
         for (Place p : layout) addSlot(p.machine() ? new Slot(machineInv, k++, p.x(), p.y()) : new Slot(playerInv, p.index(), p.x(), p.y()));
         this.machineSlots = machine;
-        this.clientLegacySlots = layout.stream().mapToInt(Place::legacySlot).toArray();
+        this.legacySlots = layout.stream().mapToInt(Place::legacySlot).toArray();
         this.guiHandler = buf.readUtf();
         this.guiId = buf.readVarInt();
     }
 
-    int[] clientLegacySlots;
-
     /** Client: some mods (Tinkers) move their slots after the container is built, so the open packet's positions go stale: follow the client's legacy container. */
-    void followLegacySlots(legacybridge.v1122.net.minecraft.inventory.Container c) {
-        if (clientLegacySlots == null || c == null) return;
-        for (int i = 0; i < slots.size() && i < clientLegacySlots.length; i++) {
+    void followLegacySlots(Container c) {
+        if (c == null) return;
+        for (int i = 0; i < slots.size() && i < legacySlots.length; i++) {
             Slot s = slots.get(i);
-            if (clientLegacySlots[i] < 0 || clientLegacySlots[i] >= c.field_75151_b.size()) continue;
-            var ls = c.func_75139_a(clientLegacySlots[i]);
+            if (legacySlots[i] < 0 || legacySlots[i] >= c.field_75151_b.size()) continue;
+            var ls = c.func_75139_a(legacySlots[i]);
             if (ls.field_75223_e == s.x && ls.field_75221_f == s.y) continue;
             Slot moved = new Slot(s.container, s.getContainerSlot(), ls.field_75223_e, ls.field_75221_f); // Slot.x/y are final
             moved.index = s.index;
@@ -208,8 +255,8 @@ public final class LegacyMenu extends AbstractContainerMenu {
     }
 
     /** Machine slots first, then the player's slots (legacy indices 0-40 match the modern inventory's: main, armour feet to head, off hand). */
-    static java.util.List<Place> layout(legacybridge.v1122.net.minecraft.inventory.Container legacy, legacybridge.v1122.net.minecraft.entity.player.InventoryPlayer legacyPlayerInv) {
-        java.util.List<Place> machine = new java.util.ArrayList<>(), player = new java.util.ArrayList<>();
+    static List<Place> layout(Container legacy, InventoryPlayer legacyPlayerInv) {
+        List<Place> machine = new ArrayList<>(), player = new ArrayList<>();
         for (int i = 0; i < legacy.field_75151_b.size(); i++) {
             var s = legacy.func_75139_a(i);
             if (s.field_75224_c != legacyPlayerInv) machine.add(new Place(true, i, s.field_75223_e, s.field_75221_f, i));
@@ -219,7 +266,7 @@ public final class LegacyMenu extends AbstractContainerMenu {
         return machine;
     }
 
-    static void write(RegistryFriendlyByteBuf buf, BlockPos pos, java.util.List<Place> layout, String guiHandler, int guiId) {
+    static void write(RegistryFriendlyByteBuf buf, BlockPos pos, List<Place> layout, String guiHandler, int guiId) {
         buf.writeBlockPos(pos);
         buf.writeVarInt(layout.size());
         for (Place p : layout) { buf.writeBoolean(p.machine()); buf.writeVarInt(p.index()); buf.writeVarInt(p.x()); buf.writeVarInt(p.y()); buf.writeVarInt(p.legacySlot()); }
@@ -239,38 +286,10 @@ public final class LegacyMenu extends AbstractContainerMenu {
             if (askedBy.legacyBridgeReal.get() instanceof net.minecraft.server.level.ServerPlayer sp && sp.containerMenu == this) { sp.closeContainer(); return; }
         }
         if (syncFailed) return;
-        try { legacy.func_75142_b(); refreshClientComputedSlots(); }
+        try { legacy.func_75142_b(); }
         catch (RuntimeException | LinkageError e) {
             syncFailed = true;
             LegacyBridgeMod.LOG.error("legacy container {} failed to send its changes; not asked again", legacy.getClass().getName(), e);
-        }
-    }
-
-    private Object tableInv;
-    private long tableKey = Long.MIN_VALUE;
-
-    private static java.lang.reflect.Method access(java.lang.reflect.Method m) { m.setAccessible(true); return m; } // public methods of a mod's non-exported package
-
-    /**
-     * 1.12.2 filled ProjectE's table output slots on the CLIENT only (updateClientTargets returns on a server world) and sent the server the
-     * clicked stack. Here the server container is the one that hands items out, so it runs that update itself, as a client world, when the
-     * player's EMC or knowledge changes. shortcut: ProjectE's TransmutationContainer by name; upgrade if another mod computes slots client-side.
-     */
-    private void refreshClientComputedSlots() {
-        if (!legacy.getClass().getName().equals("moze_intel.projecte.gameObjs.container.TransmutationContainer")) return;
-        try {
-            if (tableInv == null) tableInv = legacy.getClass().getField("transmutationInventory").get(legacy);
-            var cls = tableInv.getClass();
-            var provider = cls.getField("provider").get(tableInv);
-            long key = (long) access(cls.getMethod("getAvailableEMC")).invoke(tableInv) * 31 + ((java.util.List<?>) access(provider.getClass().getMethod("getKnowledge")).invoke(provider)).size();
-            if (key == tableKey) return;
-            tableKey = key;
-            var world = ((legacybridge.v1122.net.minecraft.entity.player.EntityPlayer) cls.getField("player").get(tableInv)).func_130014_f_();
-            world.field_72995_K = true;
-            try { access(cls.getMethod("updateClientTargets")).invoke(tableInv); } finally { world.field_72995_K = false; }
-        } catch (ReflectiveOperationException e) {
-            syncFailed = true;
-            LegacyBridgeMod.LOG.error("ProjectE table output slots could not be filled; not asked again", e);
         }
     }
 

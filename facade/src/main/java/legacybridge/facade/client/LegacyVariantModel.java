@@ -16,6 +16,9 @@ import com.google.gson.JsonObject;
 
 import javax.vecmath.Matrix4f;
 import java.util.*;
+import javax.vecmath.Vector3f;
+import legacybridge.v1122.net.minecraft.block.state.IBlockState;
+import legacybridge.v1122.net.minecraftforge.common.model.IModelState;
 
 /**
  * One variant of a 1.12.2 block state file ("ns:name#a=x,b=y") as Forge's IModel: its model (a mod's own loader is asked first) with the
@@ -84,7 +87,7 @@ public final class LegacyVariantModel implements IModel {
         var place = LegacyJsonModel.still();
         if (o.get("transform") instanceof JsonObject t && t.has("translation")) {
             float[] by = LegacyJsonModel.vec(t.getAsJsonArray("translation"));
-            place.setTranslation(new javax.vecmath.Vector3f(by[0], by[1], by[2]));
+            place.setTranslation(new Vector3f(by[0], by[1], by[2]));
         }
         place.mul(turned(degrees(o, "x"), degrees(o, "y")));
         return new Part(model, place);
@@ -93,10 +96,10 @@ public final class LegacyVariantModel implements IModel {
 
     /** ModelRotation: about the block's middle, x first, each clockwise as seen from the axis' positive end. */
     private static Matrix4f turned(int x, int y) {
-        var middle = LegacyJsonModel.still(); middle.setTranslation(new javax.vecmath.Vector3f(0.5F, 0.5F, 0.5F));
+        var middle = LegacyJsonModel.still(); middle.setTranslation(new Vector3f(0.5F, 0.5F, 0.5F));
         var about = new Matrix4f(); about.rotY((float) Math.toRadians(-y)); middle.mul(about);
         about.rotX((float) Math.toRadians(-x)); middle.mul(about);
-        var back = LegacyJsonModel.still(); back.setTranslation(new javax.vecmath.Vector3f(-0.5F, -0.5F, -0.5F));
+        var back = LegacyJsonModel.still(); back.setTranslation(new Vector3f(-0.5F, -0.5F, -0.5F));
         middle.mul(back);
         return middle;
     }
@@ -114,9 +117,9 @@ public final class LegacyVariantModel implements IModel {
     @Override public Collection getTextures() { var out = new LinkedHashSet<Object>(); for (var p : parts) out.addAll(p.model.getTextures()); return out; }
     @Override public Collection getDependencies() { var out = new LinkedHashSet<Object>(); for (var p : parts) out.addAll(p.model.getDependencies()); return out; }
     @Override public Optional getClip(String name) { return parts.get(0).model.getClip(name); }
-    @Override public legacybridge.v1122.net.minecraftforge.common.model.IModelState getDefaultState() { return parts.get(0).model.getDefaultState(); }
+    @Override public IModelState getDefaultState() { return parts.get(0).model.getDefaultState(); }
 
-    @Override public IBakedModel bake(legacybridge.v1122.net.minecraftforge.common.model.IModelState state, legacybridge.v1122.net.minecraft.client.renderer.vertex.VertexFormat format, java.util.function.Function getter) {
+    @Override public IBakedModel bake(IModelState state, legacybridge.v1122.net.minecraft.client.renderer.vertex.VertexFormat format, java.util.function.Function getter) {
         var baked = new ArrayList<IBakedModel>();
         for (var p : parts) {
             p.model.getTextures(); // 1.12.2 asked for these before baking; some models fill their tables there
@@ -126,13 +129,13 @@ public final class LegacyVariantModel implements IModel {
         return baked.size() == 1 ? baked.get(0) : new Joined(baked.get(0), (s, side, rand) -> baked);
     }
 
-    private interface Pick { List<IBakedModel> of(legacybridge.v1122.net.minecraft.block.state.IBlockState state, EnumFacing side, long rand); }
+    private interface Pick { List<IBakedModel> of(IBlockState state, EnumFacing side, long rand); }
 
     /** Several models drawn as one; all but the quads is the first one's. */
     private static class Joined implements IBakedModel {
         final IBakedModel main; private final Pick pick;
         Joined(IBakedModel main, Pick pick) { this.main = main; this.pick = pick; }
-        @Override public List func_188616_a(legacybridge.v1122.net.minecraft.block.state.IBlockState state, EnumFacing side, long rand) {
+        @Override public List func_188616_a(IBlockState state, EnumFacing side, long rand) {
             var out = new ArrayList<Object>();
             for (var m : pick.of(state, side, rand)) out.addAll(m.func_188616_a(state, side, rand));
             return out;
@@ -154,7 +157,7 @@ public final class LegacyVariantModel implements IModel {
             this.place = place;
             for (var f : EnumFacing.values()) before.put(LegacyJsonModel.moved(f, place), f);
         }
-        @Override public List func_188616_a(legacybridge.v1122.net.minecraft.block.state.IBlockState state, EnumFacing side, long rand) {
+        @Override public List func_188616_a(IBlockState state, EnumFacing side, long rand) {
             var out = new ArrayList<Object>();
             for (Object q : main.func_188616_a(state, side == null ? null : before.get(side), rand)) out.add(LegacyJsonModel.moved((BakedQuad) q, place));
             return out;
@@ -176,7 +179,7 @@ public final class LegacyVariantModel implements IModel {
             return new MultiLayer(out);
         }
         @Override public Collection getTextures() { var out = new LinkedHashSet<Object>(); for (var m : layers.values()) out.addAll(m.getTextures()); return out; }
-        @Override public IBakedModel bake(legacybridge.v1122.net.minecraftforge.common.model.IModelState state, legacybridge.v1122.net.minecraft.client.renderer.vertex.VertexFormat format, java.util.function.Function getter) {
+        @Override public IBakedModel bake(IModelState state, legacybridge.v1122.net.minecraft.client.renderer.vertex.VertexFormat format, java.util.function.Function getter) {
             if (layers.isEmpty()) return LegacyMissingModel.CUBE;
             var baked = new EnumMap<BlockRenderLayer, IBakedModel>(BlockRenderLayer.class);
             layers.forEach((l, m) -> baked.put(l, m.bake(state, format, getter)));

@@ -8,7 +8,6 @@ import legacybridge.v1122.net.minecraft.util.math.MathHelper;
  * 1.12.2's boat model (128x64 texture): bottom, four sides and two paddles that swing with the rowing time.
  * shortcut: no second pass (IMultipassModel's water mask), so water shows inside the hull; add with that pass.
  */
-@SuppressWarnings({"all", "unchecked", "rawtypes"})
 public class ModelBoat extends ModelBase {
     public ModelRenderer[] field_78103_a = new ModelRenderer[5]; // boatSides
     public ModelRenderer[] field_187057_b = new ModelRenderer[2]; // paddles

@@ -11,6 +11,10 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
+import net.minecraft.client.Minecraft;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.world.inventory.ContainerInput;
 
 /**
  * Multiplayer, The Aether's machines by a real client: it right-clicks the altar, the freezer and the incubator, clicks a real
@@ -58,7 +62,7 @@ final class LegacyMpAetherMachines {
         var l = sp.level();
         if (t == 0) {
             for (var p : BlockPos.betweenClosed(FLOOR.offset(-4, 0, -4), FLOOR.offset(4, 8, 4))) l.setBlock(p, p.getY() == FLOOR.getY() ? Blocks.STONE.defaultBlockState() : Blocks.AIR.defaultBlockState(), 3);
-            for (var e : l.getEntitiesOfClass(net.minecraft.world.entity.Entity.class, new net.minecraft.world.phys.AABB(FLOOR).inflate(8), e -> !(e instanceof net.minecraft.world.entity.player.Player))) e.discard();
+            for (var e : l.getEntitiesOfClass(Entity.class, new net.minecraft.world.phys.AABB(FLOOR).inflate(8), e -> !(e instanceof net.minecraft.world.entity.player.Player))) e.discard();
             for (int k = 0; k < 3; k++) l.setBlock(machine(k), BuiltInRegistries.BLOCK.getValue(id(NAMES[k])).defaultBlockState(), 3);
             sp.setGameMode(net.minecraft.world.level.GameType.SURVIVAL);
             sp.removeAllEffects();
@@ -82,23 +86,23 @@ final class LegacyMpAetherMachines {
                 inv.func_174885_b(0, 5600);
         }
         if (t == 380) {
-            var moas = l.getEntities((net.minecraft.world.entity.Entity) null, new net.minecraft.world.phys.AABB(machine(2)).inflate(4, 8, 4), e -> e instanceof LegacyBridgeEntity b && b.legacy().getClass().getSimpleName().equals("EntityMoa"));
+            var moas = l.getEntities((Entity) null, new net.minecraft.world.phys.AABB(machine(2)).inflate(4, 8, 4), e -> e instanceof LegacyBridgeEntity b && b.legacy().getClass().getSimpleName().equals("EntityMoa"));
             out.put("machineEnd", "altar " + slots(l, machine(0)) + " freezer " + slots(l, machine(1)) + " incubator " + slots(l, machine(2)) + " moas " + moas.size()
                     + " pickaxe taken " + sp.getInventory().getNonEquipmentItems().stream().anyMatch(s -> name(s).equals("skyroot_pickaxex1")));
-            moas.forEach(net.minecraft.world.entity.Entity::discard);
+            moas.forEach(Entity::discard);
             for (int k = 0; k < 3; k++) l.setBlock(machine(k), Blocks.AIR.defaultBlockState(), 3);
             sp.getInventory().clearContent();
             sp.setItemInHand(InteractionHand.MAIN_HAND, item("gravitite_gloves", 1));
         }
         if (t == 440) { // the gloves are on (the client right-clicked them); the plain jump is measured: now the armour
             out.put("machineGloves", name(sp.getMainHandItem()));
-            var slots = new net.minecraft.world.entity.EquipmentSlot[] {net.minecraft.world.entity.EquipmentSlot.HEAD, net.minecraft.world.entity.EquipmentSlot.CHEST, net.minecraft.world.entity.EquipmentSlot.LEGS, net.minecraft.world.entity.EquipmentSlot.FEET};
+            var slots = new EquipmentSlot[] {EquipmentSlot.HEAD, EquipmentSlot.CHEST, EquipmentSlot.LEGS, EquipmentSlot.FEET};
             var pieces = new String[] {"helmet", "chestplate", "leggings", "boots"};
             for (int i = 0; i < 4; i++) sp.setItemSlot(slots[i], item("gravitite_" + pieces[i], 1));
         }
         if (t == 510) {
             out.put("machineFallHealth", sp.getHealth()); // the set takes no fall damage
-            for (var slot : net.minecraft.world.entity.EquipmentSlot.values()) if (slot.isArmor()) sp.setItemSlot(slot, ItemStack.EMPTY);
+            for (var slot : EquipmentSlot.values()) if (slot.isArmor()) sp.setItemSlot(slot, ItemStack.EMPTY);
             var aether = LegacyDimensions.level(4);
             aether.getChunk(SUN);
             LegacySmokeAetherItems.eternalDay(aether, false); // the altar refuses until the Sun Spirit is beaten
@@ -120,7 +124,7 @@ final class LegacyMpAetherMachines {
     static final class Client {
         private Client() {}
 
-        static void client(net.minecraft.client.Minecraft mc, int t, Map<String, Object> out) {
+        static void client(Minecraft mc, int t, Map<String, Object> out) {
             var player = mc.player;
             if (player == null || mc.level == null) return;
             if (t >= FIRST) { LegacyMpAetherSets.Client.client(mc, t - FIRST, out); return; }
@@ -143,7 +147,7 @@ final class LegacyMpAetherMachines {
             }
             if (t == 340) click(mc, machine(0), Direction.WEST);
             if (t == 355 && player.containerMenu != player.inventoryMenu) {
-                mc.gameMode.handleContainerInput(player.containerMenu.containerId, 2, 0, net.minecraft.world.inventory.ContainerInput.QUICK_MOVE, player);
+                mc.gameMode.handleContainerInput(player.containerMenu.containerId, 2, 0, ContainerInput.QUICK_MOVE, player);
                 shot(mc, out, t);
             }
             if (t == 365) player.closeContainer();
@@ -171,24 +175,24 @@ final class LegacyMpAetherMachines {
         private static boolean opened;
         private static double jumpFrom, jumpTop;
 
-        private static void click(net.minecraft.client.Minecraft mc, BlockPos at, Direction face) {
+        private static void click(Minecraft mc, BlockPos at, Direction face) {
             var hit = new BlockHitResult(Vec3.atCenterOf(at).add(face.getStepX() * 0.5, 0, face.getStepZ() * 0.5), face, at, false);
             mc.gameMode.useItemOn(mc.player, InteractionHand.MAIN_HAND, hit);
         }
 
         /** Pick the stack up from the player's part of the window and put it in that machine slot. */
-        private static void move(net.minecraft.client.Minecraft mc, String path, int slot) {
+        private static void move(Minecraft mc, String path, int slot) {
             var menu = mc.player.containerMenu;
             for (int i = 0; i < menu.slots.size(); i++) {
                 var s = menu.slots.get(i);
                 if (s.container != mc.player.getInventory() || !BuiltInRegistries.ITEM.getKey(s.getItem().getItem()).equals(id(path))) continue;
-                mc.gameMode.handleContainerInput(menu.containerId, i, 0, net.minecraft.world.inventory.ContainerInput.PICKUP, mc.player);
-                mc.gameMode.handleContainerInput(menu.containerId, slot, 0, net.minecraft.world.inventory.ContainerInput.PICKUP, mc.player);
+                mc.gameMode.handleContainerInput(menu.containerId, i, 0, ContainerInput.PICKUP, mc.player);
+                mc.gameMode.handleContainerInput(menu.containerId, slot, 0, ContainerInput.PICKUP, mc.player);
                 return;
             }
         }
 
-        private static void shot(net.minecraft.client.Minecraft mc, Map<String, Object> out, int t) {
+        private static void shot(Minecraft mc, Map<String, Object> out, int t) {
             mc.gui.hud.getChat().clearMessages(false);
             net.minecraft.client.Screenshot.grab(mc, false);
             out.put("screenshot@aetherMachines" + t, true);

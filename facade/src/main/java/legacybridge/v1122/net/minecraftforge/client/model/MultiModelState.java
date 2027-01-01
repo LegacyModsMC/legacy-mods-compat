@@ -6,7 +6,6 @@ import legacybridge.v1122.net.minecraftforge.common.model.IModelPart;
 import legacybridge.v1122.net.minecraftforge.common.model.IModelState;
 import org.apache.commons.lang3.tuple.Pair;
 
-@SuppressWarnings({"all", "unchecked", "rawtypes"})
 public final class MultiModelState implements IModelState {
     private record Part(IModel model, int index) implements IModelPart {}
     private final java.util.Map<Part, IModelState> states = new java.util.HashMap<>();

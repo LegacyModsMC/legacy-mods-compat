@@ -4,7 +4,6 @@ package legacybridge.v1122.net.minecraftforge.client.event;
 import legacybridge.v1122.net.minecraft.entity.player.EntityPlayer;
 
 /** Before the fire, the block or the water over the player's view is drawn; cancelled: it isn't. */
-@SuppressWarnings({"all", "unchecked", "rawtypes"})
 @legacybridge.v1122.net.minecraftforge.fml.common.eventhandler.Cancelable
 public class RenderBlockOverlayEvent extends legacybridge.v1122.net.minecraftforge.fml.common.eventhandler.Event {
     private EntityPlayer player;

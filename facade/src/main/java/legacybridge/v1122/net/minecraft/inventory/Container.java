@@ -2,49 +2,54 @@
 // The modern menu wrapping it (legacybridge.backend.LegacyMenu) handles clicks, or hands them to slotClick when the mod's container overrides it.
 package legacybridge.v1122.net.minecraft.inventory;
 
-@SuppressWarnings({"all", "unchecked", "rawtypes"})
+import java.util.List;
+import java.util.Set;
+import legacybridge.v1122.net.minecraft.entity.player.EntityPlayer;
+import legacybridge.v1122.net.minecraft.item.ItemStack;
+import legacybridge.v1122.net.minecraft.util.NonNullList;
+
 public abstract class Container {
-    public legacybridge.v1122.net.minecraft.util.NonNullList field_75153_a = legacybridge.v1122.net.minecraft.util.NonNullList.func_191196_a(); // inventoryItemStacks
-    public java.util.List field_75151_b = new java.util.ArrayList();             // inventorySlots
+    public NonNullList field_75153_a = NonNullList.func_191196_a(); // inventoryItemStacks
+    public List field_75151_b = new java.util.ArrayList();             // inventorySlots
     public int field_75152_c;                                                      // windowId
-    public java.util.List field_75149_d = new java.util.ArrayList();             // listeners
+    public List field_75149_d = new java.util.ArrayList();             // listeners
 
     public Container() {}
 
     /** addSlotToContainer */
-    protected legacybridge.v1122.net.minecraft.inventory.Slot func_75146_a(legacybridge.v1122.net.minecraft.inventory.Slot slot) {
+    protected Slot func_75146_a(Slot slot) {
         slot.field_75222_d = field_75151_b.size();
         field_75151_b.add(slot);
-        field_75153_a.add(legacybridge.v1122.net.minecraft.item.ItemStack.field_190927_a);
+        field_75153_a.add(ItemStack.field_190927_a);
         return slot;
     }
     /** addListener */
-    public void func_75132_a(legacybridge.v1122.net.minecraft.inventory.IContainerListener l) { if (!field_75149_d.contains(l)) field_75149_d.add(l); }
+    public void func_75132_a(IContainerListener l) { if (!field_75149_d.contains(l)) field_75149_d.add(l); }
     /** detectAndSendChanges. shortcut: tracks stacks only, listeners aren't told; the modern menu syncs slots itself. */
     public void func_75142_b() {
         for (int i = 0; i < field_75151_b.size(); i++) {
-            legacybridge.v1122.net.minecraft.item.ItemStack now = ((legacybridge.v1122.net.minecraft.inventory.Slot) field_75151_b.get(i)).func_75211_c();
-            if (!legacybridge.v1122.net.minecraft.item.ItemStack.func_77989_b((legacybridge.v1122.net.minecraft.item.ItemStack) field_75153_a.get(i), now)) field_75153_a.set(i, now.func_190926_b() ? legacybridge.v1122.net.minecraft.item.ItemStack.field_190927_a : now.func_77946_l());
+            ItemStack now = ((Slot) field_75151_b.get(i)).func_75211_c();
+            if (!ItemStack.func_77989_b((ItemStack) field_75153_a.get(i), now)) field_75153_a.set(i, now.func_190926_b() ? ItemStack.field_190927_a : now.func_77946_l());
         }
     }
     /** getSlotFromInventory */
-    public legacybridge.v1122.net.minecraft.inventory.Slot func_75147_a(legacybridge.v1122.net.minecraft.inventory.IInventory inv, int index) {
-        for (Object o : field_75151_b) if (((legacybridge.v1122.net.minecraft.inventory.Slot) o).func_75217_a(inv, index)) return (legacybridge.v1122.net.minecraft.inventory.Slot) o;
+    public Slot func_75147_a(IInventory inv, int index) {
+        for (Object o : field_75151_b) if (((Slot) o).func_75217_a(inv, index)) return (Slot) o;
         return null;
     }
     /** getSlot */
-    public legacybridge.v1122.net.minecraft.inventory.Slot func_75139_a(int i) { return (legacybridge.v1122.net.minecraft.inventory.Slot) field_75151_b.get(i); }
+    public Slot func_75139_a(int i) { return (Slot) field_75151_b.get(i); }
     /** transferStackInSlot */
-    public legacybridge.v1122.net.minecraft.item.ItemStack func_82846_b(legacybridge.v1122.net.minecraft.entity.player.EntityPlayer p, int i) { return legacybridge.v1122.net.minecraft.item.ItemStack.field_190927_a; }
+    public ItemStack func_82846_b(EntityPlayer p, int i) { return ItemStack.field_190927_a; }
     public int field_94535_f, field_94536_g; // field_94535_f, dragEvent
-    public final java.util.Set<Slot> field_94537_h = new java.util.LinkedHashSet<>(); // field_94537_h
+    public final Set<Slot> field_94537_h = new java.util.LinkedHashSet<>(); // field_94537_h
 
     /**
      * slotClick with 1.12.2's rules, for windows that override it and call super (ghost slots, "not the bag you have open"): the modern menu
      * hands those clicks over (LegacyMenu.clicked) with the player's inventory and cursor filled in. Other windows' clicks stay the modern menu's.
      */
-    public legacybridge.v1122.net.minecraft.item.ItemStack func_184996_a(int id, int button, legacybridge.v1122.net.minecraft.inventory.ClickType type, legacybridge.v1122.net.minecraft.entity.player.EntityPlayer player) {
-        var none = legacybridge.v1122.net.minecraft.item.ItemStack.field_190927_a;
+    public ItemStack func_184996_a(int id, int button, ClickType type, EntityPlayer player) {
+        var none = ItemStack.field_190927_a;
         var inv = player.field_71071_by;
         if (type == ClickType.QUICK_CRAFT) { drag(id, button, player); return none; }
         if (field_94536_g != 0) { func_94533_d(); return none; }
@@ -64,7 +69,7 @@ public abstract class Container {
                 var result = none;
                 for (var moved = func_82846_b(player, id); !moved.func_190926_b(); moved = func_82846_b(player, id)) {
                     result = moved.func_77946_l();
-                    if (!legacybridge.v1122.net.minecraft.item.ItemStack.func_179545_c(slot.func_75211_c(), moved)) break; // again while the slot refills with the same (a crafting result)
+                    if (!ItemStack.func_179545_c(slot.func_75211_c(), moved)) break; // again while the slot refills with the same (a crafting result)
                 }
                 return result;
             }
@@ -85,12 +90,12 @@ public abstract class Container {
         return none;
     }
 
-    private static boolean same(legacybridge.v1122.net.minecraft.item.ItemStack a, legacybridge.v1122.net.minecraft.item.ItemStack b) {
-        return a.func_77969_a(b) && legacybridge.v1122.net.minecraft.item.ItemStack.func_77970_a(a, b);
+    private static boolean same(ItemStack a, ItemStack b) {
+        return a.func_77969_a(b) && ItemStack.func_77970_a(a, b);
     }
 
-    private void pickUp(Slot slot, boolean right, legacybridge.v1122.net.minecraft.entity.player.EntityPlayer player) {
-        var none = legacybridge.v1122.net.minecraft.item.ItemStack.field_190927_a;
+    private void pickUp(Slot slot, boolean right, EntityPlayer player) {
+        var none = ItemStack.field_190927_a;
         var inv = player.field_71071_by;
         var in = slot.func_75211_c();
         var held = inv.func_70445_o();
@@ -117,8 +122,8 @@ public abstract class Container {
         slot.func_75218_e();
     }
 
-    private void swap(Slot slot, int hotbar, legacybridge.v1122.net.minecraft.entity.player.EntityPlayer player) {
-        var none = legacybridge.v1122.net.minecraft.item.ItemStack.field_190927_a;
+    private void swap(Slot slot, int hotbar, EntityPlayer player) {
+        var none = ItemStack.field_190927_a;
         var inv = player.field_71071_by;
         var bar = inv.func_70301_a(hotbar);
         var in = slot.func_75211_c();
@@ -140,7 +145,7 @@ public abstract class Container {
     }
 
     /** Double click: the stack in hand fills up from every slot, part stacks first. */
-    private void gather(Slot clicked, boolean backwards, legacybridge.v1122.net.minecraft.entity.player.EntityPlayer player) {
+    private void gather(Slot clicked, boolean backwards, EntityPlayer player) {
         var held = player.field_71071_by.func_70445_o();
         if (held.func_190926_b() || clicked.func_75216_d() && clicked.func_82869_a(player)) return;
         for (int pass = 0; pass < 2; pass++)
@@ -151,14 +156,14 @@ public abstract class Container {
                 if (pass == 0 && in.func_190916_E() == in.func_77976_d()) continue;
                 var taken = s.func_75209_a(Math.min(held.func_77976_d() - held.func_190916_E(), in.func_190916_E()));
                 held.func_190917_f(taken.func_190916_E());
-                if (!s.func_75216_d()) s.func_75215_d(legacybridge.v1122.net.minecraft.item.ItemStack.field_190927_a);
+                if (!s.func_75216_d()) s.func_75215_d(ItemStack.field_190927_a);
                 s.func_190901_a(player, taken);
             }
         func_75142_b();
     }
 
     /** Dragging a stack over slots: start (0), each slot (1), end (2). */
-    private void drag(int id, int event, legacybridge.v1122.net.minecraft.entity.player.EntityPlayer player) {
+    private void drag(int id, int event, EntityPlayer player) {
         int phase = func_94532_c(event), was = field_94536_g;
         var held = player.field_71071_by.func_70445_o();
         field_94536_g = phase;
@@ -187,38 +192,38 @@ public abstract class Container {
             func_94533_d();
         }
     }
-    private boolean draggable(Slot s, legacybridge.v1122.net.minecraft.item.ItemStack held) { return func_94527_a(s, held, true) && s.func_75214_a(held) && func_94531_b(s); }
+    private boolean draggable(Slot s, ItemStack held) { return func_94527_a(s, held, true) && s.func_75214_a(held) && func_94531_b(s); }
 
     /** extractDragMode */
     public static int func_94529_b(int event) { return event >> 2 & 3; }
     /** getDragEvent */
     public static int func_94532_c(int event) { return event & 3; }
     /** isValidDragMode: the third (whole stacks) is creative's */
-    public static boolean func_180610_a(int mode, legacybridge.v1122.net.minecraft.entity.player.EntityPlayer player) { return mode == 0 || mode == 1 || mode == 2 && player.field_71075_bZ.field_75098_d; }
+    public static boolean func_180610_a(int mode, EntityPlayer player) { return mode == 0 || mode == 1 || mode == 2 && player.field_71075_bZ.field_75098_d; }
     /** resetDrag */
     protected void func_94533_d() { field_94536_g = 0; field_94537_h.clear(); }
     /** canAddItemToSlot */
-    public static boolean func_94527_a(Slot slot, legacybridge.v1122.net.minecraft.item.ItemStack stack, boolean alone) {
+    public static boolean func_94527_a(Slot slot, ItemStack stack, boolean alone) {
         if (slot == null || !slot.func_75216_d()) return true;
         var in = slot.func_75211_c();
         return same(stack, in) && in.func_190916_E() + (alone ? 0 : stack.func_190916_E()) <= stack.func_77976_d();
     }
     /** computeStackSize */
-    public static void func_94525_a(java.util.Set slots, int mode, legacybridge.v1122.net.minecraft.item.ItemStack stack, int already) {
+    public static void func_94525_a(Set slots, int mode, ItemStack stack, int already) {
         stack.func_190920_e(already + (mode == 0 ? stack.func_190916_E() / slots.size() : mode == 1 ? 1 : stack.func_77976_d()));
     }
     /** canMergeSlot */
-    public boolean func_94530_a(legacybridge.v1122.net.minecraft.item.ItemStack stack, legacybridge.v1122.net.minecraft.inventory.Slot slot) { return true; }
+    public boolean func_94530_a(ItemStack stack, Slot slot) { return true; }
     /** onContainerClosed: the held stack is the modern menu's. */
-    public void func_75134_a(legacybridge.v1122.net.minecraft.entity.player.EntityPlayer p) {}
+    public void func_75134_a(EntityPlayer p) {}
     /** onCraftMatrixChanged */
-    public void func_75130_a(legacybridge.v1122.net.minecraft.inventory.IInventory inv) { func_75142_b(); }
+    public void func_75130_a(IInventory inv) { func_75142_b(); }
     /** updateProgressBar */
     public void func_75137_b(int id, int data) {}
     /** canInteractWith */
-    public boolean func_75145_c(legacybridge.v1122.net.minecraft.entity.player.EntityPlayer p) { return true; }
+    public boolean func_75145_c(EntityPlayer p) { return true; }
     /** mergeItemStack: onto equal stacks first, then into an empty slot (mods' transferStackInSlot). */
-    protected boolean func_75135_a(legacybridge.v1122.net.minecraft.item.ItemStack stack, int start, int end, boolean reverse) {
+    protected boolean func_75135_a(ItemStack stack, int start, int end, boolean reverse) {
         boolean moved = false;
         for (int n = start; n < end && !stack.func_190926_b() && stack.func_77985_e(); n++) {
             var slot = func_75139_a(reverse ? end - 1 - (n - start) : n);
@@ -242,37 +247,37 @@ public abstract class Container {
         return moved;
     }
     /** getInventory: the stacks in the slots */
-    public legacybridge.v1122.net.minecraft.util.NonNullList func_75138_a() {
-        legacybridge.v1122.net.minecraft.util.NonNullList out = legacybridge.v1122.net.minecraft.util.NonNullList.func_191196_a();
+    public NonNullList func_75138_a() {
+        NonNullList out = NonNullList.func_191196_a();
         for (Object o : field_75151_b) out.add(((Slot) o).func_75211_c());
         return out;
     }
     /** putStackInSlot */
-    public void func_75141_a(int p0, legacybridge.v1122.net.minecraft.item.ItemStack p1) { func_75139_a(p0).func_75215_d(p1); }
+    public void func_75141_a(int p0, ItemStack p1) { func_75139_a(p0).func_75215_d(p1); }
     /** setAll */
-    public void func_190896_a(java.util.List p0) { for (int i = 0; i < p0.size(); i++) func_75139_a(i).func_75215_d((legacybridge.v1122.net.minecraft.item.ItemStack) p0.get(i)); }
+    public void func_190896_a(List p0) { for (int i = 0; i < p0.size(); i++) func_75139_a(i).func_75215_d((ItemStack) p0.get(i)); }
     /** calcRedstone */
     public static int func_178144_a(legacybridge.v1122.net.minecraft.tileentity.TileEntity p0) { return p0 instanceof IInventory inv ? func_94526_b(inv) : 0; }
-    protected void func_192389_a(legacybridge.v1122.net.minecraft.world.World p0, legacybridge.v1122.net.minecraft.entity.player.EntityPlayer p1, legacybridge.v1122.net.minecraft.inventory.InventoryCrafting p2, legacybridge.v1122.net.minecraft.inventory.InventoryCraftResult p3) {
+    protected void func_192389_a(legacybridge.v1122.net.minecraft.world.World p0, EntityPlayer p1, InventoryCrafting p2, InventoryCraftResult p3) {
         // slotChangedCraftingGrid: the matching recipe's result into the result slot (server side). shortcut: no recipe-book gating, no SPacketSetSlot (the menu sync reads the slot)
         if (p0.field_72995_K) return;
         var r = legacybridge.v1122.net.minecraft.item.crafting.CraftingManager.func_192413_b(p2, p0);
         if (r != null) p3.func_193056_a(r);
-        p3.func_70299_a(0, r == null ? legacybridge.v1122.net.minecraft.item.ItemStack.field_190927_a : r.func_77572_b(p2));
+        p3.func_70299_a(0, r == null ? ItemStack.field_190927_a : r.func_77572_b(p2));
     }
     /** enchantItem (window buttons): nothing by default */
-    public boolean func_75140_a(legacybridge.v1122.net.minecraft.entity.player.EntityPlayer p0, int p1) { return false; }
+    public boolean func_75140_a(EntityPlayer p0, int p1) { return false; }
     /** clearContainer: what lies in the window's own slots (a crafting grid) goes back to the player, or on the ground when they died */
-    protected void func_193327_a(legacybridge.v1122.net.minecraft.entity.player.EntityPlayer p0, legacybridge.v1122.net.minecraft.world.World p1, legacybridge.v1122.net.minecraft.inventory.IInventory p2) {
+    protected void func_193327_a(EntityPlayer p0, legacybridge.v1122.net.minecraft.world.World p1, IInventory p2) {
         for (int i = 0; i < p2.func_70302_i_(); i++) {
             var s = p2.func_70304_b(i);
             if (p0.func_70089_S()) p0.field_71071_by.func_191975_a(p1, s); else p0.func_71019_a(s, false);
         }
     }
     /** canDragIntoSlot */
-    public boolean func_94531_b(legacybridge.v1122.net.minecraft.inventory.Slot p0) { return true; }
+    public boolean func_94531_b(Slot p0) { return true; }
     /** calcRedstoneFromInventory: a comparator's 0-15 by how full it is */
-    public static int func_94526_b(legacybridge.v1122.net.minecraft.inventory.IInventory p0) {
+    public static int func_94526_b(IInventory p0) {
         if (p0 == null) return 0;
         int filled = 0;
         float sum = 0F;
@@ -285,10 +290,9 @@ public abstract class Container {
         return (int) Math.floor(sum / p0.func_70302_i_() * 14F) + (filled > 0 ? 1 : 0);
     }
     /** removeListener */
-    public void func_82847_b(legacybridge.v1122.net.minecraft.inventory.IContainerListener p0) { field_75149_d.remove(p0); }
-    // ---- added by tools/stubgen --merge
+    public void func_82847_b(IContainerListener p0) { field_75149_d.remove(p0); }
     // getCanCraft / setCanCraft: mods ignore a window's messages unless this says yes
-    private final java.util.Set<Object> cannotCraft = new java.util.HashSet<>();
-    public boolean func_75129_b(legacybridge.v1122.net.minecraft.entity.player.EntityPlayer p) { return !cannotCraft.contains(p); }
-    public void func_75128_a(legacybridge.v1122.net.minecraft.entity.player.EntityPlayer p, boolean can) { if (can) cannotCraft.remove(p); else cannotCraft.add(p); }
+    private final Set<Object> cannotCraft = new java.util.HashSet<>();
+    public boolean func_75129_b(EntityPlayer p) { return !cannotCraft.contains(p); }
+    public void func_75128_a(EntityPlayer p, boolean can) { if (can) cannotCraft.remove(p); else cannotCraft.add(p); }
 }

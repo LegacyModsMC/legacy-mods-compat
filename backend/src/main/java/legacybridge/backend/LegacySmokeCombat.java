@@ -20,6 +20,18 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
+import legacybridge.v1122.net.minecraft.block.Block;
+import legacybridge.v1122.net.minecraft.entity.EntityList;
+import legacybridge.v1122.net.minecraft.entity.EntityLiving;
+import legacybridge.v1122.net.minecraft.entity.item.EntityXPOrb;
+import net.minecraft.core.Direction;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.entity.EntitySpawnReason;
+import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.DoorBlock;
+import net.minecraft.world.phys.AABB;
 
 /** Smoke: legacy code and the base game fight each other (K36). Each part in its own check, and each hands back "ok" or what went wrong. */
 final class LegacySmokeCombat {
@@ -28,7 +40,7 @@ final class LegacySmokeCombat {
     interface Check { String run() throws Throwable; }
 
     /** A player that can be hurt (FakePlayer can't). */
-    private static final class Victim extends net.neoforged.neoforge.common.util.FakePlayer {
+    static final class Victim extends net.neoforged.neoforge.common.util.FakePlayer {
         Victim(ServerLevel level, BlockPos at, long id) {
             super(level, new com.mojang.authlib.GameProfile(new UUID(0x1e9ac4b3L, id), "[LegacyBridgeV" + id + "]"));
             setGameMode(net.minecraft.world.level.GameType.SURVIVAL);
@@ -36,8 +48,8 @@ final class LegacySmokeCombat {
         }
         @Override public boolean isInvulnerableTo(ServerLevel level, net.minecraft.world.damagesource.DamageSource source) { return false; }
         void raiseShield() {
-            setItemInHand(net.minecraft.world.InteractionHand.OFF_HAND, new ItemStack(Items.SHIELD));
-            startUsingItem(net.minecraft.world.InteractionHand.OFF_HAND);
+            setItemInHand(InteractionHand.OFF_HAND, new ItemStack(Items.SHIELD));
+            startUsingItem(InteractionHand.OFF_HAND);
             useItemRemaining -= 20;
         }
         @Override public float getAttackStrengthScale(float partial) { return 1F; } // a fake player's swing never recovers
@@ -90,6 +102,7 @@ final class LegacySmokeCombat {
         legacybridge.v1122.net.minecraftforge.common.MinecraftForge.EVENT_BUS.register(listener);
         try {
             check(result, "combatMobSeen", () -> mobSeen(level, pos));
+            check(result, "thingsSeen", () -> thingsSeen(level, pos));
             check(result, "combatPlayerHurt", () -> playerHurt(level, pos, listener));
             check(result, "combatInventory", () -> inventory(level, pos));
             check(result, "combatMobMelee", () -> mobMelee(level, pos));
@@ -107,13 +120,13 @@ final class LegacySmokeCombat {
             check(result, "combatDeathWords", () -> deathWords(level, pos));
             check(result, "mobGear", () -> gear(level, pos));
             check(result, "serverParticles", () -> {
-                int chest = legacybridge.v1122.net.minecraft.block.Block.func_176210_f(((legacybridge.v1122.net.minecraft.block.Block) legacybridge.v1122.net.minecraft.block.Block.field_149771_c.func_82594_a(new legacybridge.v1122.net.minecraft.util.ResourceLocation("chest"))).func_176223_P());
+                int chest = Block.func_176210_f(((Block) Block.field_149771_c.func_82594_a(new legacybridge.v1122.net.minecraft.util.ResourceLocation("chest"))).func_176223_P());
                 return LegacyParticles.options("HEART", 0, 0, 0, null) == net.minecraft.core.particles.ParticleTypes.HEART
-                        && LegacyParticles.options("BLOCK_CRACK", 0, 0, 0, new int[] {chest}) instanceof net.minecraft.core.particles.BlockParticleOption b && b.getState().is(net.minecraft.world.level.block.Blocks.CHEST) ? "ok" : "FAIL";
+                        && LegacyParticles.options("BLOCK_CRACK", 0, 0, 0, new int[] {chest}) instanceof net.minecraft.core.particles.BlockParticleOption b && b.getState().is(Blocks.CHEST) ? "ok" : "FAIL";
             });
         } finally {
             legacybridge.v1122.net.minecraftforge.common.MinecraftForge.EVENT_BUS.unregister(listener);
-            for (var e : level.getEntities((Entity) null, new net.minecraft.world.phys.AABB(pos).inflate(12), e -> !(e instanceof net.minecraft.world.entity.player.Player))) e.discard();
+            for (var e : level.getEntities((Entity) null, new AABB(pos).inflate(12), e -> !(e instanceof net.minecraft.world.entity.player.Player))) e.discard();
         }
     }
 
@@ -123,11 +136,11 @@ final class LegacySmokeCombat {
         result.put(name, r);
     }
 
-    private static <T extends net.minecraft.world.entity.Mob> T spawn(ServerLevel level, BlockPos pos, net.minecraft.world.entity.EntityType<T> type) {
-        var m = type.create(level, net.minecraft.world.entity.EntitySpawnReason.COMMAND);
+    static <T extends net.minecraft.world.entity.Mob> T spawn(ServerLevel level, BlockPos pos, net.minecraft.world.entity.EntityType<T> type) {
+        var m = type.create(level, EntitySpawnReason.COMMAND);
         m.setNoAi(true);
         m.snapTo(pos.getX() + 0.5, pos.getY(), pos.getZ() + 0.5, 0F, 0F);
-        m.setItemSlot(net.minecraft.world.entity.EquipmentSlot.HEAD, new ItemStack(Items.LEATHER_HELMET)); // no burning in the sun
+        m.setItemSlot(EquipmentSlot.HEAD, new ItemStack(Items.LEATHER_HELMET)); // no burning in the sun
         level.addFreshEntity(m);
         return m;
     }
@@ -169,11 +182,68 @@ final class LegacySmokeCombat {
         LegacyMobView.tick(level);
         drowned.discard();
         if (!zombie.isRemoved()) return "FAIL setDead left it";
-        var cow = LegacyMobView.standIn(net.minecraft.world.entity.EntityTypes.COW.create(level, net.minecraft.world.entity.EntitySpawnReason.COMMAND));
+        var cow = LegacyMobView.standIn(EntityTypes.COW.create(level, EntitySpawnReason.COMMAND));
         cow.func_70107_b(pos.getX() + 0.5, pos.getY(), pos.getZ() + 0.5);
         cow.legacyBridgeModern = null;
         if (!world.func_72838_d(cow)) return "FAIL a cow made by a mod didn't spawn";
         return "ok";
+    }
+
+    /** Carts, boats, orbs, paintings and frames: a mod finds them, and what it does to them happens to the real ones. */
+    private static String thingsSeen(ServerLevel level, BlockPos pos) {
+        var world = LegacyWorlds.get(level);
+        var reason = EntitySpawnReason.COMMAND;
+        var wall = pos.above(4);
+        for (int x = 0; x < 4; x++) level.setBlockAndUpdate(wall.offset(x, 0, 0), Blocks.STONE.defaultBlockState());
+        var south = Direction.SOUTH;
+        var frame = new net.minecraft.world.entity.decoration.ItemFrame(level, wall.south(), south);
+        frame.setItem(new ItemStack(Items.DIAMOND), false);
+        var variant = level.registryAccess().lookupOrThrow(net.minecraft.core.registries.Registries.PAINTING_VARIANT).getOrThrow(net.minecraft.world.entity.decoration.painting.PaintingVariants.ALBAN);
+        var painting = new net.minecraft.world.entity.decoration.painting.Painting(level, wall.offset(1, 0, 1), south, variant);
+        var cart = EntityTypes.CHEST_MINECART.create(level, reason);
+        var boat = EntityTypes.OAK_BOAT.create(level, reason);
+        var orb = new net.minecraft.world.entity.ExperienceOrb(level, 0, 0, 0, 7);
+        for (var m : new Entity[] {cart, boat, orb}) { m.setNoGravity(true); m.snapTo(pos.getX() + 0.5, pos.getY() + 4.2, pos.getZ() + 3.5, 0F, 0F); }
+        for (var m : new Entity[] {frame, painting, cart, boat, orb}) level.addFreshEntity(m);
+        try {
+            var box = new legacybridge.v1122.net.minecraft.util.math.AxisAlignedBB(pos.getX() - 1, pos.getY() + 3, pos.getZ() - 1, pos.getX() + 5, pos.getY() + 6, pos.getZ() + 5);
+            for (Class<?> c : new Class<?>[] {legacybridge.v1122.net.minecraft.entity.item.EntityItemFrame.class, legacybridge.v1122.net.minecraft.entity.item.EntityPainting.class, legacybridge.v1122.net.minecraft.entity.item.EntityMinecart.class,
+                    legacybridge.v1122.net.minecraft.entity.item.EntityBoat.class, EntityXPOrb.class})
+                if (world.func_72872_a(c, box).size() != 1) return "FAIL " + c.getSimpleName() + " seen: " + world.func_72872_a(c, box);
+            var f = (legacybridge.v1122.net.minecraft.entity.item.EntityItemFrame) world.func_73045_a(frame.getId());
+            var p = (legacybridge.v1122.net.minecraft.entity.item.EntityPainting) world.func_73045_a(painting.getId());
+            var c = (legacybridge.v1122.net.minecraft.entity.item.EntityMinecart) world.func_73045_a(cart.getId());
+            var o = (EntityXPOrb) world.func_73045_a(orb.getId());
+            if (o.func_70526_d() != 7) return "FAIL the orb is worth " + o.func_70526_d();
+            if (LegacyStacks.toModern(c.getCartItem()).getItem() != Items.CHEST_MINECART) return "FAIL cart item " + c.getCartItem();
+            LegacyMobView.tick(level);
+            if (!frame.blockPosition().equals(wall.south()) || frame.isRemoved() || painting.isRemoved()) return "FAIL looking at a frame moved it";
+            // a copy through 1.12.2's own saved form (BuildCraft's builder), two blocks along
+            for (var e : new legacybridge.v1122.net.minecraft.entity.EntityHanging[] {f, p}) {
+                var nbt = e.func_189511_e(new legacybridge.v1122.net.minecraft.nbt.NBTTagCompound());
+                nbt.func_74778_a("id", EntityList.func_191301_a(e).toString());
+                nbt.func_74768_a("TileX", nbt.func_74762_e("TileX") + 2);
+                var copy = EntityList.func_75615_a(nbt, world);
+                if (copy == null || !world.func_72838_d(copy)) return "FAIL " + e + " not put up again";
+            }
+            var area = new AABB(wall).inflate(4);
+            var frames = level.getEntitiesOfClass(net.minecraft.world.entity.decoration.ItemFrame.class, area, m -> m != frame);
+            var paintings = level.getEntitiesOfClass(net.minecraft.world.entity.decoration.painting.Painting.class, area, m -> m != painting);
+            if (frames.size() != 1 || !frames.get(0).getItem().is(Items.DIAMOND) || !frames.get(0).getPos().equals(wall.offset(2, 0, 1)) || frames.get(0).getDirection() != south) return "FAIL frame copied as " + frames;
+            if (paintings.size() != 1 || !paintings.get(0).getVariant().equals(variant) || !paintings.get(0).getPos().equals(wall.offset(3, 0, 1))) return "FAIL painting copied as " + paintings;
+            // the first hit takes the item out, the second the frame, as the game itself does it
+            if (!f.func_70097_a(DamageSource.field_76377_j, 1F) || !frame.getItem().isEmpty() || frame.isRemoved()) return "FAIL first hit on the frame: " + frame.getItem();
+            if (!f.func_70097_a(DamageSource.field_76377_j, 1F) || !frame.isRemoved()) return "FAIL second hit left the frame";
+            c.field_70159_w += 0.25;
+            o.func_70106_y();
+            if (!world.func_72872_a(EntityXPOrb.class, box).isEmpty() || !orb.isRemoved()) return "FAIL a taken orb is still there";
+            LegacyMobView.tick(level);
+            if (Math.abs(cart.getDeltaMovement().x - 0.25) > 1e-6) return "FAIL cart pushed to " + cart.getDeltaMovement();
+            return "ok";
+        } finally {
+            for (var m : level.getEntities((Entity) null, new AABB(wall).inflate(4), m -> !(m instanceof net.minecraft.world.entity.LivingEntity))) m.discard();
+            for (int x = 0; x < 4; x++) level.removeBlock(wall.offset(x, 0, 0), false);
+        }
     }
 
     private static String playerHurt(ServerLevel level, BlockPos pos, Listener listener) {
@@ -211,7 +281,7 @@ final class LegacySmokeCombat {
         listener.seen.clear();
         listener.seen.addAll(seen);
         p.damageCooldownTime = 0;
-        var arrow = net.minecraft.world.entity.EntityTypes.ARROW.create(level, net.minecraft.world.entity.EntitySpawnReason.COMMAND);
+        var arrow = EntityTypes.ARROW.create(level, EntitySpawnReason.COMMAND);
         p.hurtServer(level, level.damageSources().arrow(arrow, zombie), 1F);
         p.damageCooldownTime = 0;
         p.hurtServer(level, level.damageSources().onFire(), 1F);
@@ -264,7 +334,7 @@ final class LegacySmokeCombat {
     /** A mod's mob bites a player (its attackEntityAsMob) and a real zombie. */
     private static String mobMelee(ServerLevel level, BlockPos pos) {
         var type = java.util.stream.Stream.of("aether_legacy:zephyr", "thaumcraft:pech", "thaumcraft:cultistknight")
-                .map(id -> (Class<?>) legacybridge.v1122.net.minecraft.entity.EntityList.func_192839_a(id)).filter(c -> c != null).findFirst().orElse(null);
+                .map(id -> (Class<?>) EntityList.func_192839_a(id)).filter(c -> c != null).findFirst().orElse(null);
         var p = new Victim(level, pos, 2);
         var lp = LegacyMenus.player(p);
         if (type == null) return "ok (skipped: no mod mob loaded)";
@@ -285,13 +355,13 @@ final class LegacySmokeCombat {
 
     private static String drops(ServerLevel level, BlockPos pos, Listener listener) {
         var zombie = spawn(level, pos, EntityTypes.ZOMBIE);
-        zombie.setDropChance(net.minecraft.world.entity.EquipmentSlot.MAINHAND, 2F);
-        zombie.setItemSlot(net.minecraft.world.entity.EquipmentSlot.MAINHAND, new ItemStack(Items.COBBLED_DEEPSLATE, 3)); // 1.12.2 never had it: no mod sees it, it must still drop
+        zombie.setDropChance(EquipmentSlot.MAINHAND, 2F);
+        zombie.setItemSlot(EquipmentSlot.MAINHAND, new ItemStack(Items.COBBLED_DEEPSLATE, 3)); // 1.12.2 never had it: no mod sees it, it must still drop
         var p = new Victim(level, pos.offset(1, 0, 0), 3);
         listener.seen.clear();
         listener.addDrop = listener.xp = true;
         try { zombie.hurtServer(level, level.damageSources().playerAttack(p), 100F); } finally { listener.addDrop = listener.xp = false; }
-        var near = new net.minecraft.world.phys.AABB(pos).inflate(3);
+        var near = new AABB(pos).inflate(3);
         int emerald = 0, deepslate = 0, xp = 0;
         for (var i : level.getEntitiesOfClass(ItemEntity.class, near)) { if (i.getItem().is(Items.EMERALD)) emerald += i.getItem().getCount(); if (i.getItem().is(Items.COBBLED_DEEPSLATE)) deepslate += i.getItem().getCount(); i.discard(); }
         for (var o : level.getEntitiesOfClass(net.minecraft.world.entity.ExperienceOrb.class, near)) { xp += o.getValue(); o.discard(); }
@@ -315,10 +385,10 @@ final class LegacySmokeCombat {
             var drops = p.captureDrops(null);
             if (!net.neoforged.neoforge.common.CommonHooks.onLivingDrops(p, level.damageSources().generic(), drops, false)) drops.forEach(level::addFreshEntity);
         } finally { listener.soulbound = false; rules.set(keep, was, level.getServer()); }
-        var seen = level.getEntitiesOfClass(ItemEntity.class, new net.minecraft.world.phys.AABB(pos).inflate(8)).stream().map(i -> i.getItem() + " " + i.position()).toList();
+        var seen = level.getEntitiesOfClass(ItemEntity.class, new AABB(pos).inflate(8)).stream().map(i -> i.getItem() + " " + i.position()).toList();
         var left = p.getInventory().getNonEquipmentItems().stream().filter(i -> !i.isEmpty()).toList();
         int iron = 0, diamond = 0, deepslate = 0;
-        for (var i : level.getEntitiesOfClass(ItemEntity.class, new net.minecraft.world.phys.AABB(pos).inflate(3))) {
+        for (var i : level.getEntitiesOfClass(ItemEntity.class, new AABB(pos).inflate(3))) {
             if (i.getItem().is(Items.IRON_INGOT)) iron += i.getItem().getCount();
             if (i.getItem().is(Items.DIAMOND)) diamond += i.getItem().getCount();
             if (i.getItem().is(Items.COBBLED_DEEPSLATE)) deepslate += i.getItem().getCount();
@@ -334,7 +404,7 @@ final class LegacySmokeCombat {
     /** The first mod tool some mod item repairs, half worn, on a real anvil: one piece takes a quarter of the wear off. */
     private static String mended(net.minecraft.world.inventory.AnvilMenu menu) {
         var stacks = new ArrayList<legacybridge.v1122.net.minecraft.item.ItemStack>();
-        for (var i : net.minecraft.core.registries.BuiltInRegistries.ITEM) if (i instanceof LegacyBridgeItem b) stacks.add(new legacybridge.v1122.net.minecraft.item.ItemStack(b.legacy()));
+        for (var i : BuiltInRegistries.ITEM) if (i instanceof LegacyBridgeItem b) stacks.add(new legacybridge.v1122.net.minecraft.item.ItemStack(b.legacy()));
         for (var tool : stacks) if (tool.func_77984_f() && tool.func_77958_k() >= 8) for (var piece : stacks) {
             try { if (tool.func_77973_b() == piece.func_77973_b() || !tool.func_77973_b().func_82789_a(tool, piece)) continue; } catch (RuntimeException e) { continue; }
             int max = tool.func_77958_k();
@@ -353,7 +423,7 @@ final class LegacySmokeCombat {
     private static String other(ServerLevel level, BlockPos pos, Listener listener) {
         var bad = new ArrayList<String>();
         var p = new Victim(level, pos, 5);
-        var stone = net.minecraft.world.level.block.Blocks.STONE.defaultBlockState();
+        var stone = Blocks.STONE.defaultBlockState();
         float plain = p.getDestroySpeed(stone, pos.below());
         listener.dig = true;
         float fast;
@@ -377,11 +447,11 @@ final class LegacySmokeCombat {
         if (LegacySmokeTinkers.TOOL == null) return "ok (skipped: no Tinkers tool)";
         var p = new Victim(level, pos.offset(1, 0, 0), 6);
         var stack = LegacyStacks.toModern(LegacySmokeTinkers.TOOL);
-        p.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, stack);
-        stack.forEachModifier(net.minecraft.world.entity.EquipmentSlot.MAINHAND, (a, m) -> { if (p.getAttribute(a) != null) p.getAttribute(a).addOrUpdateTransientModifier(m); }); // a fake player doesn't tick
+        p.setItemInHand(InteractionHand.MAIN_HAND, stack);
+        stack.forEachModifier(EquipmentSlot.MAINHAND, (a, m) -> { if (p.getAttribute(a) != null) p.getAttribute(a).addOrUpdateTransientModifier(m); }); // a fake player doesn't tick
         double damage = p.getAttributeValue(net.minecraft.world.entity.ai.attributes.Attributes.ATTACK_DAMAGE);
         var zombie = spawn(level, pos, EntityTypes.ZOMBIE);
-        zombie.setItemSlot(net.minecraft.world.entity.EquipmentSlot.HEAD, ItemStack.EMPTY);
+        zombie.setItemSlot(EquipmentSlot.HEAD, ItemStack.EMPTY);
         int before = LegacyStacks.toLegacy(p.getMainHandItem()).func_77952_i();
         p.attack(zombie);
         int after = LegacyStacks.toLegacy(p.getMainHandItem()).func_77952_i();
@@ -395,7 +465,7 @@ final class LegacySmokeCombat {
         var bad = new ArrayList<String>();
         var p = new Victim(level, pos.offset(1, 1, 0), 9);
         int swords = 0, tilled = 0, paths = 0;
-        for (var item : net.minecraft.core.registries.BuiltInRegistries.ITEM) {
+        for (var item : BuiltInRegistries.ITEM) {
             if (!(item instanceof LegacyBridgeItem b)) continue;
             var l = b.legacy();
             var stack = new ItemStack(item);
@@ -407,17 +477,17 @@ final class LegacySmokeCombat {
             }
             boolean hoe = l instanceof legacybridge.v1122.net.minecraft.item.ItemHoe;
             if (!hoe && !(l instanceof legacybridge.v1122.net.minecraft.item.ItemSpade) || ownUse(l.getClass())) continue;
-            level.setBlock(pos, net.minecraft.world.level.block.Blocks.GRASS_BLOCK.defaultBlockState(), 2);
-            level.setBlock(pos.above(), net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(), 2);
-            p.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, stack);
-            var hit = new net.minecraft.world.phys.BlockHitResult(net.minecraft.world.phys.Vec3.atCenterOf(pos).add(0, 0.5, 0), net.minecraft.core.Direction.UP, pos, false);
-            p.getMainHandItem().useOn(new net.minecraft.world.item.context.UseOnContext(p, net.minecraft.world.InteractionHand.MAIN_HAND, hit));
+            level.setBlock(pos, Blocks.GRASS_BLOCK.defaultBlockState(), 2);
+            level.setBlock(pos.above(), Blocks.AIR.defaultBlockState(), 2);
+            p.setItemInHand(InteractionHand.MAIN_HAND, stack);
+            var hit = new net.minecraft.world.phys.BlockHitResult(net.minecraft.world.phys.Vec3.atCenterOf(pos).add(0, 0.5, 0), Direction.UP, pos, false);
+            p.getMainHandItem().useOn(new net.minecraft.world.item.context.UseOnContext(p, InteractionHand.MAIN_HAND, hit));
             var now = level.getBlockState(pos).getBlock();
-            if (now != (hoe ? net.minecraft.world.level.block.Blocks.FARMLAND : net.minecraft.world.level.block.Blocks.DIRT_PATH)) bad.add(item + " made " + now);
+            if (now != (hoe ? Blocks.FARMLAND : Blocks.DIRT_PATH)) bad.add(item + " made " + now);
             else if (LegacyStacks.toLegacy(p.getMainHandItem()).func_77952_i() != 1) bad.add(item + " wear " + LegacyStacks.toLegacy(p.getMainHandItem()).func_77952_i());
             else if (hoe) tilled++; else paths++;
         }
-        level.setBlock(pos, net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(), 2);
+        level.setBlock(pos, Blocks.AIR.defaultBlockState(), 2);
         if (swords == 0 || tilled == 0 || paths == 0) bad.add("found " + swords + " swords, " + tilled + " hoes, " + paths + " shovels");
         return bad.isEmpty() ? "ok (" + swords + " swords, " + tilled + " hoes, " + paths + " shovels)" : "FAIL " + bad;
     }
@@ -432,7 +502,7 @@ final class LegacySmokeCombat {
         if (!legacybridge.v1122.net.minecraftforge.fml.common.Loader.isModLoaded("thaumcraft")) return "ok (skipped: no Thaumcraft)";
         var p = new Victim(level, pos, 7);
         var lp = LegacyMenus.player(p);
-        var cl = ((LegacyBridgeItem) net.minecraft.core.registries.BuiltInRegistries.ITEM.getValue(net.minecraft.resources.Identifier.fromNamespaceAndPath("thaumcraft", "thaumonomicon"))).legacy().getClass().getClassLoader();
+        var cl = ((LegacyBridgeItem) BuiltInRegistries.ITEM.getValue(net.minecraft.resources.Identifier.fromNamespaceAndPath("thaumcraft", "thaumonomicon"))).legacy().getClass().getClassLoader();
         var caps = Class.forName("thaumcraft.api.capabilities.ThaumcraftCapabilities", true, cl);
         var player = legacybridge.v1122.net.minecraft.entity.player.EntityPlayer.class;
         var knowledge = caps.getMethod("getKnowledge", player).invoke(null, lp);
@@ -445,7 +515,7 @@ final class LegacySmokeCombat {
         p.hurtServer(level, level.damageSources().onFire(), 1F);
         p.damageCooldownTime = 0;
         var skeleton = spawn(level, pos.offset(1, 0, 0), EntityTypes.SKELETON);
-        p.hurtServer(level, level.damageSources().arrow(EntityTypes.ARROW.create(level, net.minecraft.world.entity.EntitySpawnReason.COMMAND), skeleton), 1F);
+        p.hurtServer(level, level.damageSources().arrow(EntityTypes.ARROW.create(level, EntitySpawnReason.COMMAND), skeleton), 1F);
         skeleton.discard();
         boolean fire = (boolean) knows.invoke(null, lp, new String[] {"f_onfire"}), arrow = (boolean) knows.invoke(null, lp, new String[] {"f_arrow"});
         var again = respawn(level, pos, p, 7); // Thaumcraft's Clone handler copies the old player's knowledge over the new one's
@@ -477,7 +547,7 @@ final class LegacySmokeCombat {
     }
 
     private static EntityLivingBase knight(ServerLevel level, BlockPos at) throws ReflectiveOperationException {
-        Class<?> type = legacybridge.v1122.net.minecraft.entity.EntityList.func_192839_a("thaumcraft:cultistknight");
+        Class<?> type = EntityList.func_192839_a("thaumcraft:cultistknight");
         if (type == null) return null;
         var mob = (EntityLivingBase) type.getConstructor(legacybridge.v1122.net.minecraft.world.World.class).newInstance(LegacyWorlds.get(level));
         mob.func_70012_b(at.getX() + 0.5, at.getY(), at.getZ() + 0.5, 0F, 0F);
@@ -491,7 +561,7 @@ final class LegacySmokeCombat {
         var p = new Victim(level, pos, 11);
         var sword = new ItemStack(Items.IRON_SWORD);
         sword.enchant(level.registryAccess().lookupOrThrow(net.minecraft.core.registries.Registries.ENCHANTMENT).getOrThrow(net.minecraft.world.item.enchantment.Enchantments.LOOTING), 3);
-        p.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, sword);
+        p.setItemInHand(InteractionHand.MAIN_HAND, sword);
         var lp = LegacyMenus.player(p);
         LegacyWorlds.get(level).func_72838_d(mob);
         listener.looting.clear();
@@ -533,25 +603,25 @@ final class LegacySmokeCombat {
 
     /** A mod's mob drops its gear by its own chances, never for a fall; at the hardest it often wears enchanted gear, at the easiest none. */
     private static String gear(ServerLevel level, BlockPos pos) throws Throwable {
-        var knight = (legacybridge.v1122.net.minecraft.entity.EntityLiving) knight(level, pos);
+        var knight = (EntityLiving) knight(level, pos);
         if (knight == null) return "ok (skipped: no Thaumcraft)";
         var chest = legacybridge.v1122.net.minecraft.inventory.EntityEquipmentSlot.CHEST;
         var bad = new ArrayList<String>();
         for (float hard : new float[] {0F, 1F}) {
             int enchanted = 0;
             for (int i = 0; i < 40; i++) {
-                var mob = (legacybridge.v1122.net.minecraft.entity.EntityLiving) knight(level, pos);
+                var mob = (EntityLiving) knight(level, pos);
                 mob.func_184201_a(chest, new legacybridge.v1122.net.minecraft.item.ItemStack(legacybridge.v1122.net.minecraft.init.Items.field_151030_Z)); // iron
-                var enchant = legacybridge.v1122.net.minecraft.entity.EntityLiving.class.getDeclaredMethod("func_180483_b", legacybridge.v1122.net.minecraft.world.DifficultyInstance.class);
+                var enchant = EntityLiving.class.getDeclaredMethod("func_180483_b", legacybridge.v1122.net.minecraft.world.DifficultyInstance.class);
                 enchant.setAccessible(true);
-                java.lang.invoke.MethodHandles.privateLookupIn(legacybridge.v1122.net.minecraft.entity.EntityLiving.class, java.lang.invoke.MethodHandles.lookup())
-                        .unreflectSpecial(enchant, legacybridge.v1122.net.minecraft.entity.EntityLiving.class).invoke(mob, new legacybridge.v1122.net.minecraft.world.DifficultyInstance(hard)); // the knight's own does nothing
+                java.lang.invoke.MethodHandles.privateLookupIn(EntityLiving.class, java.lang.invoke.MethodHandles.lookup())
+                        .unreflectSpecial(enchant, EntityLiving.class).invoke(mob, new legacybridge.v1122.net.minecraft.world.DifficultyInstance(hard)); // the knight's own does nothing
                 if (mob.func_184582_a(chest).func_77948_v()) enchanted++;
             }
             if (hard == 0 ? enchanted != 0 : enchanted < 5 || enchanted > 35) bad.add("difficulty " + hard + ": " + enchanted + " of 40 enchanted"); // half of them on average
         }
         for (boolean byPlayer : new boolean[] {true, false}) {
-            var mob = (legacybridge.v1122.net.minecraft.entity.EntityLiving) knight(level, pos);
+            var mob = (EntityLiving) knight(level, pos);
             for (var slot : legacybridge.v1122.net.minecraft.inventory.EntityEquipmentSlot.values()) {
                 mob.func_184201_a(slot, legacybridge.v1122.net.minecraft.item.ItemStack.field_190927_a);
                 mob.func_184642_a(slot, 0F);
@@ -560,7 +630,7 @@ final class LegacySmokeCombat {
             mob.func_184642_a(chest, 1F);
             LegacyWorlds.get(level).func_72838_d(mob);
             mob.func_70097_a(byPlayer ? DamageSource.func_76365_a(LegacyMenus.player(new Victim(level, pos, 13))) : DamageSource.field_76377_j, 500F);
-            var dropped = level.getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class, new net.minecraft.world.phys.AABB(pos).inflate(3), i -> i.getItem().is(Items.IRON_CHESTPLATE));
+            var dropped = level.getEntitiesOfClass(ItemEntity.class, new AABB(pos).inflate(3), i -> i.getItem().is(Items.IRON_CHESTPLATE));
             if (dropped.size() != (byPlayer ? 1 : 0)) bad.add("killed by " + (byPlayer ? "a player" : "nobody") + ": dropped " + dropped.size());
             dropped.forEach(Entity::discard);
             mob.func_70106_y();
@@ -578,13 +648,13 @@ final class LegacySmokeCombat {
             var foe = knight(level, pos.offset(4, 0, 0));
             LegacyWorlds.get(level).func_72838_d(foe);
             var mob = spawn(level, pos, c.type());
-            if (c.type() == EntityTypes.SKELETON) mob.setItemSlot(net.minecraft.world.entity.EquipmentSlot.MAINHAND, new ItemStack(Items.BOW));
+            if (c.type() == EntityTypes.SKELETON) mob.setItemSlot(EquipmentSlot.MAINHAND, new ItemStack(Items.BOW));
             mob.setNoAi(false);
             if (c.hurt()) LegacyMobView.of(mob).func_70097_a(DamageSource.func_76358_a(foe), 1F);
             float before = foe.func_110143_aJ();
             for (int i = 0; i < 200 && foe.func_110143_aJ() == before; i++) {
                 mob.tick();
-                for (var arrow : level.getEntitiesOfClass(net.minecraft.world.entity.projectile.arrow.AbstractArrow.class, new net.minecraft.world.phys.AABB(pos).inflate(12))) arrow.tick();
+                for (var arrow : level.getEntitiesOfClass(net.minecraft.world.entity.projectile.arrow.AbstractArrow.class, new AABB(pos).inflate(12))) arrow.tick();
             }
             boolean fought = foe.func_110143_aJ() < before;
             if (fought != c.fights()) bad.add(mob.getType().toShortString() + (c.hurt() ? " hurt" : "") + " fought " + fought + " from " + mob.position().subtract(pos.getX(), pos.getY(), pos.getZ()));
@@ -600,10 +670,10 @@ final class LegacySmokeCombat {
         if (knight(level, at) == null) return "ok (skipped: no Thaumcraft)";
         var bad = new ArrayList<String>();
         var goal = at.offset(6, 0, 0);
-        for (var block : new net.minecraft.world.level.block.Block[] {net.minecraft.world.level.block.Blocks.WATER, net.minecraft.world.level.block.Blocks.FIRE}) {
+        for (var block : new net.minecraft.world.level.block.Block[] {Blocks.WATER, Blocks.FIRE}) {
             var mid = at.offset(3, 0, 0);
             level.setBlock(mid, block.defaultBlockState(), 2);
-            var mob = (legacybridge.v1122.net.minecraft.entity.EntityLiving) knight(level, at);
+            var mob = (EntityLiving) knight(level, at);
             var path = mob.func_70661_as().func_75488_a(goal.getX() + 0.5, goal.getY(), goal.getZ() + 0.5);
             boolean through = path == null, arrived = false;
             for (int i = 0; path != null && i < path.func_75874_d(); i++) {
@@ -612,14 +682,14 @@ final class LegacySmokeCombat {
                 if (n.field_75839_a == goal.getX() && n.field_75838_c == goal.getZ()) arrived = true;
             }
             if (through || !arrived) bad.add(block + ": no path or through it " + through + ", arrived " + arrived);
-            level.setBlock(mid, net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(), 2);
+            level.setBlock(mid, Blocks.AIR.defaultBlockState(), 2);
         }
         var wall = at.offset(3, 0, 0);
-        for (int z = -3; z <= 5; z++) for (int y = 0; y <= 3; y++) level.setBlock(wall.offset(0, y, z), net.minecraft.world.level.block.Blocks.STONE.defaultBlockState(), 2);
-        var door = net.minecraft.world.level.block.Blocks.OAK_DOOR.defaultBlockState().setValue(net.minecraft.world.level.block.DoorBlock.FACING, net.minecraft.core.Direction.EAST);
+        for (int z = -3; z <= 5; z++) for (int y = 0; y <= 3; y++) level.setBlock(wall.offset(0, y, z), Blocks.STONE.defaultBlockState(), 2);
+        var door = Blocks.OAK_DOOR.defaultBlockState().setValue(DoorBlock.FACING, Direction.EAST);
         level.setBlock(wall, door, 2);
-        level.setBlock(wall.above(), door.setValue(net.minecraft.world.level.block.DoorBlock.HALF, net.minecraft.world.level.block.state.properties.DoubleBlockHalf.UPPER), 2);
-        var mob = (legacybridge.v1122.net.minecraft.entity.EntityLiving) knight(level, at);
+        level.setBlock(wall.above(), door.setValue(DoorBlock.HALF, net.minecraft.world.level.block.state.properties.DoubleBlockHalf.UPPER), 2);
+        var mob = (EntityLiving) knight(level, at);
         boolean has = mob.field_70714_bg.field_75782_a.stream().anyMatch(t -> ((legacybridge.v1122.net.minecraft.entity.ai.EntityAITasks.EntityAITaskEntry) t).field_75733_a instanceof legacybridge.v1122.net.minecraft.entity.ai.EntityAIOpenDoor);
         mob.field_70714_bg.field_75782_a.clear(); // only the door goal: its wandering would change the path
         mob.field_70715_bh.field_75782_a.clear();
@@ -629,13 +699,13 @@ final class LegacySmokeCombat {
         boolean opened = false;
         for (int i = 0; i < 200; i++) {
             mob.func_70071_h_();
-            opened |= level.getBlockState(wall).getValue(net.minecraft.world.level.block.DoorBlock.OPEN);
+            opened |= level.getBlockState(wall).getValue(DoorBlock.OPEN);
         }
-        boolean shut = !level.getBlockState(wall).getValue(net.minecraft.world.level.block.DoorBlock.OPEN);
+        boolean shut = !level.getBlockState(wall).getValue(DoorBlock.OPEN);
         if (!has || !opened || !shut || mob.field_70165_t < wall.getX() + 1)
             bad.add("door: knight has the goal " + has + ", opened " + opened + ", shut again " + shut + ", got to x " + (mob.field_70165_t - at.getX()) + " (door at 3)");
         mob.func_70106_y();
-        for (int z = -3; z <= 5; z++) for (int y = 0; y <= 3; y++) level.setBlock(wall.offset(0, y, z), net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(), 2);
+        for (int z = -3; z <= 5; z++) for (int y = 0; y <= 3; y++) level.setBlock(wall.offset(0, y, z), Blocks.AIR.defaultBlockState(), 2);
         return bad.isEmpty() ? "ok" : "FAIL " + bad;
     }
 }

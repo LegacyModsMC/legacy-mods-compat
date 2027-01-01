@@ -1,7 +1,6 @@
 // Started as a GENERATED STUB (tools/stubgen); hand-implemented to 1.12.2 (boxes read from the client jar).
 package legacybridge.v1122.net.minecraft.client.model;
 
-@SuppressWarnings({"all", "unchecked", "rawtypes"})
 public class ModelSlime extends ModelBase {
     public ModelRenderer field_78200_a; // slimeBodies
     public ModelRenderer field_78198_b; // slimeRightEye

@@ -8,6 +8,9 @@ import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.storage.ValueInput;
 import net.minecraft.world.level.storage.ValueOutput;
+import legacybridge.v1122.net.minecraft.nbt.NBTTagCompound;
+import legacybridge.v1122.net.minecraft.tileentity.TileEntity;
+import net.minecraft.world.level.Level;
 
 /**
  * Modern block entity holding one legacy 1.12.2 tile entity (D16). The legacy world (BridgedWorld)
@@ -17,7 +20,7 @@ import net.minecraft.world.level.storage.ValueOutput;
 public final class LegacyBridgeBlockEntity extends BlockEntity {
     static BlockEntityType<LegacyBridgeBlockEntity> TYPE;
 
-    private legacybridge.v1122.net.minecraft.tileentity.TileEntity legacy;
+    private TileEntity legacy;
     private CompoundTag pending; // loaded legacy NBT, waiting for the level
     private CompoundTag lastGood; // what this tile entity last loaded or saved, for when its own save fails
 
@@ -25,7 +28,7 @@ public final class LegacyBridgeBlockEntity extends BlockEntity {
         super(TYPE, pos, state);
     }
 
-    public legacybridge.v1122.net.minecraft.tileentity.TileEntity legacy() { return legacy; }
+    public TileEntity legacy() { return legacy; }
 
     /**
      * Client (D20): the look its 1.12.2 actual state draws with ("model|x|y", LegacyModelFixes.lookOf), asked while
@@ -64,10 +67,10 @@ public final class LegacyBridgeBlockEntity extends BlockEntity {
     }
 
     /** The tile entity a mod's own breakBlock took away (EnderStorage calls removeTileEntity there): 1.12.2 asked for drops before breakBlock, we do after. */
-    private legacybridge.v1122.net.minecraft.tileentity.TileEntity removedLegacy;
-    legacybridge.v1122.net.minecraft.tileentity.TileEntity legacyOrRemoved() { return legacy != null ? legacy : removedLegacy; }
+    private TileEntity removedLegacy;
+    TileEntity legacyOrRemoved() { return legacy != null ? legacy : removedLegacy; }
 
-    void setLegacy(legacybridge.v1122.net.minecraft.tileentity.TileEntity te) {
+    void setLegacy(TileEntity te) {
         if (te == null && legacy != null) removedLegacy = legacy;
         if (te != legacy) lastGood = null;
         legacy = te;
@@ -81,7 +84,7 @@ public final class LegacyBridgeBlockEntity extends BlockEntity {
         CompoundTag tag = pending;
         if (legacy != null) {
             try {
-                tag = lastGood = (CompoundTag) LegacyNbt.toModern(legacy.func_189515_b(new legacybridge.v1122.net.minecraft.nbt.NBTTagCompound()));
+                tag = lastGood = (CompoundTag) LegacyNbt.toModern(legacy.func_189515_b(new NBTTagCompound()));
             } catch (RuntimeException | LinkageError e) { // keep the last good data rather than lose the machine
                 tag = lastGood;
                 LegacyBridgeMod.LOG.error("couldn't save legacy tile entity {} at {}; keeping its previous data", legacy, worldPosition, e);
@@ -120,7 +123,7 @@ public final class LegacyBridgeBlockEntity extends BlockEntity {
      * Server: the saved tile entity comes to life; also as soon as other code asks for it ({@link NeoForgeWorldAccess#tileEntity}). 1.12.2's chunks load
      * with their tile entities; today's onLoad comes ticks later, and a mod asking for a neighbour in between was told there is none.
      */
-    legacybridge.v1122.net.minecraft.tileentity.TileEntity wake() {
+    TileEntity wake() {
         // shortcut: a line of pipes that each look at the next while loading wakes 32 deep, the rest at their own onLoad
         if (pending == null || legacy != null || waking || wakes >= 32 || !(level instanceof ServerLevel sl)) return legacy;
         waking = true; // its own reading may ask for this very spot
@@ -130,7 +133,7 @@ public final class LegacyBridgeBlockEntity extends BlockEntity {
     }
     private void wake(ServerLevel sl) {
         var world = LegacyWorlds.get(sl);
-        var te = legacybridge.v1122.net.minecraft.tileentity.TileEntity.func_190200_a(world, (legacybridge.v1122.net.minecraft.nbt.NBTTagCompound) LegacyNbt.toLegacy(pending));
+        var te = TileEntity.func_190200_a(world, (NBTTagCompound) LegacyNbt.toLegacy(pending));
         if (te == null) return; // logged; the data stays in `pending` and is saved again, so nothing is lost
         legacy = te;
         lastGood = pending;
@@ -171,32 +174,32 @@ public final class LegacyBridgeBlockEntity extends BlockEntity {
         if (legacy == null) in.read("legacy", CompoundTag.CODEC).ifPresent(this::clientUpdate); // the block is new here: makes the tile entity
         var packet = in.read("legacyPacket", CompoundTag.CODEC);
         if (packet.isPresent() && legacy != null && level != null && level.isClientSide()) {
-            try { legacy.onDataPacket(null, new legacybridge.v1122.net.minecraft.network.play.server.SPacketUpdateTileEntity(legacy.func_174877_v(), 0, (legacybridge.v1122.net.minecraft.nbt.NBTTagCompound) LegacyNbt.toLegacy(packet.get()))); }
+            try { legacy.onDataPacket(null, new legacybridge.v1122.net.minecraft.network.play.server.SPacketUpdateTileEntity(legacy.func_174877_v(), 0, (NBTTagCompound) LegacyNbt.toLegacy(packet.get()))); }
             catch (RuntimeException | LinkageError e) { if (PACKET_FAILED.add(legacy.getClass().getName())) LegacyBridgeMod.LOG.warn("legacy onDataPacket of {} failed (logged once per class)", legacy.getClass().getName(), e); }
             redrawLater(level, worldPosition);
         }
     }
 
     // client: redraws after the mod has filled in a tile entity it installed (LegacyNetwork.Client.tick)
-    private static final java.util.Set<net.minecraft.core.BlockPos> REDRAW = new java.util.HashSet<>();
-    static synchronized void redrawLater(net.minecraft.world.level.Level level, net.minecraft.core.BlockPos pos) { REDRAW.add(pos.immutable()); }
-    static void redrawNow(net.minecraft.world.level.Level level) {
-        java.util.List<net.minecraft.core.BlockPos> todo;
+    private static final java.util.Set<BlockPos> REDRAW = new java.util.HashSet<>();
+    static synchronized void redrawLater(Level level, BlockPos pos) { REDRAW.add(pos.immutable()); }
+    static void redrawNow(Level level) {
+        java.util.List<BlockPos> todo;
         synchronized (LegacyBridgeBlockEntity.class) { if (REDRAW.isEmpty()) return; todo = new java.util.ArrayList<>(REDRAW); REDRAW.clear(); }
         for (var p : todo) { var s = level.getBlockState(p); level.sendBlockUpdated(p, s, s, 3); LegacyBridgeBlock.refreshLight(level, p); }
     }
 
     // client: tile entities the mod installed where no block entity was yet (see NeoForgeWorldAccess.setTileEntity)
-    private static final java.util.Map<net.minecraft.world.level.Level, java.util.Map<net.minecraft.core.BlockPos, legacybridge.v1122.net.minecraft.tileentity.TileEntity>> PENDING = new java.util.WeakHashMap<>();
-    static synchronized void hold(net.minecraft.world.level.Level level, net.minecraft.core.BlockPos pos, legacybridge.v1122.net.minecraft.tileentity.TileEntity te) {
+    private static final java.util.Map<Level, java.util.Map<BlockPos, TileEntity>> PENDING = new java.util.WeakHashMap<>();
+    static synchronized void hold(Level level, BlockPos pos, TileEntity te) {
         PENDING.computeIfAbsent(level, l -> new java.util.HashMap<>()).put(pos.immutable(), te);
     }
-    static synchronized void unloaded(net.minecraft.world.level.Level level) { PENDING.remove(level); } // the tile entities hold their world
-    static synchronized legacybridge.v1122.net.minecraft.tileentity.TileEntity pendingAt(net.minecraft.world.level.Level level, net.minecraft.core.BlockPos pos) {
+    static synchronized void unloaded(Level level) { PENDING.remove(level); } // the tile entities hold their world
+    static synchronized TileEntity pendingAt(Level level, BlockPos pos) {
         var m = PENDING.get(level);
         return m == null ? null : m.get(pos);
     }
-    private static synchronized legacybridge.v1122.net.minecraft.tileentity.TileEntity takePending(net.minecraft.world.level.Level level, net.minecraft.core.BlockPos pos) {
+    private static synchronized TileEntity takePending(Level level, BlockPos pos) {
         var m = PENDING.get(level);
         return m == null ? null : m.remove(pos);
     }
@@ -204,7 +207,7 @@ public final class LegacyBridgeBlockEntity extends BlockEntity {
     /** 1.12.2 client: the first update makes the tile entity, later ones go to handleUpdateTag. */
     private void clientUpdate(CompoundTag tag) {
         if (level == null || !level.isClientSide()) return;
-        var nbt = (legacybridge.v1122.net.minecraft.nbt.NBTTagCompound) LegacyNbt.toLegacy(tag);
+        var nbt = (NBTTagCompound) LegacyNbt.toLegacy(tag);
         try {
             if (legacy == null) legacy = takePending(level, worldPosition);
             if (legacy == null) {
@@ -233,7 +236,7 @@ public final class LegacyBridgeBlockEntity extends BlockEntity {
      * cache here and tell the clients: without it a Land Mark volume taken by a quarry kept its lasers).
      */
     @Override
-    public void preRemoveSideEffects(net.minecraft.core.BlockPos pos, BlockState state) {
+    public void preRemoveSideEffects(BlockPos pos, BlockState state) {
         super.preRemoveSideEffects(pos, state);
         if (!(level instanceof ServerLevel sl) || !(state.getBlock() instanceof LegacyBridgeBlock b)) return;
         try {

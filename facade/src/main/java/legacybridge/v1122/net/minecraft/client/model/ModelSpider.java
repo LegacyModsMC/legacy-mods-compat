@@ -3,7 +3,6 @@ package legacybridge.v1122.net.minecraft.client.model;
 
 import legacybridge.v1122.net.minecraft.entity.Entity;
 
-@SuppressWarnings({"all", "unchecked", "rawtypes"})
 public class ModelSpider extends ModelBase {
     public ModelRenderer field_78209_a = part(32, 4, -4, -4, -8, 8, 8, 8, 0, -3);  // spiderHead
     public ModelRenderer field_78207_b = part(0, 0, -3, -3, -3, 6, 6, 6, 0, 0);    // spiderNeck

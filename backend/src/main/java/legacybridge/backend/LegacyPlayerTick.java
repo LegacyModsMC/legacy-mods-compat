@@ -6,6 +6,16 @@ import legacybridge.v1122.net.minecraftforge.fml.common.gameevent.TickEvent;
 import legacybridge.v1122.net.minecraftforge.fml.relauncher.Side;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.phys.Vec3;
+import java.util.ArrayList;
+import legacybridge.v1122.net.minecraft.entity.Entity;
+import legacybridge.v1122.net.minecraft.item.ItemStack;
+import net.minecraft.client.Minecraft;
+import net.minecraft.resources.Identifier;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.world.entity.ai.attributes.AttributeModifier;
+import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.phys.BlockHitResult;
 
 /**
  * 1.12.2's player tick (D20 player motion): Forge's PlayerTickEvent on both sides, and the player's motion and fall
@@ -18,11 +28,11 @@ final class LegacyPlayerTick {
     /** Server thread: a client's packet is being handled, so what it says isn't to be trusted. */
     static boolean fromClient;
 
-    static final net.minecraft.world.entity.EquipmentSlot[] WORN = {net.minecraft.world.entity.EquipmentSlot.FEET, net.minecraft.world.entity.EquipmentSlot.LEGS, net.minecraft.world.entity.EquipmentSlot.CHEST, net.minecraft.world.entity.EquipmentSlot.HEAD};
+    static final EquipmentSlot[] WORN = {EquipmentSlot.FEET, EquipmentSlot.LEGS, EquipmentSlot.CHEST, EquipmentSlot.HEAD};
 
     /** Server: also what tick handlers did to the worn and held stacks goes back (IC2's jetpack handler counts down a worn item's timer). */
     static void onServer(Player p, boolean start) {
-        if (!(p instanceof net.minecraft.server.level.ServerPlayer sp)) return;
+        if (!(p instanceof ServerPlayer sp)) return;
         var lp = LegacyMenus.player(sp);
         // in a fast fall mods take items from anywhere in the inventory (the Aether's parachute): the whole of it then goes there and back
         if (sp.getKnownMovement().y < -1) {
@@ -31,7 +41,7 @@ final class LegacyPlayerTick {
             return;
         }
         var inv = lp.field_71071_by;
-        var before = new legacybridge.v1122.net.minecraft.item.ItemStack[6];
+        var before = new ItemStack[6];
         for (int i = 0; i < 4; i++) before[i] = stack(inv.field_70460_b.get(i)).func_77946_l();
         before[4] = stack(inv.field_70462_a.get(inv.field_70461_c)).func_77946_l();
         before[5] = stack(inv.field_184439_c.get(0)).func_77946_l();
@@ -46,17 +56,17 @@ final class LegacyPlayerTick {
         if (!start && lp.field_71135_a.legacyBridgeTakeFlightReset() && sp.connection != null) sp.connection.resetFlyingTicks();
     }
 
-    private static final net.minecraft.resources.Identifier REACH = net.minecraft.resources.Identifier.fromNamespaceAndPath("legacybridge", "legacy_reach");
+    private static final Identifier REACH = Identifier.fromNamespaceAndPath("legacybridge", "legacy_reach");
 
     /** What a mod added to Forge 1.12.2's reach attribute (default 5) goes onto today's block and entity reach. */
-    private static void reach(net.minecraft.server.level.ServerPlayer sp, EntityPlayer lp) {
+    private static void reach(ServerPlayer sp, EntityPlayer lp) {
         double extra = lp.func_110148_a(EntityPlayer.REACH_DISTANCE).func_111126_e() - 5.0;
-        for (var attribute : java.util.List.of(net.minecraft.world.entity.ai.attributes.Attributes.BLOCK_INTERACTION_RANGE, net.minecraft.world.entity.ai.attributes.Attributes.ENTITY_INTERACTION_RANGE)) {
+        for (var attribute : java.util.List.of(Attributes.BLOCK_INTERACTION_RANGE, Attributes.ENTITY_INTERACTION_RANGE)) {
             var a = sp.getAttribute(attribute);
             var old = a.getModifier(REACH);
             if (extra == 0 ? old == null : old != null && old.amount() == extra) continue;
             if (extra == 0) a.removeModifier(REACH);
-            else a.addOrUpdateTransientModifier(new net.minecraft.world.entity.ai.attributes.AttributeModifier(REACH, extra, net.minecraft.world.entity.ai.attributes.AttributeModifier.Operation.ADD_VALUE));
+            else a.addOrUpdateTransientModifier(new AttributeModifier(REACH, extra, AttributeModifier.Operation.ADD_VALUE));
         }
     }
 
@@ -65,12 +75,12 @@ final class LegacyPlayerTick {
      * the players' worn and held stacks goes back to the real items, as after a tick handler.
      */
     static void withWriteBack(net.minecraft.server.MinecraftServer server, Runnable task) {
-        var players = new java.util.ArrayList<>(server.getPlayerList().getPlayers());
-        var snaps = new java.util.ArrayList<legacybridge.v1122.net.minecraft.item.ItemStack[]>();
-        var cursors = new java.util.ArrayList<Runnable>();
+        var players = new ArrayList<>(server.getPlayerList().getPlayers());
+        var snaps = new ArrayList<ItemStack[]>();
+        var cursors = new ArrayList<Runnable>();
         for (var sp : players) {
             var inv = LegacyMenus.player(sp).field_71071_by;
-            var b = new legacybridge.v1122.net.minecraft.item.ItemStack[6];
+            var b = new ItemStack[6];
             for (int i = 0; i < 4; i++) b[i] = stack(inv.field_70460_b.get(i)).func_77946_l();
             b[4] = stack(inv.field_70462_a.get(inv.field_70461_c)).func_77946_l();
             b[5] = stack(inv.field_184439_c.get(0)).func_77946_l();
@@ -94,9 +104,9 @@ final class LegacyPlayerTick {
         }
     }
 
-    private static legacybridge.v1122.net.minecraft.item.ItemStack stack(Object o) { return (legacybridge.v1122.net.minecraft.item.ItemStack) o; }
+    private static ItemStack stack(Object o) { return (ItemStack) o; }
 
-    static void back(net.minecraft.world.item.ItemStack modern, legacybridge.v1122.net.minecraft.item.ItemStack before, legacybridge.v1122.net.minecraft.item.ItemStack after) {
+    static void back(net.minecraft.world.item.ItemStack modern, ItemStack before, ItemStack after) {
         if (!modern.isEmpty() && !before.func_190926_b()) LegacyBridgeItem.writeBack(modern, before, after);
     }
 
@@ -104,7 +114,7 @@ final class LegacyPlayerTick {
     static void tick(Player p, EntityPlayer lp, Side side, boolean start, boolean armour) {
         Vec3 m = p.getDeltaMovement();
         // the server doesn't move players: for a fast fall it gets the motion the client has after that step (the Aether opens a parachute below -2)
-        if (side == Side.SERVER && p instanceof net.minecraft.server.level.ServerPlayer sp && !sp.onGround() && sp.getKnownMovement().y < -1)
+        if (side == Side.SERVER && p instanceof ServerPlayer sp && !sp.onGround() && sp.getKnownMovement().y < -1)
             m = new Vec3(m.x, (sp.getKnownMovement().y - 0.08) * 0.98, m.z);
         float fall = (float) p.fallDistance;
         in(p, lp, m, fall);
@@ -114,7 +124,7 @@ final class LegacyPlayerTick {
             // 1.12.2's EntityLivingBase.onUpdate posted LivingUpdateEvent each tick, after PlayerTickEvent START (the Aether runs its player logic from it)
             if (start) ForgeHooks.legacyBridgePost(new legacybridge.v1122.net.minecraftforge.event.entity.living.LivingEvent.LivingUpdateEvent(lp));
             if (start && side == Side.CLIENT) Client.tickOwn(lp);
-            if (armour) for (var slot : new net.minecraft.world.entity.EquipmentSlot[] {net.minecraft.world.entity.EquipmentSlot.FEET, net.minecraft.world.entity.EquipmentSlot.LEGS, net.minecraft.world.entity.EquipmentSlot.CHEST, net.minecraft.world.entity.EquipmentSlot.HEAD}) {
+            if (armour) for (var slot : new EquipmentSlot[] {EquipmentSlot.FEET, EquipmentSlot.LEGS, EquipmentSlot.CHEST, EquipmentSlot.HEAD}) {
                 var stack = p.getItemBySlot(slot);
                 if (stack.getItem() instanceof LegacyBridgeItem item) item.clientArmorTick(stack, lp.field_70170_p, lp);
             }
@@ -142,21 +152,21 @@ final class LegacyPlayerTick {
 
     /** On a legacy mount the client's held key counts, not the flag the mount clears every tick (1.12.2 got it anew with each input packet). */
     static boolean sneaking(Player p) {
-        return p instanceof net.minecraft.server.level.ServerPlayer sp && sp.getVehicle() instanceof LegacyBridgeEntity ? sp.getLastClientInput().shift() : p.isShiftKeyDown();
+        return p instanceof ServerPlayer sp && sp.getVehicle() instanceof LegacyBridgeEntity ? sp.getLastClientInput().shift() : p.isShiftKeyDown();
     }
 
-    private static final net.minecraft.resources.Identifier STEP = net.minecraft.resources.Identifier.fromNamespaceAndPath("legacybridge", "step_height");
+    private static final Identifier STEP = Identifier.fromNamespaceAndPath("legacybridge", "step_height");
 
     /** What legacy code changed goes back to the modern player. */
     static void out(Player p, EntityPlayer lp, Vec3 m, float fall, boolean client) {
         if (lp.field_70143_R != fall) p.fallDistance = lp.field_70143_R;
         if (lp.field_70122_E && !p.onGround()) p.setOnGround(true); // stood on by legacy code (ProjectE's gem helmet walks on water): jumping works from there
         if (lp.field_70138_W != p.maxUpStep()) { // 1.12.2's stepHeight field is today's step height attribute (ProjectE's gem boots: step assist)
-            var a = p.getAttribute(net.minecraft.world.entity.ai.attributes.Attributes.STEP_HEIGHT);
+            var a = p.getAttribute(Attributes.STEP_HEIGHT);
             if (a != null) {
                 a.removeModifier(STEP);
                 double add = lp.field_70138_W - a.getValue();
-                if (add != 0) a.addTransientModifier(new net.minecraft.world.entity.ai.attributes.AttributeModifier(STEP, add, net.minecraft.world.entity.ai.attributes.AttributeModifier.Operation.ADD_VALUE));
+                if (add != 0) a.addTransientModifier(new AttributeModifier(STEP, add, AttributeModifier.Operation.ADD_VALUE));
             }
         }
         boolean moved = lp.field_70159_w != m.x || lp.field_70181_x != m.y || lp.field_70179_y != m.z;
@@ -172,7 +182,7 @@ final class LegacyPlayerTick {
         /** Forge 1.12.2's InputUpdateEvent: how the Aether hears the jump key (gravitite jump, mounts).
          *  shortcut: what a mod writes back into the input is ignored; send it back if a mod steers the player that way. */
         static void input(net.neoforged.neoforge.client.event.MovementInputUpdateEvent e) {
-            if (e.getEntity() != net.minecraft.client.Minecraft.getInstance().player) return;
+            if (e.getEntity() != Minecraft.getInstance().player) return;
             var lp = legacybridge.v1122.net.minecraft.client.Minecraft.func_71410_x().field_71439_g;
             if (lp == null || lp.field_70170_p == null) return;
             if (lp.field_71158_b == null) lp.field_71158_b = new legacybridge.v1122.net.minecraft.util.MovementInput();
@@ -185,9 +195,9 @@ final class LegacyPlayerTick {
             catch (RuntimeException | LinkageError t) { LegacyBridgeMod.LOG.error("legacy input event failed", t); }
         }
 
-        static void activate(Player p, LegacyBridgeBlock block, net.minecraft.world.level.block.state.BlockState state, net.minecraft.core.BlockPos pos, net.minecraft.world.phys.BlockHitResult hit) {
+        static void activate(Player p, LegacyBridgeBlock block, net.minecraft.world.level.block.state.BlockState state, net.minecraft.core.BlockPos pos, BlockHitResult hit) {
             var lp = legacybridge.v1122.net.minecraft.client.Minecraft.func_71410_x().field_71439_g;
-            if (p != net.minecraft.client.Minecraft.getInstance().player || lp == null || lp.field_70170_p == null) return;
+            if (p != Minecraft.getInstance().player || lp == null || lp.field_70170_p == null) return;
             var at = hit.getLocation();
             look(p, lp);
             try {
@@ -199,44 +209,44 @@ final class LegacyPlayerTick {
         }
 
         /** 1.12.2's player turned with the mouse; the copy is per tick, so a click takes the view as it is now (mods trace their own ray). */
-        static void look(Player p, legacybridge.v1122.net.minecraft.entity.player.EntityPlayer lp) {
+        static void look(Player p, EntityPlayer lp) {
             lp.field_70177_z = p.getYRot(); lp.field_70125_A = p.getXRot();
         }
 
         /** The client's own player as mods see it, looking where it looks now; null for anyone else. */
-        static legacybridge.v1122.net.minecraft.entity.player.EntityPlayer looking(Player p) {
+        static EntityPlayer looking(Player p) {
             var lp = legacybridge.v1122.net.minecraft.client.Minecraft.func_71410_x().field_71439_g;
-            if (p != net.minecraft.client.Minecraft.getInstance().player || lp == null || lp.field_70170_p == null) return null;
+            if (p != Minecraft.getInstance().player || lp == null || lp.field_70170_p == null) return null;
             look(p, lp);
             return lp;
         }
 
         /** Entities mods spawned on this client only: never drawn, ticked with the player. shortcut: capped at 64 */
-        private static final java.util.List<legacybridge.v1122.net.minecraft.entity.Entity> OWN = new java.util.ArrayList<>();
+        private static final java.util.List<Entity> OWN = new ArrayList<>();
 
-        static void own(legacybridge.v1122.net.minecraft.entity.Entity e) { if (OWN.size() < 64) OWN.add(e); }
+        static void own(Entity e) { if (OWN.size() < 64) OWN.add(e); }
 
         /**
          * What the client itself spawned stands in for the server's picture of the same thing beside it: only it knows what it was made with
          * (the Aether's parachute is golden only there). shortcut: other players see the server's, so a golden parachute looks white to them.
          */
-        static legacybridge.v1122.net.minecraft.entity.Entity ownNear(legacybridge.v1122.net.minecraft.entity.Entity e) {
+        static Entity ownNear(Entity e) {
             for (var own : OWN) if (own.getClass() == e.getClass() && !own.field_70128_L && own.field_70170_p == e.field_70170_p && own.func_70068_e(e) < 16) return own;
             return e;
         }
 
         static void tickOwn(EntityPlayer lp) {
-            for (var e : new java.util.ArrayList<>(OWN)) {
+            for (var e : new ArrayList<>(OWN)) {
                 if (e.field_70170_p != lp.field_70170_p || e.field_70128_L) { OWN.remove(e); continue; }
                 try { e.func_70071_h_(); }
                 catch (RuntimeException | LinkageError ex) { OWN.remove(e); LegacyBridgeMod.LOG.error("client-side legacy entity {} failed to tick; dropped", e, ex); }
             }
         }
 
-        private static net.minecraft.client.Minecraft mc() { return net.minecraft.client.Minecraft.getInstance(); }
+        private static Minecraft mc() { return Minecraft.getInstance(); }
 
         static void tick(Player p, boolean start) {
-            if (p != net.minecraft.client.Minecraft.getInstance().player) return;
+            if (p != Minecraft.getInstance().player) return;
             var lp = legacybridge.v1122.net.minecraft.client.Minecraft.func_71410_x().field_71439_g;
             if (lp == null || lp.field_70170_p == null) return; // no legacy client world yet
             // the previous tick's position, as 1.12.2 keeps it: without it the lasers/TESRs interpolate from a stale spot and jump with every frame's partial tick
@@ -249,9 +259,9 @@ final class LegacyPlayerTick {
             lp.func_110149_m(p.getAbsorptionAmount()); // golden-apple hearts in Mantle's heart bar
             if (mc().gameMode != null) { // what 1.12.2's PlayerControllerMP told of the block being mined (Tinkers' extra cracks)
                 var pc = legacybridge.v1122.net.minecraft.client.Minecraft.func_71410_x().field_71442_b;
-                pc.field_78778_j = mc().gameMode.isDestroying() && mc().hitResult instanceof net.minecraft.world.phys.BlockHitResult;
+                pc.field_78778_j = mc().gameMode.isDestroying() && mc().hitResult instanceof BlockHitResult;
                 if (pc.field_78778_j) {
-                    var at = ((net.minecraft.world.phys.BlockHitResult) mc().hitResult).getBlockPos();
+                    var at = ((BlockHitResult) mc().hitResult).getBlockPos();
                     pc.field_178895_c = new legacybridge.v1122.net.minecraft.util.math.BlockPos(at.getX(), at.getY(), at.getZ());
                 }
                 pc.field_78770_f = pc.field_78778_j ? (mc().gameMode.getDestroyStage() + 1) / 10F : 0F;
@@ -263,7 +273,7 @@ final class LegacyPlayerTick {
             lp.field_71075_bZ.field_75098_d = p.getAbilities().instabuild; // capabilities.isCreativeMode (the Aether's creative inventory button)
             // a fast fall: mods search the whole inventory on the client too (the Aether's parachute). shortcut: only then, the rest of the time it holds what is worn and held
             if (start && p.getDeltaMovement().y < -1.5) LegacyMenus.carrying(p, lp);
-            var mc = net.minecraft.client.Minecraft.getInstance(); // inGameHasFocus: Baubles' key only opens its window when true
+            var mc = Minecraft.getInstance(); // inGameHasFocus: Baubles' key only opens its window when true
             legacybridge.v1122.net.minecraft.client.Minecraft.func_71410_x().field_71415_G = mc.gui.screen() == null; // shortcut: ignores OS window focus (pause-on-lost-focus opens a screen anyway)
             LegacyPlayerTick.tick(p, lp, Side.CLIENT, start, start);
             if (!start) { // 1.12.2 ticked the inventory on the client too (IC2's drill and chainsaw start and stop their sounds there)

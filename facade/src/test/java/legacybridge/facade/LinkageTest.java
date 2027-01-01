@@ -16,6 +16,7 @@ import java.util.zip.ZipFile;
 
 import static org.junit.jupiter.api.Assertions.*;
 import static org.junit.jupiter.api.Assumptions.assumeTrue;
+import org.objectweb.asm.Type;
 
 /**
  * The key Tier 2 evidence: relocates every class of the real target jars (read in place) and
@@ -291,8 +292,8 @@ class LinkageTest {
         // an event listener class is read by reflection when it registers: one unknown type in any method's signature fails the whole class (Portal Gun's client, 17 Dec)
         if (cn.methods.stream().anyMatch(m -> m.visibleAnnotations != null && m.visibleAnnotations.stream().anyMatch(an -> an.desc.endsWith("/SubscribeEvent;"))))
             for (MethodNode m : cn.methods) {
-                for (var t : org.objectweb.asm.Type.getArgumentTypes(m.desc)) checkClassRef(cn, t.getDescriptor());
-                checkClassRef(cn, org.objectweb.asm.Type.getReturnType(m.desc).getDescriptor());
+                for (var t : Type.getArgumentTypes(m.desc)) checkClassRef(cn, t.getDescriptor());
+                checkClassRef(cn, Type.getReturnType(m.desc).getDescriptor());
             }
 
         for (MethodNode m : cn.methods) {
@@ -304,7 +305,7 @@ class LinkageTest {
                     case FieldInsnNode fi -> checkFieldRef(cn, fi.owner, fi.name, fi.desc,
                             fi.getOpcode() == Opcodes.GETSTATIC || fi.getOpcode() == Opcodes.PUTSTATIC);
                     case TypeInsnNode ti -> checkClassRef(cn, ti.desc);
-                    case LdcInsnNode ldc when ldc.cst instanceof org.objectweb.asm.Type t && t.getSort() == org.objectweb.asm.Type.OBJECT -> checkClassRef(cn, t.getInternalName());
+                    case LdcInsnNode ldc when ldc.cst instanceof Type t && t.getSort() == Type.OBJECT -> checkClassRef(cn, t.getInternalName());
                     case InvokeDynamicInsnNode id -> {
                         for (Object arg : id.bsmArgs)
                             if (arg instanceof Handle h) {

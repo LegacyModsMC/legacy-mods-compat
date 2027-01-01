@@ -4,7 +4,6 @@ import legacybridge.v1122.net.minecraft.item.ItemStack;
 import legacybridge.v1122.net.minecraftforge.items.IItemHandlerModifiable;
 
 /** Forge 1.12.2's CombinedInvWrapper: several handlers as one list of slots, in order. */
-@SuppressWarnings({"all", "unchecked", "rawtypes"})
 public class CombinedInvWrapper implements IItemHandlerModifiable {
     public IItemHandlerModifiable[] itemHandler;
     protected int[] baseIndex;

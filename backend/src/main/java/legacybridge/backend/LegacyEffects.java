@@ -10,6 +10,7 @@ import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
 import net.neoforged.neoforge.registries.RegisterEvent;
+import legacybridge.v1122.net.minecraft.potion.Potion;
 
 /**
  * D20 effects: a mod's own 1.12.2 Potion is a modern status effect that runs the mod's performEffect/isReady;
@@ -20,8 +21,8 @@ final class LegacyEffects {
 
     /** The modern effect standing for a mod's Potion. */
     static final class Effect extends MobEffect {
-        private final legacybridge.v1122.net.minecraft.potion.Potion legacy;
-        Effect(legacybridge.v1122.net.minecraft.potion.Potion legacy) {
+        private final Potion legacy;
+        Effect(Potion legacy) {
             super(legacy.func_76398_f() ? MobEffectCategory.HARMFUL : MobEffectCategory.BENEFICIAL, legacy.func_76401_j());
             this.legacy = legacy;
             legacy.field_111188_I.forEach((attribute, m) -> { // what it does to speed, health...: Tinkers' piggyback pack slows its carrier
@@ -44,7 +45,7 @@ final class LegacyEffects {
 
     @SuppressWarnings("unchecked")
     static void register(RegisterEvent event) {
-        var reg = (legacybridge.facade.registry.LegacyRegistry<legacybridge.v1122.net.minecraft.potion.Potion>) legacybridge.v1122.net.minecraftforge.fml.common.registry.ForgeRegistries.POTIONS;
+        var reg = (legacybridge.facade.registry.LegacyRegistry<Potion>) legacybridge.v1122.net.minecraftforge.fml.common.registry.ForgeRegistries.POTIONS;
         int n = 0;
         for (var e : reg.freeze("modern effect registration").entrySet()) {
             if (e.getKey().func_110624_b().equals("minecraft")) continue;
@@ -66,7 +67,7 @@ final class LegacyEffects {
             if (!(b.legacy() instanceof legacybridge.v1122.net.minecraft.entity.EntityLivingBase mob) || dist >= 16) continue;
             double scale = 1 - Math.sqrt(dist) / 4;
             for (var e : contents.getAllEffects()) {
-                var potion = (legacybridge.v1122.net.minecraft.potion.Potion) legacybridge.v1122.net.minecraft.potion.Potion.field_188414_b.func_82594_a(new legacybridge.v1122.net.minecraft.util.ResourceLocation(e.getEffect().unwrapKey().orElseThrow().identifier().toString()));
+                var potion = (Potion) Potion.field_188414_b.func_82594_a(new legacybridge.v1122.net.minecraft.util.ResourceLocation(e.getEffect().unwrapKey().orElseThrow().identifier().toString()));
                 if (potion == null) continue; // newer than 1.12.2
                 int duration = e.mapDuration(d -> (int) (scale * d * item.getOrDefault(net.minecraft.core.component.DataComponents.POTION_DURATION_SCALE, 1F) + 0.5));
                 if (e.getEffect().value().isInstantaneous()) potion.legacyBridgeInstant(mob, e.getAmplifier(), scale);
@@ -75,7 +76,7 @@ final class LegacyEffects {
         }
     }
 
-    static void add(net.minecraft.world.entity.LivingEntity p, String effect, int duration, int amplifier, boolean ambient, boolean particles) {
+    static void add(LivingEntity p, String effect, int duration, int amplifier, boolean ambient, boolean particles) {
         var id = Identifier.tryParse(effect);
         var holder = id == null ? null : BuiltInRegistries.MOB_EFFECT.get(id).orElse(null);
         if (holder == null) { LegacyBridgeMod.LOG.debug("legacy effect {} has no modern effect", effect); return; }

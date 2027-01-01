@@ -1,8 +1,5 @@
-// GENERATED STUB by tools/stubgen from the 1.12.2 API surface used by the target mods.
-// Edit freely: stubgen never overwrites an existing file. Unimplemented members call Stub.hit(...).
 package legacybridge.v1122.net.minecraftforge.common;
 
-@SuppressWarnings({"all", "unchecked", "rawtypes"})
 /** Forge's shearable blocks and mobs. The defaults serve 1.12.2's vanilla ones (leaves, tall grass, vines, dead bushes; sheep, mooshrooms, snow golems): mods implement both. */
 public interface IShearable {
     default boolean isShearable(legacybridge.v1122.net.minecraft.item.ItemStack p0, legacybridge.v1122.net.minecraft.world.IBlockAccess p1, legacybridge.v1122.net.minecraft.util.math.BlockPos p2) {

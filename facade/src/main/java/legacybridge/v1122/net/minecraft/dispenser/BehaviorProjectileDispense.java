@@ -1,12 +1,11 @@
-// GENERATED STUB by tools/stubgen from the 1.12.2 API surface used by the target mods.
-// Edit freely: stubgen never overwrites an existing file. Unimplemented members call Stub.hit(...).
 package legacybridge.v1122.net.minecraft.dispenser;
 
-@SuppressWarnings({"all", "unchecked", "rawtypes"})
-public abstract class BehaviorProjectileDispense extends legacybridge.v1122.net.minecraft.dispenser.BehaviorDefaultDispenseItem {
+import legacybridge.v1122.net.minecraft.item.ItemStack;
+
+public abstract class BehaviorProjectileDispense extends BehaviorDefaultDispenseItem {
     public BehaviorProjectileDispense() {}
     /** dispenseStack: the mod's projectile, shot out of the front (IC2's dynamite) */
-    @Override public legacybridge.v1122.net.minecraft.item.ItemStack func_82487_b(IBlockSource source, legacybridge.v1122.net.minecraft.item.ItemStack stack) {
+    @Override public ItemStack func_82487_b(IBlockSource source, ItemStack stack) {
         var world = source.func_82618_k();
         var pos = legacybridge.v1122.net.minecraft.block.BlockDispenser.func_149939_a(source);
         var facing = legacybridge.facade.world.LegacyBlockSource.facing(source);
@@ -18,7 +17,7 @@ public abstract class BehaviorProjectileDispense extends legacybridge.v1122.net.
         return stack;
     }
     /** getProjectileEntity: the mod's */
-    protected abstract legacybridge.v1122.net.minecraft.entity.IProjectile func_82499_a(legacybridge.v1122.net.minecraft.world.World world, IPosition pos, legacybridge.v1122.net.minecraft.item.ItemStack stack);
+    protected abstract legacybridge.v1122.net.minecraft.entity.IProjectile func_82499_a(legacybridge.v1122.net.minecraft.world.World world, IPosition pos, ItemStack stack);
     /** getProjectileInaccuracy */
     protected float func_82498_a() { return 6.0F; }
     /** getProjectileVelocity */

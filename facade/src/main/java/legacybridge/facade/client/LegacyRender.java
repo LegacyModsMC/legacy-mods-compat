@@ -1,6 +1,8 @@
 package legacybridge.facade.client;
 
 import legacybridge.facade.backend.Backend;
+import java.util.Map;
+import java.util.concurrent.ConcurrentHashMap;
 
 /**
  * The 1.12.2 immediate-mode drawing state a legacy window uses (D17): the bound texture, the
@@ -22,7 +24,7 @@ public final class LegacyRender {
     // ---- raw GL textures (1.12.2 mods that upload their own pixels: IC2's GlTexture): each generated id becomes a modern
     // dynamic texture named legacybridge:dynamic/gl_<id> when its pixels arrive; binding the id draws with it
     private static final java.util.concurrent.atomic.AtomicInteger NEXT_GL = new java.util.concurrent.atomic.AtomicInteger(1 << 20);
-    private static final java.util.Map<Integer, String> GL_TEXTURES = new java.util.concurrent.ConcurrentHashMap<>();
+    private static final Map<Integer, String> GL_TEXTURES = new ConcurrentHashMap<>();
     private static int boundGl;
 
     public static int genTexture() { return NEXT_GL.getAndIncrement(); }
@@ -42,8 +44,8 @@ public final class LegacyRender {
         if (name != null) texture = name;
     }
 
-    private static final java.util.Map<Integer, int[]> PIXELS = new java.util.concurrent.ConcurrentHashMap<>();
-    private static final java.util.Map<Integer, Integer> WIDTHS = new java.util.concurrent.ConcurrentHashMap<>();
+    private static final Map<Integer, int[]> PIXELS = new ConcurrentHashMap<>();
+    private static final Map<Integer, Integer> WIDTHS = new ConcurrentHashMap<>();
 
     /** TextureUtil.allocateTexture: an empty (clear) texture of this id, filled by updateRegion. */
     public static void allocate(int id, int width, int height) {

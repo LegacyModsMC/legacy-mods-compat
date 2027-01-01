@@ -13,6 +13,8 @@ import net.neoforged.neoforge.transfer.transaction.Transaction;
 
 import java.util.Map;
 import java.util.WeakHashMap;
+import legacybridge.v1122.net.minecraft.item.ItemStack;
+import legacybridge.v1122.net.minecraft.util.EnumFacing;
 
 /**
  * A modern block entity with an item inventory (a vanilla chest, a modern mod's machine) as legacy code sees it: a
@@ -55,14 +57,14 @@ final class LegacyModernInventory extends legacybridge.v1122.net.minecraft.tilee
         return level.getCapability(Capabilities.Energy.BLOCK, pos, side);
     }
 
-    private static Direction side(legacybridge.v1122.net.minecraft.util.EnumFacing face) { return face == null ? null : Direction.values()[face.ordinal()]; }
+    private static Direction side(EnumFacing face) { return face == null ? null : Direction.values()[face.ordinal()]; }
 
-    @Override public boolean hasCapability(legacybridge.v1122.net.minecraftforge.common.capabilities.Capability cap, legacybridge.v1122.net.minecraft.util.EnumFacing face) {
+    @Override public boolean hasCapability(legacybridge.v1122.net.minecraftforge.common.capabilities.Capability cap, EnumFacing face) {
         if (cap == legacybridge.v1122.net.minecraftforge.energy.CapabilityEnergy.ENERGY) return energy(level, pos, side(face)) != null;
         return cap == CapabilityItemHandler.ITEM_HANDLER_CAPABILITY && handler(level, pos, side(face)) != null;
     }
 
-    @Override public Object getCapability(legacybridge.v1122.net.minecraftforge.common.capabilities.Capability cap, legacybridge.v1122.net.minecraft.util.EnumFacing face) {
+    @Override public Object getCapability(legacybridge.v1122.net.minecraftforge.common.capabilities.Capability cap, EnumFacing face) {
         if (cap == legacybridge.v1122.net.minecraftforge.energy.CapabilityEnergy.ENERGY) { var e = energy(level, pos, side(face)); return e == null ? null : new Energy(e); }
         if (cap != CapabilityItemHandler.ITEM_HANDLER_CAPABILITY) return null;
         var h = handler(level, pos, side(face));
@@ -71,23 +73,23 @@ final class LegacyModernInventory extends legacybridge.v1122.net.minecraft.tilee
 
     /** Forge's IItemHandler over a modern item handler: stacks converted with LegacyStacks. */
     record Handler(ResourceHandler<ItemResource> modern) implements IItemHandler {
-        private static final legacybridge.v1122.net.minecraft.item.ItemStack EMPTY = legacybridge.v1122.net.minecraft.item.ItemStack.field_190927_a;
+        private static final ItemStack EMPTY = ItemStack.field_190927_a;
 
         @Override public int getSlots() { return modern.size(); }
 
-        @Override public legacybridge.v1122.net.minecraft.item.ItemStack getStackInSlot(int slot) {
+        @Override public ItemStack getStackInSlot(int slot) {
             if (slot < 0 || slot >= modern.size()) return EMPTY;
             var r = modern.getResource(slot);
             return legacy(r, modern.getAmountAsInt(slot));
         }
 
         /** Empty for an item 1.12.2 never had (deepslate): legacy code can't carry it, so it must stay where it is. */
-        private static legacybridge.v1122.net.minecraft.item.ItemStack legacy(ItemResource r, int count) {
+        private static ItemStack legacy(ItemResource r, int count) {
             var l = r.isEmpty() ? null : LegacyStacks.toLegacy(r.toStack(count));
             return l == null ? EMPTY : l;
         }
 
-        @Override public legacybridge.v1122.net.minecraft.item.ItemStack insertItem(int slot, legacybridge.v1122.net.minecraft.item.ItemStack stack, boolean simulate) {
+        @Override public ItemStack insertItem(int slot, ItemStack stack, boolean simulate) {
             if (stack == null || stack.func_190926_b() || slot < 0 || slot >= modern.size()) return stack == null ? EMPTY : stack;
             var res = ItemResource.of(LegacyStacks.toModern(stack));
             if (res.isEmpty()) return stack;
@@ -103,7 +105,7 @@ final class LegacyModernInventory extends legacybridge.v1122.net.minecraft.tilee
             return rest;
         }
 
-        @Override public legacybridge.v1122.net.minecraft.item.ItemStack extractItem(int slot, int amount, boolean simulate) {
+        @Override public ItemStack extractItem(int slot, int amount, boolean simulate) {
             if (amount <= 0 || slot < 0 || slot >= modern.size()) return EMPTY;
             var res = modern.getResource(slot);
             if (legacy(res, 1).func_190926_b()) return EMPTY;

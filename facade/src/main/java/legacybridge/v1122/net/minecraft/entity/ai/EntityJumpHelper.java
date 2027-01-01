@@ -1,7 +1,6 @@
 package legacybridge.v1122.net.minecraft.entity.ai;
 
 /** 1.12.2's jump helper: AI asks for a jump, the entity's tick takes it. */
-@SuppressWarnings({"all", "unchecked", "rawtypes"})
 public class EntityJumpHelper {
     private legacybridge.v1122.net.minecraft.entity.EntityLiving entity;
     protected boolean field_75662_b; // isJumping

@@ -13,6 +13,13 @@ import net.minecraft.world.level.block.entity.ChestBlockEntity;
 
 import java.util.LinkedHashMap;
 import java.util.Map;
+import legacybridge.v1122.net.minecraft.util.math.ChunkPos;
+import legacybridge.v1122.net.minecraftforge.common.ForgeChunkManager;
+import legacybridge.v1122.net.minecraftforge.fluids.FluidRegistry;
+import legacybridge.v1122.net.minecraftforge.fluids.FluidStack;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.phys.Vec3;
 
 /**
  * Translocators (items from chest to chest, water from tank to tank) and ChickenChunks: a loader keeps its chunk running
@@ -74,10 +81,10 @@ final class LegacySmokeChickenBones {
         fake.setGameMode(net.minecraft.world.level.GameType.SURVIVAL);
         fake.setPos(cell.getX() + 0.5, cell.getY(), cell.getZ() + 2.5);
         fake.setShiftKeyDown(sneaking);
-        fake.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, held);
-        var at = new net.minecraft.world.phys.Vec3(cell.getX() + (east ? 0.95 : 0.05), cell.getY() + 0.3, cell.getZ() + 0.6);
+        fake.setItemInHand(InteractionHand.MAIN_HAND, held);
+        var at = new Vec3(cell.getX() + (east ? 0.95 : 0.05), cell.getY() + 0.3, cell.getZ() + 0.6);
         fake.lookAt(net.minecraft.commands.arguments.EntityAnchorArgument.Anchor.EYES, at);
-        fake.gameMode.useItemOn(fake, level, fake.getMainHandItem(), net.minecraft.world.InteractionHand.MAIN_HAND, new net.minecraft.world.phys.BlockHitResult(at, net.minecraft.core.Direction.SOUTH, cell, false));
+        fake.gameMode.useItemOn(fake, level, fake.getMainHandItem(), InteractionHand.MAIN_HAND, new net.minecraft.world.phys.BlockHitResult(at, Direction.SOUTH, cell, false));
         fake.setShiftKeyDown(false);
     }
 
@@ -93,7 +100,7 @@ final class LegacySmokeChickenBones {
 
     private static String loader(BlockPos p, int meta) { return loader(p, meta, null); }
     /** @param by who places it and so owns it; null: a player of no one's */
-    private static String loader(BlockPos p, int meta, net.minecraft.server.level.ServerPlayer by) {
+    private static String loader(BlockPos p, int meta, ServerPlayer by) {
         level.setBlockAndUpdate(p.below(), Blocks.STONE.defaultBlockState());
         level.setBlockAndUpdate(p, Blocks.AIR.defaultBlockState());
         var item = stack("chickenchunks", "chunk_loader", meta);
@@ -112,8 +119,8 @@ final class LegacySmokeChickenBones {
 
     /** Every chunk the mod's loaders hold at KEPT and AREA runs. */
     private static boolean heldRun() {
-        for (var c : legacybridge.v1122.net.minecraftforge.common.ForgeChunkManager.getPersistentChunksFor(LegacyWorlds.get(level)).keySet()) {
-            var at = (legacybridge.v1122.net.minecraft.util.math.ChunkPos) c;
+        for (var c : ForgeChunkManager.getPersistentChunksFor(LegacyWorlds.get(level)).keySet()) {
+            var at = (ChunkPos) c;
             for (var p : new BlockPos[] {KEPT, AREA})
                 if (Math.abs(at.field_77276_a - (p.getX() >> 4)) <= 8 && Math.abs(at.field_77275_b - (p.getZ() >> 4)) <= 8 && !level.isPositionEntityTicking(new BlockPos(at.field_77276_a * 16 + 8, p.getY(), at.field_77275_b * 16 + 8))) return false;
         }
@@ -127,7 +134,7 @@ final class LegacySmokeChickenBones {
             looked = true;
             RESULT.put("restartWait", waited + " ticks");
             step("restart", () -> { // nothing but the mod asks for this chunk
-                boolean held = level.isPositionEntityTicking(KEPT) && !legacybridge.v1122.net.minecraftforge.common.ForgeChunkManager.getPersistentChunksFor(LegacyWorlds.get(level)).get(new legacybridge.v1122.net.minecraft.util.math.ChunkPos(KEPT.getX() >> 4, KEPT.getZ() >> 4)).isEmpty();
+                boolean held = level.isPositionEntityTicking(KEPT) && !ForgeChunkManager.getPersistentChunksFor(LegacyWorlds.get(level)).get(new ChunkPos(KEPT.getX() >> 4, KEPT.getZ() >> 4)).isEmpty();
                 boolean there = level.getBlockState(KEPT).is(block("chickenchunks", "chunk_loader"));
                 RESULT.put("restart", there ? "loader " + (held ? "holds its chunk again" : "forgotten") : "first run in this world");
                 return there && !held ? "the last run's loader did not hold its chunk" : null;
@@ -135,8 +142,8 @@ final class LegacySmokeChickenBones {
             step("restartArea", () -> { // after a restart every chunk a loader covers runs, with nobody near; asked before anything else loads them
                 var held = new java.util.ArrayList<String>();
                 var stopped = new java.util.ArrayList<String>();
-                for (var c : legacybridge.v1122.net.minecraftforge.common.ForgeChunkManager.getPersistentChunksFor(LegacyWorlds.get(level)).keySet()) {
-                    var at = (legacybridge.v1122.net.minecraft.util.math.ChunkPos) c;
+                for (var c : ForgeChunkManager.getPersistentChunksFor(LegacyWorlds.get(level)).keySet()) {
+                    var at = (ChunkPos) c;
                     if (Math.abs(at.field_77276_a - (AREA.getX() >> 4)) > 8 || Math.abs(at.field_77275_b - (AREA.getZ() >> 4)) > 8) continue;
                     held.add(at.field_77276_a + "," + at.field_77275_b);
                     if (!level.isPositionEntityTicking(new BlockPos(at.field_77276_a * 16 + 8, AREA.getY(), at.field_77275_b * 16 + 8))) stopped.add(at.field_77276_a + "," + at.field_77275_b);
@@ -176,7 +183,7 @@ final class LegacySmokeChickenBones {
                 var filter = new ItemStack(Items.DIRT, 3);
                 Object receiver = part(REGULATE, 5);
                 ((legacybridge.v1122.net.minecraft.item.ItemStack[]) receiver.getClass().getField("filters").get(receiver))[0] = LegacyStacks.toLegacy(filter); // set as its window does (multiplayer)
-                click(REGULATE, true, new ItemStack(BuiltInRegistries.ITEM.getValue(net.minecraft.resources.Identifier.fromNamespaceAndPath("translocators", "diamond_nugget")))); // the mod's default regulate item
+                click(REGULATE, true, new ItemStack(BuiltInRegistries.ITEM.getValue(Identifier.fromNamespaceAndPath("translocators", "diamond_nugget")))); // the mod's default regulate item
                 click(SIGNAL, false, new ItemStack(Items.IRON_INGOT));
                 click(REDSTONE, false, new ItemStack(Items.REDSTONE));
                 level.setBlockAndUpdate(REDSTONE.above(), Blocks.REDSTONE_BLOCK.defaultBlockState()); // same tick: the upgrade keeps the state it was put on in, so give the signal after
@@ -188,10 +195,10 @@ final class LegacySmokeChickenBones {
             if (tank != null) step("fluid", () -> {
                 placeTank(POUR.west(), tank);
                 placeTank(POUR.east(), tank);
-                tank(POUR.west()).fill(new legacybridge.v1122.net.minecraftforge.fluids.FluidStack(legacybridge.v1122.net.minecraftforge.fluids.FluidRegistry.WATER, 4000), true);
+                tank(POUR.west()).fill(new FluidStack(FluidRegistry.WATER, 4000), true);
                 placeTank(GUSH.west(), tank);
                 placeTank(GUSH.east(), tank);
-                tank(GUSH.west()).fill(new legacybridge.v1122.net.minecraftforge.fluids.FluidStack(legacybridge.v1122.net.minecraftforge.fluids.FluidRegistry.WATER, 16000), true);
+                tank(GUSH.west()).fill(new FluidStack(FluidRegistry.WATER, 16000), true);
                 String gush = translocators(GUSH, 1);
                 if (gush != null) return gush;
                 click(GUSH, false, new ItemStack(Items.GLOWSTONE_DUST));
@@ -260,14 +267,14 @@ final class LegacySmokeChickenBones {
     // ---- showcase (-PshowcaseBones=true): SHOTS=6
     private static BlockPos showAt;
 
-    static void showcaseGround(net.minecraft.server.level.ServerPlayer sp) {
+    static void showcaseGround(ServerPlayer sp) {
         level = (ServerLevel) sp.level();
         showAt = sp.blockPosition().offset(-30, 40, -30); // in the open: light
         for (int dx = -9; dx <= 9; dx++) for (int dz = -7; dz <= 7; dz++) for (int dy = -1; dy <= 4; dy++)
             level.setBlock(showAt.offset(dx, dy, dz), (dy < 0 ? Blocks.STONE : Blocks.AIR).defaultBlockState(), 3);
     }
 
-    static void showcaseScene(net.minecraft.server.level.ServerPlayer sp) {
+    static void showcaseScene(ServerPlayer sp) {
         try {
             var items = showAt.offset(-5, 0, 0);
             level.setBlockAndUpdate(items.west(), Blocks.CHEST.defaultBlockState());
@@ -279,7 +286,7 @@ final class LegacySmokeChickenBones {
             if (tank != null) {
                 placeTank(pour.west(), tank);
                 placeTank(pour.east(), tank);
-                tank(pour.west()).fill(new legacybridge.v1122.net.minecraftforge.fluids.FluidStack(legacybridge.v1122.net.minecraftforge.fluids.FluidRegistry.LAVA, 16000), true);
+                tank(pour.west()).fill(new FluidStack(FluidRegistry.LAVA, 16000), true);
                 r += ", " + translocators(pour, 1);
             }
             r += ", " + loader(showAt.offset(3, 0, 0), 0, sp) + ", " + loader(showAt.offset(6, 0, 0), 1, sp);
@@ -298,11 +305,11 @@ final class LegacySmokeChickenBones {
     }
 
     /** A close-up of the translocators, then in front of one, the loader and the crafting grid (planks in hand). */
-    static void showcaseTurn(net.minecraft.server.level.ServerPlayer sp, int which) {
+    static void showcaseTurn(ServerPlayer sp, int which) {
         if (which == 0) { sp.connection.teleport(showAt.getX() - 2.5, showAt.getY() + 1.2, showAt.getZ() + 3, 180F, 35F); return; }
-        var at = net.minecraft.world.phys.Vec3.atBottomCenterOf(showAt).add(which == 1 ? new net.minecraft.world.phys.Vec3(-5.4, 0.35, 0.2) : which == 2 ? new net.minecraft.world.phys.Vec3(3, 0.4, 0.4) : new net.minecraft.world.phys.Vec3(1, 0.02, 3));
+        var at = Vec3.atBottomCenterOf(showAt).add(which == 1 ? new Vec3(-5.4, 0.35, 0.2) : which == 2 ? new Vec3(3, 0.4, 0.4) : new Vec3(1, 0.02, 3));
         sp.connection.teleport(at.x, showAt.getY(), at.z + 2.2, 180F, 30F);
-        sp.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, which == 3 ? new ItemStack(Items.OAK_PLANKS, 8) : ItemStack.EMPTY);
+        sp.setItemInHand(InteractionHand.MAIN_HAND, which == 3 ? new ItemStack(Items.OAK_PLANKS, 8) : ItemStack.EMPTY);
         sp.lookAt(net.minecraft.commands.arguments.EntityAnchorArgument.Anchor.EYES, at);
     }
 }

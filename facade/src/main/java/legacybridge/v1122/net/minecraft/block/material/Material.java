@@ -3,7 +3,6 @@
 package legacybridge.v1122.net.minecraft.block.material;
 
 /** 1.12.2 block material: physical flags shared by many blocks. */
-@SuppressWarnings({"all", "unchecked", "rawtypes"})
 public class Material {
     /** AIR */
     public static final Material field_151579_a = new MaterialTransparent(MapColor.field_151660_b);

@@ -11,7 +11,6 @@ import java.util.regex.Pattern;
  * One entry of a 1.12.2 Forge .cfg file: a single value or a list, kept as text as Forge did.
  * Same behaviour as Forge's: every set marks the property changed, getters fall back to the default.
  */
-@SuppressWarnings({"all", "unchecked", "rawtypes"})
 public class Property {
     /** The type letter Forge wrote in front of each key is the first letter of the name (B:, I:, S:, D:, C:, M:). */
     public enum Type {

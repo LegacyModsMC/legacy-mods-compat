@@ -1,7 +1,6 @@
 // Started as a GENERATED STUB by tools/stubgen; render is Forge 1.12.2's FastTESR.render (BuildCraft's engines draw this way).
 package legacybridge.v1122.net.minecraftforge.client.model.animation;
 
-@SuppressWarnings({"all", "unchecked", "rawtypes"})
 public abstract class FastTESR<T> extends legacybridge.v1122.net.minecraft.client.renderer.tileentity.TileEntitySpecialRenderer {
     public FastTESR() {}
 

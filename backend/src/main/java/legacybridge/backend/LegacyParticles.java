@@ -1,6 +1,17 @@
 package legacybridge.backend;
 
 import java.util.Map;
+import legacybridge.facade.client.LegacyWorldRender;
+import legacybridge.v1122.net.minecraft.block.Block;
+import legacybridge.v1122.net.minecraft.client.particle.Particle;
+import legacybridge.v1122.net.minecraft.client.particle.ParticleDigging;
+import legacybridge.v1122.net.minecraft.client.renderer.ActiveRenderInfo;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.multiplayer.ClientLevel;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.resources.Identifier;
+import net.minecraft.world.level.block.state.BlockState;
 
 /**
  * 1.12.2 particles (World.spawnParticle) as modern ones (D20): legacy code spawns them on its client world (IC2's
@@ -31,19 +42,19 @@ final class LegacyParticles {
             return new net.minecraft.core.particles.DustParticleOptions(net.minecraft.util.ARGB.colorFromFloat(1F, r, (float) dy, (float) dz), 1F);
         }
         if (type.startsWith("SPELL_MOB")) // the speeds are the colour here too
-            return net.minecraft.core.particles.ColorParticleOption.create(net.minecraft.core.particles.ParticleTypes.ENTITY_EFFECT, (float) dx, (float) dy, (float) dz);
+            return net.minecraft.core.particles.ColorParticleOption.create(ParticleTypes.ENTITY_EFFECT, (float) dx, (float) dy, (float) dz);
         if (type.equals("ITEM_CRACK")) { // the arguments are the 1.12.2 item id and metadata (an egg's shell)
             var legacy = args == null || args.length == 0 ? null : legacybridge.v1122.net.minecraft.item.Item.func_150899_d(args[0]);
             if (legacy == null) return null;
             var item = LegacyStacks.toModern(new legacybridge.v1122.net.minecraft.item.ItemStack(legacy, 1, args.length > 1 ? args[1] : 0));
-            return item.isEmpty() ? null : new net.minecraft.core.particles.ItemParticleOption(net.minecraft.core.particles.ParticleTypes.ITEM, item.getItem());
+            return item.isEmpty() ? null : new net.minecraft.core.particles.ItemParticleOption(ParticleTypes.ITEM, item.getItem());
         }
         if (type.equals("BLOCK_CRACK") || type.equals("BLOCK_DUST")) { // the argument is the 1.12.2 state id (the Aether's mimic: chest crumbs)
-            var state = args == null || args.length == 0 ? null : NeoForgeWorldAccess.modernState(legacybridge.v1122.net.minecraft.block.Block.func_176220_d(args[0]));
-            return state == null || state.isAir() ? null : new net.minecraft.core.particles.BlockParticleOption(net.minecraft.core.particles.ParticleTypes.BLOCK, state);
+            var state = args == null || args.length == 0 ? null : NeoForgeWorldAccess.modernState(Block.func_176220_d(args[0]));
+            return state == null || state.isAir() ? null : new net.minecraft.core.particles.BlockParticleOption(ParticleTypes.BLOCK, state);
         }
         String id = MODERN.get(type);
-        return id != null && net.minecraft.core.registries.BuiltInRegistries.PARTICLE_TYPE.getValue(net.minecraft.resources.Identifier.withDefaultNamespace(id))
+        return id != null && net.minecraft.core.registries.BuiltInRegistries.PARTICLE_TYPE.getValue(Identifier.withDefaultNamespace(id))
                 instanceof net.minecraft.core.particles.SimpleParticleType simple ? simple : null;
     }
 
@@ -51,10 +62,40 @@ final class LegacyParticles {
     static final class Client {
         private static final java.util.Set<String> SEEN = java.util.concurrent.ConcurrentHashMap.newKeySet();
 
+        /** Blocks that make their own crumbs when hit or broken (Forge's addHitEffects, addDestroyEffects: pipes, chests, machines); false: the game's. */
+        static void registerCrumbs(net.neoforged.neoforge.client.extensions.common.RegisterClientExtensionsEvent e) {
+            for (var entry : LegacyRegistration.blocks().entrySet())
+                if (legacybridge.facade.Overrides.has(entry.getKey().getClass(), Block.class, "addHitEffects", "addDestroyEffects")) e.registerBlock(CRUMBS, entry.getValue());
+        }
+
+        /** Mods' own particles made since a test set it to 0. */
+        static int added;
+        private interface Crumbs { boolean make(Block block, legacybridge.v1122.net.minecraft.client.particle.ParticleManager manager); }
+
+        private static final net.neoforged.neoforge.client.extensions.common.IClientBlockExtensions CRUMBS = new net.neoforged.neoforge.client.extensions.common.IClientBlockExtensions() {
+            @Override public boolean addHitEffects(BlockState state, net.minecraft.world.level.Level level, BlockPos pos, net.minecraft.core.Direction face, net.minecraft.client.particle.ParticleEngine engine) {
+                var target = LegacyWorldLast.target(Minecraft.getInstance().hitResult);
+                return target != null && target.func_178782_a() != null && make("hit", state, (block, manager) -> block.addHitEffects(((LegacyBridgeBlock) state.getBlock()).legacyState(state), LegacyWorlds.get(level), target, manager));
+            }
+            @Override public boolean addDestroyEffects(BlockState state, net.minecraft.world.level.Level level, BlockPos pos, net.minecraft.client.particle.ParticleEngine engine) {
+                return make("break", state, (block, manager) -> block.addDestroyEffects(LegacyWorlds.get(level), new legacybridge.v1122.net.minecraft.util.math.BlockPos(pos.getX(), pos.getY(), pos.getZ()), manager));
+            }
+            private boolean make(String what, BlockState state, Crumbs crumbs) {
+                var block = ((LegacyBridgeBlock) state.getBlock()).legacy();
+                try {
+                    return crumbs.make(block, legacybridge.v1122.net.minecraft.client.Minecraft.func_71410_x().field_71452_i);
+                } catch (RuntimeException | LinkageError t) {
+                    if (SEEN.add(what + " " + block.getRegistryName())) LegacyBridgeMod.LOG.error("legacy {} crumbs of {} failed (logged once)", what, block.getRegistryName(), t);
+                    return false;
+                }
+            }
+        };
+
         /** A mod's own particle: its 1.12.2 motion, drawn with today's copy of 1.12.2's particle sheet. */
-        static void add(legacybridge.v1122.net.minecraft.client.particle.Particle legacy) {
+        static void add(Particle legacy) {
             if (SEEN.add("own " + legacy.getClass().getName())) LegacyBridgeMod.LOG.info("legacy particle class {} drawn (logged once)", legacy.getClass().getName());
-            var mc = net.minecraft.client.Minecraft.getInstance();
+            var mc = Minecraft.getInstance();
+            added++;
             if (mc.level != null) mc.particleEngine.add(new Own(mc.level, legacy));
         }
 
@@ -67,26 +108,26 @@ final class LegacyParticles {
         static void shapes(net.minecraft.world.phys.Vec3 feet, float partial) {
             shapeQuads = 0;
             if (SHAPES.isEmpty()) return;
-            int before = legacybridge.facade.client.LegacyWorldRender.count();
-            var level = net.minecraft.client.Minecraft.getInstance().level;
+            int before = LegacyWorldRender.count();
+            var level = Minecraft.getInstance().level;
             SHAPES.removeIf(p -> !p.isAlive() || p.level() != level);
-            legacybridge.v1122.net.minecraft.client.particle.Particle.field_70556_an = feet.x;
-            legacybridge.v1122.net.minecraft.client.particle.Particle.field_70554_ao = feet.y;
-            legacybridge.v1122.net.minecraft.client.particle.Particle.field_70555_ap = feet.z;
+            Particle.field_70556_an = feet.x;
+            Particle.field_70554_ao = feet.y;
+            Particle.field_70555_ap = feet.z;
             for (var p : SHAPES) {
-                legacybridge.facade.client.LegacyWorldRender.push();
+                LegacyWorldRender.push();
                 try {
-                    p.draw(partial, legacybridge.v1122.net.minecraft.client.renderer.ActiveRenderInfo.func_178808_b(), legacybridge.v1122.net.minecraft.client.renderer.ActiveRenderInfo.func_178809_c(),
-                            legacybridge.v1122.net.minecraft.client.renderer.ActiveRenderInfo.func_178803_d(), legacybridge.v1122.net.minecraft.client.renderer.ActiveRenderInfo.func_178805_e(), legacybridge.v1122.net.minecraft.client.renderer.ActiveRenderInfo.func_178807_f());
+                    p.draw(partial, ActiveRenderInfo.func_178808_b(), ActiveRenderInfo.func_178809_c(),
+                            ActiveRenderInfo.func_178803_d(), ActiveRenderInfo.func_178805_e(), ActiveRenderInfo.func_178807_f());
                 } catch (RuntimeException | LinkageError e) {
                     if (SEEN.add("shape " + p.legacy.getClass().getName())) LegacyBridgeMod.LOG.error("legacy particle {} failed to draw its shape (logged once)", p.legacy.getClass().getName(), e);
-                } finally { legacybridge.facade.client.LegacyWorldRender.pop(); }
+                } finally { LegacyWorldRender.pop(); }
             }
-            shapeQuads = legacybridge.facade.client.LegacyWorldRender.count() - before;
+            shapeQuads = LegacyWorldRender.count() - before;
         }
 
         private static final class Own extends net.minecraft.client.particle.SingleQuadParticle {
-            private final legacybridge.v1122.net.minecraft.client.particle.Particle legacy;
+            private final Particle legacy;
             private boolean ownSheet; // it may draw from its mod's own sheet
             private boolean shape; // it draws more than one quad: see shapes()
             private final boolean crumb; // of a block or an item: a quarter of its texture
@@ -108,13 +149,13 @@ final class LegacyParticles {
              * shortcut: one quad is never turned or mirrored on its texture
              */
             private void sheet() {
-                java.util.List<legacybridge.facade.client.LegacyWorldRender.Quad> quads = java.util.List.of();
-                if (legacybridge.facade.client.LegacyWorldRender.active()) return; // spawned from drawing code: the next tick looks
-                legacybridge.facade.client.LegacyWorldRender.begin();
+                java.util.List<LegacyWorldRender.Quad> quads = java.util.List.of();
+                if (LegacyWorldRender.active()) return; // spawned from drawing code: the next tick looks
+                LegacyWorldRender.begin();
                 legacybridge.facade.client.LegacyRender.texture = SHEET;
                 try { draw(1F, 1F, 1F, 0F, 0F, 0F); }
                 catch (RuntimeException | LinkageError e) { ownSheet = false; if (SEEN.add("draw " + legacy.getClass().getName())) LegacyBridgeMod.LOG.error("legacy particle {} failed to draw (logged once)", legacy.getClass().getName(), e); }
-                finally { quads = legacybridge.facade.client.LegacyWorldRender.end(); }
+                finally { quads = LegacyWorldRender.end(); }
                 shape |= quads.size() > 1 && quads.get(0).texture() != null && !quads.get(0).texture().endsWith("textures/particle/particles.png");
                 if (shape) { SHAPES.add(this); return; }
                 if (quads.size() != 1 || quads.get(0).texture() == null || quads.get(0).texture().endsWith("minecraft:textures/particle/particles.png") || quads.get(0).texture().equals("textures/particle/particles.png")) return;
@@ -125,7 +166,7 @@ final class LegacyParticles {
                 if (SEEN.add("sheet " + texture)) LegacyBridgeMod.LOG.info("legacy particle {} draws from {} at {} (logged once)", legacy.getClass().getName(), texture, java.util.Arrays.toString(uv));
             }
 
-            private net.minecraft.client.multiplayer.ClientLevel level() { return level; }
+            private ClientLevel level() { return level; }
 
             private void draw(float partial, float x, float xz, float z, float yz, float xy) {
                 var tessellator = legacybridge.v1122.net.minecraft.client.renderer.Tessellator.func_178181_a();
@@ -136,12 +177,12 @@ final class LegacyParticles {
             }
 
             /** Leaves and grass: the place's colour, as the game tints the crumbs of its own blocks (not a grass block's: most of it is dirt). */
-            private void tint(net.minecraft.client.multiplayer.ClientLevel level, legacybridge.v1122.net.minecraft.client.particle.ParticleDigging d) {
+            private void tint(ClientLevel level, ParticleDigging d) {
                 var state = NeoForgeWorldAccess.modernState(d.legacyBridgeState());
                 if (state == null || state.is(net.minecraft.world.level.block.Blocks.GRASS_BLOCK)) return;
-                var source = net.minecraft.client.Minecraft.getInstance().getBlockColors().getTintSource(state, 0);
+                var source = Minecraft.getInstance().getBlockColors().getTintSource(state, 0);
                 if (source == null) return;
-                int c = source.colorInWorld(state, level, new net.minecraft.core.BlockPos(d.legacyBridgePos().func_177958_n(), d.legacyBridgePos().func_177956_o(), d.legacyBridgePos().func_177952_p()));
+                int c = source.colorInWorld(state, level, new BlockPos(d.legacyBridgePos().func_177958_n(), d.legacyBridgePos().func_177956_o(), d.legacyBridgePos().func_177952_p()));
                 tint = new float[] {(c >> 16 & 255) / 255F, (c >> 8 & 255) / 255F, (c & 255) / 255F};
             }
 
@@ -150,22 +191,22 @@ final class LegacyParticles {
             @Override protected float getV0() { return uv != null ? uv[2] : crumb ? sprite.getV(legacy.field_70549_c / 4F) : super.getV0(); }
             @Override protected float getV1() { return uv != null ? uv[3] : crumb ? sprite.getV((legacy.field_70549_c + 1F) / 4F) : super.getV1(); }
 
-            Own(net.minecraft.client.multiplayer.ClientLevel level, legacybridge.v1122.net.minecraft.client.particle.Particle legacy) {
+            Own(ClientLevel level, Particle legacy) {
                 super(level, legacy.field_187126_f, legacy.field_187127_g, legacy.field_187128_h, sprite(legacy));
                 this.legacy = legacy;
-                crumb = legacy instanceof legacybridge.v1122.net.minecraft.client.particle.ParticleDigging || legacy instanceof legacybridge.v1122.net.minecraft.client.particle.ParticleBreaking;
+                crumb = legacy instanceof ParticleDigging || legacy instanceof legacybridge.v1122.net.minecraft.client.particle.ParticleBreaking;
                 ownSheet = legacy.func_70537_b() == 3 || legacy.field_187119_C == null && DRAWS.get(legacy.getClass());
                 if (ownSheet) sheet();
-                if (legacy instanceof legacybridge.v1122.net.minecraft.client.particle.ParticleDigging d && d.legacyBridgePos() != null) tint(level, d);
+                if (legacy instanceof ParticleDigging d && d.legacyBridgePos() != null) tint(level, d);
                 follow();
             }
 
             /** 1.12.2's sheet indices 0..7 are today's generic_0..7. shortcut: any other index draws as the largest */
-            private static net.minecraft.client.renderer.texture.TextureAtlasSprite sprite(legacybridge.v1122.net.minecraft.client.particle.Particle p) {
+            private static net.minecraft.client.renderer.texture.TextureAtlasSprite sprite(Particle p) {
                 if (p.field_187119_C != null && p.field_187119_C.func_94215_i() != null) return LegacyLooks.sprite(p.field_187119_C.func_94215_i());
                 int index = p.field_94055_c == 0 ? Math.clamp(p.field_94054_b, 0, 7) : 7;
-                return net.minecraft.client.Minecraft.getInstance().getAtlasManager().getAtlasOrThrow(net.minecraft.data.AtlasIds.PARTICLES)
-                        .getSprite(net.minecraft.resources.Identifier.withDefaultNamespace("generic_" + index));
+                return Minecraft.getInstance().getAtlasManager().getAtlasOrThrow(net.minecraft.data.AtlasIds.PARTICLES)
+                        .getSprite(Identifier.withDefaultNamespace("generic_" + index));
             }
 
             private void follow() {
@@ -195,14 +236,14 @@ final class LegacyParticles {
             }
 
             @Override protected Layer getLayer() {
-                if (texture != null) return new Layer(true, net.minecraft.resources.Identifier.parse(texture), Layer.TRANSLUCENT.pipeline());
+                if (texture != null) return new Layer(true, Identifier.parse(texture), Layer.TRANSLUCENT.pipeline());
                 return legacy.field_187119_C == null ? Layer.TRANSLUCENT : sprite.atlasLocation().equals(Layer.TRANSLUCENT_ITEMS.textureAtlasLocation()) ? Layer.TRANSLUCENT_ITEMS : Layer.TRANSLUCENT_TERRAIN;
             }
         }
 
         static void add(String type, double x, double y, double z, double dx, double dy, double dz, int[] args) {
             if (SEEN.add(type)) LegacyBridgeMod.LOG.info("legacy particle {} drawn (logged once per type)", type);
-            var level = net.minecraft.client.Minecraft.getInstance().level;
+            var level = Minecraft.getInstance().level;
             if (level == null) return;
             var options = options(type, dx, dy, dz, args);
             if (options == null) return;

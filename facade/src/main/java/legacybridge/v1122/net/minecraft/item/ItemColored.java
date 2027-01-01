@@ -1,8 +1,7 @@
 // Started as a GENERATED STUB (tools/stubgen); constructor hand-implemented. Other members are stubs.
 package legacybridge.v1122.net.minecraft.item;
 
-@SuppressWarnings({"all", "unchecked", "rawtypes"})
-public class ItemColored extends legacybridge.v1122.net.minecraft.item.ItemBlock {
+public class ItemColored extends ItemBlock {
     public ItemColored(legacybridge.v1122.net.minecraft.block.Block p0, boolean p1) {
         super(p0);
         if (p1) { func_77656_e(0); func_77627_a(true); }

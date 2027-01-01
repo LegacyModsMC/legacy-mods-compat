@@ -4,7 +4,6 @@ import legacybridge.v1122.net.minecraft.client.renderer.GlStateManager;
 import legacybridge.v1122.net.minecraft.entity.Entity;
 
 /** 1.12.2's bed: two 16x16x6 halves and four legs, drawn one half at a time. */
-@SuppressWarnings({"all", "unchecked", "rawtypes"})
 public class ModelBed extends ModelBase {
     private final ModelRenderer head, foot;
     private final ModelRenderer[] legs = new ModelRenderer[4];

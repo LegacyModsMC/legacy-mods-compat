@@ -1,11 +1,10 @@
-// GENERATED STUB by tools/stubgen from the 1.12.2 API surface used by the target mods.
-// Edit freely: stubgen never overwrites an existing file. Unimplemented members call Stub.hit(...).
 package legacybridge.v1122.net.minecraftforge.client.model;
 
-@SuppressWarnings({"all", "unchecked", "rawtypes"})
+import legacybridge.v1122.net.minecraft.client.renderer.vertex.VertexFormat;
+
 public class Attributes {
-    public static legacybridge.v1122.net.minecraft.client.renderer.vertex.VertexFormat DEFAULT_BAKED_FORMAT = legacybridge.v1122.net.minecraft.client.renderer.vertex.DefaultVertexFormats.field_176599_b;
-    public static boolean moreSpecific(legacybridge.v1122.net.minecraft.client.renderer.vertex.VertexFormat p0, legacybridge.v1122.net.minecraft.client.renderer.vertex.VertexFormat p1) {
+    public static VertexFormat DEFAULT_BAKED_FORMAT = legacybridge.v1122.net.minecraft.client.renderer.vertex.DefaultVertexFormats.field_176599_b;
+    public static boolean moreSpecific(VertexFormat p0, VertexFormat p1) {
         // true when a vertex of p0 can be read as one of p1: the same size, and at every place p1 looks at, p0 has the same kind of value
         if (p0.func_177338_f() != p1.func_177338_f()) return false;
         var PADDING = legacybridge.v1122.net.minecraft.client.renderer.vertex.VertexFormatElement.EnumUsage.PADDING;

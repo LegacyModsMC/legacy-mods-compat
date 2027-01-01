@@ -6,6 +6,23 @@ import net.minecraft.client.gui.screens.inventory.CreativeModeInventoryScreen;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.Identifier;
 import net.neoforged.neoforge.client.event.ClientTickEvent;
+import java.util.List;
+import java.util.TreeMap;
+import legacybridge.v1122.net.minecraft.item.ItemBlock;
+import legacybridge.v1122.net.minecraft.nbt.NBTTagCompound;
+import legacybridge.v1122.net.minecraft.world.World;
+import net.minecraft.client.KeyMapping;
+import net.minecraft.client.input.KeyEvent;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.phys.Vec3;
 
 /**
  * Dev aid, client half of LegacyShowcase: once in the world, save two of the game's own screenshots
@@ -17,14 +34,14 @@ final class LegacyShowcaseClient {
     private static Class<?> waitingAt;
 
     private static double jetpackFrom;
-    private static net.minecraft.core.BlockPos boatPool;
+    private static BlockPos boatPool;
     private static LegacyBridgeEntity showBoat;
-    private static net.minecraft.world.phys.Vec3 boatFrom;
-    private static net.minecraft.core.BlockPos jeiWorkbench;
+    private static Vec3 boatFrom;
+    private static BlockPos jeiWorkbench;
 
-    private static java.util.List<String> tour;
+    private static List<String> tour;
     private static int tourAt = -1, tourShots;
-    private static net.minecraft.world.phys.Vec3 tourStart;
+    private static Vec3 tourStart;
 
     /** -PshowcaseTour=Tinkers:8,Bones:6: several topics in one launch, each "name:its pictures" as if -Pshowcase<name>=true were given; on to the next once those are saved, or after 3 minutes. */
     private static void tour(Minecraft mc) {
@@ -53,14 +70,45 @@ final class LegacyShowcaseClient {
         else LegacyBridgeMod.LOG.info("showcase tour: done");
     }
 
+    private static long newWorldSince, newWorldShot;
+
+    /** -PshowcaseNewWorld=true: a brand-new world made from the title screen, as a player does, for what only shows the first time. */
+    private static void newWorld(Minecraft mc, net.minecraft.client.gui.screens.Screen title) {
+        newWorldSince = 1;
+        var settings = new net.minecraft.world.level.LevelSettings("New World", net.minecraft.world.level.GameType.CREATIVE,
+                new net.minecraft.world.level.LevelSettings.DifficultySettings(net.minecraft.world.Difficulty.NORMAL, false, false), true, net.minecraft.world.level.WorldDataConfiguration.DEFAULT);
+        mc.createWorldOpenFlows().createFreshLevel("newworld-" + System.currentTimeMillis(), settings, net.minecraft.world.level.levelgen.WorldOptions.defaultWithRandomSeed(),
+                net.minecraft.world.level.levelgen.presets.WorldPresets::createNormalWorldDimensions, title);
+    }
+
+    private static net.minecraft.client.gui.screens.Screen warned;
+
+    /** NeoForge's list of mods that failed, before the title: a picture of it, then on to the world as a player would (it waits for a click). */
+    static void passWarnings(Minecraft mc) {
+        if (!(mc.gui.screen() instanceof net.neoforged.neoforge.client.gui.LoadingErrorScreen screen) || mc.gui.overlay() != null) return;
+        if (warned != screen) { warned = screen; return; } // drawn once first
+        Screenshot.grab(mc, false);
+        String go = net.neoforged.fml.i18n.FMLTranslations.parseMessage("fml.button.continue.launch");
+        for (var c : screen.children())
+            if (c instanceof net.minecraft.client.gui.components.Button b && b.getMessage().getString().equals(go)) { b.onPress(new KeyEvent(0, 0, 0)); return; }
+    }
+
     static void tick(ClientTickEvent.Post e) {
         Minecraft mc = Minecraft.getInstance();
+        passWarnings(mc);
         if (mc.player == null || mc.level == null) { // a question before the world opens has nobody to answer it: name it
             var s = mc.gui.screen();
+            if (Boolean.getBoolean("legacybridge.showcaseNewWorld") && newWorldSince == 0 && s instanceof net.minecraft.client.gui.screens.TitleScreen) { newWorld(mc, s); return; }
             if (s != null && s.getClass() != waitingAt) LegacyBridgeMod.LOG.info("showcase: waiting at {} \"{}\"", (waitingAt = s.getClass()).getName(), s.getTitle().getString());
             return;
         }
         ticks++;
+        if (Boolean.getBoolean("legacybridge.showcaseNewWorld")) { // four pictures a second for the first half minute
+            long now = System.currentTimeMillis();
+            if (newWorldSince <= 1) newWorldSince = now;
+            if (now - newWorldSince < 30000 && now - newWorldShot >= 250) { newWorldShot = now; Screenshot.grab(mc, false); }
+            return;
+        }
         tour(mc);
         if (!"false".equals(System.getProperty("legacybridge.showcaseGaps", "false"))) { LegacyShowcaseGaps.tick(mc, ticks); return; }
         if (Boolean.getBoolean("legacybridge.showcaseAether")) { LegacyShowcaseAether.tick(mc, ticks); return; }
@@ -71,13 +119,13 @@ final class LegacyShowcaseClient {
             Screenshot.grab(mc, false);
             // which bridged block states render as the missing model, and what stands in the north wall
             var set = mc.getModelManager().getBlockStateModelSet();
-            java.util.Map<String, Integer> missing = new java.util.TreeMap<>();
+            java.util.Map<String, Integer> missing = new TreeMap<>();
             for (var b : LegacyRegistration.blocks().values())
                 for (var st : b.getStateDefinition().getPossibleStates())
                     if (set.get(st) == set.missingModel()) missing.merge(BuiltInRegistries.BLOCK.getKey(b).toString(), 1, Integer::sum);
             LegacyBridgeMod.LOG.info("showcase: states drawn as missing model: {}", missing);
             // break/hit particles drawn pink/black (i121): the particle texture each bridged state's model gives
-            java.util.Map<String, Integer> pinkParticles = new java.util.TreeMap<>();
+            java.util.Map<String, Integer> pinkParticles = new TreeMap<>();
             for (var b : LegacyRegistration.blocks().values())
                 for (var st : b.getStateDefinition().getPossibleStates()) {
                     var m = set.get(st).particleMaterial();
@@ -98,11 +146,11 @@ final class LegacyShowcaseClient {
                     LegacyContent.stack(BuiltInRegistries.ITEM.getValue(Identifier.fromNamespaceAndPath("ic2", "te")), 3)));
             if (ticks == 300) Screenshot.grab(mc, false);
             // IC2's own JEI plugin's macerator category (its @JEIPlugin, bridged)
-            if (ticks == 320) LegacyBridgeMod.LOG.info("showcase: JEI legacy category macerator opened: {}", LegacyJeiPlugin.showCategories(java.util.List.of("macerator")));
+            if (ticks == 320) LegacyBridgeMod.LOG.info("showcase: JEI legacy category macerator opened: {}", LegacyJeiPlugin.showCategories(List.of("macerator")));
             if (ticks == 380) Screenshot.grab(mc, false);
             // a category with fluid slots (-PshowcaseJeiFluids=<legacy uid>; the uids are logged)
             if (ticks == 400) LegacyBridgeMod.LOG.info("showcase: JEI legacy categories {}, {} opened: {}", LegacyJeiPlugin.uids(), System.getProperty("legacybridge.showcaseJeiFluids", "fluid_canner"),
-                    LegacyJeiPlugin.showCategories(java.util.List.of(System.getProperty("legacybridge.showcaseJeiFluids", "fluid_canner"))));
+                    LegacyJeiPlugin.showCategories(List.of(System.getProperty("legacybridge.showcaseJeiFluids", "fluid_canner"))));
             if (ticks == 460) Screenshot.grab(mc, false);
         if (Boolean.getBoolean("legacybridge.showcaseJei") && ticks == 500 && mc.getSingleplayerServer() != null) { // JEI's "+": IC2's industrial workbench, sticks from planks
             var server = mc.getSingleplayerServer();
@@ -112,19 +160,19 @@ final class LegacyShowcaseClient {
                 if (sp == null) return;
                 var at = sp.blockPosition().offset(2, 0, 0);
                 var te = (LegacyBridgeBlockItem) BuiltInRegistries.ITEM.getValue(Identifier.fromNamespaceAndPath("ic2", "te"));
-                var ib = (legacybridge.v1122.net.minecraft.item.ItemBlock) te.legacy();
+                var ib = (ItemBlock) te.legacy();
                 LegacySmokeMachines.place(sp.level(), at, te, ib, LegacySmokeMachines.variant(ib, "ic2.te.industrial_workbench"));
                 sp.getInventory().clearContent();
-                sp.getInventory().setItem(5, new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.OAK_PLANKS, 4));
+                sp.getInventory().setItem(5, new ItemStack(Items.OAK_PLANKS, 4));
                 jeiWorkbench = at;
-                LegacyBridgeMod.LOG.info("showcase: workbench window opened: {}", LegacyMenus.open(sp, at, net.minecraft.core.Direction.UP, net.minecraft.world.phys.Vec3.atCenterOf(at)));
+                LegacyBridgeMod.LOG.info("showcase: workbench window opened: {}", LegacyMenus.open(sp, at, Direction.UP, Vec3.atCenterOf(at)));
             });
         }
         if (Boolean.getBoolean("legacybridge.showcaseJei") && ticks == 540) {
-            var planks = java.util.List.of(new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.OAK_PLANKS));
-            var none = java.util.List.<net.minecraft.world.item.ItemStack>of();
-            LegacyBridgeMod.LOG.info("showcase: JEI + on the workbench: {}", LegacyJeiPlugin.showcaseCraftingTransfer(java.util.List.of(planks, none, none, planks, none, none, none, none, none),
-                    new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.STICK, 4)));
+            var planks = List.of(new ItemStack(Items.OAK_PLANKS));
+            var none = List.<ItemStack>of();
+            LegacyBridgeMod.LOG.info("showcase: JEI + on the workbench: {}", LegacyJeiPlugin.showcaseCraftingTransfer(List.of(planks, none, none, planks, none, none, none, none, none),
+                    new ItemStack(Items.STICK, 4)));
         }
         if (Boolean.getBoolean("legacybridge.showcaseJei") && ticks == 580 && mc.getSingleplayerServer() != null) {
             var server = mc.getSingleplayerServer();
@@ -148,8 +196,8 @@ final class LegacyShowcaseClient {
                 if (sp == null) return;
                 var l = sp.level();
                 var at = (LegacyShowcase.center() != null ? LegacyShowcase.center() : sp.blockPosition()).atY(200).offset(28, 0, -8); // y 200: the ring's centre is already high
-                for (var old : l.getEntitiesOfClass(LegacyBridgeEntity.class, new net.minecraft.world.phys.AABB(at).inflate(10))) old.discard();
-                for (int dx = -3; dx <= 5; dx++) for (int dz = -5; dz <= 3; dz++) l.setBlock(at.offset(dx, -1, dz), net.minecraft.world.level.block.Blocks.STONE.defaultBlockState(), 3);
+                for (var old : l.getEntitiesOfClass(LegacyBridgeEntity.class, new AABB(at).inflate(10))) old.discard();
+                for (int dx = -3; dx <= 5; dx++) for (int dz = -5; dz <= 3; dz++) l.setBlock(at.offset(dx, -1, dz), Blocks.STONE.defaultBlockState(), 3);
                 sp.getAbilities().flying = true;
                 sp.onUpdateAbilities();
                 sp.connection.teleport(at.getX() + 1.5, at.getY(), at.getZ() + 4.5, 180F, 20F);
@@ -160,7 +208,7 @@ final class LegacyShowcaseClient {
                         Class<?> c = null;
                         for (var li : BuiltInRegistries.ITEM) if (li instanceof LegacyBridgeItem b && b.legacy().getClass().getName().startsWith("ic2.")) { try { c = Class.forName(e2[0], true, b.legacy().getClass().getClassLoader()); break; } catch (ClassNotFoundException ignored) {} }
                         if (c == null) { LegacyBridgeMod.LOG.info("showcase: {} not found", e2[0]); continue; }
-                        var ent = (legacybridge.v1122.net.minecraft.entity.Entity) (e2[0].endsWith("Nuke") ? c.getConstructor(legacybridge.v1122.net.minecraft.world.World.class, double.class, double.class, double.class, float.class, int.class).newInstance(world, at.getX() + Integer.parseInt(e2[1]) + 0.5, at.getY() + 0.0, at.getZ() + 0.5, 0F, 0) : c.getConstructor(legacybridge.v1122.net.minecraft.world.World.class, double.class, double.class, double.class).newInstance(world, at.getX() + Integer.parseInt(e2[1]) + 0.5, at.getY() + 0.0, at.getZ() + 0.5));
+                        var ent = (legacybridge.v1122.net.minecraft.entity.Entity) (e2[0].endsWith("Nuke") ? c.getConstructor(World.class, double.class, double.class, double.class, float.class, int.class).newInstance(world, at.getX() + Integer.parseInt(e2[1]) + 0.5, at.getY() + 0.0, at.getZ() + 0.5, 0F, 0) : c.getConstructor(World.class, double.class, double.class, double.class).newInstance(world, at.getX() + Integer.parseInt(e2[1]) + 0.5, at.getY() + 0.0, at.getZ() + 0.5));
                         c.getField("fuse").setInt(ent, 100000); // stays primed
                         LegacyBridgeMod.LOG.info("showcase: {} spawned: {}", e2[0], world.func_72838_d(ent));
                     }
@@ -195,14 +243,14 @@ final class LegacyShowcaseClient {
                 if (sp == null || !(tinkers instanceof LegacyBridgeItem li)) { LegacyBridgeMod.LOG.info("showcase: mob skipped (Tinkers' Construct not loaded)"); return; }
                 var l = sp.level();
                 var at = (LegacyShowcase.center() != null ? LegacyShowcase.center() : sp.blockPosition()).above(80).offset(20, 0, -8); // open sky, clear of the other builds
-                for (var old : l.getEntitiesOfClass(LegacyBridgeEntity.class, new net.minecraft.world.phys.AABB(at).inflate(10))) old.discard(); // slimes of earlier runs (the world is kept)
-                for (int dx = -3; dx <= 3; dx++) for (int dz = -5; dz <= 3; dz++) l.setBlock(at.offset(dx, -1, dz), net.minecraft.world.level.block.Blocks.STONE.defaultBlockState(), 3);
+                for (var old : l.getEntitiesOfClass(LegacyBridgeEntity.class, new AABB(at).inflate(10))) old.discard(); // slimes of earlier runs (the world is kept)
+                for (int dx = -3; dx <= 3; dx++) for (int dz = -5; dz <= 3; dz++) l.setBlock(at.offset(dx, -1, dz), Blocks.STONE.defaultBlockState(), 3);
                 sp.getAbilities().flying = true;
                 sp.onUpdateAbilities();
                 sp.connection.teleport(at.getX() + 0.5, at.getY(), at.getZ() + 3.5, 180F, 20F); // south of the slime, looking north at it
                 try {
                     Class<?> c = Class.forName("slimeknights.tconstruct.world.entity.EntityBlueSlime", true, li.legacy().getClass().getClassLoader());
-                    var slime = (legacybridge.v1122.net.minecraft.entity.Entity) c.getConstructor(legacybridge.v1122.net.minecraft.world.World.class).newInstance(LegacyWorlds.get(l));
+                    var slime = (legacybridge.v1122.net.minecraft.entity.Entity) c.getConstructor(World.class).newInstance(LegacyWorlds.get(l));
                     slime.func_70012_b(at.getX() + 0.5, at.getY(), at.getZ() + 0.5, 0F, 0F); // facing south, toward the camera
                     LegacyBridgeMod.LOG.info("showcase: blue slime spawned: {}", LegacyWorlds.get(l).func_72838_d(slime));
                 } catch (ReflectiveOperationException ex) { LegacyBridgeMod.LOG.error("showcase: blue slime failed", ex); }
@@ -246,7 +294,7 @@ final class LegacyShowcaseClient {
             for (int w = 0; w < 3; w++) {
                 final int which = w;
                 if (ticks == 720 + w * 80 && server != null) server.execute(() -> LegacySmokeWireless.showcaseTurn(server.getPlayerList().getPlayer(id), which));
-                if (w == 2 && ticks == 920 && mc.hitResult instanceof net.minecraft.world.phys.BlockHitResult hit) mc.gameMode.useItemOn(mc.player, net.minecraft.world.InteractionHand.MAIN_HAND, hit); // the mod opens this window on the client
+                if (w == 2 && ticks == 920 && mc.hitResult instanceof BlockHitResult hit) mc.gameMode.useItemOn(mc.player, InteractionHand.MAIN_HAND, hit); // the mod opens this window on the client
                 if (ticks == 780 + w * 80) { mc.gui.hud.getChat().clearMessages(false); Screenshot.grab(mc, false); }
             }
             return;
@@ -260,9 +308,9 @@ final class LegacyShowcaseClient {
             for (int w = 0; w < 4; w++) {
                 final int which = w;
                 if (ticks == 440 + w * 80 && server != null) server.execute(() -> LegacySmokeChickenBones.showcaseTurn(server.getPlayerList().getPlayer(id), which));
-                if (w > 0 && ticks == 470 + w * 80 && mc.hitResult instanceof net.minecraft.world.phys.BlockHitResult hit) {
+                if (w > 0 && ticks == 470 + w * 80 && mc.hitResult instanceof BlockHitResult hit) {
                     LegacyBridgeMod.LOG.info("showcase: right-click {} at {}", mc.level.getBlockState(hit.getBlockPos()), hit.getLocation());
-                    mc.gameMode.useItemOn(mc.player, net.minecraft.world.InteractionHand.MAIN_HAND, hit);
+                    mc.gameMode.useItemOn(mc.player, InteractionHand.MAIN_HAND, hit);
                 }
                 if (ticks == 500 + w * 80) { mc.gui.hud.getChat().clearMessages(false); Screenshot.grab(mc, false); mc.player.closeContainer(); }
             }
@@ -295,7 +343,7 @@ final class LegacyShowcaseClient {
                 var sp = server.getPlayerList().getPlayer(pid);
                 var level = server.overworld();
                 var key = net.minecraft.resources.ResourceKey.create(net.minecraft.core.registries.Registries.BIOME, Identifier.parse(wanted));
-                var found = level.findClosestBiome3d(h -> h.is(key), new net.minecraft.core.BlockPos(20000, 64, 20000), 12800, 64, 64);
+                var found = level.findClosestBiome3d(h -> h.is(key), new BlockPos(20000, 64, 20000), 12800, 64, 64);
                 LegacyBridgeMod.LOG.info("showcase: {} found at {}; the overworld lists it {}", wanted, found == null ? null : found.getFirst(), level.getChunkSource().getGenerator().getBiomeSource().possibleBiomes().stream().anyMatch(h -> h.is(key)));
                 if (found == null || sp == null) return;
                 var at = found.getFirst();
@@ -308,8 +356,8 @@ final class LegacyShowcaseClient {
             });
             if (ticks == 1100 || ticks == 1200) { mc.gui.setScreen(null); mc.gui.hud.getChat().clearMessages(false); Screenshot.grab(mc, false); }
             if (ticks == 1100) { // which mod blocks are in view (a pink one in the picture is on this list)
-                var seen = new java.util.TreeMap<String, String>();
-                for (var b : net.minecraft.core.BlockPos.betweenClosed(mc.player.blockPosition().offset(-40, -40, -40), mc.player.blockPosition().offset(40, 10, 40))) {
+                var seen = new TreeMap<String, String>();
+                for (var b : BlockPos.betweenClosed(mc.player.blockPosition().offset(-40, -40, -40), mc.player.blockPosition().offset(40, 10, 40))) {
                     var st = mc.level.getBlockState(b);
                     if (st.getBlock() instanceof LegacyBridgeBlock) seen.putIfAbsent(st.toString(), b.toShortString());
                 }
@@ -353,8 +401,8 @@ final class LegacyShowcaseClient {
                 final String itemId = ids[i];
                 if (ticks == 230 + 40 * i && server != null) server.execute(() -> {
                     var sp = server.getPlayerList().getPlayer(pid);
-                    if (sp != null && itemId.endsWith("|worn")) sp.setItemSlot(net.minecraft.world.entity.EquipmentSlot.CHEST, holdStack(itemId)); // "id|worn": on the chest, charged (holdStack also sets a harmless "worn" tag), for HUDs that read worn armour
-                    else if (sp != null) sp.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, holdStack(itemId));
+                    if (sp != null && itemId.endsWith("|worn")) sp.setItemSlot(EquipmentSlot.CHEST, holdStack(itemId)); // "id|worn": on the chest, charged (holdStack also sets a harmless "worn" tag), for HUDs that read worn armour
+                    else if (sp != null) sp.setItemInHand(InteractionHand.MAIN_HAND, holdStack(itemId));
                 });
                 if (ticks == 260 + 40 * i) { mc.gui.hud.getChat().clearMessages(false); Screenshot.grab(mc, false); }
             }
@@ -368,22 +416,22 @@ final class LegacyShowcaseClient {
                 if (sp == null) return;
                 var l = sp.level();
                 boatPool = (LegacyShowcase.center() != null ? LegacyShowcase.center() : sp.blockPosition()).above(80).offset(-20, 0, -8); // open sky, clear of the other showcase builds
-                for (var old : l.getEntitiesOfClass(LegacyBridgeEntity.class, new net.minecraft.world.phys.AABB(boatPool).inflate(30))) old.discard(); // boats of earlier runs (the world is kept)
-                var stone = net.minecraft.world.level.block.Blocks.STONE.defaultBlockState();
+                for (var old : l.getEntitiesOfClass(LegacyBridgeEntity.class, new AABB(boatPool).inflate(30))) old.discard(); // boats of earlier runs (the world is kept)
+                var stone = Blocks.STONE.defaultBlockState();
                 for (int dx = -1; dx <= 24; dx++) for (int dz = -1; dz <= 7; dz++) {
                     boolean wall = dx < 0 || dx == 24 || dz < 0 || dz == 7;
                     l.setBlock(boatPool.offset(dx, 0, dz), stone, 3);
-                    l.setBlock(boatPool.offset(dx, 1, dz), wall ? stone : net.minecraft.world.level.block.Blocks.WATER.defaultBlockState(), 3);
+                    l.setBlock(boatPool.offset(dx, 1, dz), wall ? stone : Blocks.WATER.defaultBlockState(), 3);
                 }
                 sp.getAbilities().flying = true;
                 sp.onUpdateAbilities();
                 sp.connection.teleport(boatPool.getX() + 20.5, boatPool.getY() + 2, boatPool.getZ() + 7.5, 180F, 45F); // on the south wall, looking north over the water (IC2 turns the boat to face west)
                 sp.setXRot(35F); // the water a few blocks out: IC2 refuses a boat that would touch the wall
-                var item = LegacyStacks.toLegacy(new net.minecraft.world.item.ItemStack(BuiltInRegistries.ITEM.getValue(Identifier.fromNamespaceAndPath("ic2", "boat"))));
+                var item = LegacyStacks.toLegacy(new ItemStack(BuiltInRegistries.ITEM.getValue(Identifier.fromNamespaceAndPath("ic2", "boat"))));
                 item.func_77964_b(1); // rubber
-                sp.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, LegacyStacks.toModern(item));
-                LegacyBridgeMod.LOG.info("showcase: boat item used: {}, boat {}", sp.getMainHandItem().use(l, sp, net.minecraft.world.InteractionHand.MAIN_HAND), NeoForgeWorldAccess.LAST_SPAWNED);
-                sp.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, net.minecraft.world.item.ItemStack.EMPTY);
+                sp.setItemInHand(InteractionHand.MAIN_HAND, LegacyStacks.toModern(item));
+                LegacyBridgeMod.LOG.info("showcase: boat item used: {}, boat {}", sp.getMainHandItem().use(l, sp, InteractionHand.MAIN_HAND), NeoForgeWorldAccess.LAST_SPAWNED);
+                sp.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
                 sp.setXRot(30F);
                 showBoat = NeoForgeWorldAccess.LAST_SPAWNED;
             });
@@ -391,19 +439,19 @@ final class LegacyShowcaseClient {
             if (ticks == 255 && server != null) server.execute(() -> {
                 var sp = server.getPlayerList().getPlayer(id);
                 if (sp == null || showBoat == null) return;
-                LegacyBridgeMod.LOG.info("showcase: boat right-clicked: {}, riding {}", showBoat.interact(sp, net.minecraft.world.InteractionHand.MAIN_HAND, showBoat.position()), sp.getVehicle());
+                LegacyBridgeMod.LOG.info("showcase: boat right-clicked: {}, riding {}", showBoat.interact(sp, InteractionHand.MAIN_HAND, showBoat.position()), sp.getVehicle());
                 boatFrom = showBoat.position();
             });
-            if (ticks == 265) { mc.options.setCameraType(net.minecraft.client.CameraType.THIRD_PERSON_BACK); net.minecraft.client.KeyMapping.set(mc.options.keyUp.getKey(), true); }
+            if (ticks == 265) { mc.options.setCameraType(net.minecraft.client.CameraType.THIRD_PERSON_BACK); KeyMapping.set(mc.options.keyUp.getKey(), true); }
             if (ticks == 305) {
-                net.minecraft.client.KeyMapping.set(mc.options.keyUp.getKey(), false);
+                KeyMapping.set(mc.options.keyUp.getKey(), false);
                 Screenshot.grab(mc, false); // rowed forward by this client's keys, in third person
                 var v = mc.player.getVehicle();
                 LegacyBridgeMod.LOG.info("showcase: boat after 40 ticks of forward: client vehicle {} at {} (legacy {})", v, v == null ? null : v.position(), v instanceof LegacyBridgeEntity b ? b.legacy() : null);
                 if (server != null) server.execute(() -> LegacyBridgeMod.LOG.info("showcase: server boat moved {} blocks, from {} to {}", boatFrom == null || showBoat == null ? null : showBoat.position().distanceTo(boatFrom), boatFrom, showBoat == null ? null : showBoat.position()));
             }
-            if (ticks == 310) net.minecraft.client.KeyMapping.set(mc.options.keyShift.getKey(), true);
-            if (ticks == 316) net.minecraft.client.KeyMapping.set(mc.options.keyShift.getKey(), false);
+            if (ticks == 310) KeyMapping.set(mc.options.keyShift.getKey(), true);
+            if (ticks == 316) KeyMapping.set(mc.options.keyShift.getKey(), false);
             if (ticks == 325) {
                 LegacyBridgeMod.LOG.info("showcase: after sneaking the player rides {}", mc.player.getVehicle());
                 Screenshot.grab(mc, false);
@@ -420,7 +468,7 @@ final class LegacyShowcaseClient {
             if (ticks == 480) { LegacyBridgeMod.LOG.info("showcase: screen after using {}: {}", useItem, mc.gui.screen()); Screenshot.grab(mc, false); }
             else if (server != null) server.execute(() -> {
                 var sp = server.getPlayerList().getPlayer(id);
-                var stack = new net.minecraft.world.item.ItemStack(net.minecraft.core.registries.BuiltInRegistries.ITEM.getValue(net.minecraft.resources.Identifier.parse(useItem)));
+                var stack = new ItemStack(BuiltInRegistries.ITEM.getValue(Identifier.parse(useItem)));
                 if (System.getenv("SHOWCASE_DROP") != null) { // picked up off the ground, as a player gets it (mods unlock things then), not used by the server
                     sp.getInventory().clearContent();
                     var drop = new net.minecraft.world.entity.item.ItemEntity(sp.level(), sp.getX(), sp.getY(), sp.getZ(), stack);
@@ -428,13 +476,13 @@ final class LegacyShowcaseClient {
                     sp.level().addFreshEntity(drop);
                     return;
                 }
-                sp.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, stack);
-                LegacyBridgeMod.LOG.info("showcase: used {}: {}", useItem, stack.use(sp.level(), sp, net.minecraft.world.InteractionHand.MAIN_HAND));
+                sp.setItemInHand(InteractionHand.MAIN_HAND, stack);
+                LegacyBridgeMod.LOG.info("showcase: used {}: {}", useItem, stack.use(sp.level(), sp, InteractionHand.MAIN_HAND));
             });
         }
         if (useItem != null && ticks == 440 && mc.gui.screen() instanceof CreativeModeInventoryScreen) { // nothing opened: an item whose window opens on the client (Thaumonomicon)
             mc.gui.setScreen(null);
-            LegacyBridgeMod.LOG.info("showcase: client used {}: {}", useItem, mc.gameMode.useItem(mc.player, net.minecraft.world.InteractionHand.MAIN_HAND));
+            LegacyBridgeMod.LOG.info("showcase: client used {}: {}", useItem, mc.gameMode.useItem(mc.player, InteractionHand.MAIN_HAND));
         }
         // SHOWCASE_CLICK="x,y" (GUI coordinates): click that spot of the item's screen (a research entry), shot; then Escape (back to the book), shot
         String click = System.getenv("SHOWCASE_CLICK");
@@ -457,7 +505,7 @@ final class LegacyShowcaseClient {
                 LegacyBridgeMod.LOG.info("showcase: screen {}", mc.gui.screen() instanceof LegacyPlainScreen ps ? ps.legacyGuiName() : mc.gui.screen());
                 Screenshot.grab(mc, false);
             }
-            if (ticks == 580) mc.gui.screen().keyPressed(new net.minecraft.client.input.KeyEvent(41, 0, 0));
+            if (ticks == 580) mc.gui.screen().keyPressed(new KeyEvent(41, 0, 0));
         }
         if (windows && (ticks == 240 || ticks == 340)) {
             var server = mc.getSingleplayerServer();
@@ -465,14 +513,14 @@ final class LegacyShowcaseClient {
             var pos = ticks == 240 ? LegacySmokeMachines.maceratorPos : LegacySmokeMachines.generatorPos;
             if (server != null && pos != null) server.execute(() -> {
                 var sp = server.getPlayerList().getPlayer(id);
-                LegacyBridgeMod.LOG.info("showcase: window at {} opened: {}", pos, sp != null && LegacyMenus.open(sp, pos, net.minecraft.core.Direction.UP, net.minecraft.world.phys.Vec3.atCenterOf(pos)));
+                LegacyBridgeMod.LOG.info("showcase: window at {} opened: {}", pos, sp != null && LegacyMenus.open(sp, pos, Direction.UP, Vec3.atCenterOf(pos)));
             });
         }
         if (windows && ticks == 200) Screenshot.grab(mc, false); // the machines in the world, before their windows open
         if (windows && ticks == 380 && mc.gui.screen() instanceof LegacyScreen s) s.showcaseClickButtons(); // the BatBox's redstone mode button (K17)
         if (windows && ticks == 400) Screenshot.grab(mc, false);
         if (windows && ticks == 410 && mc.gui.screen() instanceof LegacyScreen s) { // the inventory key: unused by the window, so it closes it (K17 check)
-            var key = new net.minecraft.client.input.KeyEvent(com.mojang.blaze3d.platform.InputConstants.KEY_E, 0, 0);
+            var key = new KeyEvent(com.mojang.blaze3d.platform.InputConstants.KEY_E, 0, 0);
             LegacyBridgeMod.LOG.info("showcase: E pressed: {} {}", s.keyPressed(key), s.charTyped(new net.minecraft.client.input.CharacterEvent('e')));
         }
         if (windows && ticks == 440 && LegacySmokeNetwork.renderersAt != null) { // look at the blocks drawn by 1.12.2 renderers, from the south-east
@@ -514,20 +562,20 @@ final class LegacyShowcaseClient {
                 var sp = server.getPlayerList().getPlayer(id);
                 if (sp == null) return;
                 var item = BuiltInRegistries.ITEM.getValue(Identifier.fromNamespaceAndPath("ic2", "jetpack_electric"));
-                var l = LegacyStacks.toLegacy(new net.minecraft.world.item.ItemStack(item));
-                var nbt = new legacybridge.v1122.net.minecraft.nbt.NBTTagCompound();
+                var l = LegacyStacks.toLegacy(new ItemStack(item));
+                var nbt = new NBTTagCompound();
                 nbt.func_74780_a("charge", 30000);
                 l.func_77982_d(nbt);
-                sp.setItemSlot(net.minecraft.world.entity.EquipmentSlot.CHEST, LegacyStacks.toModern(l));
+                sp.setItemSlot(EquipmentSlot.CHEST, LegacyStacks.toModern(l));
                 sp.getAbilities().flying = false;
                 sp.onUpdateAbilities();
             });
         }
-        if (windows && ticks == 545) { jetpackFrom = mc.player.getY(); net.minecraft.client.KeyMapping.set(mc.options.keyJump.getKey(), true); }
+        if (windows && ticks == 545) { jetpackFrom = mc.player.getY(); KeyMapping.set(mc.options.keyJump.getKey(), true); }
         if (windows && ticks == 585) {
-            net.minecraft.client.KeyMapping.set(mc.options.keyJump.getKey(), false);
+            KeyMapping.set(mc.options.keyJump.getKey(), false);
             Screenshot.grab(mc, false);
-            LegacyBridgeMod.LOG.info("showcase: jetpack, jump held 40 ticks: height {} -> {} (rise {}), chest {}", jetpackFrom, mc.player.getY(), mc.player.getY() - jetpackFrom, mc.player.getItemBySlot(net.minecraft.world.entity.EquipmentSlot.CHEST));
+            LegacyBridgeMod.LOG.info("showcase: jetpack, jump held 40 ticks: height {} -> {} (rise {}), chest {}", jetpackFrom, mc.player.getY(), mc.player.getY() - jetpackFrom, mc.player.getItemBySlot(EquipmentSlot.CHEST));
         }
         if (windows && ticks == 600 && mc.getSingleplayerServer() != null) { // GraviSuite: a charged gravi chestplate; its fly key turns the jetpack on
             var server = mc.getSingleplayerServer();
@@ -535,27 +583,27 @@ final class LegacyShowcaseClient {
             server.execute(() -> {
                 var sp = server.getPlayerList().getPlayer(id);
                 if (sp == null) return;
-                var l = LegacyStacks.toLegacy(new net.minecraft.world.item.ItemStack(BuiltInRegistries.ITEM.getValue(Identifier.fromNamespaceAndPath("gravisuite", "gravichestplate"))));
-                var nbt = new legacybridge.v1122.net.minecraft.nbt.NBTTagCompound();
+                var l = LegacyStacks.toLegacy(new ItemStack(BuiltInRegistries.ITEM.getValue(Identifier.fromNamespaceAndPath("gravisuite", "gravichestplate"))));
+                var nbt = new NBTTagCompound();
                 nbt.func_74780_a("charge", 10_000_000);
                 l.func_77982_d(nbt);
-                sp.setItemSlot(net.minecraft.world.entity.EquipmentSlot.CHEST, LegacyStacks.toModern(l));
+                sp.setItemSlot(EquipmentSlot.CHEST, LegacyStacks.toModern(l));
             });
         }
         if (windows && (ticks == 685 || ticks == 688)) { // the fly key again: the jetpack turns off
             for (var k : mc.options.keyMappings)
-                if (k.getName().toLowerCase(java.util.Locale.ROOT).contains("fly")) net.minecraft.client.KeyMapping.set(k.getKey(), ticks == 685);
+                if (k.getName().toLowerCase(java.util.Locale.ROOT).contains("fly")) KeyMapping.set(k.getKey(), ticks == 685);
         }
         if (windows && ticks == 705) {
             var server = mc.getSingleplayerServer();
             var sp = server == null ? null : server.getPlayerList().getPlayer(mc.player.getUUID());
-            LegacyBridgeMod.LOG.info("showcase: gravi chestplate after the second press: {}", sp == null ? null : LegacyStacks.toLegacy(sp.getItemBySlot(net.minecraft.world.entity.EquipmentSlot.CHEST)).func_77978_p());
+            LegacyBridgeMod.LOG.info("showcase: gravi chestplate after the second press: {}", sp == null ? null : LegacyStacks.toLegacy(sp.getItemBySlot(EquipmentSlot.CHEST)).func_77978_p());
             Screenshot.grab(mc, false);
         }
         if (windows && (ticks == 605 || ticks == 608)) {
             for (var k : mc.options.keyMappings)
                 if (k.getName().toLowerCase(java.util.Locale.ROOT).contains("fly")) {
-                    net.minecraft.client.KeyMapping.set(k.getKey(), ticks == 605);
+                    KeyMapping.set(k.getKey(), ticks == 605);
                     if (ticks == 605) LegacyBridgeMod.LOG.info("showcase: pressing {} ({})", k.getName(), k.getKey());
                 }
         }
@@ -572,7 +620,7 @@ final class LegacyShowcaseClient {
                 if (server != null) server.execute(() -> {
                     try {
                         var sp = server.getPlayerList().getPlayer(id);
-                        LegacyBridgeMod.LOG.info("showcase: server fly {}, chest {}, failures {}", isFly.invoke(null, LegacyMenus.player(sp)), LegacyStacks.toLegacy(sp.getItemBySlot(net.minecraft.world.entity.EquipmentSlot.CHEST)).func_77978_p(), LegacyBridgeItem.FAILURES);
+                        LegacyBridgeMod.LOG.info("showcase: server fly {}, chest {}, failures {}", isFly.invoke(null, LegacyMenus.player(sp)), LegacyStacks.toLegacy(sp.getItemBySlot(EquipmentSlot.CHEST)).func_77978_p(), LegacyBridgeItem.FAILURES);
                     }
                     catch (ReflectiveOperationException ex) { LegacyBridgeMod.LOG.info("showcase: server fly check failed", ex); }
                 });
@@ -581,13 +629,13 @@ final class LegacyShowcaseClient {
         if (windows && ticks == 630) {
             var server = mc.getSingleplayerServer();
             var sp = server == null ? null : server.getPlayerList().getPlayer(mc.player.getUUID());
-            var chest = sp == null ? null : LegacyStacks.toLegacy(sp.getItemBySlot(net.minecraft.world.entity.EquipmentSlot.CHEST));
+            var chest = sp == null ? null : LegacyStacks.toLegacy(sp.getItemBySlot(EquipmentSlot.CHEST));
             LegacyBridgeMod.LOG.info("showcase: gravi chestplate after the fly key: {}", chest == null ? null : chest.func_77978_p());
             jetpackFrom = mc.player.getY();
-            net.minecraft.client.KeyMapping.set(mc.options.keyJump.getKey(), true);
+            KeyMapping.set(mc.options.keyJump.getKey(), true);
         }
         if (windows && ticks == 670) {
-            net.minecraft.client.KeyMapping.set(mc.options.keyJump.getKey(), false);
+            KeyMapping.set(mc.options.keyJump.getKey(), false);
             Screenshot.grab(mc, false);
             LegacyBridgeMod.LOG.info("showcase: gravi chestplate, jump held 40 ticks: rise {}", mc.player.getY() - jetpackFrom);
         }
@@ -595,14 +643,14 @@ final class LegacyShowcaseClient {
             try {
                 var cl = BuiltInRegistries.BLOCK.getValue(Identifier.fromNamespaceAndPath("buildcraftcore", "marker_volume")).getClass().getClassLoader();
                 var cache = Class.forName("buildcraft.core.marker.VolumeCache", true, cl).getField("INSTANCE").get(null);
-                var sub = cache.getClass().getMethod("getSubCache", legacybridge.v1122.net.minecraft.world.World.class).invoke(cache, legacybridge.v1122.net.minecraft.client.Minecraft.func_71410_x().field_71441_e);
-                var all = (java.util.List<?>) sub.getClass().getMethod("getAllMarkers").invoke(sub);
+                var sub = cache.getClass().getMethod("getSubCache", World.class).invoke(cache, legacybridge.v1122.net.minecraft.client.Minecraft.func_71410_x().field_71441_e);
+                var all = (List<?>) sub.getClass().getMethod("getAllMarkers").invoke(sub);
                 var get = sub.getClass().getMethod("getConnection", legacybridge.v1122.net.minecraft.util.math.BlockPos.class);
                 int linked = 0;
                 for (var pos : all) if (get.invoke(sub, pos) != null) linked++;
                 LegacyBridgeMod.LOG.info("showcase: client land marks {} linked {}", all.size(), linked);
-                var ssub = cache.getClass().getMethod("getSubCache", legacybridge.v1122.net.minecraft.world.World.class).invoke(cache, LegacyWorlds.get(mc.getSingleplayerServer().overworld()));
-                var sall = (java.util.List<?>) ssub.getClass().getMethod("getAllMarkers").invoke(ssub);
+                var ssub = cache.getClass().getMethod("getSubCache", World.class).invoke(cache, LegacyWorlds.get(mc.getSingleplayerServer().overworld()));
+                var sall = (List<?>) ssub.getClass().getMethod("getAllMarkers").invoke(ssub);
                 int slinked = 0;
                 for (var pos : sall) if (get.invoke(ssub, pos) != null) slinked++;
                 LegacyBridgeMod.LOG.info("showcase: server land marks {} linked {}", sall.size(), slinked);
@@ -618,20 +666,20 @@ final class LegacyShowcaseClient {
                 var sp = server.getPlayerList().getPlayer(id);
                 if (sp == null) return;
                 boolean keepMarkers = "keep".equals(System.getProperty("legacybridge.showcaseMarkers")); // -PshowcaseMarkers=keep: last run's saved, linked markers, untouched (lasers must come back on rejoin)
-                var base = (Boolean.getBoolean("legacybridge.showcaseMarkers") || keepMarkers || Boolean.getBoolean("legacybridge.showcasePipes")) ? new net.minecraft.core.BlockPos(sp.blockPosition().getX(), 250, sp.blockPosition().getZ() - 6) : new net.minecraft.core.BlockPos(sp.blockPosition().getX(), Math.min(sp.blockPosition().getY() + 40, 250), sp.blockPosition().getZ() - 6); // open air above the showcase world, on a stone platform (the markers' one at a fixed height: the player may be flying high)
+                var base = (Boolean.getBoolean("legacybridge.showcaseMarkers") || keepMarkers || Boolean.getBoolean("legacybridge.showcasePipes")) ? new BlockPos(sp.blockPosition().getX(), 250, sp.blockPosition().getZ() - 6) : new BlockPos(sp.blockPosition().getX(), Math.min(sp.blockPosition().getY() + 40, 250), sp.blockPosition().getZ() - 6); // open air above the showcase world, on a stone platform (the markers' one at a fixed height: the player may be flying high)
                 int i = 0;
-                var row = new java.util.LinkedHashMap<String, java.util.List<Integer>>(); // "id" or "id@meta" (buildcraftcore:engine@3, the creative engine)
+                var row = new java.util.LinkedHashMap<String, List<Integer>>(); // "id" or "id@meta" (buildcraftcore:engine@3, the creative engine)
                 for (String entry : System.getProperty("legacybridge.showcaseRow", "").split(",")) if (!entry.isEmpty())
                     row.computeIfAbsent(entry.split("@")[0], k -> new java.util.ArrayList<>()).add(entry.contains("@") ? Integer.parseInt(entry.split("@")[1]) : 0);
-                if (!row.isEmpty()) for (var p : net.minecraft.core.BlockPos.betweenClosed(base.offset(-16, -1, -4), base.offset(14, 5, 8))) // the world persists: earlier runs' blocks and fluids hid the row
-                    server.overworld().setBlock(p, net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(), 2);
-                for (var b : BuiltInRegistries.BLOCK) for (int meta : row.isEmpty() ? java.util.List.of(0) : row.getOrDefault(BuiltInRegistries.BLOCK.getKey(b).toString(), java.util.List.of())) {
+                if (!row.isEmpty()) for (var p : BlockPos.betweenClosed(base.offset(-16, -1, -4), base.offset(14, 5, 8))) // the world persists: earlier runs' blocks and fluids hid the row
+                    server.overworld().setBlock(p, Blocks.AIR.defaultBlockState(), 2);
+                for (var b : BuiltInRegistries.BLOCK) for (int meta : row.isEmpty() ? List.of(0) : row.getOrDefault(BuiltInRegistries.BLOCK.getKey(b).toString(), List.of())) {
                     var key = BuiltInRegistries.BLOCK.getKey(b);
                     if (!(row.isEmpty() ? key.getNamespace().startsWith("buildcraft") : row.containsKey(key.toString())) || i >= 12) continue;
-                    server.overworld().setBlockAndUpdate(base.offset((i - 6) * 2, -1, 0), net.minecraft.world.level.block.Blocks.STONE.defaultBlockState());
+                    server.overworld().setBlockAndUpdate(base.offset((i - 6) * 2, -1, 0), Blocks.STONE.defaultBlockState());
                     var at = base.offset((i - 6) * 2, 0, 0);
                     // as a player places it (its tile entity made the legacy way), else the plain block
-                    if (b.asItem() instanceof LegacyBridgeBlockItem bi && bi.legacy() instanceof legacybridge.v1122.net.minecraft.item.ItemBlock ib) {
+                    if (b.asItem() instanceof LegacyBridgeBlockItem bi && bi.legacy() instanceof ItemBlock ib) {
                         Object te = LegacySmokeMachines.place(server.overworld(), at, bi, ib, meta);
                         if (Boolean.getBoolean("legacybridge.showcaseFill") && te instanceof legacybridge.v1122.net.minecraftforge.fluids.capability.IFluidHandler fh) // -PshowcaseFill=true: tanks in the row get water (Thaumcraft crucible, spa)
                             LegacyBridgeMod.LOG.info("showcase: filled {} with {} mB water", key, fh.fill(new legacybridge.v1122.net.minecraftforge.fluids.FluidStack(legacybridge.v1122.net.minecraftforge.fluids.FluidRegistry.WATER, 1000), true));
@@ -644,11 +692,11 @@ final class LegacyShowcaseClient {
                     var cl = BuiltInRegistries.BLOCK.getValue(Identifier.fromNamespaceAndPath("buildcrafttransport", "pipe_holder")).getClass().getClassLoader();
                     int n = 0;
                     for (int k = 0; k < names.length; k++) {
-                        server.overworld().setBlockAndUpdate(base.offset(k - 6, -1, 0), net.minecraft.world.level.block.Blocks.STONE.defaultBlockState());
+                        server.overworld().setBlockAndUpdate(base.offset(k - 6, -1, 0), Blocks.STONE.defaultBlockState());
                         try {
                             var legacy = (legacybridge.v1122.net.minecraft.item.Item) Class.forName("buildcraft.transport.BCTransportItems", true, cl).getField(names[k]).get(null);
-                            var item = (LegacyBridgeBlockItem) legacybridge.backend.LegacyRegistration.modernItem(legacy);
-                            LegacySmokeMachines.place(server.overworld(), base.offset(k - 6, 0, 0), item, (legacybridge.v1122.net.minecraft.item.ItemBlock) legacy, 0, sp);
+                            var item = (LegacyBridgeBlockItem) LegacyRegistration.modernItem(legacy);
+                            LegacySmokeMachines.place(server.overworld(), base.offset(k - 6, 0, 0), item, (ItemBlock) legacy, 0, sp);
                             n++;
                         } catch (ReflectiveOperationException | RuntimeException ex) { LegacyBridgeMod.LOG.info("showcase: pipe {} not placed: {}", names[k], ex.toString()); }
                     }
@@ -656,17 +704,17 @@ final class LegacyShowcaseClient {
                 }
                 if (Boolean.getBoolean("legacybridge.showcaseOpen") && i > 0) { // -PshowcaseOpen=true: right-click the row's last block, so the shots show its window (Thaumcraft spa)
                     var last = base.offset((i - 7) * 2, 0, 0);
-                    LegacyBridgeMod.LOG.info("showcase: opened {} {}", last, LegacyMenus.open(sp, last, net.minecraft.core.Direction.UP, net.minecraft.world.phys.Vec3.atCenterOf(last)));
+                    LegacyBridgeMod.LOG.info("showcase: opened {} {}", last, LegacyMenus.open(sp, last, Direction.UP, Vec3.atCenterOf(last)));
                 }
                 if (keepMarkers) LegacyBridgeMod.LOG.info("showcase: land marks kept from the last run at {}", base.offset(0, 0, 4));
                 if (Boolean.getBoolean("legacybridge.showcaseMarkers")) { // 4 Land Marks in a square on a stone floor, connected by a real right-click (as in the play test)
                     var m = base.offset(0, 0, 4);
                     LegacyBridgeMod.LOG.info("showcase: land marks at {} player at {} loaded {}", m, sp.blockPosition(), server.overworld().hasChunkAt(m));
                     var item = (LegacyBridgeBlockItem) BuiltInRegistries.ITEM.getValue(Identifier.fromNamespaceAndPath("buildcraftcore", "marker_volume"));
-                    for (int dx = -1; dx <= 6; dx++) for (int dz = -1; dz <= 6; dz++) server.overworld().setBlockAndUpdate(m.offset(dx, -1, dz), net.minecraft.world.level.block.Blocks.STONE.defaultBlockState());
+                    for (int dx = -1; dx <= 6; dx++) for (int dz = -1; dz <= 6; dz++) server.overworld().setBlockAndUpdate(m.offset(dx, -1, dz), Blocks.STONE.defaultBlockState());
                     for (var o : new int[][] {{0, 0}, {5, 0}, {0, 5}, {5, 5}}) server.overworld().removeBlock(m.offset(o[0], 0, o[1]), false); // a fresh set: markers from an earlier run of this world stay connected
-                    for (var o : new int[][] {{0, 0}, {5, 0}, {0, 5}, {5, 5}}) LegacySmokeMachines.place(server.overworld(), m.offset(o[0], 0, o[1]), item, (legacybridge.v1122.net.minecraft.item.ItemBlock) item.legacy(), 0, sp);
-                    LegacyBridgeMod.LOG.info("showcase: land mark right-click {}", LegacyMenus.open(sp, m, net.minecraft.core.Direction.UP, net.minecraft.world.phys.Vec3.atCenterOf(m)));
+                    for (var o : new int[][] {{0, 0}, {5, 0}, {0, 5}, {5, 5}}) LegacySmokeMachines.place(server.overworld(), m.offset(o[0], 0, o[1]), item, (ItemBlock) item.legacy(), 0, sp);
+                    LegacyBridgeMod.LOG.info("showcase: land mark right-click {}", LegacyMenus.open(sp, m, Direction.UP, Vec3.atCenterOf(m)));
                 }
                 String[] c = System.getProperty("legacybridge.showcaseCamera", "").split(","); // -PshowcaseCamera=dx,dy,dz,yaw,pitch: from the row's middle
                 if (c.length == 5) sp.connection.teleport(base.getX() - 8.5 + Double.parseDouble(c[0]), base.getY() + Double.parseDouble(c[1]), base.getZ() + 0.5 + Double.parseDouble(c[2]), Float.parseFloat(c[3]), Float.parseFloat(c[4]));
@@ -676,7 +724,7 @@ final class LegacyShowcaseClient {
             });
             else {
                 if (ticks == 450 && Boolean.getBoolean("legacybridge.showcaseFill")) // what the drawing code reads: the client copy's tank
-                    for (var p : net.minecraft.core.BlockPos.betweenClosed(mc.player.blockPosition().offset(-12, -6, -12), mc.player.blockPosition().offset(12, 2, 4)))
+                    for (var p : BlockPos.betweenClosed(mc.player.blockPosition().offset(-12, -6, -12), mc.player.blockPosition().offset(12, 2, 4)))
                         if (mc.level.getBlockEntity(p) instanceof LegacyBridgeBlockEntity be && be.legacy() instanceof legacybridge.v1122.net.minecraftforge.fluids.capability.IFluidHandler fh) {
                             var c = fh.getTankProperties()[0].getContents();
                             LegacyBridgeMod.LOG.info("showcase: client tank at {} {} holds {} mB", p, be.legacy().getClass().getSimpleName(), c == null ? 0 : c.amount);
@@ -728,20 +776,20 @@ final class LegacyShowcaseClient {
             server.execute(() -> {
                 var sp = server.getPlayerList().getPlayer(id);
                 if (sp == null) return;
-                sp.setItemSlot(net.minecraft.world.entity.EquipmentSlot.CHEST, net.minecraft.world.item.ItemStack.EMPTY);
+                sp.setItemSlot(EquipmentSlot.CHEST, ItemStack.EMPTY);
                 // items drawn by IC2's own model code, in the hotbar: an empty and a water fluid cell, the obscurator, a fuel rod
                 var cell = BuiltInRegistries.ITEM.getValue(Identifier.fromNamespaceAndPath("ic2", "fluid_cell"));
-                var water = LegacyStacks.toLegacy(new net.minecraft.world.item.ItemStack(cell));
-                var nbt = new legacybridge.v1122.net.minecraft.nbt.NBTTagCompound();
-                var fluid = new legacybridge.v1122.net.minecraft.nbt.NBTTagCompound();
+                var water = LegacyStacks.toLegacy(new ItemStack(cell));
+                var nbt = new NBTTagCompound();
+                var fluid = new NBTTagCompound();
                 fluid.func_74778_a("FluidName", "water");
                 fluid.func_74768_a("Amount", 1000);
                 nbt.func_74782_a("Fluid", fluid);
                 water.func_77982_d(nbt);
-                sp.getInventory().setItem(0, new net.minecraft.world.item.ItemStack(cell));
+                sp.getInventory().setItem(0, new ItemStack(cell));
                 sp.getInventory().setItem(1, LegacyStacks.toModern(water));
-                sp.getInventory().setItem(2, new net.minecraft.world.item.ItemStack(BuiltInRegistries.ITEM.getValue(Identifier.fromNamespaceAndPath("ic2", "obscurator"))));
-                sp.getInventory().setItem(3, new net.minecraft.world.item.ItemStack(BuiltInRegistries.ITEM.getValue(Identifier.fromNamespaceAndPath("ic2", "uranium_fuel_rod"))));
+                sp.getInventory().setItem(2, new ItemStack(BuiltInRegistries.ITEM.getValue(Identifier.fromNamespaceAndPath("ic2", "obscurator"))));
+                sp.getInventory().setItem(3, new ItemStack(BuiltInRegistries.ITEM.getValue(Identifier.fromNamespaceAndPath("ic2", "uranium_fuel_rod"))));
                 var booze = BuiltInRegistries.ITEM.getValue(Identifier.fromNamespaceAndPath("ic2", "booze_mug"));
                 var boozeMesh = legacybridge.v1122.net.minecraftforge.client.model.ModelLoader.legacyBridgeMeshes().get(((LegacyBridgeItem) booze).legacy());
                 for (int m = 1; boozeMesh != null && m < 32768; m++) // a real brew: the first metadata the mug's mesh names a model for
@@ -771,12 +819,12 @@ final class LegacyShowcaseClient {
                 if (sp == null) return;
                 try {
                     var te = (LegacyBridgeBlockItem) BuiltInRegistries.ITEM.getValue(Identifier.fromNamespaceAndPath("ic2", "te"));
-                    var ib = (legacybridge.v1122.net.minecraft.item.ItemBlock) te.legacy();
+                    var ib = (ItemBlock) te.legacy();
                     var reactor = LegacySmokeMachines.place(sp.level(), at, te, ib, LegacySmokeMachines.variant(ib, "ic2.te.nuclear_reactor"));
                     LegacySmokeReactor.put(reactor, 0, 0, "uranium_fuel_rod");
                     LegacySmokeReactor.put(reactor, 1, 0, "heat_vent");
                     LegacySmokeReactor.put(reactor, 2, 2, "heat_exchanger");
-                    sp.level().setBlock(at.above(), net.minecraft.world.level.block.Blocks.REDSTONE_BLOCK.defaultBlockState(), 3);
+                    sp.level().setBlock(at.above(), Blocks.REDSTONE_BLOCK.defaultBlockState(), 3);
                 } catch (ReflectiveOperationException | RuntimeException ex) { LegacyBridgeMod.LOG.error("showcase: reactor failed", ex); }
             });
         }
@@ -786,16 +834,16 @@ final class LegacyShowcaseClient {
             var at = LegacySmokeNetwork.modelRowAt.offset(2, 0, 3);
             server.execute(() -> {
                 var sp = server.getPlayerList().getPlayer(id);
-                LegacyBridgeMod.LOG.info("showcase: reactor window opened: {}", sp != null && LegacyMenus.open(sp, at, net.minecraft.core.Direction.UP, net.minecraft.world.phys.Vec3.atCenterOf(at)));
+                LegacyBridgeMod.LOG.info("showcase: reactor window opened: {}", sp != null && LegacyMenus.open(sp, at, Direction.UP, Vec3.atCenterOf(at)));
             });
         }
         if (windows && ticks == 840) Screenshot.grab(mc, false);
         if (windows && ticks == 200) { // keys (D20 input): the jump key held reaches legacy code through GameSettings
             var gs = legacybridge.v1122.net.minecraft.client.Minecraft.func_71410_x().field_71474_y;
             boolean before = legacybridge.v1122.net.minecraft.client.settings.GameSettings.func_100015_a(gs.field_74314_A);
-            net.minecraft.client.KeyMapping.set(mc.options.keyJump.getKey(), true);
+            KeyMapping.set(mc.options.keyJump.getKey(), true);
             boolean held = legacybridge.v1122.net.minecraft.client.settings.GameSettings.func_100015_a(gs.field_74314_A);
-            net.minecraft.client.KeyMapping.set(mc.options.keyJump.getKey(), false);
+            KeyMapping.set(mc.options.keyJump.getKey(), false);
             LegacyBridgeMod.LOG.info("showcase: legacy jump key down before {}, while held {}, code {}", before, held, gs.field_74314_A.func_151463_i());
         }
         if (windows && ticks == 420) LegacyBridgeMod.LOG.info("showcase: window after E: {}", (Object) (mc.gui.screen() == null ? null : mc.gui.screen().getClass().getSimpleName()));
@@ -819,13 +867,13 @@ final class LegacyShowcaseClient {
         }
     }
 
-    private static net.minecraft.world.item.ItemStack holdStack(String spec) {
+    private static ItemStack holdStack(String spec) {
         String[] p = spec.split("\\|");
         if (p[0].startsWith("tconstruct:")) { var t = LegacySmokeTinkers.showcaseStack(p[0]); if (t != null) return t; } // parts and tools need their materials
-        var stack = new net.minecraft.world.item.ItemStack(BuiltInRegistries.ITEM.getValue(Identifier.parse(p[0])));
+        var stack = new ItemStack(BuiltInRegistries.ITEM.getValue(Identifier.parse(p[0])));
         if (p.length < 2) return stack;
         var legacy = LegacyStacks.toLegacy(stack);
-        var tag = new legacybridge.v1122.net.minecraft.nbt.NBTTagCompound();
+        var tag = new NBTTagCompound();
         tag.func_74757_a(p[1], true);
         tag.func_74780_a("charge", 1e6); // IC2 switches an uncharged tool back off
         legacy.func_77982_d(tag);
@@ -842,9 +890,9 @@ final class LegacyShowcaseClient {
             if (ticks == start + 20) {
                 var chest = LegacySmokeLogisticsPipes.handChest();
                 var target = s == 0 ? chest.south().below() : chest.south(); // the floor first (a chest clicked without sneaking opens)
-                var face = net.minecraft.core.Direction.UP;
-                var at = net.minecraft.world.phys.Vec3.atCenterOf(target).add(0, s == 0 ? 0.5 : 0.25, 0);
-                var result = mc.gameMode.useItemOn(mc.player, net.minecraft.world.InteractionHand.MAIN_HAND, new net.minecraft.world.phys.BlockHitResult(at, face, target, false));
+                var face = Direction.UP;
+                var at = Vec3.atCenterOf(target).add(0, s == 0 ? 0.5 : 0.25, 0);
+                var result = mc.gameMode.useItemOn(mc.player, InteractionHand.MAIN_HAND, new BlockHitResult(at, face, target, false));
                 LegacyBridgeMod.LOG.info("showcase: by hand: click {} -> {}", s, result);
             }
         }
@@ -853,7 +901,7 @@ final class LegacyShowcaseClient {
             var menu = mc.player.containerMenu;
             int dirt = -1, own = -1;
             for (var slot : menu.slots) {
-                if (slot.container == mc.player.getInventory()) { if (dirt < 0 && slot.getItem().is(net.minecraft.world.item.Items.DIRT)) dirt = slot.index; }
+                if (slot.container == mc.player.getInventory()) { if (dirt < 0 && slot.getItem().is(Items.DIRT)) dirt = slot.index; }
                 else if (own < 0) own = slot.index;
             }
             int click = ticks == 930 ? own : ticks == 920 ? dirt : lastDirtSlot;

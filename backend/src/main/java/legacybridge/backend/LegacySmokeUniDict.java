@@ -10,6 +10,9 @@ import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
+import legacybridge.v1122.net.minecraftforge.fml.common.Loader;
+import legacybridge.v1122.net.minecraftforge.fml.common.registry.ForgeRegistries;
 
 /**
  * UniDict 3.0.10 + WanionLib 2.91, asserted on results (UniDict prints and swallows its own errors, so "no crash" proves nothing):
@@ -29,7 +32,7 @@ final class LegacySmokeUniDict {
 
     static void run(net.minecraft.server.MinecraftServer server) {
         try {
-            if (!legacybridge.v1122.net.minecraftforge.fml.common.Loader.isModLoaded("unidict")) { RESULT.put("status", "ok"); RESULT.put("note", "skipped: UniDict not loaded"); return; }
+            if (!Loader.isModLoaded("unidict")) { RESULT.put("status", "ok"); RESULT.put("note", "skipped: UniDict not loaded"); return; }
             List<String> bad = new ArrayList<>();
             for (String ore : new String[]{"ingotCopper", "dustCopper"}) {
                 var list = OreDictionary.getOres(ore);
@@ -54,7 +57,7 @@ final class LegacySmokeUniDict {
             // known gap and still output ic2:ingot, so only unidict:* recipes are asserted.)
             int uni = 0, producing = 0;
             List<String> leftAlone = new ArrayList<>(); // reported, not asserted
-            for (var en : (java.util.Set<Map.Entry<?, ?>>) (java.util.Set) legacybridge.v1122.net.minecraftforge.fml.common.registry.ForgeRegistries.RECIPES.getEntries()) {
+            for (var en : (Set<Map.Entry<?, ?>>) (Set) ForgeRegistries.RECIPES.getEntries()) {
                 var r = (legacybridge.v1122.net.minecraft.item.crafting.IRecipe) en.getValue();
                 String id = String.valueOf(en.getKey());
                 if (id.startsWith("unidict:")) uni++;
@@ -90,7 +93,7 @@ final class LegacySmokeUniDict {
             if (machine == 0) bad.add("no IC2 machine recipe makes copper");
             // an IC2/Thaumcraft/Tinkers recipe that takes ingotCopper still crafts when the grid holds modern vanilla copper
             String crafted = "none";
-            for (var en : (java.util.Set<Map.Entry<?, ?>>) (java.util.Set) legacybridge.v1122.net.minecraftforge.fml.common.registry.ForgeRegistries.RECIPES.getEntries()) {
+            for (var en : (Set<Map.Entry<?, ?>>) (Set) ForgeRegistries.RECIPES.getEntries()) {
                 var r = (legacybridge.v1122.net.minecraft.item.crafting.IRecipe) en.getValue();
                 String rid = String.valueOf(en.getKey());
                 if (rid.startsWith("minecraft:") || r.func_77571_b() == null || r.func_77571_b().func_190926_b()) continue;
@@ -124,16 +127,16 @@ final class LegacySmokeUniDict {
                 RESULT.put("chickenMetals", String.valueOf(laid));
                 if (laid == 0) bad.add("no chicken lays a unified metal");
             }
-            if (legacybridge.v1122.net.minecraftforge.fml.common.Loader.isModLoaded("ic2") && OreDictionary.getOres("ingotCopper").stream().noneMatch(o -> key((ItemStack) o).startsWith("ic2:")))
+            if (Loader.isModLoaded("ic2") && OreDictionary.getOres("ingotCopper").stream().noneMatch(o -> key((ItemStack) o).startsWith("ic2:")))
                 bad.add("ic2 is loaded but registers no ingotCopper");
             // Tinkers has no copper item of its own; these are all the metals its TinkerOredict registers
-            if (legacybridge.v1122.net.minecraftforge.fml.common.Loader.isModLoaded("tconstruct"))
+            if (Loader.isModLoaded("tconstruct"))
                 for (String metal : new String[]{"Cobalt", "Ardite", "Manyullyn", "Knightslime", "Pigiron", "Alubrass"})
                     for (String kind : new String[]{"nugget", "ingot", "block"})
                         if (OreDictionary.getOres(kind + metal).stream().noneMatch(o -> key((ItemStack) o).startsWith("tconstruct:"))) bad.add("Tinkers registers no " + kind + metal);
             // non-UniDict sanity: other mods' recipes are left alone (not rewritten into unidict:*), and a plain vanilla recipe is unchanged
             int others = 0;
-            for (var en : (java.util.Set<Map.Entry<?, ?>>) (java.util.Set) legacybridge.v1122.net.minecraftforge.fml.common.registry.ForgeRegistries.RECIPES.getEntries()) {
+            for (var en : (Set<Map.Entry<?, ?>>) (Set) ForgeRegistries.RECIPES.getEntries()) {
                 String rid = String.valueOf(en.getKey());
                 if (!rid.startsWith("minecraft:") && !rid.startsWith("unidict:")) others++;
             }

@@ -14,6 +14,7 @@ import net.neoforged.neoforge.transfer.fluid.FluidResource;
 import java.util.LinkedHashMap;
 import java.util.Locale;
 import java.util.Map;
+import legacybridge.v1122.net.minecraftforge.fluids.FluidStack;
 
 /**
  * 1.12.2 fluids as modern fluids (D20 fluid bridge): each legacy Fluid (but water and lava, which are vanilla's) gets a
@@ -88,14 +89,14 @@ final class LegacyFluids {
     }
 
     /** shortcut: the legacy stack's NBT tag isn't carried; carry it as a component when a mod's fluid depends on it. */
-    static FluidResource resource(legacybridge.v1122.net.minecraftforge.fluids.FluidStack s) {
+    static FluidResource resource(FluidStack s) {
         Fluid m = s == null ? null : modern(s.getFluid());
         return m == null ? FluidResource.EMPTY : FluidResource.of(m);
     }
 
-    static legacybridge.v1122.net.minecraftforge.fluids.FluidStack legacyStack(FluidResource r, int amount) {
+    static FluidStack legacyStack(FluidResource r, int amount) {
         var f = r == null || r.isEmpty() ? null : legacy(r.getFluid());
-        return f == null || amount <= 0 ? null : new legacybridge.v1122.net.minecraftforge.fluids.FluidStack(f, amount);
+        return f == null || amount <= 0 ? null : new FluidStack(f, amount);
     }
 
     /** The legacy still/flowing texture as an atlas sprite name. */

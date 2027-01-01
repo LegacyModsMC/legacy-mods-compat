@@ -1,7 +1,6 @@
 package legacybridge.v1122.net.minecraft.client.model;
 
 /** 1.12.2's model face: 4 vertices drawn as one quad with the face normal. */
-@SuppressWarnings({"all", "unchecked", "rawtypes"})
 public class TexturedQuad {
     public PositionTextureVertex[] field_78239_a; // vertexPositions
     public int field_78238_b; // nVertices

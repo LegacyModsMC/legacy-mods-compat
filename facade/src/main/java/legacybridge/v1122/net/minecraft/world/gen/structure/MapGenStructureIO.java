@@ -1,6 +1,5 @@
 package legacybridge.v1122.net.minecraft.world.gen.structure;
 
-@SuppressWarnings({"all", "unchecked", "rawtypes"})
 public class MapGenStructureIO {
     private static final java.util.Map<String, Class> STARTS = new java.util.HashMap<>(), COMPONENTS = new java.util.HashMap<>();
     /** registerComponent */

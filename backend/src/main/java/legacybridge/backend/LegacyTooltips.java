@@ -3,6 +3,7 @@ package legacybridge.backend;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.TooltipFlag;
+import legacybridge.v1122.net.minecraft.client.util.ITooltipFlag;
 
 /**
  * 1.12.2 tooltips (client): the legacy item's addInformation, then Forge's ItemTooltipEvent to legacy handlers (IC2's
@@ -14,15 +15,20 @@ final class LegacyTooltips {
     /** Items or handlers whose tooltip code threw: logged once, then skipped (one bad tooltip must not crash the client). */
     private static final java.util.Set<String> FAILED = java.util.concurrent.ConcurrentHashMap.newKeySet();
 
-    private static legacybridge.v1122.net.minecraft.client.util.ITooltipFlag flag(TooltipFlag f) {
-        return f.isAdvanced() ? legacybridge.v1122.net.minecraft.client.util.ITooltipFlag.TooltipFlags.ADVANCED : legacybridge.v1122.net.minecraft.client.util.ITooltipFlag.TooltipFlags.NORMAL;
+    private static ITooltipFlag flag(TooltipFlag f) {
+        return f.isAdvanced() ? ITooltipFlag.TooltipFlags.ADVANCED : ITooltipFlag.TooltipFlags.NORMAL;
     }
 
     /** The local legacy player, or null (no client world yet, or a dedicated server). */
     private static legacybridge.v1122.net.minecraft.entity.player.EntityPlayer player() {
         if (net.neoforged.fml.loading.FMLEnvironment.getDist() != net.neoforged.api.distmarker.Dist.CLIENT) return null;
         var lp = legacybridge.v1122.net.minecraft.client.Minecraft.func_71410_x().field_71439_g;
+        if (lp != null && lp.field_70170_p == null) lp.field_70170_p = Client.world(); // JEI reads every tooltip while the player is still joining
         return lp == null || lp.field_70170_p == null ? null : lp;
+    }
+
+    private static final class Client { // a dedicated server has no such class
+        static legacybridge.v1122.net.minecraft.world.World world() { var l = net.minecraft.client.Minecraft.getInstance().level; return l == null ? null : LegacyWorlds.get(l); }
     }
 
     /** From the bridged items' appendHoverText: the legacy item's own addInformation. */

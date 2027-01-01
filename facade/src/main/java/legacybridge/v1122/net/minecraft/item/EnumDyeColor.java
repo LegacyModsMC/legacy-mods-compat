@@ -1,8 +1,6 @@
 // Started as a GENERATED STUB by tools/stubgen from the 1.12.2 API surface used by the target mods.
-// Edit freely: stubgen never overwrites an existing file. Unimplemented members call Stub.hit(...).
 package legacybridge.v1122.net.minecraft.item;
 
-@SuppressWarnings({"all", "unchecked", "rawtypes"})
 public enum EnumDyeColor implements legacybridge.v1122.net.minecraft.util.IStringSerializable {
     // colorValue per dye, from the 1.12.2 jar (tools/vanilladump "dye" rows).
     WHITE(16383998),
@@ -39,9 +37,8 @@ public enum EnumDyeColor implements legacybridge.v1122.net.minecraft.util.IStrin
     public int func_176767_b() { return 15 - ordinal(); }
     /** getColorComponentValues: RGB in 0..1 (the live array, as 1.12.2) */
     public float[] func_193349_f() { return field_193352_x; }
-    // ---- added by tools/stubgen --merge
     /** getUnlocalizedName ("dyeName"): light blue is camel case in 1.12.2 */
-    public java.lang.String func_176762_d() { return this == LIGHT_BLUE ? "lightBlue" : func_176610_l(); }
+    public String func_176762_d() { return this == LIGHT_BLUE ? "lightBlue" : func_176610_l(); }
     /** byDyeDamage: dye item damage is 15 - metadata (0 is black ink) */
     public static EnumDyeColor func_176766_a(int damage) { return values()[15 - Math.floorMod(damage, 16)]; }
     /** byMetadata (ProjectE's alchemical bag colours) */

@@ -1,7 +1,6 @@
 // Started as a GENERATED STUB (tools/stubgen); hand-implemented.
 package legacybridge.v1122.net.minecraftforge.fml.common.event;
 
-@SuppressWarnings({"all", "unchecked", "rawtypes"})
-public class FMLInitializationEvent extends legacybridge.v1122.net.minecraftforge.fml.common.event.FMLStateEvent {
+public class FMLInitializationEvent extends FMLStateEvent {
     public FMLInitializationEvent() {}
 }

@@ -3,7 +3,6 @@ package legacybridge.v1122.net.minecraft.util.registry;
 
 import java.util.*;
 
-@SuppressWarnings({"all", "unchecked", "rawtypes"})
 public class RegistrySimple<K, V> implements IRegistry<K, V> {
     /** registryObjects */
     public final Map<K, V> field_82596_a = func_148740_a();

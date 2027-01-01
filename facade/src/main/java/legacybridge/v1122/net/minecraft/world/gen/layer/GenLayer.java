@@ -1,9 +1,8 @@
 package legacybridge.v1122.net.minecraft.world.gen.layer;
 
 /** A biome-map layer: parent layers are sampled and transformed. Seed mixing is our own, not 1.12.2's exact bit pattern. */
-@SuppressWarnings({"all", "unchecked", "rawtypes"})
 public abstract class GenLayer {
-    public legacybridge.v1122.net.minecraft.world.gen.layer.GenLayer field_75909_a;
+    public GenLayer field_75909_a;
     private long worldGenSeed;
     private long chunkSeed;
     private long baseSeed;
@@ -32,7 +31,6 @@ public abstract class GenLayer {
     protected GenLayer() {}
     /** choose one of two values at random */
     protected int legacyBridgePick(int a, int b) { return func_75902_a(2) == 0 ? a : b; }
-    // ---- added by tools/stubgen --merge
     /** selectRandom */
     protected int func_151619_a(int[] values) { return values[func_75902_a(values.length)]; }
     /** selectModeOrRandom: the value more of the four share than any other, else one of them. */

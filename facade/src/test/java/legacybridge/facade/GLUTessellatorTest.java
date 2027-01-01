@@ -10,6 +10,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.*;
+import legacybridge.facade.client.LegacyWorldRender;
 
 class GLUTessellatorTest {
     private record Point(double x, double y) {}
@@ -92,14 +93,14 @@ class GLUTessellatorTest {
         tess.gluTessCallback(GLU.GLU_TESS_VERTEX, capture);
         tess.gluTessCallback(GLU.GLU_TESS_END, capture);
         Point[] triangle = {new Point(0, 0), new Point(1, 0), new Point(0, 1)};
-        tess.gluTessProperty(legacybridge.v1122.org.lwjgl.util.glu.GLU.GLU_TESS_BOUNDARY_ONLY, 1);
+        tess.gluTessProperty(GLU.GLU_TESS_BOUNDARY_ONLY, 1);
         tess.gluTessBeginPolygon(null);
         tess.gluTessBeginContour();
         for (Point point : triangle) tess.gluTessVertex(new double[] {point.x, point.y, 0}, 0, point);
         tess.gluTessEndContour();
         tess.gluTessEndPolygon();
 
-        assertEquals(legacybridge.v1122.org.lwjgl.util.glu.GLU.GL_LINE_LOOP, capture.primitive);
+        assertEquals(GLU.GL_LINE_LOOP, capture.primitive);
         assertEquals(List.of(triangle), capture.vertices);
     }
 
@@ -116,12 +117,12 @@ class GLUTessellatorTest {
     /** glMultMatrix reads column by column: a move sits in elements 12 to 14. */
     @Test
     void multMatrixMoves() {
-        legacybridge.facade.client.LegacyWorldRender.begin();
+        LegacyWorldRender.begin();
         legacybridge.v1122.org.lwjgl.opengl.GL11.glMultMatrix(java.nio.DoubleBuffer.wrap(new double[] {0, 1, 0, 0, -1, 0, 0, 0, 0, 0, 1, 0, 5, 6, 7, 1})); // a quarter turn, then moved
-        legacybridge.facade.client.LegacyWorldRender.bufBegin(4);
-        for (double[] v : new double[][] {{1, 0, 0}, {0, 1, 0}, {0, 0, 1}}) { legacybridge.facade.client.LegacyWorldRender.bufPos(v[0], v[1], v[2]); legacybridge.facade.client.LegacyWorldRender.bufEnd(); }
-        legacybridge.facade.client.LegacyWorldRender.bufDraw();
-        var q = legacybridge.facade.client.LegacyWorldRender.end();
+        LegacyWorldRender.bufBegin(4);
+        for (double[] v : new double[][] {{1, 0, 0}, {0, 1, 0}, {0, 0, 1}}) { LegacyWorldRender.bufPos(v[0], v[1], v[2]); LegacyWorldRender.bufEnd(); }
+        LegacyWorldRender.bufDraw();
+        var q = LegacyWorldRender.end();
         org.junit.jupiter.api.Assertions.assertArrayEquals(new float[] {5, 7, 7, 4, 6, 7, 5, 6, 8}, java.util.Arrays.copyOf(q.get(0).xyz(), 9), 1e-5F);
     }
 }

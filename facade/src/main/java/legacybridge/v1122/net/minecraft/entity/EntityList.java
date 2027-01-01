@@ -10,8 +10,8 @@ import java.io.InputStreamReader;
 import java.nio.charset.StandardCharsets;
 import java.util.HashMap;
 import java.util.Map;
+import legacybridge.v1122.net.minecraft.world.World;
 
-@SuppressWarnings({"all", "unchecked", "rawtypes"})
 public class EntityList {
     private static final Map<Class, ResourceLocation> VANILLA_KEYS = new HashMap<>();
     private static final Map<ResourceLocation, Class> VANILLA_CLASSES = new HashMap<>();
@@ -76,24 +76,22 @@ public class EntityList {
     }
 
     /** createEntityFromNBT: made by its "id" and filled from the tag; null for an unknown id or data its own code fails on */
-    public static Entity func_75615_a(legacybridge.v1122.net.minecraft.nbt.NBTTagCompound nbt, legacybridge.v1122.net.minecraft.world.World world) {
+    public static Entity func_75615_a(legacybridge.v1122.net.minecraft.nbt.NBTTagCompound nbt, World world) {
         String id = nbt.func_74779_i("id");
         Entity e = func_188429_b(new ResourceLocation(id), world);
         if (e == null) { legacybridge.v1122.net.minecraftforge.fml.common.FMLLog.log.warn("Skipping Entity with id {}", id); return null; }
         try { e.func_70020_e(nbt); return e; }
         catch (Exception x) { legacybridge.v1122.net.minecraftforge.fml.common.FMLLog.log.error("An Entity {}({}) has thrown an exception during loading, its state cannot be restored. Report this to the mod author", id, e.getClass().getName(), x); return null; }
     }
-    // ---- added by tools/stubgen --merge
     /** createEntityByIDFromName: a new entity of the class registered under that id (Chickens' spawn egg), null if unknown. */
-    public static legacybridge.v1122.net.minecraft.entity.Entity func_188429_b(legacybridge.v1122.net.minecraft.util.ResourceLocation id, legacybridge.v1122.net.minecraft.world.World world) {
+    public static Entity func_188429_b(ResourceLocation id, World world) {
         Class c = func_192839_a(id.toString());
         if (c == null) return legacybridge.facade.backend.Backend.Holder.get().newerCreature(id.toString(), world);
-        try { return (Entity) c.getConstructor(legacybridge.v1122.net.minecraft.world.World.class).newInstance(world); }
+        try { return (Entity) c.getConstructor(World.class).newInstance(world); }
         catch (ReflectiveOperationException e) { return legacyBridgeStandIn(id.toString(), world); }
     }
-    // ---- added by tools/stubgen --merge
     /** A bare vanilla entity of that 1.12.2 id, for a mod to look at only: no AI, not in the world's lists. Null if there is no such class here. */
-    public static Entity legacyBridgeStandIn(String id, legacybridge.v1122.net.minecraft.world.World world) {
+    public static Entity legacyBridgeStandIn(String id, World world) {
         Class c = VANILLA_CLASSES.get(new ResourceLocation(id));
         if (c == null) return null;
         try {
@@ -111,24 +109,23 @@ public class EntityList {
         for (EntityRegistry.Registration r : EntityRegistry.legacyBridgeRegistered()) out.add(r.id());
         return out;
     }
-    // ---- added by tools/stubgen --merge
     /** newEntity */
-    public static legacybridge.v1122.net.minecraft.entity.Entity func_191304_a(java.lang.Class p0, legacybridge.v1122.net.minecraft.world.World p1) {
+    public static Entity func_191304_a(Class p0, World p1) {
         if (p0 == null) return null;
-        try { return (Entity) p0.getConstructor(legacybridge.v1122.net.minecraft.world.World.class).newInstance(p1); }
+        try { return (Entity) p0.getConstructor(World.class).newInstance(p1); }
         catch (ReflectiveOperationException e) { return null; }
     }
     public static class EntityEggInfo {
-        public legacybridge.v1122.net.minecraft.util.ResourceLocation field_75613_a; // spawnedID, then the two colours
+        public ResourceLocation field_75613_a; // spawnedID, then the two colours
         public int field_75611_b;
         public int field_75612_c;
-        public EntityEggInfo(legacybridge.v1122.net.minecraft.util.ResourceLocation p0, int p1, int p2) {
+        public EntityEggInfo(ResourceLocation p0, int p1, int p2) {
             field_75613_a = p0; field_75611_b = p1; field_75612_c = p2;
         }
         protected EntityEggInfo() {}
     }
     /** ENTITY_EGGS: entity id to its spawn egg's colours, vanilla's and the mods' (EntityRegistry adds those) */
-    public static java.util.Map field_75627_a = new java.util.LinkedHashMap();
+    public static Map field_75627_a = new java.util.LinkedHashMap();
     static {
         try (var r = new BufferedReader(new InputStreamReader(EntityList.class.getResourceAsStream("/legacybridge/eggs-1.12.2.tsv"), StandardCharsets.UTF_8))) {
             for (String line; (line = r.readLine()) != null; ) {
@@ -139,8 +136,7 @@ public class EntityList {
             }
         } catch (java.io.IOException e) { throw new java.io.UncheckedIOException(e); }
     }
-    // ---- added by tools/stubgen --merge
     /** getTranslationName: the old name, as in entity.<name>.name */
-    public static java.lang.String func_191302_a(legacybridge.v1122.net.minecraft.util.ResourceLocation p0) { if (VANILLA_CLASSES.containsKey(p0)) return VANILLA_OLD_NAMES.get(p0); for (EntityRegistry.Registration r : EntityRegistry.legacyBridgeRegistered()) if (r.id().equals(p0)) return p0.func_110624_b() + "." + r.name(); return null; }
-    public static java.lang.Class getClass(legacybridge.v1122.net.minecraft.util.ResourceLocation p0) { return func_192839_a(p0.toString()); }
+    public static String func_191302_a(ResourceLocation p0) { if (VANILLA_CLASSES.containsKey(p0)) return VANILLA_OLD_NAMES.get(p0); for (EntityRegistry.Registration r : EntityRegistry.legacyBridgeRegistered()) if (r.id().equals(p0)) return p0.func_110624_b() + "." + r.name(); return null; }
+    public static Class getClass(ResourceLocation p0) { return func_192839_a(p0.toString()); }
 }

@@ -6,7 +6,6 @@ package legacybridge.v1122.net.minecraft.client.resources;
  * legacy jars' assets), so mods that add packs (IC2's texture profiles) or reach in by reflection see the
  * shape they expect. Fields keep 1.12.2's types and order: mods find them by type.
  */
-@SuppressWarnings({"all", "unchecked", "rawtypes"})
 public class SimpleReloadableResourceManager implements IReloadableResourceManager {
     private final java.util.Map<String, FallbackResourceManager> field_110548_a = new java.util.HashMap<>(); // domainResourceManagers
     private final java.util.List<IResourceManagerReloadListener> field_110546_b = new java.util.ArrayList<>(); // reloadListeners

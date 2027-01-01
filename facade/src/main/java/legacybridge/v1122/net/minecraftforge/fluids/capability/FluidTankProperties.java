@@ -4,7 +4,6 @@ package legacybridge.v1122.net.minecraftforge.fluids.capability;
 import legacybridge.v1122.net.minecraftforge.fluids.FluidStack;
 
 /** Forge's fixed tank description: a copy of the contents, the capacity, and whether it can fill or drain at all. */
-@SuppressWarnings({"all", "unchecked", "rawtypes"})
 public class FluidTankProperties implements IFluidTankProperties {
     private final FluidStack contents;
     private final int capacity;

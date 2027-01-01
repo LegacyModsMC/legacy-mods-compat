@@ -3,7 +3,6 @@ package legacybridge.v1122.net.minecraft.util;
 import java.util.*;
 
 /** 1.12.2's number <-> object table (by identity). */
-@SuppressWarnings({"all", "unchecked", "rawtypes"})
 public class IntIdentityHashBiMap<K> implements IObjectIntIterable<K> {
     private final List<K> byId = new ArrayList<>();
     private final IdentityHashMap<K, Integer> idOf = new IdentityHashMap<>();

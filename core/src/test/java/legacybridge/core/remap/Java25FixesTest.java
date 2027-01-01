@@ -11,6 +11,9 @@ import java.util.zip.ZipFile;
 
 import static org.junit.jupiter.api.Assertions.*;
 import static org.junit.jupiter.api.Assumptions.assumeTrue;
+import java.util.List;
+import org.objectweb.asm.tree.FieldNode;
+import org.objectweb.asm.tree.MethodInsnNode;
 
 /** K1 against the real jars (skipped if they're absent). */
 class Java25FixesTest {
@@ -53,14 +56,14 @@ class Java25FixesTest {
             ClassNode n = new ClassNode();
             n.name = "some/LegacyClass";
             if (kind.equals("interface")) n.access = Opcodes.ACC_INTERFACE;
-            if (kind.equals("config")) n.visibleAnnotations = java.util.List.of(new org.objectweb.asm.tree.AnnotationNode("Llegacybridge/v1122/net/minecraftforge/common/config/Config;"));
-            n.fields.add(new org.objectweb.asm.tree.FieldNode(sf, "list", "Ljava/util/List;", null, null));
-            n.fields.add(new org.objectweb.asm.tree.FieldNode(sf, "constant", "I", null, 5));
-            n.fields.add(new org.objectweb.asm.tree.FieldNode(sf | Opcodes.ACC_ENUM, "ONE", "Lsome/LegacyClass;", null, null));
-            n.fields.add(new org.objectweb.asm.tree.FieldNode(Opcodes.ACC_FINAL, "own", "I", null, null));
+            if (kind.equals("config")) n.visibleAnnotations = List.of(new org.objectweb.asm.tree.AnnotationNode("Llegacybridge/v1122/net/minecraftforge/common/config/Config;"));
+            n.fields.add(new FieldNode(sf, "list", "Ljava/util/List;", null, null));
+            n.fields.add(new FieldNode(sf, "constant", "I", null, 5));
+            n.fields.add(new FieldNode(sf | Opcodes.ACC_ENUM, "ONE", "Lsome/LegacyClass;", null, null));
+            n.fields.add(new FieldNode(Opcodes.ACC_FINAL, "own", "I", null, null));
             Java25Fixes.apply(n);
             var open = n.fields.stream().filter(f -> (f.access & Opcodes.ACC_FINAL) == 0).map(f -> f.name).toList();
-            assertEquals(kind.equals("class") ? java.util.List.of("list") : java.util.List.of(), open, kind);
+            assertEquals(kind.equals("class") ? List.of("list") : List.of(), open, kind);
         }
     }
 
@@ -70,7 +73,7 @@ class Java25FixesTest {
             int viaFacade = 0;
             for (var m : relocated(c[0], c[1]).methods)
                 for (var i : m.instructions)
-                    if (i instanceof org.objectweb.asm.tree.MethodInsnNode call && call.name.equals("getDeclaredField")) { assertEquals("legacybridge/facade/Compat", call.owner); viaFacade++; }
+                    if (i instanceof MethodInsnNode call && call.name.equals("getDeclaredField")) { assertEquals("legacybridge/facade/Compat", call.owner); viaFacade++; }
             assertTrue(viaFacade > 0, c[1]);
         }
     }
@@ -80,14 +83,14 @@ class Java25FixesTest {
         ClassNode n = new ClassNode();
         n.name = "some/LegacyClass";
         var m = new org.objectweb.asm.tree.MethodNode(Opcodes.ACC_PUBLIC, "f", "(Lcom/mojang/authlib/GameProfile;)Ljava/lang/String;", null, null);
-        m.instructions.add(new org.objectweb.asm.tree.MethodInsnNode(Opcodes.INVOKEVIRTUAL, "com/mojang/authlib/GameProfile", "getName", "()Ljava/lang/String;", false));
-        m.instructions.add(new org.objectweb.asm.tree.MethodInsnNode(Opcodes.INVOKEVIRTUAL, "other/Owner", "getName", "()Ljava/lang/String;", false));
-        m.instructions.add(new org.objectweb.asm.tree.MethodInsnNode(Opcodes.INVOKESPECIAL, "com/mojang/authlib/GameProfile", "<init>", "(Ljava/util/UUID;Ljava/lang/String;)V", false));
+        m.instructions.add(new MethodInsnNode(Opcodes.INVOKEVIRTUAL, "com/mojang/authlib/GameProfile", "getName", "()Ljava/lang/String;", false));
+        m.instructions.add(new MethodInsnNode(Opcodes.INVOKEVIRTUAL, "other/Owner", "getName", "()Ljava/lang/String;", false));
+        m.instructions.add(new MethodInsnNode(Opcodes.INVOKESPECIAL, "com/mojang/authlib/GameProfile", "<init>", "(Ljava/util/UUID;Ljava/lang/String;)V", false));
         n.methods.add(m);
         Java25Fixes.apply(n);
         var calls = new java.util.ArrayList<String>();
-        for (var i : m.instructions) if (i instanceof org.objectweb.asm.tree.MethodInsnNode c) calls.add(c.owner + "." + c.name);
-        assertEquals(java.util.List.of("legacybridge/facade/Compat.gameProfileName", "other/Owner.getName", "legacybridge/facade/Compat.someName", "legacybridge/facade/Compat.someId", "com/mojang/authlib/GameProfile.<init>"), calls);
+        for (var i : m.instructions) if (i instanceof MethodInsnNode c) calls.add(c.owner + "." + c.name);
+        assertEquals(List.of("legacybridge/facade/Compat.gameProfileName", "other/Owner.getName", "legacybridge/facade/Compat.someName", "legacybridge/facade/Compat.someId", "com/mojang/authlib/GameProfile.<init>"), calls);
     }
 
     @Test
@@ -96,18 +99,8 @@ class Java25FixesTest {
         var calls = new java.util.ArrayList<String>();
         for (var m : portal.methods)
             for (var i : m.instructions)
-                if (i instanceof org.objectweb.asm.tree.MethodInsnNode c && c.owner.equals("legacybridge/facade/Compat")) calls.add(m.name + ">" + c.name);
-        assertEquals(java.util.List.of("updateWorldPortal>portalEntities", "handleSpecialEntities>portalTeleported"), calls);
-    }
-
-    @Test
-    void onlyTheThaumometersScanGoesThroughTheFacade() throws Exception {
-        ClassNode utils = relocated("Thaumcraft-1.12.2-6.1.BETA26.jar", "thaumcraft/common/lib/utils/EntityUtils.class");
-        var calls = new java.util.ArrayList<String>();
-        for (var m : utils.methods)
-            for (var i : m.instructions)
-                if (i instanceof org.objectweb.asm.tree.MethodInsnNode c && c.owner.equals("legacybridge/facade/Compat")) calls.add(m.name + ">" + c.name + c.desc);
-        assertEquals(java.util.List.of("getPointedEntity>scanTargets(Llegacybridge/v1122/net/minecraft/world/World;Llegacybridge/v1122/net/minecraft/entity/Entity;Llegacybridge/v1122/net/minecraft/util/math/AxisAlignedBB;)Ljava/util/List;"), calls);
+                if (i instanceof MethodInsnNode c && c.owner.equals("legacybridge/facade/Compat")) calls.add(m.name + ">" + c.name);
+        assertEquals(List.of("updateWorldPortal>portalEntities", "handleSpecialEntities>portalTeleported"), calls);
     }
 
     @Test
@@ -116,7 +109,7 @@ class Java25FixesTest {
         var m = audio.methods.stream().filter(x -> x.name.equals("getSourceURL")).findFirst().orElseThrow();
         int direct = 0, viaFacade = 0;
         for (var insn : m.instructions)
-            if (insn instanceof org.objectweb.asm.tree.MethodInsnNode call && call.name.equals("getResource")) {
+            if (insn instanceof MethodInsnNode call && call.name.equals("getResource")) {
                 if (call.owner.equals("legacybridge/facade/Compat") && call.desc.equals("(Ljava/lang/ClassLoader;Ljava/lang/String;)Ljava/net/URL;")) viaFacade++;
                 else direct++;
             }

@@ -4,25 +4,28 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
+import legacybridge.v1122.net.minecraft.client.gui.GuiScreen;
+import net.minecraft.client.input.KeyEvent;
+import net.minecraft.client.input.MouseButtonEvent;
 
 /**
  * Client only: a 1.12.2 screen with no item slots (Thaumcraft's Thaumonomicon), shown by the mod's own displayGuiScreen
  * or client-side openGui. The legacy screen draws itself and takes the mouse, wheel and keys. LegacyScreen is the one with slots.
  */
 final class LegacyPlainScreen extends Screen {
-    private legacybridge.v1122.net.minecraft.client.gui.GuiScreen gui;
+    private GuiScreen gui;
     private final LegacyGuiDraw draw = new LegacyGuiDraw();
     private long clickedAt;
-    private net.minecraft.client.input.KeyEvent pendingKey;
+    private KeyEvent pendingKey;
 
-    private LegacyPlainScreen(legacybridge.v1122.net.minecraft.client.gui.GuiScreen gui) {
+    private LegacyPlainScreen(GuiScreen gui) {
         super(Component.empty());
         this.gui = gui;
     }
 
-    legacybridge.v1122.net.minecraft.client.gui.GuiScreen gui() { return gui; }
+    GuiScreen gui() { return gui; }
 
-    static void show(legacybridge.v1122.net.minecraft.client.gui.GuiScreen gui) {
+    static void show(GuiScreen gui) {
         var mc = Minecraft.getInstance();
         mc.execute(() -> mc.gui.setScreen(new LegacyPlainScreen(gui)));
     }
@@ -63,7 +66,7 @@ final class LegacyPlainScreen extends Screen {
 
     @Override public boolean isPauseScreen() { return false; } // the mod's screens talk to the server while open
 
-    @Override public boolean mouseClicked(net.minecraft.client.input.MouseButtonEvent e, boolean doubleClick) {
+    @Override public boolean mouseClicked(MouseButtonEvent e, boolean doubleClick) {
         clickedAt = System.currentTimeMillis();
         legacy("mouse click", () -> {
             try { gui.legacyBridgeMouseClicked((int) e.x(), (int) e.y(), LegacyKeys.legacyButton(e.button())); }
@@ -73,7 +76,7 @@ final class LegacyPlainScreen extends Screen {
         return true;
     }
 
-    @Override public boolean mouseReleased(net.minecraft.client.input.MouseButtonEvent e) {
+    @Override public boolean mouseReleased(MouseButtonEvent e) {
         legacy("mouse release", () -> {
             gui.legacyBridgeMouseReleased((int) e.x(), (int) e.y(), LegacyKeys.legacyButton(e.button()));
             LegacyScreen.mouseInput(gui, e.x(), e.y(), width, height, 0, LegacyKeys.legacyButton(e.button()), false);
@@ -81,7 +84,7 @@ final class LegacyPlainScreen extends Screen {
         return true;
     }
 
-    @Override public boolean mouseDragged(net.minecraft.client.input.MouseButtonEvent e, double dx, double dy) {
+    @Override public boolean mouseDragged(MouseButtonEvent e, double dx, double dy) {
         legacy("mouse drag", () -> {
             gui.legacyBridgeMouseDragged((int) e.x(), (int) e.y(), LegacyKeys.legacyButton(e.button()), System.currentTimeMillis() - clickedAt);
             LegacyScreen.mouseInput(gui, e.x(), e.y(), width, height, 0, -1, false);
@@ -94,7 +97,7 @@ final class LegacyPlainScreen extends Screen {
         return true;
     }
 
-    @Override public boolean keyPressed(net.minecraft.client.input.KeyEvent e) {
+    @Override public boolean keyPressed(KeyEvent e) {
         int k = e.key(); // as LegacyScreen: keys that type are sent with their character
         boolean inventory = minecraft.options.keyInventory.matches(e);
         if (!inventory && ((k >= 4 && k <= 39) || (k >= 44 && k <= 56)) && !e.hasControlDown()) { pendingKey = e; return true; }
@@ -112,7 +115,7 @@ final class LegacyPlainScreen extends Screen {
         return true;
     }
 
-    private void legacyKey(char c, net.minecraft.client.input.KeyEvent e) {
+    private void legacyKey(char c, KeyEvent e) {
         legacy("key", () -> {
             try { gui.legacyBridgeKey(c, legacybridge.v1122.org.lwjgl.input.Keyboard.legacyBridgeFromModern(e.key())); }
             catch (java.io.IOException ex) { throw new java.io.UncheckedIOException(ex); }

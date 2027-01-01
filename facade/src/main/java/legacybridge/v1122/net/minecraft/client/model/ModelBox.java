@@ -1,7 +1,6 @@
 package legacybridge.v1122.net.minecraft.client.model;
 
 /** 1.12.2's box of a model part: 8 corners and 6 textured faces, its texture laid out from the offset (u, v). */
-@SuppressWarnings({"all", "unchecked", "rawtypes"})
 public class ModelBox {
     private PositionTextureVertex[] field_78253_h; // vertexPositions
     public TexturedQuad[] field_78254_i; // quadList

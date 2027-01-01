@@ -16,6 +16,8 @@ import net.neoforged.bus.api.IEventBus;
 import java.util.ArrayList;
 import java.util.IdentityHashMap;
 import java.util.List;
+import legacybridge.v1122.net.minecraft.item.ItemStack;
+import net.minecraft.core.component.DataComponents;
 
 /**
  * The game's fights told to legacy mods as Forge 1.12.2's events: attack, hurt, death, drops, experience, digging speed, jumps, anvils.
@@ -81,12 +83,13 @@ final class LegacyCombat {
             var right = LegacyStacks.toLegacy(e.getRight());
             if (left != null && right != null && post(new legacybridge.v1122.net.minecraftforge.event.AnvilUpdateEvent(left, right), null, null)) e.setCanceled(true);
             else if (left != null && right != null && !right.func_190926_b() && e.getOutput().isEmpty() && e.getLeft().getItem() instanceof LegacyBridgeItem) repair(e, left, right);
+            if (left != null && right != null && e.getRight().is(net.minecraft.world.item.Items.ENCHANTED_BOOK) && !left.func_77973_b().isBookEnchantable(left, right)) e.setCanceled(true); // IC2's electric tools, Tinkers' tools
         });
         bus.addListener(net.neoforged.neoforge.event.entity.EntityLeaveLevelEvent.class, e -> LegacyMobView.left(e.getEntity()));
     }
 
     /** 1.12.2's anvil on a mod's worn tool or armour: a quarter per piece of its material, or two of the same made into one with 12% on top. */
-    private static void repair(net.neoforged.neoforge.event.AnvilUpdateEvent e, legacybridge.v1122.net.minecraft.item.ItemStack left, legacybridge.v1122.net.minecraft.item.ItemStack right) {
+    private static void repair(net.neoforged.neoforge.event.AnvilUpdateEvent e, ItemStack left, ItemStack right) {
         int max = left.func_77958_k(), worn = left.func_77952_i(), used = 0, work;
         if (!left.func_77984_f() || worn <= 0) return;
         if (left.func_77973_b().func_82789_a(left, right)) {
@@ -99,8 +102,8 @@ final class LegacyCombat {
         var made = left.func_77946_l();
         made.func_77964_b(worn);
         var out = LegacyStacks.toModern(made);
-        if (e.getName() != null && !e.getName().isBlank() && !e.getName().equals(e.getLeft().getHoverName().getString())) { out.set(net.minecraft.core.component.DataComponents.CUSTOM_NAME, net.minecraft.network.chat.Component.literal(e.getName())); work++; }
-        var cost = net.minecraft.core.component.DataComponents.REPAIR_COST;
+        if (e.getName() != null && !e.getName().isBlank() && !e.getName().equals(e.getLeft().getHoverName().getString())) { out.set(DataComponents.CUSTOM_NAME, net.minecraft.network.chat.Component.literal(e.getName())); work++; }
+        var cost = DataComponents.REPAIR_COST;
         int before = e.getLeft().getOrDefault(cost, 0), other = e.getRight().getOrDefault(cost, 0);
         out.set(cost, Math.max(before, other) * 2 + 1);
         e.setOutput(out);
@@ -146,7 +149,7 @@ final class LegacyCombat {
     /** Whether a raised shield will take all of it: LivingEntity.applyItemBlocking's rule, which the game applies after this event. */
     private static boolean blocked(LivingEntity victim, net.minecraft.world.damagesource.DamageSource source, float amount) {
         var shield = victim.getItemBlockingWith();
-        var blocks = shield == null ? null : shield.get(net.minecraft.core.component.DataComponents.BLOCKS_ATTACKS);
+        var blocks = shield == null ? null : shield.get(DataComponents.BLOCKS_ATTACKS);
         if (blocks == null || amount <= 0F || source.getDirectEntity() instanceof net.minecraft.world.entity.projectile.arrow.AbstractArrow a && a.getPierceLevel() > 0
                 || blocks.bypassedBy().map(t -> t.contains(source.typeHolder())).orElse(false)) return false;
         var from = source.getSourcePosition();
@@ -205,13 +208,13 @@ final class LegacyCombat {
         original.field_70170_p = lp.field_70170_p;
         var old = was.getInventory();
         var main = original.field_71071_by.field_70462_a;
-        for (int i = 0; i < main.size(); i++) if (LegacyStacks.toLegacy(old.getItem(i)) instanceof legacybridge.v1122.net.minecraft.item.ItemStack s) main.set(i, s);
+        for (int i = 0; i < main.size(); i++) if (LegacyStacks.toLegacy(old.getItem(i)) instanceof ItemStack s) main.set(i, s);
         var had = new java.util.BitSet(); // before: a mod that moves a stack empties that very object
-        for (int i = 0; i < main.size(); i++) if (!((legacybridge.v1122.net.minecraft.item.ItemStack) main.get(i)).func_190926_b()) had.set(i);
+        for (int i = 0; i < main.size(); i++) if (!((ItemStack) main.get(i)).func_190926_b()) had.set(i);
         post(new PlayerEvent.Clone(lp, original, e.isWasDeath()), now, null);
         if (!e.isWasDeath()) return; // the game carried the inventory over itself
         for (int i = had.nextSetBit(0); i >= 0; i = had.nextSetBit(i + 1)) // a mod moved it to the new player itself
-            if (((legacybridge.v1122.net.minecraft.item.ItemStack) main.get(i)).func_190926_b()) old.removeItemNoUpdate(i);
+            if (((ItemStack) main.get(i)).func_190926_b()) old.removeItemNoUpdate(i);
         if (was.isSpectator() || now.level().getGameRules().get(net.minecraft.world.level.gamerules.GameRules.KEEP_INVENTORY)) return;
         for (int i = 0; i < old.getContainerSize(); i++) {
             var stack = old.removeItemNoUpdate(i);

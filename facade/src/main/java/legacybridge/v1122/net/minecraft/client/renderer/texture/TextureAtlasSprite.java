@@ -1,8 +1,8 @@
-// GENERATED STUB by tools/stubgen from the 1.12.2 API surface used by the target mods.
-// Edit freely: stubgen never overwrites an existing file. Unimplemented members call Stub.hit(...).
 package legacybridge.v1122.net.minecraft.client.renderer.texture;
 
-@SuppressWarnings({"all", "unchecked", "rawtypes"})
+import legacybridge.facade.backend.Backend;
+import legacybridge.v1122.net.minecraft.util.ResourceLocation;
+
 public class TextureAtlasSprite {
     /** getMinU */
     public float func_94209_e() { return uv()[0]; }
@@ -12,11 +12,10 @@ public class TextureAtlasSprite {
     public float func_94206_g() { return uv()[2]; }
     /** getMaxV */
     public float func_94210_h() { return uv()[3]; }
-    protected java.lang.String field_110984_i; // iconName
+    protected String field_110984_i; // iconName
     /** getIconName */
-    public java.lang.String func_94215_i() { return field_110984_i; }
+    public String func_94215_i() { return field_110984_i; }
     protected TextureAtlasSprite() {}
-    // ---- added by tools/stubgen --merge
     public int field_130223_c;
     public int field_130224_d;
     /** Bumped by the backend whenever the modern atlas was stitched again: sprites then ask for their place anew. */
@@ -27,22 +26,30 @@ public class TextureAtlasSprite {
         float[] a = uv;
         if (a == null || uvGeneration != legacyBridgeAtlasGeneration) {
             uvGeneration = legacyBridgeAtlasGeneration;
-            a = legacybridge.facade.backend.Backend.Holder.get().spriteUv(field_110984_i);
+            a = Backend.Holder.get().spriteUv(field_110984_i);
             uv = a = a != null ? a : new float[] {0, 1, 0, 1, 16, 16};
         }
         return a;
     }
     /** A named sprite (D20): its UVs are its place in the modern block atlas. */
-    protected TextureAtlasSprite(java.lang.String p0) { field_110984_i = p0; }
+    protected TextureAtlasSprite(String p0) { field_110984_i = p0; }
     /** makeAtlasSprite */
-    protected static legacybridge.v1122.net.minecraft.client.renderer.texture.TextureAtlasSprite func_176604_a(legacybridge.v1122.net.minecraft.util.ResourceLocation p0) { return new TextureAtlasSprite(p0.toString()); }
+    protected static TextureAtlasSprite func_176604_a(ResourceLocation p0) { return new TextureAtlasSprite(p0.toString()); }
     /** copyFrom: the size (the pixels come with the frames) */
-    public void func_94217_a(legacybridge.v1122.net.minecraft.client.renderer.texture.TextureAtlasSprite p0) { field_130223_c = p0.field_130223_c; field_130224_d = p0.field_130224_d; }
+    public void func_94217_a(TextureAtlasSprite p0) { field_130223_c = p0.field_130223_c; field_130224_d = p0.field_130224_d; place = p0.place == null ? p0.field_110984_i : p0.place; }
+    /** The sprite whose place in the atlas it paints, when that isn't its own (copyFrom: BuildCraft's swapped sprites). */
+    private String place;
+    /** initSprite: its own place in the atlas, in pixels */
+    public void func_110971_a(int p0, int p1, int p2, int p3, boolean p4) { field_110975_c = p2; field_110974_d = p3; place = null; }
+    /** hasAnimationMetadata: whether updateAnimation is called each tick. Never for a plain sprite: the modern atlas moves those. */
+    public boolean func_130098_m() { return false; }
+    /** updateAnimation */
+    public void func_94219_l() {}
     /** getOriginX, getOriginY: its place in the atlas, in pixels */
     public int func_130010_a() { return origin(0); }
     public int func_110967_i() { return origin(2); }
     private int origin(int at) {
-        float[] a = legacybridge.facade.backend.Backend.Holder.get().spriteUv(field_110984_i); // u0 u1 v0 v1 width height
+        float[] a = Backend.Holder.get().spriteUv(place == null ? field_110984_i : place); // u0 u1 v0 v1 width height
         return a == null ? 0 : Math.round(a[at] * a[4 + at / 2] / (a[at + 1] - a[at]));
     }
     /** getIconWidth */
@@ -53,9 +60,6 @@ public class TextureAtlasSprite {
     public float func_94214_a(double p0) { float[] a = uv(); return a[0] + (a[1] - a[0]) * (float) p0 / 16F; }
     /** getInterpolatedV */
     public float func_94207_b(double p0) { float[] a = uv(); return a[2] + (a[3] - a[2]) * (float) p0 / 16F; }
-    public void func_94219_l() {
-        legacybridge.facade.Stub.hit("TextureAtlasSprite.func_94219_l()V");
-    }
     /** getFrameTextureData: that frame's mip levels (level 0 only) */
     public int[][] func_147965_a(int p0) { legacyBridgeLoadPng(); return (int[][]) field_110976_a.get(p0); }
     /** getFrameCount: a named sprite reads its png from the mods' assets on first ask (Tinkers' tinted sprites copy their base sprite's pixels) */
@@ -65,7 +69,7 @@ public class TextureAtlasSprite {
         if (pngTried || !field_110976_a.isEmpty() || field_110984_i == null || field_110984_i.indexOf(':') < 0) return;
         pngTried = true;
         String ns = field_110984_i.substring(0, field_110984_i.indexOf(':')), path = field_110984_i.substring(field_110984_i.indexOf(':') + 1);
-        try (var in = legacybridge.facade.backend.Backend.Holder.get().clientResource(ns, "textures/" + path + ".png")) {
+        try (var in = Backend.Holder.get().clientResource(ns, "textures/" + path + ".png")) {
             var img = in == null ? null : javax.imageio.ImageIO.read(in);
             if (img == null) return;
             int w = img.getWidth(), h = Math.min(w, img.getHeight()); // frames are square, stacked down the file
@@ -74,7 +78,7 @@ public class TextureAtlasSprite {
         } catch (java.io.IOException | RuntimeException e) { /* no png: no frames */ }
     }
     /** loadSprite: the size from the png; an animated sprite's frames are square, stacked down the file. */
-    public void func_188538_a(legacybridge.v1122.net.minecraft.client.renderer.texture.PngSizeInfo p0, boolean p1) {
+    public void func_188538_a(PngSizeInfo p0, boolean p1) {
         field_130223_c = p0.field_188533_a;
         field_130224_d = p1 ? p0.field_188533_a : p0.field_188534_b;
     }
@@ -93,52 +97,21 @@ public class TextureAtlasSprite {
         }
     }
     public void func_147963_d(int p0) { } // generateMipmaps: the modern atlas makes its own
-    public boolean func_130098_m() {
-        legacybridge.facade.Stub.hit("TextureAtlasSprite.func_130098_m()Z");
-        return false;
-    }
     /** setFramesTextureData */
     public void func_110968_a(java.util.List p0) { field_110976_a = p0; }
-    public java.lang.String toString() {
+    public String toString() {
         legacybridge.facade.Stub.hit("TextureAtlasSprite.toString()Ljava/lang/String;");
         return null;
     }
     /** Forge: whether load() makes this sprite's pixels (the backend then stitches them, D20); plain sprites come from their png */
-    public boolean hasCustomLoader(legacybridge.v1122.net.minecraft.client.resources.IResourceManager p0, legacybridge.v1122.net.minecraft.util.ResourceLocation p1) { return false; }
+    public boolean hasCustomLoader(legacybridge.v1122.net.minecraft.client.resources.IResourceManager p0, ResourceLocation p1) { return false; }
     /** Forge custom loader: fill framesTextureData and width/height; true means it failed */
-    public boolean load(legacybridge.v1122.net.minecraft.client.resources.IResourceManager p0, legacybridge.v1122.net.minecraft.util.ResourceLocation p1, java.util.function.Function p2) { return true; }
-    // ---- added by tools/stubgen --merge
+    public boolean load(legacybridge.v1122.net.minecraft.client.resources.IResourceManager p0, ResourceLocation p1, java.util.function.Function p2) { return true; }
     public java.util.List field_110976_a = new java.util.ArrayList(); // framesTextureData: per frame, the mip levels' ARGB pixels
     public int field_110973_g;
     public int field_110983_h;
-    public java.util.Collection getDependencies() {
-        legacybridge.facade.Stub.hit("TextureAtlasSprite.getDependencies()Ljava/util/Collection;");
-        return null;
-    }
-    // ---- added by tools/stubgen --merge
     public int field_110975_c;
     public int field_110974_d;
-    public void func_110971_a(int p0, int p1, int p2, int p3, boolean p4) {
-        legacybridge.facade.Stub.hit("TextureAtlasSprite.func_110971_a(IIIIZ)V");
-    }
-    public float func_188537_a(float p0) {
-        legacybridge.facade.Stub.hit("TextureAtlasSprite.func_188537_a(F)F");
-        return 0F;
-    }
-    public float func_188536_b(float p0) {
-        legacybridge.facade.Stub.hit("TextureAtlasSprite.func_188536_b(F)F");
-        return 0F;
-    }
-    public void func_130102_n() {
-        legacybridge.facade.Stub.hit("TextureAtlasSprite.func_130102_n()V");
-    }
-    // ---- added by tools/stubgen --merge
-    public void func_110966_b(int p0) {
-        legacybridge.facade.Stub.hit("TextureAtlasSprite.func_110966_b(I)V");
-    }
-    public void func_110969_c(int p0) {
-        legacybridge.facade.Stub.hit("TextureAtlasSprite.func_110969_c(I)V");
-    }
     /** clearFramesTextureData */
     public void func_130103_l() { field_110976_a = new java.util.ArrayList(); }
 }

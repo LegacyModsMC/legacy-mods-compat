@@ -4,6 +4,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.world.level.block.EntityBlock;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.InteractionResult;
 
 /** A bridge block whose legacy block has a tile entity (D16): its block entity carries the legacy one. */
 public class LegacyBridgeEntityBlock extends LegacyBridgeBlock implements EntityBlock {
@@ -41,13 +42,13 @@ public class LegacyBridgeEntityBlock extends LegacyBridgeBlock implements Entity
 
     /** Right-click opens the legacy tile entity's window, if it has one (D17). Sneak-click still places against it. */
     @Override
-    protected net.minecraft.world.InteractionResult useWithoutItem(BlockState state, net.minecraft.world.level.Level level, BlockPos pos,
+    protected InteractionResult useWithoutItem(BlockState state, net.minecraft.world.level.Level level, BlockPos pos,
             net.minecraft.world.entity.player.Player player, net.minecraft.world.phys.BlockHitResult hit) {
         if (!(player instanceof net.minecraft.server.level.ServerPlayer sp)) {
             if (level.isClientSide() && activates()) LegacyPlayerTick.Client.activate(player, this, state, pos, hit);
-            return net.minecraft.world.InteractionResult.SUCCESS; // the server decides
+            return InteractionResult.SUCCESS; // the server decides
         }
-        return LegacyMenus.open(sp, pos, hit.getDirection(), hit.getLocation()) ? net.minecraft.world.InteractionResult.SUCCESS_SERVER : net.minecraft.world.InteractionResult.PASS;
+        return LegacyMenus.open(sp, pos, hit.getDirection(), hit.getLocation()) ? InteractionResult.SUCCESS_SERVER : InteractionResult.PASS;
     }
 
     /**

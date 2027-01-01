@@ -1,8 +1,7 @@
 // Started as a GENERATED STUB (tools/stubgen); hand-implemented to 1.12.2 semantics (D21: mob AI).
 package legacybridge.v1122.net.minecraft.entity.ai;
 
-@SuppressWarnings({"all", "unchecked", "rawtypes"})
-public class EntityAIAttackMelee extends legacybridge.v1122.net.minecraft.entity.ai.EntityAIBase {
+public class EntityAIAttackMelee extends EntityAIBase {
     protected legacybridge.v1122.net.minecraft.entity.EntityCreature field_75441_b; // attacker
     public int field_75439_d; // attackTick
     private final double speed;

@@ -208,6 +208,8 @@ final class LegacySmokeOpenBlocks {
             hopper = place("vacuum_hopper", spot(4));
             var it = new ItemEntity(level, spot(4).getX() + 2.5, spot(4).getY() + 0.2, spot(4).getZ() + 0.5, new net.minecraft.world.item.ItemStack(Items.DIAMOND, 3));
             level.addFreshEntity(it);
+            // three orbs worth 7, two of them in one entity as today's game merges them
+            for (int i = 0; i < 3; i++) net.minecraft.world.entity.ExperienceOrb.awardWithDirection(level, new Vec3(spot(4).getX() + (i == 2 ? -1.5 : 2.5), spot(4).getY() + 0.2, spot(4).getZ() + 0.5), Vec3.ZERO, 7);
             return null;
         });
         step("tank", () -> {
@@ -270,6 +272,12 @@ final class LegacySmokeOpenBlocks {
             return n > 0 ? null : "a powered dropper dropped nothing";
         });
         step("hopper", () -> { String in = contents(inventory(hopper)); RESULT.put("hopper", "holds " + in); return in.contains("diamond") ? null : "the vacuum hopper picked nothing up"; });
+        step("hopperXp", () -> { // OpenBlocks: 20 mB for a point
+            int in = (int) call(field(hopper, "tank"), "getFluidAmount");
+            int left = level.getEntitiesOfClass(net.minecraft.world.entity.ExperienceOrb.class, new AABB(spot(4)).inflate(4)).size();
+            RESULT.put("hopperXp", in + " mB from 21 points, " + left + " orbs left");
+            return in == 420 && left == 0 ? null : "expected 420 mB and no orbs";
+        });
         step("sponge", () -> {
             int water = 0;
             for (var p : BlockPos.betweenClosed(spot(6).offset(-2, 0, -2), spot(6).offset(2, 0, 2))) if (level.getBlockState(p).is(Blocks.WATER)) water++;

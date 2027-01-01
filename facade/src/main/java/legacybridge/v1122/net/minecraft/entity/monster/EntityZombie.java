@@ -12,7 +12,6 @@ import legacybridge.v1122.net.minecraft.util.SoundEvent;
 import legacybridge.v1122.net.minecraft.util.math.BlockPos;
 
 /** shortcut: no children, reinforcements, door breaking, picked-up gear or villager conversion; add them if a mod's zombie needs one. */
-@SuppressWarnings({"all", "unchecked", "rawtypes"})
 public class EntityZombie extends EntityMob {
     /** SPAWN_REINFORCEMENTS_CHANCE */
     public static IAttribute field_110186_bp = new RangedAttribute(null, "zombie.spawnReinforcements", 0.0D, 0.0D, 1.0D).func_111117_a("Spawn Reinforcements Chance");

@@ -7,6 +7,18 @@ import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.level.block.Blocks;
+import java.util.Arrays;
+import legacybridge.v1122.net.minecraft.entity.Entity;
+import legacybridge.v1122.net.minecraft.item.ItemStack;
+import legacybridge.v1122.net.minecraft.util.ResourceLocation;
+import legacybridge.v1122.net.minecraft.world.World;
+import legacybridge.v1122.net.minecraftforge.fml.common.registry.EntityRegistry;
+import legacybridge.v1122.net.minecraftforge.fml.common.registry.ForgeRegistries;
+import net.minecraft.client.KeyMapping;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.Screenshot;
+import net.minecraft.client.gui.screens.inventory.CreativeModeInventoryScreen;
+import net.minecraft.world.level.GameType;
 
 /**
  * The Aether's player side by a real client: its accessories key and inventory button open its window, clicks equip a pendant, a life shard adds
@@ -28,9 +40,9 @@ final class LegacyMpAetherPlayer {
 
     private static LegacyBridgeEntity spawn(net.minecraft.server.level.ServerLevel l, String name, double x, double y, double z) throws ReflectiveOperationException {
         var w = LegacyWorlds.get(l);
-        for (var r : legacybridge.v1122.net.minecraftforge.fml.common.registry.EntityRegistry.legacyBridgeRegistered())
+        for (var r : EntityRegistry.legacyBridgeRegistered())
             if (r.type().getName().equals("com.gildedgames.the_aether.entities.passive.mountable." + name)) {
-                var e = (legacybridge.v1122.net.minecraft.entity.Entity) r.type().getConstructor(legacybridge.v1122.net.minecraft.world.World.class).newInstance(w);
+                var e = (Entity) r.type().getConstructor(World.class).newInstance(w);
                 e.func_70012_b(x, y, z, 0F, 0F);
                 if (name.equals("EntityMoa")) e.getClass().getMethod("setPlayerGrown", boolean.class).invoke(e, true); // only a hatched moa takes a saddle
                 w.func_72838_d(e);
@@ -42,17 +54,17 @@ final class LegacyMpAetherPlayer {
     /** Wears just this accessory (or none), set by the server; the mod's inventory tells the client. */
     static void equip(Object legacyPlayer, String name) {
         try {
-            var cl = legacybridge.v1122.net.minecraftforge.fml.common.registry.ForgeRegistries.ITEMS.getValue(new legacybridge.v1122.net.minecraft.util.ResourceLocation("aether_legacy:life_shard")).getClass().getClassLoader();
+            var cl = ForgeRegistries.ITEMS.getValue(new ResourceLocation("aether_legacy:life_shard")).getClass().getClassLoader();
             var api = Class.forName("com.gildedgames.the_aether.api.AetherAPI", true, cl);
-            var get = java.util.Arrays.stream(api.getMethods()).filter(m -> m.getName().equals("get") && m.getParameterCount() == 1).findFirst().orElseThrow();
+            var get = Arrays.stream(api.getMethods()).filter(m -> m.getName().equals("get") && m.getParameterCount() == 1).findFirst().orElseThrow();
             Object player = get.invoke(api.getMethod("getInstance").invoke(null), legacyPlayer);
             var type = Class.forName("com.gildedgames.the_aether.api.player.IPlayerAether", true, cl);
             var inv = (legacybridge.v1122.net.minecraft.inventory.IInventory) type.getMethod("getAccessoryInventory").invoke(player);
             for (int i = 0; i < inv.func_70302_i_(); i++)
-                if (!inv.func_70301_a(i).func_190926_b()) inv.func_70299_a(i, legacybridge.v1122.net.minecraft.item.ItemStack.field_190927_a);
+                if (!inv.func_70301_a(i).func_190926_b()) inv.func_70299_a(i, ItemStack.field_190927_a);
             if (name != null) {
                 var stack = LegacyStacks.toLegacy(item("aether_legacy:" + name));
-                inv.getClass().getMethod("setAccessorySlot", legacybridge.v1122.net.minecraft.item.ItemStack.class).invoke(inv, stack);
+                inv.getClass().getMethod("setAccessorySlot", ItemStack.class).invoke(inv, stack);
             }
         } catch (ReflectiveOperationException | RuntimeException | LinkageError e) { LegacyBridgeMod.LOG.error("could not equip {}", name, e); }
     }
@@ -76,7 +88,7 @@ final class LegacyMpAetherPlayer {
         var floor = FLOOR;
         double x = floor.getX() + 0.5, y = floor.getY() + 1, z = floor.getZ() + 0.5;
         if (t == 970) {
-            sp.setGameMode(net.minecraft.world.level.GameType.SURVIVAL);
+            sp.setGameMode(GameType.SURVIVAL);
             sp.getInventory().clearContent();
             equip(LegacyMenus.player(sp), null);
         }
@@ -119,9 +131,9 @@ final class LegacyMpAetherPlayer {
         if (t == 1900) {
             equip(LegacyMenus.player(sp), null);
             sp.getInventory().clearContent();
-            sp.setGameMode(net.minecraft.world.level.GameType.CREATIVE);
+            sp.setGameMode(GameType.CREATIVE);
         }
-        if (t == 2175) sp.setGameMode(net.minecraft.world.level.GameType.SURVIVAL);
+        if (t == 2175) sp.setGameMode(GameType.SURVIVAL);
     }
 
     private static net.minecraft.world.item.ItemStack item(String name) {
@@ -131,9 +143,9 @@ final class LegacyMpAetherPlayer {
     /** The accessory inventory of a legacy player (server's or client's), as "pendant,cape,..." registry names. */
     static String worn(Object legacyPlayer) {
         try {
-            var cl = legacybridge.v1122.net.minecraftforge.fml.common.registry.ForgeRegistries.ITEMS.getValue(new legacybridge.v1122.net.minecraft.util.ResourceLocation("aether_legacy:life_shard")).getClass().getClassLoader();
+            var cl = ForgeRegistries.ITEMS.getValue(new ResourceLocation("aether_legacy:life_shard")).getClass().getClassLoader();
             var api = Class.forName("com.gildedgames.the_aether.api.AetherAPI", true, cl);
-            var get = java.util.Arrays.stream(api.getMethods()).filter(m -> m.getName().equals("get") && m.getParameterCount() == 1).findFirst().orElseThrow();
+            var get = Arrays.stream(api.getMethods()).filter(m -> m.getName().equals("get") && m.getParameterCount() == 1).findFirst().orElseThrow();
             Object player = get.invoke(api.getMethod("getInstance").invoke(null), legacyPlayer);
             if (player == null) return "no Aether player";
             var type = Class.forName("com.gildedgames.the_aether.api.player.IPlayerAether", true, cl);
@@ -148,9 +160,9 @@ final class LegacyMpAetherPlayer {
     /** The player of an earlier run of this kept world still has its life shards (saved, as 1.12.2): back to none. */
     private static void noShards(Object legacyPlayer) {
         try {
-            var cl = legacybridge.v1122.net.minecraftforge.fml.common.registry.ForgeRegistries.ITEMS.getValue(new legacybridge.v1122.net.minecraft.util.ResourceLocation("aether_legacy:life_shard")).getClass().getClassLoader();
+            var cl = ForgeRegistries.ITEMS.getValue(new ResourceLocation("aether_legacy:life_shard")).getClass().getClassLoader();
             var api = Class.forName("com.gildedgames.the_aether.api.AetherAPI", true, cl);
-            var get = java.util.Arrays.stream(api.getMethods()).filter(m -> m.getName().equals("get") && m.getParameterCount() == 1).findFirst().orElseThrow();
+            var get = Arrays.stream(api.getMethods()).filter(m -> m.getName().equals("get") && m.getParameterCount() == 1).findFirst().orElseThrow();
             Object player = get.invoke(api.getMethod("getInstance").invoke(null), legacyPlayer);
             var type = Class.forName("com.gildedgames.the_aether.api.player.IPlayerAether", true, cl);
             type.getMethod("updateShardCount", int.class).invoke(player, -((Number) type.getMethod("getShardsUsed").invoke(player)).intValue());
@@ -174,7 +186,7 @@ final class LegacyMpAetherPlayer {
             if (l.getServer() instanceof net.minecraft.server.dedicated.DedicatedServer ds) ds.setAllowFlight(true);
             for (BlockPos p : BlockPos.betweenClosed(floor.offset(-20, 0, -20), floor.offset(20, 6, 20)))
                 l.setBlock(p, p.getY() == floor.getY() ? Blocks.STONE.defaultBlockState() : Blocks.AIR.defaultBlockState(), 2);
-            sp.setGameMode(net.minecraft.world.level.GameType.SURVIVAL);
+            sp.setGameMode(GameType.SURVIVAL);
             sp.getInventory().clearContent();
             noShards(LegacyMenus.player(sp));
             equip(LegacyMenus.player(sp), null); // a run cut short leaves the last cape on
@@ -193,9 +205,9 @@ final class LegacyMpAetherPlayer {
         if (t == 150) {
             var lw = LegacyWorlds.get(l);
             Class<?> type = null;
-            for (var r : legacybridge.v1122.net.minecraftforge.fml.common.registry.EntityRegistry.legacyBridgeRegistered())
+            for (var r : EntityRegistry.legacyBridgeRegistered())
                 if (r.type().getName().equals("com.gildedgames.the_aether.entities.passive.mountable.EntityPhyg")) type = r.type();
-            var e = (legacybridge.v1122.net.minecraft.entity.Entity) type.getConstructor(legacybridge.v1122.net.minecraft.world.World.class).newInstance(lw);
+            var e = (Entity) type.getConstructor(World.class).newInstance(lw);
             e.func_70012_b(floor.getX() + 0.5, floor.getY() + 1, floor.getZ() + 2.5, 0F, 0F);
             lw.func_72838_d(e);
             phyg = (LegacyBridgeEntity) LegacyTeleport.modern(e);
@@ -256,9 +268,9 @@ final class LegacyMpAetherPlayer {
         if (t == 865) { // an aerbunny is picked up: the only way anything rides a player
             var lw = LegacyWorlds.get(l);
             Class<?> type = null;
-            for (var r : legacybridge.v1122.net.minecraftforge.fml.common.registry.EntityRegistry.legacyBridgeRegistered())
+            for (var r : EntityRegistry.legacyBridgeRegistered())
                 if (r.type().getName().equals("com.gildedgames.the_aether.entities.passive.mountable.EntityAerbunny")) type = r.type();
-            var e = (legacybridge.v1122.net.minecraft.entity.Entity) type.getConstructor(legacybridge.v1122.net.minecraft.world.World.class).newInstance(lw);
+            var e = (Entity) type.getConstructor(World.class).newInstance(lw);
             e.func_70012_b(sp.getX() + 1, sp.getY(), sp.getZ(), 0F, 0F);
             lw.func_72838_d(e);
             bunny = (LegacyBridgeEntity) LegacyTeleport.modern(e);
@@ -278,7 +290,7 @@ final class LegacyMpAetherPlayer {
         private static double lastY, lastDy, low, high;
         private static int rebounds;
 
-        private static void use(net.minecraft.client.Minecraft mc, String type) {
+        private static void use(Minecraft mc, String type) {
             for (var e : mc.level.entitiesForRendering())
                 if (BuiltInRegistries.ENTITY_TYPE.getKey(e.getType()).toString().equals("aether_legacy:" + type) && e.distanceTo(mc.player) < 6) {
                     mc.gameMode.interact(mc.player, e, new net.minecraft.world.phys.EntityHitResult(e), InteractionHand.MAIN_HAND);
@@ -286,9 +298,9 @@ final class LegacyMpAetherPlayer {
                 }
         }
 
-        private static void hold(net.minecraft.client.KeyMapping k, boolean down) { net.minecraft.client.KeyMapping.set(k.getKey(), down); }
+        private static void hold(KeyMapping k, boolean down) { KeyMapping.set(k.getKey(), down); }
 
-        private static void tab(net.minecraft.client.gui.screens.inventory.CreativeModeInventoryScreen s, String name) {
+        private static void tab(CreativeModeInventoryScreen s, String name) {
             try {
                 var select = s.getClass().getDeclaredMethod("selectTab", net.minecraft.world.item.CreativeModeTab.class);
                 select.setAccessible(true);
@@ -303,15 +315,15 @@ final class LegacyMpAetherPlayer {
                 var none = new java.util.TreeSet<String>();
                 String lang = LegacyContent.jarText("assets/aether_legacy/lang/en_US.lang").replace("\r", "");
                 int found = 0;
-                for (var id : legacybridge.v1122.net.minecraftforge.fml.common.registry.ForgeRegistries.ITEMS.getKeys()) {
+                for (var id : ForgeRegistries.ITEMS.getKeys()) {
                     if (!id.toString().startsWith("aether_legacy:")) continue;
-                    var item = (legacybridge.v1122.net.minecraft.item.Item) legacybridge.v1122.net.minecraftforge.fml.common.registry.ForgeRegistries.ITEMS.getValue((legacybridge.v1122.net.minecraft.util.ResourceLocation) id);
-                    var subs = legacybridge.v1122.net.minecraft.util.NonNullList.<legacybridge.v1122.net.minecraft.item.ItemStack>func_191196_a();
+                    var item = (legacybridge.v1122.net.minecraft.item.Item) ForgeRegistries.ITEMS.getValue((ResourceLocation) id);
+                    var subs = legacybridge.v1122.net.minecraft.util.NonNullList.<ItemStack>func_191196_a();
                     item.func_150895_a(legacybridge.v1122.net.minecraft.creativetab.CreativeTabs.field_78027_g, subs);
-                    var lore = Class.forName("com.gildedgames.the_aether.registry.AetherLore", true, legacybridge.v1122.net.minecraftforge.fml.common.registry.ForgeRegistries.ITEMS
-                            .getValue(new legacybridge.v1122.net.minecraft.util.ResourceLocation("aether_legacy:life_shard")).getClass().getClassLoader());
+                    var lore = Class.forName("com.gildedgames.the_aether.registry.AetherLore", true, ForgeRegistries.ITEMS
+                            .getValue(new ResourceLocation("aether_legacy:life_shard")).getClass().getClassLoader());
                     for (var stack : subs) {
-                        String key = (String) lore.getMethod("getLoreEntryKey", legacybridge.v1122.net.minecraft.item.ItemStack.class).invoke(null, stack);
+                        String key = (String) lore.getMethod("getLoreEntryKey", ItemStack.class).invoke(null, stack);
                         if (!legacybridge.v1122.net.minecraft.client.resources.I18n.func_135052_a(key, new Object[0]).equals(key)) found++;
                         else (lang.contains("\n" + key + "=") ? missing : none).add(key); // none: the mod has no text, 1.12.2 shows the key too
                     }
@@ -323,7 +335,7 @@ final class LegacyMpAetherPlayer {
         }
 
         /** The second half, as LegacyMpAetherPlayer.more. */
-        private static void more(net.minecraft.client.Minecraft mc, int t, Map<String, Object> out) {
+        private static void more(Minecraft mc, int t, Map<String, Object> out) {
             var options = mc.options;
             for (var ride : new Object[][] {{975, "moa", "apMoa"}, {1240, "flying_cow", "apCow"}}) {
                 int at = (int) ride[0];
@@ -346,7 +358,7 @@ final class LegacyMpAetherPlayer {
                     lastDy = dy;
                     lastY = v.getY();
                 }
-                if (t == at + 70) net.minecraft.client.Screenshot.grab(mc, false); // in the air
+                if (t == at + 70) Screenshot.grab(mc, false); // in the air
                 if (t == at + 105) { hold(options.keyJump, false); out.put(key + "Rose", high - low); out.put(key + "Rebounds", rebounds); }
                 if (t == at + 120) hold(options.keyShift, true); // sink, and off on landing
                 if (t > at + 125 && t < at + 215 && v == null) hold(options.keyShift, false);
@@ -360,10 +372,10 @@ final class LegacyMpAetherPlayer {
             if (t > 1784 && t < 1868 && !mc.player.onGround()) out.merge("apCapeSpeed", mc.player.getY() - mc.player.yo, (a, b) -> Math.min((double) a, (double) b));
             if (t == 1890) out.put("apStep", mc.player.maxUpStep());
             if (t == 1915 || t == 2045) key(mc, options.keyInventory.getKey().getValue());
-            if ((t == 1925 || t == 2055) && mc.gui.screen() instanceof net.minecraft.client.gui.screens.inventory.CreativeModeInventoryScreen s)
+            if ((t == 1925 || t == 2055) && mc.gui.screen() instanceof CreativeModeInventoryScreen s)
                 tab(s, t == 1925 ? "building_blocks" : "inventory");
-            if (t == 2066) net.minecraft.client.Screenshot.grab(mc, false); // the button on the creative inventory
-            if ((t == 1937 || t == 2068) && mc.gui.screen() instanceof net.minecraft.client.gui.screens.inventory.CreativeModeInventoryScreen s) {
+            if (t == 2066) Screenshot.grab(mc, false); // the button on the creative inventory
+            if ((t == 1937 || t == 2068) && mc.gui.screen() instanceof CreativeModeInventoryScreen s) {
                 out.put(t == 1937 ? "apCreativeInventory" : "apCreativeOther", "open");
                 tab(s, t == 1937 ? "inventory" : "building_blocks"); // clicked with no frame between, as on a slow machine: the open tab counts, not the one last drawn
                 click(s, s.getLeftPos() + 73 + 7, s.getTopPos() + 38 + 7);
@@ -373,12 +385,12 @@ final class LegacyMpAetherPlayer {
             if (t == 2168) { out.put("apCreativeOtherClick", screen(mc)); mc.gui.setScreen(null); }
         }
 
-        private static void key(net.minecraft.client.Minecraft mc, int key) {
+        private static void key(Minecraft mc, int key) {
             mc.keyboardHandler.keyPress(mc.getWindow().handle(), 1, new net.minecraft.client.input.KeyEvent(key, 0, 0));
             mc.keyboardHandler.keyPress(mc.getWindow().handle(), 0, new net.minecraft.client.input.KeyEvent(key, 0, 0));
         }
 
-        private static String screen(net.minecraft.client.Minecraft mc) {
+        private static String screen(Minecraft mc) {
             var s = mc.gui.screen();
             return s == null ? "none" : s instanceof LegacyScreen ls ? ls.gui == null ? "plain slots" : ls.gui.getClass().getSimpleName() : s.getClass().getSimpleName();
         }
@@ -389,7 +401,7 @@ final class LegacyMpAetherPlayer {
             s.mouseReleased(e);
         }
 
-        private static void clickSlot(net.minecraft.client.Minecraft mc, java.util.function.Predicate<net.minecraft.world.inventory.Slot> which) {
+        private static void clickSlot(Minecraft mc, java.util.function.Predicate<net.minecraft.world.inventory.Slot> which) {
             if (mc.gui.screen() instanceof net.minecraft.client.gui.screens.inventory.AbstractContainerScreen<?> s) {
                 var slot = s.getMenu().slots.stream().filter(which).findFirst().orElse(null);
                 if (slot == null) return;
@@ -397,7 +409,7 @@ final class LegacyMpAetherPlayer {
             }
         }
 
-        static void client(net.minecraft.client.Minecraft mc, int t, Map<String, Object> out) {
+        static void client(Minecraft mc, int t, Map<String, Object> out) {
             if (mc.player == null) return;
             var options = mc.options;
             more(mc, t, out);
@@ -416,18 +428,18 @@ final class LegacyMpAetherPlayer {
             }
             if (t == 50) {
                 out.put("apKeyScreen", screen(mc));
-                net.minecraft.client.Screenshot.grab(mc, false);
+                Screenshot.grab(mc, false);
                 clickSlot(mc, slot -> BuiltInRegistries.ITEM.getKey(slot.getItem().getItem()).getPath().equals("zanite_pendant"));
             }
             if (t == 55) clickSlot(mc, slot -> slot.x == 77 && slot.y == 8); // the pendant's accessory slot (ContainerAccessories)
             if (t == 70) {
-                net.minecraft.client.Screenshot.grab(mc, false);
+                Screenshot.grab(mc, false);
                 for (var k : options.keyMappings) if (k.getName().equals("key.aether.accessory_menu")) key(mc, k.getKey().getValue());
             }
             if (t == 80) { out.put("apKeyClosed", screen(mc)); key(mc, options.keyInventory.getKey().getValue()); }
             if (t == 95) {
                 out.put("apInventory", screen(mc));
-                net.minecraft.client.Screenshot.grab(mc, false); // the mod's button on the inventory
+                Screenshot.grab(mc, false); // the mod's button on the inventory
                 if (mc.gui.screen() instanceof net.minecraft.client.gui.screens.inventory.InventoryScreen s) click(s, s.getLeftPos() + 30, s.getTopPos() + 69);
             }
             if (t == 110) { out.put("apButtonScreen", screen(mc)); if (mc.gui.screen() != null) mc.player.closeContainer(); }
@@ -437,7 +449,7 @@ final class LegacyMpAetherPlayer {
                 var lp = legacybridge.v1122.net.minecraft.client.Minecraft.func_71410_x().field_71439_g;
                 out.put("apClientWorn", worn(lp));
                 out.put("apClientMax", mc.player.getMaxHealth());
-                net.minecraft.client.Screenshot.grab(mc, false); // the hearts
+                Screenshot.grab(mc, false); // the hearts
             }
             if (t == 165) mc.player.getInventory().setSelectedSlot(2); // the saddle
             if (t == 175 || t == 190) for (var e : mc.level.entitiesForRendering())
@@ -446,14 +458,14 @@ final class LegacyMpAetherPlayer {
                     break;
                 }
             if (t == 205) out.put("apClientRiding", String.valueOf(mc.player.getVehicle()));
-            if (t == 218) { mc.player.setYRot(0); mc.player.setXRot(20); net.minecraft.client.KeyMapping.set(options.keyUp.getKey(), true); }
-            if (t == 258) net.minecraft.client.KeyMapping.set(options.keyUp.getKey(), false);
-            if (t == 262) net.minecraft.client.Screenshot.grab(mc, false); // on the phyg
-            if (t == 290) net.minecraft.client.KeyMapping.set(options.keyJump.getKey(), true);
-            if (t == 296) net.minecraft.client.KeyMapping.set(options.keyJump.getKey(), false);
-            if (t == 390) net.minecraft.client.KeyMapping.set(options.keyShift.getKey(), true);
-            if (t >= 398 && t < 420 && mc.player.getVehicle() == null || t == 420) net.minecraft.client.KeyMapping.set(options.keyShift.getKey(), false); // held until off the phyg
-            if (t == 500) net.minecraft.client.Screenshot.grab(mc, false); // under the parachute
+            if (t == 218) { mc.player.setYRot(0); mc.player.setXRot(20); KeyMapping.set(options.keyUp.getKey(), true); }
+            if (t == 258) KeyMapping.set(options.keyUp.getKey(), false);
+            if (t == 262) Screenshot.grab(mc, false); // on the phyg
+            if (t == 290) KeyMapping.set(options.keyJump.getKey(), true);
+            if (t == 296) KeyMapping.set(options.keyJump.getKey(), false);
+            if (t == 390) KeyMapping.set(options.keyShift.getKey(), true);
+            if (t >= 398 && t < 420 && mc.player.getVehicle() == null || t == 420) KeyMapping.set(options.keyShift.getKey(), false); // held until off the phyg
+            if (t == 500) Screenshot.grab(mc, false); // under the parachute
             if (t == 650) mc.player.respawn();
             // the lore book it was given, once the client is there with it (the way into a new dimension takes a while)
             if (t > 700 && t < 800 && !out.containsKey("apBookAt") && mc.level.dimension().identifier().toString().contains("aether"))
@@ -464,9 +476,9 @@ final class LegacyMpAetherPlayer {
                         out.put("apBookAt", t);
                         break;
                     }
-            if (t == 915) {
+            if (t > 888 && t <= 915 && !"[aerbunny]".equals(out.get("apClientBunny"))) { // any tick of it: the server, sometimes some ticks ahead, puts it down at 920
                 out.put("apClientBunny", mc.player.getPassengers().stream().map(e -> BuiltInRegistries.ENTITY_TYPE.getKey(e.getType()).getPath()).toList().toString());
-                net.minecraft.client.Screenshot.grab(mc, false);
+                if (t == 915 || "[aerbunny]".equals(out.get("apClientBunny"))) Screenshot.grab(mc, false);
             }
             if (t == 945) out.put("apClientBunnyDown", mc.player.getPassengers().size());
             if (out.get("apBookAt") instanceof Integer at) {
@@ -477,7 +489,7 @@ final class LegacyMpAetherPlayer {
                 if (t == 848 && mc.gui.screen() instanceof net.minecraft.client.gui.screens.inventory.AbstractContainerScreen<?> s) {
                     out.put("apLoreSlot", BuiltInRegistries.ITEM.getKey(s.getMenu().slots.get(0).getItem().getItem()).getPath());
                     if (s instanceof LegacyScreen ls && ls.legacyContainer != null) out.put("apLoreSeen", !ls.legacyContainer.func_75139_a(0).func_75211_c().func_190926_b()); // what the book draws from
-                    net.minecraft.client.Screenshot.grab(mc, false); // the lore text
+                    Screenshot.grab(mc, false); // the lore text
                 }
                 if (t == 852 && mc.gui.screen() != null) mc.player.closeContainer();
             }

@@ -1,13 +1,14 @@
 // Started as a GENERATED STUB (tools/stubgen); hand-implemented to 1.12.2's GuiHopper.
 package legacybridge.v1122.net.minecraft.client.gui;
 
-@SuppressWarnings({"all", "unchecked", "rawtypes"})
+import legacybridge.v1122.net.minecraft.inventory.IInventory;
+
 public class GuiHopper extends legacybridge.v1122.net.minecraft.client.gui.inventory.GuiContainer {
     private static final legacybridge.v1122.net.minecraft.util.ResourceLocation TEXTURE = new legacybridge.v1122.net.minecraft.util.ResourceLocation("textures/gui/container/hopper.png");
-    public legacybridge.v1122.net.minecraft.inventory.IInventory field_147084_v; // playerInventory
-    public legacybridge.v1122.net.minecraft.inventory.IInventory field_147083_w; // hopperInventory
+    public IInventory field_147084_v; // playerInventory
+    public IInventory field_147083_w; // hopperInventory
 
-    public GuiHopper(legacybridge.v1122.net.minecraft.entity.player.InventoryPlayer player, legacybridge.v1122.net.minecraft.inventory.IInventory hopper) {
+    public GuiHopper(legacybridge.v1122.net.minecraft.entity.player.InventoryPlayer player, IInventory hopper) {
         super(new legacybridge.v1122.net.minecraft.inventory.ContainerHopper(player, hopper, legacybridge.v1122.net.minecraft.client.Minecraft.func_71410_x().field_71439_g));
         field_147084_v = player;
         field_147083_w = hopper;

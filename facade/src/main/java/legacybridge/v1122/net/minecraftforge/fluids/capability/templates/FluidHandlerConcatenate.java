@@ -5,7 +5,6 @@ import legacybridge.v1122.net.minecraftforge.fluids.FluidStack;
 import legacybridge.v1122.net.minecraftforge.fluids.capability.IFluidHandler;
 import legacybridge.v1122.net.minecraftforge.fluids.capability.IFluidTankProperties;
 
-@SuppressWarnings({"all", "unchecked", "rawtypes"})
 public class FluidHandlerConcatenate implements IFluidHandler {
     protected final IFluidHandler[] subHandlers;
 

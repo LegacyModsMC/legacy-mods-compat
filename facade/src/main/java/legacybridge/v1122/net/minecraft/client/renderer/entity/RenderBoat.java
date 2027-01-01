@@ -6,7 +6,6 @@ import legacybridge.v1122.net.minecraft.entity.item.EntityBoat;
 import legacybridge.v1122.net.minecraft.util.ResourceLocation;
 
 /** 1.12.2's boat renderer: ModelBoat turned to the boat's yaw, wobbling after a hit, with the texture of its wood (mods override getEntityTexture). */
-@SuppressWarnings({"all", "unchecked", "rawtypes"})
 public class RenderBoat extends Render {
     private static final ResourceLocation[] field_110782_f = {
             new ResourceLocation("textures/entity/boat/boat_oak.png"), new ResourceLocation("textures/entity/boat/boat_spruce.png"),

@@ -1,12 +1,8 @@
-// GENERATED STUB by tools/stubgen from the 1.12.2 API surface used by the target mods.
-// Edit freely: stubgen never overwrites an existing file. Unimplemented members call Stub.hit(...).
 package legacybridge.v1122.net.minecraft.block;
 
-@SuppressWarnings({"all", "unchecked", "rawtypes"})
-public class BlockSkull extends legacybridge.v1122.net.minecraft.block.BlockContainer {
+public class BlockSkull extends BlockContainer {
     protected BlockSkull() {}
-    // ---- added by tools/stubgen --merge
-    public static legacybridge.v1122.net.minecraft.block.properties.PropertyDirection field_176418_a = legacybridge.v1122.net.minecraft.block.BlockDirectional.field_176387_N; // vanilla 1.12.2
+    public static legacybridge.v1122.net.minecraft.block.properties.PropertyDirection field_176418_a = BlockDirectional.field_176387_N; // vanilla 1.12.2
     /** isFullCube */
     public boolean func_149686_d(legacybridge.v1122.net.minecraft.block.state.IBlockState p0) { return false; }
     /** isOpaqueCube */

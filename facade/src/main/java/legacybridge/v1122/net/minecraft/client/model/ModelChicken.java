@@ -1,8 +1,9 @@
 // Started as a GENERATED STUB (tools/stubgen); hand-implemented to 1.12.2 (boxes and animation as the vanilla client has them).
 package legacybridge.v1122.net.minecraft.client.model;
 
-@SuppressWarnings({"all", "unchecked", "rawtypes"})
-public class ModelChicken extends legacybridge.v1122.net.minecraft.client.model.ModelBase {
+import legacybridge.v1122.net.minecraft.client.renderer.GlStateManager;
+
+public class ModelChicken extends ModelBase {
     public ModelRenderer field_78142_a, field_78136_b, field_78137_c, field_78134_d, field_78135_e, field_78132_f, field_78133_g, field_78139_h; // head, body, rightLeg, leftLeg, rightWing, leftWing, bill, chin
 
     private ModelRenderer part(int u, int v, float x, float y, float z, int w, int h, int d, float px, float py, float pz) {
@@ -27,15 +28,15 @@ public class ModelChicken extends legacybridge.v1122.net.minecraft.client.model.
     @Override public void func_78088_a(legacybridge.v1122.net.minecraft.entity.Entity e, float limbSwing, float limbSwingAmount, float ageInTicks, float netHeadYaw, float headPitch, float scale) {
         func_78087_a(limbSwing, limbSwingAmount, ageInTicks, netHeadYaw, headPitch, scale, e);
         if (field_78091_s) {
-            legacybridge.v1122.net.minecraft.client.renderer.GlStateManager.func_179094_E();
-            legacybridge.v1122.net.minecraft.client.renderer.GlStateManager.func_179109_b(0.0F, 5.0F * scale, 2.0F * scale);
+            GlStateManager.func_179094_E();
+            GlStateManager.func_179109_b(0.0F, 5.0F * scale, 2.0F * scale);
             field_78142_a.func_78785_a(scale); field_78133_g.func_78785_a(scale); field_78139_h.func_78785_a(scale);
-            legacybridge.v1122.net.minecraft.client.renderer.GlStateManager.func_179121_F();
-            legacybridge.v1122.net.minecraft.client.renderer.GlStateManager.func_179094_E();
-            legacybridge.v1122.net.minecraft.client.renderer.GlStateManager.func_179152_a(0.5F, 0.5F, 0.5F);
-            legacybridge.v1122.net.minecraft.client.renderer.GlStateManager.func_179109_b(0.0F, 24.0F * scale, 0.0F);
+            GlStateManager.func_179121_F();
+            GlStateManager.func_179094_E();
+            GlStateManager.func_179152_a(0.5F, 0.5F, 0.5F);
+            GlStateManager.func_179109_b(0.0F, 24.0F * scale, 0.0F);
             field_78136_b.func_78785_a(scale); field_78137_c.func_78785_a(scale); field_78134_d.func_78785_a(scale); field_78135_e.func_78785_a(scale); field_78132_f.func_78785_a(scale);
-            legacybridge.v1122.net.minecraft.client.renderer.GlStateManager.func_179121_F();
+            GlStateManager.func_179121_F();
         } else {
             field_78142_a.func_78785_a(scale); field_78133_g.func_78785_a(scale); field_78139_h.func_78785_a(scale);
             field_78136_b.func_78785_a(scale); field_78137_c.func_78785_a(scale); field_78134_d.func_78785_a(scale); field_78135_e.func_78785_a(scale); field_78132_f.func_78785_a(scale);

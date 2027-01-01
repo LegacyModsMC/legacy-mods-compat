@@ -8,6 +8,7 @@ import java.util.List;
 import java.util.Set;
 import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.concurrent.CopyOnWriteArraySet;
+import com.google.common.eventbus.EventBus;
 
 /** Facade-side record of one loaded 1.12.2 mod, presented to legacy code as FML's ModContainer. */
 // Extends FMLModContainer because some mods cast to it (Mantle's Pulsar: Loader.instance().activeModContainer()).
@@ -34,10 +35,10 @@ public final class LegacyModContainer extends legacybridge.v1122.net.minecraftfo
     final java.util.Map<String, List<LegacyLifecycle.AnnotationUse>> annotationTable = new java.util.concurrent.ConcurrentHashMap<>();
     private volatile Object mod;
     /** FML's per-mod Guava bus, found by reflection under this name (Pulsar subscribes its lifecycle handlers to it). */
-    private final com.google.common.eventbus.EventBus eventBus = new com.google.common.eventbus.EventBus((e, ctx) -> busFailure = e);
+    private final EventBus eventBus = new EventBus((e, ctx) -> busFailure = e);
     private volatile Throwable busFailure;
 
-    com.google.common.eventbus.EventBus bus() { return eventBus; }
+    EventBus bus() { return eventBus; }
 
     /** Post a lifecycle event to this mod's bus, after its @Mod.EventHandler methods, as FML did; a subscriber's throw fails the step. */
     public void postToBus(Object event) throws Throwable {

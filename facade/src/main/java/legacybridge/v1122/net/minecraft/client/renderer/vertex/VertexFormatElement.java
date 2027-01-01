@@ -1,7 +1,6 @@
 package legacybridge.v1122.net.minecraft.client.renderer.vertex;
 
 /** 1.12.2's VertexFormatElement: one attribute of a vertex format (position, colour, uv, normal, padding). */
-@SuppressWarnings({"all", "unchecked", "rawtypes"})
 public class VertexFormatElement {
     private final EnumType type;
     private final EnumUsage usage;

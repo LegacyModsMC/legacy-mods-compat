@@ -7,7 +7,6 @@ import legacybridge.v1122.net.minecraft.item.ItemStack;
 
 /** Slots: 0 crafting result, 1-4 grid, 5-8 armour (head first), 9-35 inventory, 36-44 hotbar, 45 off hand.
  * shortcut: the 2x2 grid crafts mod recipes only (CraftingManager knows no vanilla ones) */
-@SuppressWarnings({"all", "unchecked", "rawtypes"})
 public class ContainerPlayer extends Container {
     public InventoryCrafting field_75181_e; // craftMatrix
     public InventoryCraftResult field_75179_f; // craftResult

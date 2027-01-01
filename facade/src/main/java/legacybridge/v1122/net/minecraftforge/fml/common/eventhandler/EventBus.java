@@ -18,7 +18,6 @@ import java.util.concurrent.ConcurrentHashMap;
  * order (HIGHEST..LOWEST, then registration order), skips cancelled events unless receiveCanceled,
  * and filters generic events by their type argument.
  */
-@SuppressWarnings({"all", "unchecked", "rawtypes"})
 public class EventBus implements IEventExceptionHandler {
 
     /** {@code mod}: the mod active when the listener was registered (1.12.2 tracked this per listener). */
@@ -35,7 +34,7 @@ public class EventBus implements IEventExceptionHandler {
 
     public EventBus() {}
 
-    public synchronized void register(java.lang.Object p0) {
+    public synchronized void register(Object p0) {
         if (!owners.add(p0)) return; // 1.12.2 ignored double registration
         boolean statics = p0 instanceof Class;
         Class<?> cls = statics ? (Class<?>) p0 : p0.getClass();
@@ -73,7 +72,7 @@ public class EventBus implements IEventExceptionHandler {
         return null;
     }
 
-    public synchronized void unregister(java.lang.Object p0) {
+    public synchronized void unregister(Object p0) {
         if (!owners.remove(p0)) return;
         List<Listener> next = new ArrayList<>(listeners);
         next.removeIf(l -> l.owner() == p0);

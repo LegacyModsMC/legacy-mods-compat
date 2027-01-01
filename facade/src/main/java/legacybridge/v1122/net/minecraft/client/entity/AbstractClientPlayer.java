@@ -1,33 +1,12 @@
-// GENERATED STUB by tools/stubgen from the 1.12.2 API surface used by the target mods.
-// Edit freely: stubgen never overwrites an existing file. Unimplemented members call Stub.hit(...).
 package legacybridge.v1122.net.minecraft.client.entity;
 
-@SuppressWarnings({"all", "unchecked", "rawtypes"})
 public abstract class AbstractClientPlayer extends legacybridge.v1122.net.minecraft.entity.player.EntityPlayer {
     protected AbstractClientPlayer() {}
-    // ---- added by tools/stubgen --merge
-    public legacybridge.v1122.net.minecraft.util.ResourceLocation func_110306_p() {
-        legacybridge.facade.Stub.hit("AbstractClientPlayer.func_110306_p()Lnet/minecraft/util/ResourceLocation;");
-        return null;
-    }
-    // ---- added by tools/stubgen --merge
     /** hasPlayerInfo: the skin is known, so cape layers draw */
     public boolean func_152122_n() { return true; }
-    public legacybridge.v1122.net.minecraft.util.ResourceLocation func_110303_q() {
-        legacybridge.facade.Stub.hit("AbstractClientPlayer.func_110303_q()Lnet/minecraft/util/ResourceLocation;");
-        return null;
-    }
-    public boolean func_184833_s() {
-        legacybridge.facade.Stub.hit("AbstractClientPlayer.func_184833_s()Z");
-        return false;
-    }
-    public legacybridge.v1122.net.minecraft.util.ResourceLocation func_184834_t() {
-        legacybridge.facade.Stub.hit("AbstractClientPlayer.func_184834_t()Lnet/minecraft/util/ResourceLocation;");
-        return null;
-    }
     /** getSkinType: "default" or "slim", as the bridge last drew this player. */
-    public java.lang.String func_175154_l() { return legacyBridgeSkinType; }
-    public java.lang.String legacyBridgeSkinType = "default";
+    public String func_175154_l() { return legacyBridgeSkinType; }
+    public String legacyBridgeSkinType = "default";
     /** As BridgedPlayer: an inventory and a container mods tell to sync (shortcut: no slots; the modern inventory syncs itself), and capabilities. */
     static void legacyBridgeInit(AbstractClientPlayer p) {
         p.field_71071_by = new legacybridge.v1122.net.minecraft.entity.player.InventoryPlayer(p);

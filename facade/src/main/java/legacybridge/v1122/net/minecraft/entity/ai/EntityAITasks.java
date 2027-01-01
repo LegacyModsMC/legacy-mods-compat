@@ -1,7 +1,6 @@
 // Started as a GENERATED STUB (tools/stubgen); hand-implemented to 1.12.2 semantics (D21: mob AI).
 package legacybridge.v1122.net.minecraft.entity.ai;
 
-@SuppressWarnings({"all", "unchecked", "rawtypes"})
 public class EntityAITasks {
     /** taskEntries */
     public java.util.Set field_75782_a = new java.util.LinkedHashSet();
@@ -10,9 +9,9 @@ public class EntityAITasks {
     public EntityAITasks() {}
 
     /** addTask */
-    public void func_75776_a(int priority, legacybridge.v1122.net.minecraft.entity.ai.EntityAIBase task) { field_75782_a.add(new EntityAITaskEntry(priority, task)); }
+    public void func_75776_a(int priority, EntityAIBase task) { field_75782_a.add(new EntityAITaskEntry(priority, task)); }
     /** removeTask */
-    public void func_85156_a(legacybridge.v1122.net.minecraft.entity.ai.EntityAIBase task) {
+    public void func_85156_a(EntityAIBase task) {
         for (Object o : new java.util.ArrayList(field_75782_a)) {
             var e = (EntityAITaskEntry) o;
             if (e.field_75733_a != task) continue;
@@ -53,8 +52,8 @@ public class EntityAITasks {
     }
 
     public class EntityAITaskEntry {
-        public final legacybridge.v1122.net.minecraft.entity.ai.EntityAIBase field_75733_a; // action
+        public final EntityAIBase field_75733_a; // action
         public final int field_75731_b; // priority
-        public EntityAITaskEntry(int priority, legacybridge.v1122.net.minecraft.entity.ai.EntityAIBase action) { field_75731_b = priority; field_75733_a = action; }
+        public EntityAITaskEntry(int priority, EntityAIBase action) { field_75731_b = priority; field_75733_a = action; }
     }
 }

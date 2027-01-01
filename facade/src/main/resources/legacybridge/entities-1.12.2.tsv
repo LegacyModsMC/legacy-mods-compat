@@ -36,6 +36,7 @@
 35	vex	net/minecraft/entity/monster/EntityVex	Vex
 36	vindication_illager	net/minecraft/entity/monster/EntityVindicator	VindicationIllager
 37	illusion_illager	net/minecraft/entity/monster/EntityIllusionIllager	IllusionIllager
+40	minecart	net/minecraft/entity/item/EntityMinecartEmpty	MinecartRideable
 41	boat	net/minecraft/entity/item/EntityBoat	Boat
 50	creeper	net/minecraft/entity/monster/EntityCreeper	Creeper
 51	skeleton	net/minecraft/entity/monster/EntitySkeleton	Skeleton

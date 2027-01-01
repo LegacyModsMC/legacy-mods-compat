@@ -6,7 +6,6 @@ import legacybridge.v1122.net.minecraft.client.renderer.entity.RenderSpider;
 import legacybridge.v1122.net.minecraft.entity.EntityLivingBase;
 import legacybridge.v1122.net.minecraft.util.ResourceLocation;
 
-@SuppressWarnings({"all", "unchecked", "rawtypes"})
 public class LayerSpiderEyes implements LayerRenderer {
     private static final ResourceLocation field_177150_a = new ResourceLocation("textures/entity/spider/spider_eyes.png"); // where the game keeps it now
     private RenderSpider field_177149_b;

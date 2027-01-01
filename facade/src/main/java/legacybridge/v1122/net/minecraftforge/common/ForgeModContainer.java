@@ -3,7 +3,6 @@ package legacybridge.v1122.net.minecraftforge.common;
 
 import legacybridge.v1122.net.minecraftforge.common.config.Configuration;
 
-@SuppressWarnings({"all", "unchecked", "rawtypes"})
 public class ForgeModContainer extends legacybridge.v1122.net.minecraftforge.fml.common.DummyModContainer implements legacybridge.v1122.net.minecraftforge.fml.common.WorldAccessContainer {
     public static boolean replaceVanillaBucketModel = true;
     private static Configuration config;
@@ -19,15 +18,12 @@ public class ForgeModContainer extends legacybridge.v1122.net.minecraftforge.fml
     }
     private static ForgeModContainer instance;
     protected ForgeModContainer() {}
-    // ---- added by tools/stubgen --merge
     public legacybridge.v1122.net.minecraftforge.fluids.UniversalBucket universalBucket;
-    public static legacybridge.v1122.net.minecraftforge.common.ForgeModContainer getInstance() {
+    public static ForgeModContainer getInstance() {
         if (instance == null) instance = new ForgeModContainer();
         instance.universalBucket = legacybridge.v1122.net.minecraftforge.fluids.UniversalBucket.instance(); // null until a mod enables it, as Forge
         return instance;
     }
-    // ---- added by tools/stubgen --merge
     public static boolean allowEmissiveItems;
-    // ---- added by tools/stubgen --merge
     public static boolean disableVersionCheck;
 }

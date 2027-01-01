@@ -4,7 +4,6 @@ package legacybridge.v1122.net.minecraftforge.client.model;
 import java.util.Map;
 import java.util.Optional;
 
-@SuppressWarnings({"all", "unchecked", "rawtypes"})
 public final class SimpleModelState implements legacybridge.v1122.net.minecraftforge.common.model.IModelState {
     private final Map map;
     private final Optional def;

@@ -1,10 +1,8 @@
 // Started as a GENERATED STUB by tools/stubgen from the 1.12.2 API surface used by the target mods.
-// Edit freely: stubgen never overwrites an existing file. Unimplemented members call Stub.hit(...).
 package legacybridge.v1122.net.minecraft.client.gui.recipebook;
 
-@SuppressWarnings({"all", "unchecked", "rawtypes"})
 /** The recipe book beside a crafting window, here always shut (JEI does this job): updateScreenPosition centres the window. */
-public class GuiRecipeBook extends legacybridge.v1122.net.minecraft.client.gui.Gui implements legacybridge.v1122.net.minecraft.client.gui.recipebook.IRecipeUpdateListener {
+public class GuiRecipeBook extends legacybridge.v1122.net.minecraft.client.gui.Gui implements IRecipeUpdateListener {
     public GuiRecipeBook() {
     }
     public void func_194303_a(int p0, int p1, legacybridge.v1122.net.minecraft.client.Minecraft p2, boolean p3, legacybridge.v1122.net.minecraft.inventory.InventoryCrafting p4) {

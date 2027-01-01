@@ -1,7 +1,6 @@
 // Started as a GENERATED STUB (tools/stubgen); 1.12.2's face UVs (0-16) and their rotation.
 package legacybridge.v1122.net.minecraft.client.renderer.block.model;
 
-@SuppressWarnings({"all", "unchecked", "rawtypes"})
 public class BlockFaceUV {
     public float[] field_178351_a; // uvs: u1 v1 u2 v2
     public int field_178350_b;     // rotation in degrees

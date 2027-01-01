@@ -1,23 +1,25 @@
-// GENERATED STUB by tools/stubgen from the 1.12.2 API surface used by the target mods.
-// Edit freely: stubgen never overwrites an existing file. Unimplemented members call Stub.hit(...).
 package legacybridge.v1122.net.minecraft.client.renderer;
 
-@SuppressWarnings({"all", "unchecked", "rawtypes"})
+import java.util.Arrays;
+import legacybridge.facade.client.LegacyRender;
+import legacybridge.facade.client.LegacyWorldRender;
+import legacybridge.v1122.net.minecraft.client.renderer.vertex.VertexFormat;
+
 public class BufferBuilder {
     /** begin */
     /** isDrawing (mods read it by reflection) */
     public boolean field_179010_r;
-    public void func_181668_a(int mode, legacybridge.v1122.net.minecraft.client.renderer.vertex.VertexFormat format) { field_179010_r = true; drawMode = mode; this.format = format; func_178965_a(); if (records) { recorded = new int[256]; vertexCount = 0; return; } if (legacybridge.facade.client.LegacyWorldRender.active()) legacybridge.facade.client.LegacyWorldRender.bufBegin(mode); else legacybridge.facade.client.LegacyRender.begin(mode); }
+    public void func_181668_a(int mode, VertexFormat format) { field_179010_r = true; drawMode = mode; this.format = format; func_178965_a(); if (records) { recorded = new int[256]; vertexCount = 0; return; } if (LegacyWorldRender.active()) LegacyWorldRender.bufBegin(mode); else LegacyRender.begin(mode); }
     /** tex */
-    public legacybridge.v1122.net.minecraft.client.renderer.BufferBuilder func_187315_a(double u, double v) { if (records) return put(Usage.UV, 0, Float.floatToRawIntBits((float) u), Float.floatToRawIntBits((float) v)); if (legacybridge.facade.client.LegacyWorldRender.active()) legacybridge.facade.client.LegacyWorldRender.bufTex(u, v); else legacybridge.facade.client.LegacyRender.tex(u, v); return this; }
+    public BufferBuilder func_187315_a(double u, double v) { if (records) return put(Usage.UV, 0, Float.floatToRawIntBits((float) u), Float.floatToRawIntBits((float) v)); if (LegacyWorldRender.active()) LegacyWorldRender.bufTex(u, v); else LegacyRender.tex(u, v); return this; }
     /** color */
-    public legacybridge.v1122.net.minecraft.client.renderer.BufferBuilder func_181669_b(int r, int g, int b, int a) { if (records) return put(Usage.COLOR, 0, (a & 255) << 24 | (b & 255) << 16 | (g & 255) << 8 | r & 255); if (legacybridge.facade.client.LegacyWorldRender.active()) legacybridge.facade.client.LegacyWorldRender.bufColor(r, g, b, a); else legacybridge.facade.client.LegacyRender.vertexColor(r, g, b, a); return this; }
+    public BufferBuilder func_181669_b(int r, int g, int b, int a) { if (records) return put(Usage.COLOR, 0, (a & 255) << 24 | (b & 255) << 16 | (g & 255) << 8 | r & 255); if (LegacyWorldRender.active()) LegacyWorldRender.bufColor(r, g, b, a); else LegacyRender.vertexColor(r, g, b, a); return this; }
     /** endVertex */
-    public void func_181675_d() { if (records) { keep(); return; } if (legacybridge.facade.client.LegacyWorldRender.active()) legacybridge.facade.client.LegacyWorldRender.bufEnd(); else legacybridge.facade.client.LegacyRender.endVertex(); }
+    public void func_181675_d() { if (records) { keep(); return; } if (LegacyWorldRender.active()) LegacyWorldRender.bufEnd(); else LegacyRender.endVertex(); }
     /** pos */
-    public legacybridge.v1122.net.minecraft.client.renderer.BufferBuilder func_181662_b(double x, double y, double z) { if (records) return put(Usage.POSITION, 0, Float.floatToRawIntBits((float) (x + dx)), Float.floatToRawIntBits((float) (y + dy)), Float.floatToRawIntBits((float) (z + dz))); if (legacybridge.facade.client.LegacyWorldRender.active()) legacybridge.facade.client.LegacyWorldRender.bufPos(x, y, z); else legacybridge.facade.client.LegacyRender.pos(x, y); return this; }
+    public BufferBuilder func_181662_b(double x, double y, double z) { if (records) return put(Usage.POSITION, 0, Float.floatToRawIntBits((float) (x + dx)), Float.floatToRawIntBits((float) (y + dy)), Float.floatToRawIntBits((float) (z + dz))); if (LegacyWorldRender.active()) LegacyWorldRender.bufPos(x, y, z); else LegacyRender.pos(x, y); return this; }
     /** setTranslation */
-    public void func_178969_c(double x, double y, double z) { if (records) { dx = x; dy = y; dz = z; return; } legacybridge.facade.client.LegacyWorldRender.setTranslation(x, y, z); }
+    public void func_178969_c(double x, double y, double z) { if (records) { dx = x; dy = y; dz = z; return; } LegacyWorldRender.setTranslation(x, y, z); }
     protected BufferBuilder() { records = false; }
     /** A mod's own subclass (CodeChickenLib's BakingVertexBuffer) reads its vertices back to make quads, so it keeps them itself, apart from the screen and world drawing. */
     public BufferBuilder(int p0) { records = getClass() != BufferBuilder.class; }
@@ -40,56 +42,29 @@ public class BufferBuilder {
     private void keep() {
         int stride = format.func_177338_f() / 4;
         if (vertex == null) vertex = new int[stride];
-        while ((vertexCount + 1) * stride > recorded.length) recorded = java.util.Arrays.copyOf(recorded, recorded.length * 2);
+        while ((vertexCount + 1) * stride > recorded.length) recorded = Arrays.copyOf(recorded, recorded.length * 2);
         System.arraycopy(vertex, 0, recorded, vertexCount++ * stride, stride);
         vertex = null;
     }
     private int drawMode;
-    private legacybridge.v1122.net.minecraft.client.renderer.vertex.VertexFormat format;
+    private VertexFormat format;
     /** reset: the next begin starts afresh (getByteBuffer may still be asked first, as 1.12.2's VBO upload does) */
     public void func_178965_a() { }
     /** lightmap: (sky, block) for world quads; no meaning in a GUI */
-    public legacybridge.v1122.net.minecraft.client.renderer.BufferBuilder func_187314_a(int sky, int block) { if (records) return put(Usage.UV, 1, (sky & 0xFFFF) << 16 | (block & 0xFFFF)); if (legacybridge.facade.client.LegacyWorldRender.active()) legacybridge.facade.client.LegacyWorldRender.bufLight(sky, block); return this; }
-    public legacybridge.v1122.net.minecraft.client.renderer.BufferBuilder func_181666_a(float r, float g, float b, float a) { return func_181669_b((int) (r * 255), (int) (g * 255), (int) (b * 255), (int) (a * 255)); }
+    public BufferBuilder func_187314_a(int sky, int block) { if (records) return put(Usage.UV, 1, (sky & 0xFFFF) << 16 | (block & 0xFFFF)); if (LegacyWorldRender.active()) LegacyWorldRender.bufLight(sky, block); return this; }
+    public BufferBuilder func_181666_a(float r, float g, float b, float a) { return func_181669_b((int) (r * 255), (int) (g * 255), (int) (b * 255), (int) (a * 255)); }
     /** normal */
-    public legacybridge.v1122.net.minecraft.client.renderer.BufferBuilder func_181663_c(float p0, float p1, float p2) { if (records) return put(Usage.NORMAL, 0, (int) (p0 * 127) & 255 | ((int) (p1 * 127) & 255) << 8 | ((int) (p2 * 127) & 255) << 16); return this; }
+    public BufferBuilder func_181663_c(float p0, float p1, float p2) { if (records) return put(Usage.NORMAL, 0, (int) (p0 * 127) & 255 | ((int) (p1 * 127) & 255) << 8 | ((int) (p2 * 127) & 255) << 16); return this; }
     /** finishDrawing: Tessellator.draw draws */
     public void func_178977_d() { field_179010_r = false; }
     /** getByteBuffer: in world drawing, a token for what was built (for a VertexBuffer); the bytes themselves aren't kept. shortcut: GUI drawing has none; add if a mod uploads a VBO for a screen. */
-    public java.nio.ByteBuffer func_178966_f() { return legacybridge.facade.client.LegacyWorldRender.active() ? legacybridge.facade.client.LegacyWorldRender.bufSnapshot() : null; }
+    public java.nio.ByteBuffer func_178966_f() { return LegacyWorldRender.active() ? LegacyWorldRender.bufSnapshot() : null; }
     /** getVertexFormat */
-    public legacybridge.v1122.net.minecraft.client.renderer.vertex.VertexFormat func_178973_g() { return format; }
-    // ---- added by tools/stubgen --merge
-    public void func_178962_a(int p0, int p1, int p2, int p3) {
-        legacybridge.facade.Stub.hit("BufferBuilder.func_178962_a(IIII)V");
-    }
-    public void func_78914_f() {
-        legacybridge.facade.Stub.hit("BufferBuilder.func_78914_f()V");
-    }
-    // ---- added by tools/stubgen --merge
-    public void func_181674_a(float p0, float p1, float p2) {
-        legacybridge.facade.Stub.hit("BufferBuilder.func_181674_a(FFF)V");
-    }
-    public legacybridge.v1122.net.minecraft.client.renderer.BufferBuilder.State func_181672_a() { // getVertexState
+    public VertexFormat func_178973_g() { return format; }
+    public BufferBuilder.State func_181672_a() { // getVertexState
         var state = new State();
-        if (records && format != null) { state.data = java.util.Arrays.copyOf(recorded, vertexCount * (format.func_177338_f() / 4)); state.format = format; }
+        if (records && format != null) { state.data = Arrays.copyOf(recorded, vertexCount * (format.func_177338_f() / 4)); state.format = format; }
         return state;
-    }
-    public void func_178993_a(legacybridge.v1122.net.minecraft.client.renderer.BufferBuilder.State p0) {
-        legacybridge.facade.Stub.hit("BufferBuilder.func_178993_a(Lnet/minecraft/client/renderer/BufferBuilder$State;)V");
-    }
-    public void func_178987_a(double p0, double p1, double p2) {
-        legacybridge.facade.Stub.hit("BufferBuilder.func_178987_a(DDD)V");
-    }
-    public int func_78909_a(int p0) {
-        legacybridge.facade.Stub.hit("BufferBuilder.func_78909_a(I)I");
-        return 0;
-    }
-    public void func_178978_a(float p0, float p1, float p2, int p3) {
-        legacybridge.facade.Stub.hit("BufferBuilder.func_178978_a(FFFI)V");
-    }
-    public void func_178994_b(float p0, float p1, float p2, int p3) {
-        legacybridge.facade.Stub.hit("BufferBuilder.func_178994_b(FFFI)V");
     }
     /** A baked quad's corners, moved, its colours times that one (ARGB); its own light if it carries any, else this (packed sky << 16 | block; -1: the drawing's). */
     public void legacyBridgeQuad(legacybridge.v1122.net.minecraft.client.renderer.block.model.BakedQuad quad, double dx, double dy, double dz, int argb, int light) {
@@ -113,7 +88,7 @@ public class BufferBuilder {
         if (format == null || data == null) return;
         int stride = format.func_177338_f() / 4;
         if (stride == 0) return;
-        if (records) { for (int base = 0; base + stride <= data.length; base += stride) { vertex = java.util.Arrays.copyOfRange(data, base, base + stride); keep(); } return; }
+        if (records) { for (int base = 0; base + stride <= data.length; base += stride) { vertex = Arrays.copyOfRange(data, base, base + stride); keep(); } return; }
         if (!legacyBridgeTakes()) return;
         for (int base = 0; base + stride <= data.length; base += stride) {
             for (int i = 0; i < format.func_177345_h(); i++) {
@@ -132,9 +107,6 @@ public class BufferBuilder {
             func_181675_d();
         }
     }
-    public void func_178975_e(float p0, float p1, float p2) {
-        legacybridge.facade.Stub.hit("BufferBuilder.func_178975_e(FFF)V");
-    }
     /** nextVertexFormatElement: nothing to advance, the capture keeps one vertex at a time */
     public void func_181667_k() { }
     public int func_178989_h() { // getVertexCount
@@ -142,18 +114,9 @@ public class BufferBuilder {
     }
     /** getDrawMode */
     public int func_178979_i() { return drawMode; }
-    public void func_178968_d(int p0) {
-        legacybridge.facade.Stub.hit("BufferBuilder.func_178968_d(I)V");
-    }
-    public void func_178990_f(float p0, float p1, float p2) {
-        legacybridge.facade.Stub.hit("BufferBuilder.func_178990_f(FFF)V");
-    }
-    public void putColorRGBA(int p0, int p1, int p2, int p3, int p4) {
-        legacybridge.facade.Stub.hit("BufferBuilder.putColorRGBA(IIIII)V");
-    }
     /** isColorDisabled: only BufferBuilder.noColor() sets it, and nothing here honours that, so colours are always used */
     public boolean isColorDisabled() { return false; }
-    boolean legacyBridgeTakes() { return legacybridge.facade.client.LegacyWorldRender.active(); }
+    boolean legacyBridgeTakes() { return LegacyWorldRender.active(); }
 
     /** The buffer a block is drawn into for the terrain: it keeps its own corners, as chunks are built on several threads. */
     public static final class LegacyBridgeTerrain extends BufferBuilder {
@@ -166,7 +129,7 @@ public class BufferBuilder {
         private int argb = -1;
         public LegacyBridgeTerrain() { func_181668_a(7, legacybridge.v1122.net.minecraft.client.renderer.vertex.DefaultVertexFormats.field_176600_a); }
         @Override boolean legacyBridgeTakes() { return true; }
-        @Override public void func_181668_a(int mode, legacybridge.v1122.net.minecraft.client.renderer.vertex.VertexFormat format) { field_179010_r = true; super.drawMode = mode; super.format = format; }
+        @Override public void func_181668_a(int mode, VertexFormat format) { field_179010_r = true; super.drawMode = mode; super.format = format; }
         @Override public void func_178969_c(double x, double y, double z) { dx = x; dy = y; dz = z; }
         @Override public BufferBuilder func_181662_b(double x, double y, double z) { this.x = x + dx; this.y = y + dy; this.z = z + dz; return this; }
         @Override public BufferBuilder func_187315_a(double u, double v) { this.u = (float) u; this.v = (float) v; return this; }
@@ -176,11 +139,11 @@ public class BufferBuilder {
     }
     public static class State {
         private int[] data = new int[0];
-        private legacybridge.v1122.net.minecraft.client.renderer.vertex.VertexFormat format;
+        private VertexFormat format;
         public int[] func_179013_a() {
             return data;
         }
-        public legacybridge.v1122.net.minecraft.client.renderer.vertex.VertexFormat func_179016_d() {
+        public VertexFormat func_179016_d() {
             return format;
         }
         protected State() {}

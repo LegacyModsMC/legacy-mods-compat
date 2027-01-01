@@ -17,6 +17,11 @@ import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.lang.reflect.Modifier;
+import legacybridge.v1122.net.minecraft.item.ItemBlock;
+import legacybridge.v1122.net.minecraft.util.EnumFacing;
+import legacybridge.v1122.net.minecraftforge.fluids.FluidTank;
+import net.minecraft.world.item.Items;
 
 /**
  * Smoke: every IC2 machine and generator (ic2:te variant) with item slots, run by IC2's own code. Each is placed alone at a
@@ -40,7 +45,7 @@ final class LegacySmokeMachineSweep {
         level = l;
         try {
             var te = (LegacyBridgeBlockItem) net.minecraft.core.registries.BuiltInRegistries.ITEM.getValue(net.minecraft.resources.Identifier.fromNamespaceAndPath("ic2", "te"));
-            var legacyItem = (legacybridge.v1122.net.minecraft.item.ItemBlock) te.legacy();
+            var legacyItem = (ItemBlock) te.legacy();
             BlockPos base = new BlockPos(-3000, l.getMaxY() - 20, 3000);
             List<ItemStack> anyItem = anyItem();
             int n = 0;
@@ -96,13 +101,13 @@ final class LegacySmokeMachineSweep {
     /** Machines that take heat from the heat source (IHeatSource) on their front: one is placed there, facing back at the machine. */
     private static final List<String> HEATED = List.of("blast_furnace", "fermenter");
 
-    private static void heatFromFront(ServerLevel l, BlockPos pos, Object machine, LegacyBridgeBlockItem te, legacybridge.v1122.net.minecraft.item.ItemBlock legacyItem, StringBuilder fed) {
+    private static void heatFromFront(ServerLevel l, BlockPos pos, Object machine, LegacyBridgeBlockItem te, ItemBlock legacyItem, StringBuilder fed) {
         try {
-            var front = (legacybridge.v1122.net.minecraft.util.EnumFacing) call(machine, "getFacing");
+            var front = (EnumFacing) call(machine, "getFacing");
             Object heat = LegacySmokeMachines.place(l, pos.relative(Direction.values()[front.ordinal()]), te, legacyItem, LegacySmokeMachines.variant(legacyItem, "ic2.te.solid_heat_generator"));
-            if (call(heat, "getFacing") != front.func_176734_d()) LegacyMenus.method(heat, "setFacing", legacybridge.v1122.net.minecraft.util.EnumFacing.class).invoke(heat, front.func_176734_d());
+            if (call(heat, "getFacing") != front.func_176734_d()) LegacyMenus.method(heat, "setFacing", EnumFacing.class).invoke(heat, front.func_176734_d());
             Object fuel = LegacySmokeMachines.slot(heat, "fuelSlot");
-            fuel.getClass().getMethod("put", legacybridge.v1122.net.minecraft.item.ItemStack.class).invoke(fuel, new legacybridge.v1122.net.minecraft.item.ItemStack(legacybridge.v1122.net.minecraft.init.Items.field_151044_h, 64));
+            fuel.getClass().getMethod("put", ItemStack.class).invoke(fuel, new ItemStack(legacybridge.v1122.net.minecraft.init.Items.field_151044_h, 64));
             fed.append("heat generator on ").append(front).append(' ');
         } catch (Throwable e) {
             fed.append("heat generator failed: ").append(e instanceof java.lang.reflect.InvocationTargetException i ? i.getCause() : e).append(' ');
@@ -113,7 +118,7 @@ final class LegacySmokeMachineSweep {
     private static String CHAIN_SETUP = "";
 
     /** IC2's heat and kinetic chain: a solid heat generator (coal) -> Stirling kinetic generator -> kinetic generator (EU). Each faces the next. */
-    private static void chain(ServerLevel l, LegacyBridgeBlockItem te, legacybridge.v1122.net.minecraft.item.ItemBlock legacyItem, BlockPos p) {
+    private static void chain(ServerLevel l, LegacyBridgeBlockItem te, ItemBlock legacyItem, BlockPos p) {
         try {
             l.setChunkForced(p.getX() >> 4, p.getZ() >> 4, true);
             for (BlockPos q : BlockPos.betweenClosed(p.offset(-1, -1, -1), p.offset(3, 1, 1))) l.setBlock(q, q.getY() < p.getY() ? Blocks.STONE.defaultBlockState() : Blocks.AIR.defaultBlockState(), 3);
@@ -122,22 +127,22 @@ final class LegacySmokeMachineSweep {
             chainEnd = LegacySmokeMachines.place(l, p.east(2), te, legacyItem, LegacySmokeMachines.variant(legacyItem, "ic2.te.kinetic_generator"));
             // the Stirling generator's water (filled before it turns: its fluid sides follow its facing) (coolant in, hot coolant out)
             var st = (legacybridge.v1122.net.minecraft.tileentity.TileEntity) stirling;
-            var cap = legacybridge.v1122.net.minecraftforge.fluids.capability.CapabilityFluidHandler.FLUID_HANDLER_CAPABILITY;
+            var cap = CapabilityFluidHandler.FLUID_HANDLER_CAPABILITY;
             String cooled = "no fluid capability";
-            var sides = new java.util.ArrayList<legacybridge.v1122.net.minecraft.util.EnumFacing>(java.util.Arrays.asList(legacybridge.v1122.net.minecraft.util.EnumFacing.values()));
+            var sides = new ArrayList<EnumFacing>(java.util.Arrays.asList(EnumFacing.values()));
             sides.add(0, null); // no side: the whole block
             for (var side : sides)
                 if (st.hasCapability(cap, side)) {
-                    var h = (legacybridge.v1122.net.minecraftforge.fluids.capability.IFluidHandler) st.getCapability(cap, side);
-                    int filled = h.fill(new legacybridge.v1122.net.minecraftforge.fluids.FluidStack(legacybridge.v1122.net.minecraftforge.fluids.FluidRegistry.WATER, 8000), true);
+                    var h = (IFluidHandler) st.getCapability(cap, side);
+                    int filled = h.fill(new FluidStack(FluidRegistry.WATER, 8000), true);
                     if (filled > 0) { cooled = filled + " water from " + side; break; }
                 }
-            var east = legacybridge.v1122.net.minecraft.util.EnumFacing.EAST;
-            LegacyMenus.method(heat, "setFacing", legacybridge.v1122.net.minecraft.util.EnumFacing.class).invoke(heat, east);
-            LegacyMenus.method(stirling, "setFacing", legacybridge.v1122.net.minecraft.util.EnumFacing.class).invoke(stirling, east);
-            LegacyMenus.method(chainEnd, "setFacing", legacybridge.v1122.net.minecraft.util.EnumFacing.class).invoke(chainEnd, east.func_176734_d());
+            var east = EnumFacing.EAST;
+            LegacyMenus.method(heat, "setFacing", EnumFacing.class).invoke(heat, east);
+            LegacyMenus.method(stirling, "setFacing", EnumFacing.class).invoke(stirling, east);
+            LegacyMenus.method(chainEnd, "setFacing", EnumFacing.class).invoke(chainEnd, east.func_176734_d());
             Object fuel = LegacySmokeMachines.slot(heat, "fuelSlot");
-            fuel.getClass().getMethod("put", legacybridge.v1122.net.minecraft.item.ItemStack.class).invoke(fuel, new legacybridge.v1122.net.minecraft.item.ItemStack(legacybridge.v1122.net.minecraft.init.Items.field_151044_h, 16));
+            fuel.getClass().getMethod("put", ItemStack.class).invoke(fuel, new ItemStack(legacybridge.v1122.net.minecraft.init.Items.field_151044_h, 16));
             CHAIN_SETUP = "placed; " + cooled;
         } catch (Throwable e) {
             RESULT.put("chain", "setup failed: " + e);
@@ -150,29 +155,29 @@ final class LegacySmokeMachineSweep {
     private static Object overBox;
     private static BlockPos overPos;
 
-    private static void lavaChain(ServerLevel l, LegacyBridgeBlockItem te, legacybridge.v1122.net.minecraft.item.ItemBlock legacyItem, BlockPos p) {
+    private static void lavaChain(ServerLevel l, LegacyBridgeBlockItem te, ItemBlock legacyItem, BlockPos p) {
         lavaChain(l, te, legacyItem, p, "ic2.te.mfe");
     }
 
     /** From a play test: a liquid heat exchanger (lava, 10 heat conductors) -> Stirling generator (heat to EU) -> BatBox. Each faces the next. */
-    private static void lavaChain(ServerLevel l, LegacyBridgeBlockItem te, legacybridge.v1122.net.minecraft.item.ItemBlock legacyItem, BlockPos p, String sink) {
+    private static void lavaChain(ServerLevel l, LegacyBridgeBlockItem te, ItemBlock legacyItem, BlockPos p, String sink) {
         try {
             l.setChunkForced(p.getX() >> 4, p.getZ() >> 4, true);
             for (BlockPos q : BlockPos.betweenClosed(p.offset(-1, -1, -1), p.offset(3, 1, 1))) l.setBlock(q, q.getY() < p.getY() ? Blocks.STONE.defaultBlockState() : Blocks.AIR.defaultBlockState(), 3);
             lavaExchanger = LegacySmokeMachines.place(l, p, te, legacyItem, LegacySmokeMachines.variant(legacyItem, "ic2.te.liquid_heat_exchanger"));
             lavaStirling = LegacySmokeMachines.place(l, p.east(), te, legacyItem, LegacySmokeMachines.variant(legacyItem, "ic2.te.stirling_generator"));
             lavaBox = LegacySmokeMachines.place(l, p.east(2), te, legacyItem, LegacySmokeMachines.variant(legacyItem, sink)); // 100 hU/t makes 50 EU/t: over a BatBox's 32
-            var facing = LegacyMenus.method(lavaExchanger, "setFacing", legacybridge.v1122.net.minecraft.util.EnumFacing.class);
-            var east = legacybridge.v1122.net.minecraft.util.EnumFacing.EAST;
+            var facing = LegacyMenus.method(lavaExchanger, "setFacing", EnumFacing.class);
+            var east = EnumFacing.EAST;
             facing.invoke(lavaExchanger, east);
-            LegacyMenus.method(lavaStirling, "setFacing", legacybridge.v1122.net.minecraft.util.EnumFacing.class).invoke(lavaStirling, east.func_176734_d()); // it draws from the block it faces
-            LegacyMenus.method(lavaBox, "setFacing", legacybridge.v1122.net.minecraft.util.EnumFacing.class).invoke(lavaBox, east); // its output face away: a BatBox takes power in on every other side
+            LegacyMenus.method(lavaStirling, "setFacing", EnumFacing.class).invoke(lavaStirling, east.func_176734_d()); // it draws from the block it faces
+            LegacyMenus.method(lavaBox, "setFacing", EnumFacing.class).invoke(lavaBox, east); // its output face away: a BatBox takes power in on every other side
             var conductor = Class.forName("ic2.api.item.IC2Items", true, lavaExchanger.getClass().getClassLoader()).getMethod("getItem", String.class, String.class).invoke(null, "crafting", "heat_conductor");
             Object slots = LegacySmokeMachines.slot(lavaExchanger, "heatexchangerslots");
-            var put = slots.getClass().getMethod("put", int.class, legacybridge.v1122.net.minecraft.item.ItemStack.class);
-            for (int i = 0; i < 10; i++) put.invoke(slots, i, ((legacybridge.v1122.net.minecraft.item.ItemStack) conductor).func_77946_l());
-            var tank = (legacybridge.v1122.net.minecraftforge.fluids.FluidTank) call(lavaExchanger, "getInputTank");
-            int filled = tank.fill(new legacybridge.v1122.net.minecraftforge.fluids.FluidStack(legacybridge.v1122.net.minecraftforge.fluids.FluidRegistry.LAVA, 8000), true);
+            var put = slots.getClass().getMethod("put", int.class, ItemStack.class);
+            for (int i = 0; i < 10; i++) put.invoke(slots, i, ((ItemStack) conductor).func_77946_l());
+            var tank = (FluidTank) call(lavaExchanger, "getInputTank");
+            int filled = tank.fill(new FluidStack(FluidRegistry.LAVA, 8000), true);
             RESULT.put("lavaChainSetup", "conductor " + conductor + ", lava filled " + filled + ", max heat/t " + call(lavaExchanger, "getMaxHeatEmittedPerTick"));
         } catch (Throwable e) {
             RESULT.put("lavaChain", "setup failed: " + (e instanceof java.lang.reflect.InvocationTargetException i ? i.getCause() : e));
@@ -269,7 +274,7 @@ final class LegacySmokeMachineSweep {
 
     private static Object staticField(Object o, String name) throws ReflectiveOperationException {
         for (Class<?> c = o.getClass(); c != null; c = c.getSuperclass()) {
-            try { Field f = c.getDeclaredField(name); f.setAccessible(true); return java.lang.reflect.Modifier.isStatic(f.getModifiers()) ? f.get(null) : null; } catch (NoSuchFieldException ignored) { }
+            try { Field f = c.getDeclaredField(name); f.setAccessible(true); return Modifier.isStatic(f.getModifiers()) ? f.get(null) : null; } catch (NoSuchFieldException ignored) { }
         }
         return null;
     }
@@ -320,7 +325,7 @@ final class LegacySmokeMachineSweep {
         List<Object> out = new ArrayList<>();
         for (Class<?> c = in.getClass(); c != null && c != Object.class; c = c.getSuperclass())
             for (Field f : c.getDeclaredFields()) {
-                if (java.lang.reflect.Modifier.isStatic(f.getModifiers())) continue;
+                if (Modifier.isStatic(f.getModifiers())) continue;
                 f.setAccessible(true);
                 Object v = f.get(in);
                 if (v != null && method(v, "getInputs", 0) != null) out.add(v);
@@ -331,7 +336,7 @@ final class LegacySmokeMachineSweep {
     /** Vanilla basics, then every bridged item stack. */
     private static List<ItemStack> anyItem() {
         List<ItemStack> out = new ArrayList<>();
-        for (var i : new net.minecraft.world.item.Item[] {net.minecraft.world.item.Items.IRON_ORE, net.minecraft.world.item.Items.COBBLESTONE, net.minecraft.world.item.Items.SAND, net.minecraft.world.item.Items.COAL})
+        for (var i : new net.minecraft.world.item.Item[] {Items.IRON_ORE, Items.COBBLESTONE, Items.SAND, Items.COAL})
             out.add(LegacyStacks.toLegacy(new net.minecraft.world.item.ItemStack(i)));
         for (var b : LegacyRegistration.bridgedItems()) out.addAll(LegacyContent.subItems(b.legacy()));
         return out;
@@ -349,7 +354,7 @@ final class LegacySmokeMachineSweep {
 
     private static IFluidHandler handler(Object te) {
         var t = (legacybridge.v1122.net.minecraft.tileentity.TileEntity) te;
-        var up = legacybridge.v1122.net.minecraft.util.EnumFacing.UP;
+        var up = EnumFacing.UP;
         return t.hasCapability(CapabilityFluidHandler.FLUID_HANDLER_CAPABILITY, up) ? (IFluidHandler) t.getCapability(CapabilityFluidHandler.FLUID_HANDLER_CAPABILITY, up) : null;
     }
 
@@ -358,7 +363,7 @@ final class LegacySmokeMachineSweep {
         List<Object> out = new ArrayList<>();
         for (Class<?> c = te.getClass(); c != null; c = c.getSuperclass())
             for (Field f : c.getDeclaredFields()) {
-                if (java.lang.reflect.Modifier.isStatic(f.getModifiers())) continue;
+                if (Modifier.isStatic(f.getModifiers())) continue;
                 f.setAccessible(true);
                 Object v = f.get(te);
                 if (v != null && !out.contains(v) && method(v, "canInput", 0) != null && method(v, "accepts", 1) != null) out.add(v);
@@ -371,9 +376,9 @@ final class LegacySmokeMachineSweep {
         Map<String, String> out = new LinkedHashMap<>();
         for (Class<?> c = te.getClass(); c != null; c = c.getSuperclass())
             for (Field f : c.getDeclaredFields()) {
-                if (java.lang.reflect.Modifier.isStatic(f.getModifiers()) || !legacybridge.v1122.net.minecraftforge.fluids.FluidTank.class.isAssignableFrom(f.getType())) continue;
+                if (Modifier.isStatic(f.getModifiers()) || !FluidTank.class.isAssignableFrom(f.getType())) continue;
                 f.setAccessible(true);
-                var tank = (legacybridge.v1122.net.minecraftforge.fluids.FluidTank) f.get(te);
+                var tank = (FluidTank) f.get(te);
                 if (tank == null) continue;
                 var fs = tank.getFluid();
                 out.put(f.getName(), fs == null ? "empty" : fs.getFluid().getName() + " " + fs.amount);

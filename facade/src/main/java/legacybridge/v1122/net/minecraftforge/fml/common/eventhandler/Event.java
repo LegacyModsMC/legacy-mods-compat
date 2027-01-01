@@ -2,19 +2,22 @@
 package legacybridge.v1122.net.minecraftforge.fml.common.eventhandler;
 
 /** 1.12.2 Forge Event: cancellation (only for @Cancelable types) and a tri-state result. */
-@SuppressWarnings({"all", "unchecked", "rawtypes"})
 public class Event {
     private boolean canceled;
     private Result result = Result.DEFAULT;
 
     public Event() {}
 
+    /** Looked up once per event class: every post of every event asks. */
+    private static final ClassValue<Boolean> CANCELABLE = new ClassValue<>() {
+        @Override protected Boolean computeValue(Class<?> type) {
+            for (Class<?> c = type; c != null; c = c.getSuperclass()) if (c.isAnnotationPresent(Cancelable.class)) return true;
+            return false;
+        }
+    };
+
     /** In 1.12.2 an ASM transformer made this return true for @Cancelable classes; we check the annotation. */
-    public boolean isCancelable() {
-        for (Class<?> c = getClass(); c != null && c != Object.class; c = c.getSuperclass())
-            if (c.isAnnotationPresent(Cancelable.class)) return true;
-        return false;
-    }
+    public boolean isCancelable() { return CANCELABLE.get(getClass()); }
 
     public boolean isCanceled() { return canceled; }
 
@@ -31,14 +34,8 @@ public class Event {
     public enum Result {
         DENY, DEFAULT, ALLOW;
     }
-    // ---- added by tools/stubgen --merge
     @java.lang.annotation.Retention(java.lang.annotation.RetentionPolicy.RUNTIME)
     @java.lang.annotation.Target({java.lang.annotation.ElementType.TYPE})
     public @interface HasResult {
-    }
-    // ---- added by tools/stubgen --merge
-    public legacybridge.v1122.net.minecraftforge.fml.common.eventhandler.ListenerList getListenerList() {
-        legacybridge.facade.Stub.hit("Event.getListenerList()Lnet/minecraftforge/fml/common/eventhandler/ListenerList;");
-        return null;
     }
 }

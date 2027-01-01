@@ -1,15 +1,17 @@
 package legacybridge.v1122.net.minecraft.launchwrapper;
 
+import java.util.Set;
+import java.util.concurrent.ConcurrentHashMap;
+
 /** 1.12.2's transforming class loader. Mods read class bytes through it (CodeChickenLib's ObfMapping) and
  * register the transformers that change mod classes (never Minecraft's: see LegacyCoremods). Classes themselves load through the modern loader. */
-@SuppressWarnings({"all", "unchecked", "rawtypes"})
 public class LaunchClassLoader extends java.net.URLClassLoader {
     // mods find these by reflection, under these names
     private final java.util.List<IClassTransformer> transformers = new java.util.concurrent.CopyOnWriteArrayList<>();
-    private final java.util.Map<String, byte[]> resourceCache = new java.util.concurrent.ConcurrentHashMap<>();
-    private final java.util.Set<String> invalidClasses = java.util.concurrent.ConcurrentHashMap.newKeySet();
-    private final java.util.Set<String> negativeResourceCache = java.util.concurrent.ConcurrentHashMap.newKeySet();
-    private final java.util.Set<String> transformerExceptions = java.util.concurrent.ConcurrentHashMap.newKeySet();
+    private final java.util.Map<String, byte[]> resourceCache = new ConcurrentHashMap<>();
+    private final Set<String> invalidClasses = ConcurrentHashMap.newKeySet();
+    private final Set<String> negativeResourceCache = ConcurrentHashMap.newKeySet();
+    private final Set<String> transformerExceptions = ConcurrentHashMap.newKeySet();
 
     public void registerTransformer(String className) {
         try { transformers.add((IClassTransformer) Class.forName(className, true, getParent()).getDeclaredConstructor().newInstance()); }
@@ -19,7 +21,7 @@ public class LaunchClassLoader extends java.net.URLClassLoader {
     public void addTransformerExclusion(String prefix) { transformerExceptions.add(prefix); }
     /** True for a class no transformer may see (its own helpers). */
     public boolean excluded(String name) { return transformerExceptions.stream().anyMatch(name::startsWith); }
-    public void clearNegativeEntries(java.util.Set<String> names) { negativeResourceCache.removeAll(names); }
+    public void clearNegativeEntries(Set<String> names) { negativeResourceCache.removeAll(names); }
     @Override public void addURL(java.net.URL url) { super.addURL(url); }
 
     /** Gives a mod class's bytes the names it is loaded with (set by the loader). */

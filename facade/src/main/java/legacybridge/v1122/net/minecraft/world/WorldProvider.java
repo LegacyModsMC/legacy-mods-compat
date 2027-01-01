@@ -1,8 +1,9 @@
-// GENERATED STUB by tools/stubgen from the 1.12.2 API surface used by the target mods.
-// Edit freely: stubgen never overwrites an existing file. Unimplemented members call Stub.hit(...).
 package legacybridge.v1122.net.minecraft.world;
 
-@SuppressWarnings({"all", "unchecked", "rawtypes"})
+import legacybridge.v1122.net.minecraft.util.math.BlockPos;
+import legacybridge.v1122.net.minecraft.util.math.Vec3d;
+import legacybridge.v1122.net.minecraftforge.client.IRenderHandler;
+
 public abstract class WorldProvider {
     public legacybridge.v1122.net.minecraft.world.gen.IChunkGenerator func_186060_c() {
         legacybridge.facade.Stub.hit("WorldProvider.func_186060_c()Lnet/minecraft/world/gen/IChunkGenerator;");
@@ -21,14 +22,14 @@ public abstract class WorldProvider {
     /** Forge's setDimension: DimensionManager sets it on a new provider. */
     public void setDimension(int id) { legacyBridgeDimension = id; }
     /** getDimensionType: from the dimension id (a mod's provider overrides it). */
-    public legacybridge.v1122.net.minecraft.world.DimensionType func_186058_p() {
+    public DimensionType func_186058_p() {
         int d = getDimension();
-        return d == -1 ? legacybridge.v1122.net.minecraft.world.DimensionType.NETHER : d == 1 ? legacybridge.v1122.net.minecraft.world.DimensionType.THE_END : legacybridge.v1122.net.minecraft.world.DimensionType.OVERWORLD;
+        return d == -1 ? DimensionType.NETHER : d == 1 ? DimensionType.THE_END : DimensionType.OVERWORLD;
     }
     /** The bridge's own providers only need to know their world (1.12.2: every provider has one). */
-    public WorldProvider legacyBridgeAttach(legacybridge.v1122.net.minecraft.world.World world) { field_76579_a = world; return this; }
+    public WorldProvider legacyBridgeAttach(World world) { field_76579_a = world; return this; }
     /** setWorld: keep the world, then init (1.12.2 order). */
-    public final void func_76558_a(legacybridge.v1122.net.minecraft.world.World world) {
+    public final void func_76558_a(World world) {
         field_76579_a = world;
         func_76572_b();
         func_76556_a();
@@ -40,7 +41,6 @@ public abstract class WorldProvider {
     public boolean func_76569_d() { return true; }
     /** hasSkyLight */
     public boolean func_191066_m() { return true; }
-    // ---- added by tools/stubgen --merge
     public int getHeight() {
         return 256;
     }
@@ -55,12 +55,10 @@ public abstract class WorldProvider {
     public long getWorldTime() {
         return field_76579_a == null ? 0L : field_76579_a.func_72820_D();
     }
-    // ---- added by tools/stubgen --merge
-    public java.lang.String getSaveFolder() {
+    public String getSaveFolder() {
         return getDimension() == 0 ? null : "DIM" + getDimension();
     }
-    // ---- added by tools/stubgen --merge
-    public legacybridge.v1122.net.minecraft.world.World field_76579_a;
+    public World field_76579_a;
     public legacybridge.v1122.net.minecraft.world.biome.BiomeProvider field_76578_c;
     public boolean field_191067_f;
     /** init: a mod's provider makes its biome provider here; the default leaves the bridged world\'s. */
@@ -76,9 +74,9 @@ public abstract class WorldProvider {
     }
     public float[] func_76560_a(float angle, float partial) { return null; } // no sunrise colours
     /** getFogColor: the overworld's, dimmed by night. */
-    public legacybridge.v1122.net.minecraft.util.math.Vec3d func_76562_b(float angle, float partial) {
+    public Vec3d func_76562_b(float angle, float partial) {
         float day = Math.max(0F, Math.min(1F, (float) Math.cos(angle * Math.PI * 2) * 2F + 0.5F));
-        return new legacybridge.v1122.net.minecraft.util.math.Vec3d(0.7529412F * (day * 0.94F + 0.06F), 0.84705883F * (day * 0.94F + 0.06F), 1F * (day * 0.91F + 0.09F));
+        return new Vec3d(0.7529412F * (day * 0.94F + 0.06F), 0.84705883F * (day * 0.94F + 0.06F), 1F * (day * 0.91F + 0.09F));
     }
     public boolean func_76567_e() {
         return true; // canRespawnHere: 1.12.2's default
@@ -104,22 +102,20 @@ public abstract class WorldProvider {
     }
     public enum WorldSleepResult { ALLOW, DENY, BED_EXPLODES }
     /** Forge 1.12: beds work where you can respawn, explode elsewhere. */
-    public WorldSleepResult canSleepAt(legacybridge.v1122.net.minecraft.entity.player.EntityPlayer player, legacybridge.v1122.net.minecraft.util.math.BlockPos pos) {
+    public WorldSleepResult canSleepAt(legacybridge.v1122.net.minecraft.entity.player.EntityPlayer player, BlockPos pos) {
         return func_76567_e() ? WorldSleepResult.ALLOW : WorldSleepResult.BED_EXPLODES;
     }
-    // ---- added by tools/stubgen --merge
-    public legacybridge.v1122.net.minecraft.util.math.BlockPos func_177496_h() {
+    public BlockPos func_177496_h() {
         return null; // getSpawnCoordinate: only the End has one
     }
     public double getMovementFactor() {
         return func_177495_o() ? 8D : 1D;
     }
-    private legacybridge.v1122.net.minecraftforge.client.IRenderHandler legacyBridgeSky;
-    public legacybridge.v1122.net.minecraftforge.client.IRenderHandler getSkyRenderer() { return legacyBridgeSky; }
-    public void setSkyRenderer(legacybridge.v1122.net.minecraftforge.client.IRenderHandler p0) {
+    private IRenderHandler legacyBridgeSky;
+    public IRenderHandler getSkyRenderer() { return legacyBridgeSky; }
+    public void setSkyRenderer(IRenderHandler p0) {
         legacyBridgeSky = p0;
     }
-    // ---- added by tools/stubgen --merge
     public float[] field_76573_f = new float[16]; // there from the start: a mod's init may hand it on
     /** generateLightBrightnessTable */
     protected void func_76556_a() {
@@ -128,23 +124,23 @@ public abstract class WorldProvider {
     }
     public float[] func_177497_p() { return field_76573_f; }
     public boolean shouldClientCheckLighting() { return getDimension() != 0; }
-    private legacybridge.v1122.net.minecraftforge.client.IRenderHandler legacyBridgeCloud; // none: the game's own
-    public legacybridge.v1122.net.minecraftforge.client.IRenderHandler getCloudRenderer() { return legacyBridgeCloud; }
-    public void setCloudRenderer(legacybridge.v1122.net.minecraftforge.client.IRenderHandler p0) { legacyBridgeCloud = p0; }
-    private legacybridge.v1122.net.minecraftforge.client.IRenderHandler legacyBridgeWeather; // none: the game's own
-    public legacybridge.v1122.net.minecraftforge.client.IRenderHandler getWeatherRenderer() { return legacyBridgeWeather; }
-    public void setWeatherRenderer(legacybridge.v1122.net.minecraftforge.client.IRenderHandler p0) { legacyBridgeWeather = p0; }
-    public legacybridge.v1122.net.minecraft.util.math.BlockPos getRandomizedSpawnPoint() { return getSpawnPoint(); }
-    public legacybridge.v1122.net.minecraft.world.biome.Biome getBiomeForCoords(legacybridge.v1122.net.minecraft.util.math.BlockPos pos) { return field_76579_a.func_180494_b(pos); }
-    public legacybridge.v1122.net.minecraft.util.math.Vec3d getSkyColor(legacybridge.v1122.net.minecraft.entity.Entity camera, float partial) { return new legacybridge.v1122.net.minecraft.util.math.Vec3d(0.47D, 0.65D, 1D); }
-    public legacybridge.v1122.net.minecraft.util.math.Vec3d getCloudColor(float partial) { return new legacybridge.v1122.net.minecraft.util.math.Vec3d(1D, 1D, 1D); }
+    private IRenderHandler legacyBridgeCloud; // none: the game's own
+    public IRenderHandler getCloudRenderer() { return legacyBridgeCloud; }
+    public void setCloudRenderer(IRenderHandler p0) { legacyBridgeCloud = p0; }
+    private IRenderHandler legacyBridgeWeather; // none: the game's own
+    public IRenderHandler getWeatherRenderer() { return legacyBridgeWeather; }
+    public void setWeatherRenderer(IRenderHandler p0) { legacyBridgeWeather = p0; }
+    public BlockPos getRandomizedSpawnPoint() { return getSpawnPoint(); }
+    public legacybridge.v1122.net.minecraft.world.biome.Biome getBiomeForCoords(BlockPos pos) { return field_76579_a.func_180494_b(pos); }
+    public Vec3d getSkyColor(legacybridge.v1122.net.minecraft.entity.Entity camera, float partial) { return new Vec3d(0.47D, 0.65D, 1D); }
+    public Vec3d getCloudColor(float partial) { return new Vec3d(1D, 1D, 1D); }
     // shortcut: weather is the game's; a mod provider's own rain rules are not asked for.
     public void calculateInitialWeather() {}
     public void updateWeather() {}
-    public boolean canBlockFreeze(legacybridge.v1122.net.minecraft.util.math.BlockPos pos, boolean atEdge) { return false; }
-    public boolean canSnowAt(legacybridge.v1122.net.minecraft.util.math.BlockPos pos, boolean light) { return false; }
+    public boolean canBlockFreeze(BlockPos pos, boolean atEdge) { return false; }
+    public boolean canSnowAt(BlockPos pos, boolean light) { return false; }
     public void setWorldTime(long time) { if (field_76579_a != null) field_76579_a.func_72877_b(time); }
-    public legacybridge.v1122.net.minecraft.util.math.BlockPos getSpawnPoint() {
+    public BlockPos getSpawnPoint() {
         return field_76579_a instanceof legacybridge.facade.world.BridgedWorld w ? w.legacyBridgeSpawn() : field_76579_a.func_175694_M();
     }
     public void resetRainAndThunder() {}

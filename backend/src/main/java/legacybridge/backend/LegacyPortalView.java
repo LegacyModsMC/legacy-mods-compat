@@ -30,6 +30,8 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.OptionalDouble;
+import net.minecraft.client.renderer.feature.FeatureRenderDispatcher;
+import net.neoforged.neoforge.common.ModConfigSpec;
 
 /**
  * Client: the see-through view of iChunUtil world portals (Portal Gun). 1.12 drew it as a second whole-world render
@@ -46,10 +48,10 @@ import java.util.OptionalDouble;
  * Turned off by {@code portalSeeThrough=false} in config/legacybridge-client.toml.
  */
 final class LegacyPortalView {
-    static final net.neoforged.neoforge.common.ModConfigSpec.BooleanValue ENABLED;
-    static final net.neoforged.neoforge.common.ModConfigSpec SPEC;
+    static final ModConfigSpec.BooleanValue ENABLED;
+    static final ModConfigSpec SPEC;
     static {
-        var b = new net.neoforged.neoforge.common.ModConfigSpec.Builder();
+        var b = new ModConfigSpec.Builder();
         ENABLED = b.comment("Show the other side through Portal Gun portals (client-side rendering; off = the ring only)").define("portalSeeThrough", true);
         SPEC = b.build();
     }
@@ -89,7 +91,7 @@ final class LegacyPortalView {
     private static final List<Slot> slots = new ArrayList<>();
     private static boolean failed, featuresFailed;
     private static net.minecraft.client.renderer.RenderBuffers buffers;
-    private static net.minecraft.client.renderer.feature.FeatureRenderDispatcher features;
+    private static FeatureRenderDispatcher features;
     private static final double ENTITY_REACH = 32;
     private static int entitiesDrawn, blockEntitiesDrawn; // the last frame's, for the MP check
 
@@ -222,7 +224,7 @@ final class LegacyPortalView {
                 var stack = RenderSystem.getModelViewStack();
                 stack.pushMatrix();
                 stack.set(rot); // entities are submitted relative to the virtual eye: only the turn is left
-                try { net.minecraft.client.renderer.feature.FeatureRenderDispatcher.renderAllFeatures(rp, frame); }
+                try { FeatureRenderDispatcher.renderAllFeatures(rp, frame); }
                 finally { stack.popMatrix(); }
             }
             toRender.renderGroup(ChunkSectionLayerGroup.TRANSLUCENT, rp, sampler, atlas, false);
@@ -235,13 +237,13 @@ final class LegacyPortalView {
     }
 
     /** The entities and block entities in front of the exit portal, ready to draw as seen from the virtual eye; null if it can't. */
-    private static net.minecraft.client.renderer.feature.FeatureRenderDispatcher.PreparedFrame prepareFeatures(Rect out, Vec3 pe, Matrix4f rot, FrustumIntersection cull) {
+    private static FeatureRenderDispatcher.PreparedFrame prepareFeatures(Rect out, Vec3 pe, Matrix4f rot, FrustumIntersection cull) {
         if (featuresFailed) return null;
         var mc = Minecraft.getInstance();
         try {
             if (features == null) {
                 buffers = new net.minecraft.client.renderer.RenderBuffers(1);
-                features = new net.minecraft.client.renderer.feature.FeatureRenderDispatcher(buffers, mc.getModelManager(), mc.getAtlasManager(), mc.font, mc.gameRenderer.gameRenderState());
+                features = new FeatureRenderDispatcher(buffers, mc.getModelManager(), mc.getAtlasManager(), mc.font, mc.gameRenderer.gameRenderState());
             }
             var storage = new net.minecraft.client.renderer.SubmitNodeStorage();
             var camera = new net.minecraft.client.renderer.state.level.CameraRenderState();

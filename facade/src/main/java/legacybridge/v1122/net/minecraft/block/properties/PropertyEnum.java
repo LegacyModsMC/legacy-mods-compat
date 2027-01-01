@@ -2,14 +2,14 @@
 package legacybridge.v1122.net.minecraft.block.properties;
 
 import legacybridge.v1122.net.minecraft.util.IStringSerializable;
+import java.util.Collection;
 
 /** Enum-valued property; each constant's IStringSerializable name must be unique. */
-@SuppressWarnings({"all", "unchecked", "rawtypes"})
 public class PropertyEnum<T extends Enum<T> & IStringSerializable> extends PropertyHelper<T> {
     private final com.google.common.collect.ImmutableSet<T> allowedValues;
     private final java.util.Map<String, T> nameToValue = new java.util.HashMap<>();
 
-    protected PropertyEnum(String name, Class<T> valueClass, java.util.Collection<T> allowedValues) {
+    protected PropertyEnum(String name, Class<T> valueClass, Collection<T> allowedValues) {
         super(name, valueClass);
         this.allowedValues = com.google.common.collect.ImmutableSet.copyOf(allowedValues);
         for (T t : allowedValues) {
@@ -19,7 +19,7 @@ public class PropertyEnum<T extends Enum<T> & IStringSerializable> extends Prope
         }
     }
 
-    public java.util.Collection<T> func_177700_c() { return allowedValues; }
+    public Collection<T> func_177700_c() { return allowedValues; }
 
     public com.google.common.base.Optional<T> func_185929_b(String value) { return com.google.common.base.Optional.fromNullable(nameToValue.get(value)); }
 
@@ -47,7 +47,7 @@ public class PropertyEnum<T extends Enum<T> & IStringSerializable> extends Prope
     }
 
     /** create(name, class, values) */
-    public static <T extends Enum<T> & IStringSerializable> PropertyEnum<T> func_177707_a(String name, Class<T> clazz, java.util.Collection<T> values) {
+    public static <T extends Enum<T> & IStringSerializable> PropertyEnum<T> func_177707_a(String name, Class<T> clazz, Collection<T> values) {
         return new PropertyEnum<>(name, clazz, values);
     }
 }

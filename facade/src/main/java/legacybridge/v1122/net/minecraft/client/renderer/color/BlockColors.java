@@ -1,9 +1,9 @@
 package legacybridge.v1122.net.minecraft.client.renderer.color;
 
 import legacybridge.v1122.net.minecraft.init.Blocks;
+import legacybridge.v1122.net.minecraft.block.Block;
 
 /** 1.12.2's block tint handlers, registered by the mods (D20). shortcut: not yet asked by the modern renderer; drawing (D20 step 2) hooks them into modern block tinting. */
-@SuppressWarnings({"all", "unchecked", "rawtypes"})
 public class BlockColors {
     private final java.util.Map<legacybridge.v1122.net.minecraftforge.registries.IRegistryDelegate, IBlockColor> handlers = new java.util.IdentityHashMap<>(); // first field and keyed by delegate, as Forge's: Mystcraft reads it by index
 
@@ -21,15 +21,15 @@ public class BlockColors {
         put((s, w, p, i) -> -1, Blocks.field_150355_j, Blocks.field_150358_i); // shortcut: water in one colour, as its sprite has (LegacyClientAssets.BLUE_WATER)
         put((s, w, p, i) -> { int age = s.func_177230_c().func_176201_c(s) & 7; return age * 32 << 16 | 255 - age * 8 << 8 | age * 4; }, Blocks.field_150394_bc, Blocks.field_150393_bb);
     }
-    private void put(IBlockColor handler, legacybridge.v1122.net.minecraft.block.Block... blocks) {
+    private void put(IBlockColor handler, Block... blocks) {
         for (var b : blocks) if (b != null) handlers.putIfAbsent(b.delegate, handler);
     }
 
     /** Whether a mod registered a handler for it (the bridge asks it from modern tinting). */
-    public boolean legacyBridgeHas(legacybridge.v1122.net.minecraft.block.Block block) { return handlers.containsKey(block.delegate); }
+    public boolean legacyBridgeHas(Block block) { return handlers.containsKey(block.delegate); }
 
     /** registerBlockColorHandler */
-    public void func_186722_a(IBlockColor handler, legacybridge.v1122.net.minecraft.block.Block[] blocks) {
+    public void func_186722_a(IBlockColor handler, Block[] blocks) {
         for (var b : blocks) handlers.put(b.delegate, handler);
     }
 

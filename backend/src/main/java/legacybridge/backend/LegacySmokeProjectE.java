@@ -15,6 +15,18 @@ import java.util.Map;
 
 import static legacybridge.backend.LegacySmokeTools.call;
 import static legacybridge.backend.LegacySmokeTools.field;
+import com.mojang.authlib.GameProfile;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.TreeMap;
+import java.util.UUID;
+import legacybridge.v1122.net.minecraft.entity.Entity;
+import legacybridge.v1122.net.minecraft.item.ItemBlock;
+import legacybridge.v1122.net.minecraftforge.common.capabilities.Capability;
+import net.minecraft.world.inventory.ContainerInput;
+import net.minecraft.world.level.GameType;
+import net.minecraft.world.phys.Vec3;
+import net.neoforged.neoforge.common.util.FakePlayerFactory;
 
 /**
  * ProjectE 1.4.1 and ProjectEX 1.2.0.40 through their own code (docs/PROJECTE-COMPLETION.md): EMC values from the recipe graph
@@ -110,19 +122,19 @@ final class LegacySmokeProjectE {
     private static String transmutation() throws Throwable {
         var api = cls("moze_intel.projecte.api.ProjectEAPI");
         var cap = api.getField("KNOWLEDGE_CAPABILITY").get(null);
-        var fake = net.neoforged.neoforge.common.util.FakePlayerFactory.get(level, new com.mojang.authlib.GameProfile(java.util.UUID.fromString("1e9ac4b0-0b0a-4b0a-9b0a-0b0a0b0a0d01"), "[LegacyBridgeEMC]"));
+        var fake = FakePlayerFactory.get(level, new GameProfile(UUID.fromString("1e9ac4b0-0b0a-4b0a-9b0a-0b0a0b0a0d01"), "[LegacyBridgeEMC]"));
         fake.getInventory().clearContent();
         var lp = LegacyMenus.player(fake);
-        Object kp = lp.getCapability((legacybridge.v1122.net.minecraftforge.common.capabilities.Capability) cap, null);
+        Object kp = lp.getCapability((Capability) cap, null);
         if (kp == null) return "no knowledge capability on the player";
         call(kp, "setEmc", 0L);
         // the table is a block without a tile entity: its window comes from onBlockActivated
         BlockPos pos = at(0, 0);
         var tableItem = (LegacyBridgeBlockItem) BuiltInRegistries.ITEM.getValue(id("projecte", "transmutation_table"));
-        LegacySmokeMachines.place(level, pos, tableItem, (legacybridge.v1122.net.minecraft.item.ItemBlock) tableItem.legacy(), 0);
+        LegacySmokeMachines.place(level, pos, tableItem, (ItemBlock) tableItem.legacy(), 0);
         fake.getInventory().setItem(0, new ItemStack(Items.IRON_INGOT, 4));
         fake.setPos(pos.getX() + 0.5, pos.getY() + 1, pos.getZ() + 0.5);
-        boolean opened = LegacyMenus.open(fake, pos, Direction.UP, net.minecraft.world.phys.Vec3.atCenterOf(pos));
+        boolean opened = LegacyMenus.open(fake, pos, Direction.UP, Vec3.atCenterOf(pos));
         if (!opened || !(lp.field_71070_bA instanceof legacybridge.v1122.net.minecraft.inventory.Container legacy) || legacy == lp.field_71069_bz) return "table window: opened " + opened + ", container " + lp.field_71070_bA;
         var menu = new LegacyMenu(0, fake.getInventory(), legacy, lp.field_71071_by, pos, () -> {});
         // the burn slot (SlotConsume) turns what is put into it into EMC and learns it; the other input slots only learn and charge items
@@ -135,7 +147,8 @@ final class LegacySmokeProjectE {
         boolean learned = (boolean) call(kp, "hasKnowledge", legacy(new ItemStack(Items.IRON_INGOT)));
         int left = menu.slots.get(burn).getItem().getCount();
         // take the learned ingots back out of the table: each costs 256 EMC
-        menu.broadcastChanges(); // the menu fills the output slots with what is learned and affordable (ProjectE computes them client-side)
+        Object table = legacy.getClass().getField("transmutationInventory").get(legacy); // the client fills the output slots and tells the server which one it clicks (SearchUpdatePKT calls this)
+        LegacyMenus.method(table, "writeIntoOutputSlot", int.class, legacybridge.v1122.net.minecraft.item.ItemStack.class).invoke(table, 0, legacy(new ItemStack(Items.IRON_INGOT)));
         int out = -1;
         for (int i = 0; i < menu.machineSlots; i++) if (menu.slots.get(i).getItem().is(Items.IRON_INGOT)) { out = i; break; }
         long emcBefore = emcAfterBurn;
@@ -167,7 +180,7 @@ final class LegacySmokeProjectE {
     private static String mindStone() throws Throwable {
         var item = BuiltInRegistries.ITEM.getOptional(id("projecte", "item.pe_mind_stone")).orElse(null);
         if (item == null) return "no mind stone item";
-        var fake = net.neoforged.neoforge.common.util.FakePlayerFactory.get(level, new com.mojang.authlib.GameProfile(java.util.UUID.fromString("1e9ac4b0-0b0a-4b0a-9b0a-0b0a0b0a0d02"), "[LegacyBridgeMind]"));
+        var fake = FakePlayerFactory.get(level, new GameProfile(UUID.fromString("1e9ac4b0-0b0a-4b0a-9b0a-0b0a0b0a0d02"), "[LegacyBridgeMind]"));
         fake.getInventory().clearContent();
         fake.setExperienceLevels(10); // 160 points
         fake.setExperiencePoints(0);
@@ -200,11 +213,11 @@ final class LegacySmokeProjectE {
     /** i109: which items that exist in 1.12.2 (a legacy stand-in) have no EMC. The full list goes to backend/run-smoke/emc-missing.txt. */
     private static String emcCoverage() throws Throwable {
         Object proxy = call(cls("moze_intel.projecte.api.ProjectEAPI"), "getEMCProxy");
-        var with = new java.util.TreeMap<String, Integer>(); var without = new java.util.TreeMap<String, Integer>();
-        var missing = new java.util.ArrayList<String>(); int noLegacy = 0;
+        var with = new TreeMap<String, Integer>(); var without = new TreeMap<String, Integer>();
+        var missing = new ArrayList<String>(); int noLegacy = 0;
         for (var item : BuiltInRegistries.ITEM) {
             var key = BuiltInRegistries.ITEM.getKey(item);
-            var stacks = new java.util.ArrayList<ItemStack>();
+            var stacks = new ArrayList<ItemStack>();
             if (item instanceof LegacyBridgeItem bi) for (var l : LegacyContent.subItems(bi.legacy())) { var m = LegacyStacks.toModern(l); if (m != null && !m.isEmpty()) stacks.add(m); }
             else if (item instanceof LegacyBridgeBlockItem bb) for (var l : LegacyContent.subItems(bb.legacy())) { var m = LegacyStacks.toModern(l); if (m != null && !m.isEmpty()) stacks.add(m); }
             if (stacks.isEmpty()) stacks.add(new ItemStack(item));
@@ -218,9 +231,9 @@ final class LegacySmokeProjectE {
             }
         }
         java.nio.file.Files.write(java.nio.file.Path.of("emc-missing.txt"), missing);
-        var unvalued = new java.util.ArrayList<String>(); // goes to emc-unvalued.txt
+        var unvalued = new ArrayList<String>(); // goes to emc-unvalued.txt
         // raw materials: inputs without EMC that nothing we know of makes, and how many recipes each one holds up
-        var all = LegacyEmcRecipes.conversions(); var made = new java.util.HashSet<String>(); var raw = new java.util.TreeMap<String, Integer>();
+        var all = LegacyEmcRecipes.conversions(); var made = new java.util.HashSet<String>(); var raw = new TreeMap<String, Integer>();
         for (var c : all) made.add(emcKey(c.out()));
         for (Object o : legacybridge.v1122.net.minecraftforge.fml.common.registry.ForgeRegistries.RECIPES.getValuesCollection()) { // the ones ProjectE reads itself
             var l = ((legacybridge.v1122.net.minecraft.item.crafting.IRecipe) o).func_77571_b();
@@ -242,7 +255,7 @@ final class LegacySmokeProjectE {
         java.nio.file.Files.write(java.nio.file.Path.of("emc-unvalued.txt"), unvalued);
         RESULT.put("emcRaw", all.size() + " recipes handed to ProjectE; raw materials without EMC: " + raw);
         var ih = cls("moze_intel.projecte.utils.ItemHelper");
-        RESULT.put("emcCoverageOd", "ProjectE's own ore lookups: plankWood " + ((java.util.List<?>) call(ih, "getODItems", "plankWood")).size() + ", logWood " + ((java.util.List<?>) call(ih, "getODItems", "logWood")).size() + ", woolLime " + ((java.util.List<?>) call(ih, "getODItems", "woolLime")).size() + ", treeSapling " + ((java.util.List<?>) call(ih, "getODItems", "treeSapling")).size());
+        RESULT.put("emcCoverageOd", "ProjectE's own ore lookups: plankWood " + ((List<?>) call(ih, "getODItems", "plankWood")).size() + ", logWood " + ((List<?>) call(ih, "getODItems", "logWood")).size() + ", woolLime " + ((List<?>) call(ih, "getODItems", "woolLime")).size() + ", treeSapling " + ((List<?>) call(ih, "getODItems", "treeSapling")).size());
         int w = with.values().stream().mapToInt(i -> i).sum(), wo = without.values().stream().mapToInt(i -> i).sum();
         RESULT.put("emcCoverage", "1.12 items with EMC " + w + " " + with + ", without " + wo + " " + without + ", newer than 1.12 (skipped) " + noLegacy + "; list in emc-missing.txt");
         // vanilla recipes (CraftingManager.REGISTRY lacked them) and ore dictionary wildcards (CreativeTabs.SEARCH was null) must reach ProjectE
@@ -251,8 +264,8 @@ final class LegacySmokeProjectE {
                 BuiltInRegistries.ITEM.getValue(id("minecraft", "black_wool")), BuiltInRegistries.ITEM.getValue(id("minecraft", "lime_dye")), BuiltInRegistries.ITEM.getValue(id("minecraft", "white_concrete")), Items.PUMPKIN_PIE}) // dyes and pumpkins were other items in 1.12.2
             if (emcOf(proxy, new ItemStack(it)) <= 0) none.append(BuiltInRegistries.ITEM.getKey(it)).append(' ');
         // IC2 from resin up to the top armour (its recipes and machines reach ProjectE, raw materials have a starting value)
-        var ic2Values = new java.util.TreeMap<String, Long>();
-        for (var e : java.util.Map.of("crafting", 1, "re_battery", 0, "misc_resource", 1, "ingot", 5, "quantum_chestplate", 0).entrySet()) {
+        var ic2Values = new TreeMap<String, Long>();
+        for (var e : Map.of("crafting", 1, "re_battery", 0, "misc_resource", 1, "ingot", 5, "quantum_chestplate", 0).entrySet()) {
             var st = new legacybridge.v1122.net.minecraft.item.ItemStack(((LegacyBridgeItem) BuiltInRegistries.ITEM.getValue(id("ic2", e.getKey()))).legacy(), 1, e.getValue());
             long v = ((Number) call(proxy, "getValue", st)).longValue();
             ic2Values.put(e.getKey() + "|" + e.getValue(), v);
@@ -271,16 +284,16 @@ final class LegacySmokeProjectE {
 
     private static String transmutationClicks() throws Throwable {
         var cap = cls("moze_intel.projecte.api.ProjectEAPI").getField("KNOWLEDGE_CAPABILITY").get(null);
-        var fake = net.neoforged.neoforge.common.util.FakePlayerFactory.get(level, new com.mojang.authlib.GameProfile(java.util.UUID.fromString("1e9ac4b0-0b0a-4b0a-9b0a-0b0a0b0a0d06"), "[LegacyBridgeTable2]"));
+        var fake = FakePlayerFactory.get(level, new GameProfile(UUID.fromString("1e9ac4b0-0b0a-4b0a-9b0a-0b0a0b0a0d06"), "[LegacyBridgeTable2]"));
         fake.getInventory().clearContent();
         var lp = LegacyMenus.player(fake);
-        Object kp = lp.getCapability((legacybridge.v1122.net.minecraftforge.common.capabilities.Capability) cap, null);
+        Object kp = lp.getCapability((Capability) cap, null);
         call(kp, "setEmc", 0L);
         BlockPos pos = at(0, 3);
         var tableItem = (LegacyBridgeBlockItem) BuiltInRegistries.ITEM.getValue(id("projecte", "transmutation_table"));
-        LegacySmokeMachines.place(level, pos, tableItem, (legacybridge.v1122.net.minecraft.item.ItemBlock) tableItem.legacy(), 0);
+        LegacySmokeMachines.place(level, pos, tableItem, (ItemBlock) tableItem.legacy(), 0);
         fake.setPos(pos.getX() + 0.5, pos.getY() + 1, pos.getZ() + 0.5);
-        if (!LegacyMenus.open(fake, pos, Direction.UP, net.minecraft.world.phys.Vec3.atCenterOf(pos))
+        if (!LegacyMenus.open(fake, pos, Direction.UP, Vec3.atCenterOf(pos))
                 || !(lp.field_71070_bA instanceof legacybridge.v1122.net.minecraft.inventory.Container legacy) || legacy == lp.field_71069_bz) return "table window did not open";
         var menu = new LegacyMenu(0, fake.getInventory(), legacy, lp.field_71071_by, pos, () -> {});
         int burn = -1, input = -1;
@@ -292,18 +305,20 @@ final class LegacySmokeProjectE {
         if (burn < 0 || input < 0) return "no burn/input slot";
         // 4 ingots in hand, put into the burn slot by a real click
         menu.setCarried(new ItemStack(Items.IRON_INGOT, 4));
-        menu.clicked(burn, 0, net.minecraft.world.inventory.ContainerInput.PICKUP, fake);
+        menu.clicked(burn, 0, ContainerInput.PICKUP, fake);
         menu.broadcastChanges();
         StringBuilder log = new StringBuilder();
         long worst = -1;
+        Object table = legacy.getClass().getField("transmutationInventory").get(legacy);
         for (int round = 0; round < 6; round++) {
+            LegacyMenus.method(table, "writeIntoOutputSlot", int.class, legacybridge.v1122.net.minecraft.item.ItemStack.class).invoke(table, 0, legacy(new ItemStack(Items.IRON_INGOT))); // as the client's click does
             // click every slot that holds iron: pick up, put back into the inventory, shift-click, right click
             for (int i = 0; i < menu.machineSlots; i++) {
                 if (!menu.slots.get(i).getItem().is(Items.IRON_INGOT)) continue;
                 int mode = round % 3;
-                if (mode == 0) { menu.clicked(i, 0, net.minecraft.world.inventory.ContainerInput.PICKUP, fake); menu.clicked(menu.machineSlots + 5, 0, net.minecraft.world.inventory.ContainerInput.PICKUP, fake); }
-                else if (mode == 1) menu.clicked(i, 0, net.minecraft.world.inventory.ContainerInput.QUICK_MOVE, fake);
-                else { menu.clicked(i, 1, net.minecraft.world.inventory.ContainerInput.PICKUP, fake); menu.clicked(burn, 0, net.minecraft.world.inventory.ContainerInput.PICKUP, fake); }
+                if (mode == 0) { menu.clicked(i, 0, ContainerInput.PICKUP, fake); menu.clicked(menu.machineSlots + 5, 0, ContainerInput.PICKUP, fake); }
+                else if (mode == 1) menu.clicked(i, 0, ContainerInput.QUICK_MOVE, fake);
+                else { menu.clicked(i, 1, ContainerInput.PICKUP, fake); menu.clicked(burn, 0, ContainerInput.PICKUP, fake); }
                 menu.broadcastChanges();
                 long emc = ((Number) call(kp, "getEmc")).longValue();
                 long items = menu.getCarried().is(Items.IRON_INGOT) ? menu.getCarried().getCount() : 0;
@@ -338,12 +353,12 @@ final class LegacySmokeProjectE {
     private static String alchChest() throws Throwable {
         BlockPos pos = at(16, 0);
         var item = (LegacyBridgeBlockItem) BuiltInRegistries.ITEM.getValue(id("projecte", "alchemical_chest"));
-        chestTile = LegacySmokeMachines.place(level, pos, item, (legacybridge.v1122.net.minecraft.item.ItemBlock) item.legacy(), 0);
+        chestTile = LegacySmokeMachines.place(level, pos, item, (ItemBlock) item.legacy(), 0);
         if (chestTile == null) return "no alchemical chest tile entity";
-        var fake = net.neoforged.neoforge.common.util.FakePlayerFactory.get(level, new com.mojang.authlib.GameProfile(java.util.UUID.fromString("1e9ac4b0-0b0a-4b0a-9b0a-0b0a0b0a0d05"), "[LegacyBridgeChest]"));
-        fake.setGameMode(net.minecraft.world.level.GameType.SURVIVAL);
+        var fake = FakePlayerFactory.get(level, new GameProfile(UUID.fromString("1e9ac4b0-0b0a-4b0a-9b0a-0b0a0b0a0d05"), "[LegacyBridgeChest]"));
+        fake.setGameMode(GameType.SURVIVAL);
         fake.setPos(pos.getX() + 0.5, pos.getY() + 1, pos.getZ() + 0.5);
-        if (!LegacyMenus.open(fake, pos, Direction.UP, net.minecraft.world.phys.Vec3.atCenterOf(pos))) return "chest window did not open";
+        if (!LegacyMenus.open(fake, pos, Direction.UP, Vec3.atCenterOf(pos))) return "chest window did not open";
         int opened = ((Number) field(chestTile, "numPlayersUsing")).intValue();
         LegacyMenus.closeLast(fake.getUUID());
         int closed = ((Number) field(chestTile, "numPlayersUsing")).intValue();
@@ -362,8 +377,8 @@ final class LegacySmokeProjectE {
     private static String arcaneTablet() {
         var item = BuiltInRegistries.ITEM.getOptional(id("projectex", "arcane_tablet")).orElse(null);
         if (item == null) { RESULT.put("arcaneTablet", "skipped: ProjectEX not loaded"); return null; }
-        var fake = net.neoforged.neoforge.common.util.FakePlayerFactory.get(level, new com.mojang.authlib.GameProfile(java.util.UUID.fromString("1e9ac4b0-0b0a-4b0a-9b0a-0b0a0b0a0d07"), "[LegacyBridgeTablet]"));
-        fake.setGameMode(net.minecraft.world.level.GameType.SURVIVAL);
+        var fake = FakePlayerFactory.get(level, new GameProfile(UUID.fromString("1e9ac4b0-0b0a-4b0a-9b0a-0b0a0b0a0d07"), "[LegacyBridgeTablet]"));
+        fake.setGameMode(GameType.SURVIVAL);
         var stack = new ItemStack(item);
         fake.setItemInHand(InteractionHand.MAIN_HAND, stack);
         var r = stack.use(level, fake, InteractionHand.MAIN_HAND);
@@ -383,7 +398,7 @@ final class LegacySmokeProjectE {
     // ---- ProjectEX's Power Flower: its tooltip names the EMC it makes per second (the only EMC number the block itself shows)
     private static String powerFlowerTooltip() {
         if (BuiltInRegistries.ITEM.getOptional(id("projectex", "power_flower")).orElse(null) instanceof LegacyBridgeBlockItem item) {
-            var lines = new java.util.ArrayList<String>();
+            var lines = new ArrayList<String>();
             item.legacy().func_77624_a(legacy(new ItemStack(item, 1)), null, lines, legacybridge.v1122.net.minecraft.client.util.ITooltipFlag.TooltipFlags.NORMAL);
             RESULT.put("powerFlowerTooltip", String.valueOf(lines));
             return lines.stream().anyMatch(l -> l.contains("EMC") && l.matches(".*\\d.*")) ? null : "no EMC number in the Power Flower tooltip: " + lines;
@@ -394,7 +409,7 @@ final class LegacySmokeProjectE {
     // ---- 3. an energy collector in the sun makes EMC (read in finish)
     private static String startCollector() throws Throwable {
         var item = (LegacyBridgeBlockItem) BuiltInRegistries.ITEM.getValue(id("projecte", "collector_mk1"));
-        collector = LegacySmokeMachines.place(level, at(4, 0), item, (legacybridge.v1122.net.minecraft.item.ItemBlock) item.legacy(), 0);
+        collector = LegacySmokeMachines.place(level, at(4, 0), item, (ItemBlock) item.legacy(), 0);
         return collector == null ? "no collector tile entity" : null;
     }
 
@@ -402,7 +417,7 @@ final class LegacySmokeProjectE {
     private static String startCondenser() throws Throwable {
         condenserPos = at(8, 0);
         var item = (LegacyBridgeBlockItem) BuiltInRegistries.ITEM.getValue(id("projecte", "condenser_mk1"));
-        condenser = LegacySmokeMachines.place(level, condenserPos, item, (legacybridge.v1122.net.minecraft.item.ItemBlock) item.legacy(), 0);
+        condenser = LegacySmokeMachines.place(level, condenserPos, item, (ItemBlock) item.legacy(), 0);
         if (condenser == null) return "no condenser tile entity";
         call(call(condenser, "getLock"), "setStackInSlot", 0, legacy(new ItemStack(Items.DIAMOND)));
         var input = call(condenser, "getInput");
@@ -414,12 +429,12 @@ final class LegacySmokeProjectE {
     private static String philosophersStone() {
         BlockPos pos = at(12, 0);
         level.setBlock(pos, Blocks.COBBLESTONE.defaultBlockState(), 3);
-        var fake = net.neoforged.neoforge.common.util.FakePlayerFactory.get(level, new com.mojang.authlib.GameProfile(java.util.UUID.fromString("1e9ac4b0-0b0a-4b0a-9b0a-0b0a0b0a0d02"), "[LegacyBridgeStone]"));
-        fake.setGameMode(net.minecraft.world.level.GameType.SURVIVAL);
+        var fake = FakePlayerFactory.get(level, new GameProfile(UUID.fromString("1e9ac4b0-0b0a-4b0a-9b0a-0b0a0b0a0d02"), "[LegacyBridgeStone]"));
+        fake.setGameMode(GameType.SURVIVAL);
         fake.snapTo(pos.getX() + 0.5, pos.getY() + 1, pos.getZ() + 3.5, 180, 0);
         var stack = new ItemStack(BuiltInRegistries.ITEM.getValue(id("projecte", "item.pe_philosophers_stone")));
         fake.setItemInHand(InteractionHand.MAIN_HAND, stack);
-        var hit = new net.minecraft.world.phys.BlockHitResult(net.minecraft.world.phys.Vec3.atCenterOf(pos).add(0, 0.5, 0), Direction.UP, pos, false);
+        var hit = new net.minecraft.world.phys.BlockHitResult(Vec3.atCenterOf(pos).add(0, 0.5, 0), Direction.UP, pos, false);
         var r = stack.useOn(new net.minecraft.world.item.context.UseOnContext(fake, InteractionHand.MAIN_HAND, hit));
         var now = BuiltInRegistries.BLOCK.getKey(level.getBlockState(pos).getBlock());
         RESULT.put("philosophersStone", "right-click on cobblestone: " + r + ", block is now " + now);
@@ -430,15 +445,15 @@ final class LegacySmokeProjectE {
     private static String startProjectEX() throws Throwable {
         if (BuiltInRegistries.ITEM.getOptional(id("projectex", "collector")).isEmpty()) { RESULT.put("projectex", "skipped: ProjectEX not loaded"); return null; }
         var coll = (LegacyBridgeBlockItem) BuiltInRegistries.ITEM.getValue(id("projectex", "collector"));
-        exCollector = LegacySmokeMachines.place(level, at(16, 0), coll, (legacybridge.v1122.net.minecraft.item.ItemBlock) coll.legacy(), 0);
-        owner = net.neoforged.neoforge.common.util.FakePlayerFactory.get(level, new com.mojang.authlib.GameProfile(java.util.UUID.fromString("1e9ac4b0-0b0a-4b0a-9b0a-0b0a0b0a0d03"), "[LegacyBridgeLink]"));
+        exCollector = LegacySmokeMachines.place(level, at(16, 0), coll, (ItemBlock) coll.legacy(), 0);
+        owner = FakePlayerFactory.get(level, new GameProfile(UUID.fromString("1e9ac4b0-0b0a-4b0a-9b0a-0b0a0b0a0d03"), "[LegacyBridgeLink]"));
         var lp = LegacyMenus.player(owner);
         var lk = (LegacyBridgeBlockItem) BuiltInRegistries.ITEM.getValue(id("projectex", "personal_link"));
         linkPos = at(20, 0);
-        link = LegacySmokeMachines.place(level, linkPos, lk, (legacybridge.v1122.net.minecraft.item.ItemBlock) lk.legacy(), 0, owner);
+        link = LegacySmokeMachines.place(level, linkPos, lk, (ItemBlock) lk.legacy(), 0, owner);
         if (exCollector == null || link == null) return "no ProjectEX tile entities";
         var cap = cls("moze_intel.projecte.api.ProjectEAPI").getField("KNOWLEDGE_CAPABILITY").get(null);
-        var kp = lp.getCapability((legacybridge.v1122.net.minecraftforge.common.capabilities.Capability) cap, null);
+        var kp = lp.getCapability((Capability) cap, null);
         call(kp, "setEmc", 0L);
         // 3 gold ingots (2048 each) into the link's input slot; its tick burns them into the owner's EMC
         call(link, "setStackInSlot", 0, legacy(new ItemStack(Items.GOLD_INGOT, 3)));
@@ -466,7 +481,7 @@ final class LegacySmokeProjectE {
 
     /** ProjectE items players hit with errors once (shears/katar: entity tracker; lens/swrg: the player's item handler): right-click and tick them with a fake player. */
     private static String playerItems() throws Throwable {
-        var fake = net.neoforged.neoforge.common.util.FakePlayerFactory.getMinecraft(level);
+        var fake = FakePlayerFactory.getMinecraft(level);
         fake.setPos(BASE.getX() + 0.5, level.getMaxY() - 6, BASE.getZ() + 20.5);
         LegacyBridgeItem.FAILURES.clear();
         for (var name : new String[] {"item.pe_dm_shears", "item.pe_rm_katar", "item.pe_hyperkinetic_lens", "item.pe_swrg", "item.pe_repair_talisman", "item.pe_mercurial_eye"}) {
@@ -480,10 +495,10 @@ final class LegacySmokeProjectE {
         // the repair talisman and gem armour read these from the player (ProjectE attaches them to server players)
         var lp = LegacyMenus.player(fake);
         for (var c : new String[] {"moze_intel.projecte.handlers.InternalTimers", "moze_intel.projecte.handlers.InternalAbilities"}) {
-            var cap = (legacybridge.v1122.net.minecraftforge.common.capabilities.Capability) cls(c).getField("CAPABILITY").get(null);
+            var cap = (Capability) cls(c).getField("CAPABILITY").get(null);
             if (lp.getCapability(cap, null) == null) return c + " capability missing on a player";
         }
-        var bad = new java.util.TreeMap<String, String>();
+        var bad = new TreeMap<String, String>();
         LegacyBridgeItem.FAILURES.forEach((k, v) -> { if (k.startsWith("projecte:")) bad.put(k, v.length() > 100 ? v.substring(0, 100) : v); });
         RESULT.put("playerItems", bad.isEmpty() ? "shears, katar, lens, swrg, repair talisman, mercurial eye used and ticked without errors" : bad.toString());
         return bad.isEmpty() ? null : "items failed: " + bad.keySet();
@@ -492,25 +507,25 @@ final class LegacySmokeProjectE {
     private static String craftEvent() {
         var l = new CraftListener();
         legacybridge.v1122.net.minecraftforge.common.MinecraftForge.EVENT_BUS.register(l);
-        var fake = net.neoforged.neoforge.common.util.FakePlayerFactory.getMinecraft(level);
+        var fake = FakePlayerFactory.getMinecraft(level);
         legacybridge.v1122.net.minecraftforge.fml.common.FMLCommonHandler.instance().firePlayerCraftingEvent(LegacyMenus.player(fake), new legacybridge.v1122.net.minecraft.item.ItemStack(legacybridge.v1122.net.minecraft.init.Items.field_151045_i), null);
         legacybridge.v1122.net.minecraftforge.common.MinecraftForge.EVENT_BUS.unregister(l);
         RESULT.put("craftEvent", String.valueOf(CraftListener.seen));
         return CraftListener.seen == null ? "ItemCraftedEvent not delivered" : null;
     }
 
-    private static legacybridge.v1122.net.minecraft.entity.Entity projectile;
+    private static Entity projectile;
     private static double[] projectileFrom, homingFrom;
-    private static legacybridge.v1122.net.minecraft.entity.Entity homing;
+    private static Entity homing;
 
     /** A mob randomizer (a PEProjectile: 1.12.2's EntityThrowable) thrown upward from a player: it must fly (read in finish). */
     private static String startThrowable() throws Throwable {
-        var fake = net.neoforged.neoforge.common.util.FakePlayerFactory.get(level, new com.mojang.authlib.GameProfile(java.util.UUID.fromString("1e9ac4b0-0b0a-4b0a-9b0a-0b0a0b0a0d03"), "[LegacyBridgeThrow]"));
+        var fake = FakePlayerFactory.get(level, new GameProfile(UUID.fromString("1e9ac4b0-0b0a-4b0a-9b0a-0b0a0b0a0d03"), "[LegacyBridgeThrow]"));
         BlockPos p = at(6, 6);
         fake.snapTo(p.getX() + 0.5, p.getY(), p.getZ() + 0.5, 180, -40);
         var lp = LegacyMenus.player(fake);
         var world = LegacyWorlds.get(level);
-        projectile = (legacybridge.v1122.net.minecraft.entity.Entity) cls("moze_intel.projecte.gameObjs.entity.EntityMobRandomizer")
+        projectile = (Entity) cls("moze_intel.projecte.gameObjs.entity.EntityMobRandomizer")
                 .getConstructor(legacybridge.v1122.net.minecraft.world.World.class, legacybridge.v1122.net.minecraft.entity.player.EntityPlayer.class).newInstance(world, lp);
         projectileFrom = new double[] {projectile.field_70165_t, projectile.field_70163_u, projectile.field_70161_v};
         world.func_72838_d(projectile);
@@ -555,7 +570,7 @@ final class LegacySmokeProjectE {
                 var tag = new legacybridge.v1122.net.minecraft.nbt.NBTTagCompound();
                 ((legacybridge.v1122.net.minecraft.tileentity.TileEntity) exCollector).func_189515_b(tag);
                 var cap = cls("moze_intel.projecte.api.ProjectEAPI").getField("KNOWLEDGE_CAPABILITY").get(null);
-                var kp = LegacyMenus.player(owner).getCapability((legacybridge.v1122.net.minecraftforge.common.capabilities.Capability) cap, null);
+                var kp = LegacyMenus.player(owner).getCapability((Capability) cap, null);
                 long emc = ((Number) call(kp, "getEmc")).longValue();
                 RESULT.put("projectex", "collector saves " + tag + "; personal link with owner " + call(link, "hasOwner") + " burned 3 gold ingots into its owner's EMC " + emc + " (6144 expected)");
                 if (!tag.func_74779_i("id").contains("collector")) return "the ProjectEX collector does not save";

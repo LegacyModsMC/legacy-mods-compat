@@ -1,20 +1,22 @@
 package legacybridge.v1122.net.minecraftforge.common.capabilities;
 
+import java.util.IdentityHashMap;
+import java.util.function.Consumer;
+
 /**
  * Forge 1.12.2's capability registry. Keyed by the interface's class name, interned, in {@code providers} as Forge did
  * (BuildCraft reads that field by reflection). {@code @CapabilityInject} members are filled when their capability
  * registers (LegacyLifecycle sets them up before preInit).
  */
-@SuppressWarnings({"all", "unchecked", "rawtypes"})
 public enum CapabilityManager {
     INSTANCE;
-    private final java.util.IdentityHashMap<String, Capability<?>> providers = new java.util.IdentityHashMap<>();
-    private final java.util.IdentityHashMap<String, java.util.List<java.util.function.Consumer<Capability<?>>>> callbacks = new java.util.IdentityHashMap<>();
+    private final IdentityHashMap<String, Capability<?>> providers = new IdentityHashMap<>();
+    private final IdentityHashMap<String, java.util.List<Consumer<Capability<?>>>> callbacks = new IdentityHashMap<>();
 
     public <T> void register(Class<T> type, Capability.IStorage<T> storage, java.util.concurrent.Callable<? extends T> factory) {
         String name = type.getName().intern();
         Capability<T> cap;
-        java.util.List<java.util.function.Consumer<Capability<?>>> waiting;
+        java.util.List<Consumer<Capability<?>>> waiting;
         synchronized (this) {
             if (providers.containsKey(name)) throw new IllegalArgumentException("Can not register a capability implementation multiple times: " + name);
             cap = new Capability<>(name, storage, factory);
@@ -37,7 +39,7 @@ public enum CapabilityManager {
     }
 
     /** Bridge (for @CapabilityInject): run when the capability for that type registers, at once if it has. */
-    public void whenRegistered(Class<?> type, java.util.function.Consumer<Capability<?>> then) {
+    public void whenRegistered(Class<?> type, Consumer<Capability<?>> then) {
         String name = type.getName().intern();
         Capability<?> cap;
         synchronized (this) {

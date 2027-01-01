@@ -9,6 +9,15 @@ import java.util.LinkedHashMap;
 import java.util.Map;
 
 import static legacybridge.backend.LegacySmokeTools.charge;
+import legacybridge.v1122.net.minecraft.item.ItemStack;
+import net.minecraft.core.Direction;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.world.item.context.UseOnContext;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.phys.Vec3;
+import net.neoforged.neoforge.common.util.FakePlayerFactory;
 
 /**
  * IC2 Classic 1.5.15 + Gravisuit Classic 1.0.8.5 (docs/GRAVISUITECLASSIC-COMPLETION.md), the separate Classic set (D21).
@@ -36,14 +45,14 @@ final class LegacySmokeIc2Classic {
         level.setChunkForced(b.getX() >> 4, b.getZ() >> 4, true);
         LegacySmokeMachines.command(level.getServer(), "time set 6000");
         LegacySmokeMachines.command(level.getServer(), "weather clear 6000");
-        for (var p : BlockPos.betweenClosed(b.offset(-1, -1, -1), b.offset(4, 8, 6))) level.setBlock(p, net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(), 3);
-        for (var p : BlockPos.betweenClosed(b.offset(-1, -1, -1), b.offset(4, -1, 6))) level.setBlock(p, net.minecraft.world.level.block.Blocks.STONE.defaultBlockState(), 3);
+        for (var p : BlockPos.betweenClosed(b.offset(-1, -1, -1), b.offset(4, 8, 6))) level.setBlock(p, Blocks.AIR.defaultBlockState(), 3);
+        for (var p : BlockPos.betweenClosed(b.offset(-1, -1, -1), b.offset(4, -1, 6))) level.setBlock(p, Blocks.STONE.defaultBlockState(), 3);
         var solar = (LegacyBridgeBlockItem) BuiltInRegistries.ITEM.getValue(Identifier.fromNamespaceAndPath("compactsolars", "compact_solar_block"));
         var sl = (legacybridge.v1122.net.minecraft.item.ItemBlock) solar.legacy();
         LegacySmokeMachines.place(level, b, solar, sl, 0);
         batbox = place(level, b.east(), "blockelectric", 0);
         LegacySmokeMachines.place(level, b.south(4), solar, sl, 0); // the same pair under stone: no sky, no power
-        level.setBlock(b.south(4).above(), net.minecraft.world.level.block.Blocks.STONE.defaultBlockState(), 3);
+        level.setBlock(b.south(4).above(), Blocks.STONE.defaultBlockState(), 3);
         covered = place(level, b.south(4).east(), "blockelectric", 0);
     }
 
@@ -89,7 +98,7 @@ final class LegacySmokeIc2Classic {
         for (String id : new String[] {"gravisuit", "advanceddrill", "advancedlappack", "vajra", "gravitool"})
             if (!all.contains(id + " (")) return "missing gravisuit:" + id;
         for (var b : LegacyRegistration.bridgedItems()) // the mod's own answer: a raw key is shown as words
-            if (b.legacy().getRegistryName().toString().startsWith("gravisuit:") && new legacybridge.v1122.net.minecraft.item.ItemStack(b.legacy()).func_82833_r().matches("(item|tile)\\..*")) return "unnamed " + b.legacy().getRegistryName();
+            if (b.legacy().getRegistryName().toString().startsWith("gravisuit:") && new ItemStack(b.legacy()).func_82833_r().matches("(item|tile)\\..*")) return "unnamed " + b.legacy().getRegistryName();
         return all.contains("item.") || all.contains("gravisuit.") || all.contains("tile.") ? "unnamed gravisuit item" : null;
     }
 
@@ -104,8 +113,8 @@ final class LegacySmokeIc2Classic {
             RESULT.put("generatorTileEntity", String.valueOf(generator));
             RESULT.put("maceratorTileEntity", String.valueOf(macerator));
             if (generator == null || macerator == null) return false;
-            put(generator, 1, new legacybridge.v1122.net.minecraft.item.ItemStack(legacybridge.v1122.net.minecraft.init.Items.field_151044_h, 8));
-            put(macerator, 0, new legacybridge.v1122.net.minecraft.item.ItemStack(legacybridge.v1122.net.minecraft.item.Item.func_150898_a(legacybridge.v1122.net.minecraft.init.Blocks.field_150366_p), 4));
+            put(generator, 1, new ItemStack(legacybridge.v1122.net.minecraft.init.Items.field_151044_h, 8));
+            put(macerator, 0, new ItemStack(legacybridge.v1122.net.minecraft.item.Item.func_150898_a(legacybridge.v1122.net.minecraft.init.Blocks.field_150366_p), 4));
             return true;
         } catch (Throwable t) {
             RESULT.put("error", t.toString());
@@ -121,7 +130,7 @@ final class LegacySmokeIc2Classic {
         return LegacySmokeMachines.place(level, pos, item, (legacybridge.v1122.net.minecraft.item.ItemBlock) item.legacy(), meta);
     }
 
-    static final Class<?> STACK = legacybridge.v1122.net.minecraft.item.ItemStack.class;
+    static final Class<?> STACK = ItemStack.class;
 
     /** Classic's own inventory API (IHasInventory), called by reflection: the mod's classes live in another loader. */
     static Object call(Object te, String name, Class<?>[] types, Object... args) throws ReflectiveOperationException {
@@ -132,10 +141,10 @@ final class LegacySmokeIc2Classic {
     }
 
     /** Puts the stack into the first empty slot that accepts it (IHasInventory.canInsert). */
-    static void put(Object te, int from, legacybridge.v1122.net.minecraft.item.ItemStack stack) throws ReflectiveOperationException {
+    static void put(Object te, int from, ItemStack stack) throws ReflectiveOperationException {
         int n = (Integer) call(te, "getSlotCount", new Class<?>[0]);
         for (int i = from; i < n; i++) {
-            var cur = (legacybridge.v1122.net.minecraft.item.ItemStack) call(te, "getStackInSlot", new Class<?>[] {int.class}, i);
+            var cur = (ItemStack) call(te, "getStackInSlot", new Class<?>[] {int.class}, i);
             if (cur.func_190926_b() && (Boolean) call(te, "canInsert", new Class<?>[] {int.class, STACK}, i, stack)) { call(te, "setStackInSlot", new Class<?>[] {int.class, STACK}, i, stack); return; }
         }
         throw new IllegalStateException("no slot accepts " + stack + " in " + te);
@@ -145,7 +154,7 @@ final class LegacySmokeIc2Classic {
         StringBuilder sb = new StringBuilder();
         int n = (Integer) call(te, "getSlotCount", new Class<?>[0]);
         for (int i = 0; i < n; i++) {
-            var st = (legacybridge.v1122.net.minecraft.item.ItemStack) call(te, "getStackInSlot", new Class<?>[] {int.class}, i);
+            var st = (ItemStack) call(te, "getStackInSlot", new Class<?>[] {int.class}, i);
             if (!st.func_190926_b()) sb.append(i).append('=').append(st).append(' ');
         }
         return sb.toString();
@@ -178,10 +187,10 @@ final class LegacySmokeIc2Classic {
     private static String window(ServerLevel level) {
         var lpos = ((legacybridge.v1122.net.minecraft.tileentity.TileEntity) macerator).func_174877_v();
         BlockPos pos = new BlockPos(lpos.func_177958_n(), lpos.func_177956_o(), lpos.func_177952_p());
-        var fake = net.neoforged.neoforge.common.util.FakePlayerFactory.getMinecraft(level);
+        var fake = FakePlayerFactory.getMinecraft(level);
         fake.setPos(pos.getX() + 0.5, pos.getY() + 1, pos.getZ() + 0.5);
         var lp = LegacyMenus.player(fake);
-        var legacy = LegacyMenus.container(macerator, lp);
+        var legacy = LegacySmokeMachines.container(macerator, lp);
         if (legacy == null) return "window: no legacy container";
         var menu = new LegacyMenu(0, fake.getInventory(), legacy, lp.field_71071_by, pos, () -> {});
         StringBuilder sb = new StringBuilder();
@@ -193,7 +202,7 @@ final class LegacySmokeIc2Classic {
     /** The Gravisuit chestplate takes EU through IC2 Classic's charge API, and a player wears it (right-click equips; armour slot reads it back). */
     private static String suit(ServerLevel level) throws ReflectiveOperationException {
         // IC2 Classic's own charging API (the generator charges only tier 1; the chestplate is tier 3)
-        var st = new legacybridge.v1122.net.minecraft.item.ItemStack(((LegacyBridgeItem) BuiltInRegistries.ITEM.getValue(Identifier.fromNamespaceAndPath("gravisuit", "gravisuit"))).legacy());
+        var st = new ItemStack(((LegacyBridgeItem) BuiltInRegistries.ITEM.getValue(Identifier.fromNamespaceAndPath("gravisuit", "gravisuit"))).legacy());
         Class<?> api = Class.forName("ic2.api.item.ElectricItem", true, macerator.getClass().getClassLoader());
         Object manager = api.getField("manager").get(null);
         double put = (Double) manager.getClass().getMethod("charge", STACK, double.class, int.class, boolean.class, boolean.class).invoke(manager, st, 1_000_000d, 3, true, false);
@@ -202,20 +211,20 @@ final class LegacySmokeIc2Classic {
         double charge = tag == null ? 0 : tag.func_74769_h("charge");
         RESULT.put("suitCharge", charge + " tag " + tag + " stack " + st);
         if (!(charge > 0)) return "suit not charged";
-        var fake = net.neoforged.neoforge.common.util.FakePlayerFactory.getMinecraft(level);
+        var fake = FakePlayerFactory.getMinecraft(level);
         fake.getInventory().clearContent();
-        for (var slot : net.minecraft.world.entity.EquipmentSlot.values()) fake.setItemSlot(slot, net.minecraft.world.item.ItemStack.EMPTY);
+        for (var slot : EquipmentSlot.values()) fake.setItemSlot(slot, net.minecraft.world.item.ItemStack.EMPTY);
         var modern = LegacyStacks.toModern(st);
-        fake.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, modern);
+        fake.setItemInHand(InteractionHand.MAIN_HAND, modern);
         var item = modern.getItem();
-        modern.use(level, fake, net.minecraft.world.InteractionHand.MAIN_HAND);
-        var worn = fake.getItemBySlot(net.minecraft.world.entity.EquipmentSlot.CHEST);
+        modern.use(level, fake, InteractionHand.MAIN_HAND);
+        var worn = fake.getItemBySlot(EquipmentSlot.CHEST);
         RESULT.put("suitWorn", String.valueOf(worn));
         return worn.is(item) ? null : "suit not equipped by use";
     }
 
     private static net.minecraft.world.item.ItemStack charged(String id, double charge) {
-        var legacy = new legacybridge.v1122.net.minecraft.item.ItemStack(((LegacyBridgeItem) BuiltInRegistries.ITEM.getValue(Identifier.fromNamespaceAndPath("gravisuit", id))).legacy());
+        var legacy = new ItemStack(((LegacyBridgeItem) BuiltInRegistries.ITEM.getValue(Identifier.fromNamespaceAndPath("gravisuit", id))).legacy());
         var nbt = new legacybridge.v1122.net.minecraft.nbt.NBTTagCompound();
         nbt.func_74780_a("charge", charge);
         legacy.func_77982_d(nbt);
@@ -240,11 +249,11 @@ final class LegacySmokeIc2Classic {
     private static String behaviour(ServerLevel level) throws ReflectiveOperationException {
         BlockPos base = new BlockPos(0, level.getMaxY() - 30, 40);
         level.setChunkForced(base.getX() >> 4, base.getZ() >> 4, true);
-        var fake = net.neoforged.neoforge.common.util.FakePlayerFactory.getMinecraft(level);
+        var fake = FakePlayerFactory.getMinecraft(level);
         fake.setGameMode(net.minecraft.world.level.GameType.SURVIVAL);
         fake.getInventory().clearContent();
         fake.snapTo(base.getX() + 0.5, base.getY(), base.getZ() + 0.5, 0, 0);
-        var hand = net.minecraft.world.InteractionHand.MAIN_HAND;
+        var hand = InteractionHand.MAIN_HAND;
         StringBuilder out = new StringBuilder();
         // drill: mode switch
         var drill = charged("advanceddrill", 100000);
@@ -262,7 +271,7 @@ final class LegacySmokeIc2Classic {
         // drill and vajra dig a block
         for (String id : new String[] {"advanceddrill", "vajra"}) {
             BlockPos at = base.east(id.equals("vajra") ? 4 : 2);
-            level.setBlock(at, net.minecraft.world.level.block.Blocks.STONE.defaultBlockState(), 3);
+            level.setBlock(at, Blocks.STONE.defaultBlockState(), 3);
             var tool = charged(id, 100000);
             fake.setItemInHand(hand, tool);
             fake.snapTo(at.getX() + 0.5, at.getY() + 1, at.getZ() + 3.5, 180F, 0F);
@@ -274,9 +283,9 @@ final class LegacySmokeIc2Classic {
         }
         fake.setItemInHand(hand, net.minecraft.world.item.ItemStack.EMPTY);
         // flight: the chestplate on, every key IC2 Classic's keyboard knows held, one armour tick
-        fake.setItemSlot(net.minecraft.world.entity.EquipmentSlot.CHEST, charged("gravisuit", 10_000_000));
+        fake.setItemSlot(EquipmentSlot.CHEST, charged("gravisuit", 10_000_000));
         keys(lp, true, "altKeyDown", "boostKeyDown", "forwardKeyDown", "modeSwitchKeyDown", "jumpKeyDown", "toggleKeyDown");
-        for (int i = 0; i < 5; i++) fake.getItemBySlot(net.minecraft.world.entity.EquipmentSlot.CHEST).inventoryTick(level, fake, net.minecraft.world.entity.EquipmentSlot.CHEST);
+        for (int i = 0; i < 5; i++) fake.getItemBySlot(EquipmentSlot.CHEST).inventoryTick(level, fake, EquipmentSlot.CHEST);
         keys(lp, false, "altKeyDown", "boostKeyDown", "forwardKeyDown", "modeSwitchKeyDown", "jumpKeyDown", "toggleKeyDown");
         boolean legacyFly = lp.field_71075_bZ.field_75101_c || lp.field_71075_bZ.field_75100_b;
         double dy = fake.getDeltaMovement().y;
@@ -284,7 +293,7 @@ final class LegacySmokeIc2Classic {
         out.append("legacy allowFlying ").append(lp.field_71075_bZ.field_75101_c).append(" dy ").append(dy).append("; ");
         out.append("flight mayfly ").append(fake.getAbilities().mayfly).append(" flying ").append(fake.getAbilities().flying);
         RESULT.put("behaviour", out.toString());
-        fake.setItemSlot(net.minecraft.world.entity.EquipmentSlot.CHEST, net.minecraft.world.item.ItemStack.EMPTY);
+        fake.setItemSlot(EquipmentSlot.CHEST, net.minecraft.world.item.ItemStack.EMPTY);
         return ok && fly ? null : "behaviour";
     }
 
@@ -294,13 +303,13 @@ final class LegacySmokeIc2Classic {
     private static String gravisuitMore(ServerLevel level) throws ReflectiveOperationException {
         BlockPos base = new BlockPos(0, level.getMaxY() - 30, 70);
         level.setChunkForced(base.getX() >> 4, base.getZ() >> 4, true);
-        for (var p : BlockPos.betweenClosed(base.offset(-3, -2, -3), base.offset(8, 6, 3))) level.setBlock(p, net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(), 3);
-        for (var p : BlockPos.betweenClosed(base.offset(-3, -1, -3), base.offset(8, -1, 3))) level.setBlock(p, net.minecraft.world.level.block.Blocks.GRASS_BLOCK.defaultBlockState(), 3);
-        var fake = net.neoforged.neoforge.common.util.FakePlayerFactory.getMinecraft(level);
+        for (var p : BlockPos.betweenClosed(base.offset(-3, -2, -3), base.offset(8, 6, 3))) level.setBlock(p, Blocks.AIR.defaultBlockState(), 3);
+        for (var p : BlockPos.betweenClosed(base.offset(-3, -1, -3), base.offset(8, -1, 3))) level.setBlock(p, Blocks.GRASS_BLOCK.defaultBlockState(), 3);
+        var fake = FakePlayerFactory.getMinecraft(level);
         fake.setGameMode(net.minecraft.world.level.GameType.SURVIVAL);
         fake.getInventory().clearContent();
         fake.snapTo(base.getX() + 0.5, base.getY(), base.getZ() + 0.5, 0, 0);
-        var hand = net.minecraft.world.InteractionHand.MAIN_HAND;
+        var hand = InteractionHand.MAIN_HAND;
         var lp = LegacyMenus.player(fake);
         StringBuilder out = new StringBuilder();
         boolean ok = true;
@@ -319,28 +328,28 @@ final class LegacySmokeIc2Classic {
         legacyTool.func_77964_b(1);
         tool = LegacyStacks.toModern(legacyTool);
         fake.setItemInHand(hand, tool);
-        var hit = new net.minecraft.world.phys.BlockHitResult(net.minecraft.world.phys.Vec3.atCenterOf(soil).add(0, 0.5, 0), net.minecraft.core.Direction.UP, soil, false);
-        var r = fake.getMainHandItem().useOn(new net.minecraft.world.item.context.UseOnContext(fake, hand, hit));
-        boolean tilled = !level.getBlockState(soil).is(net.minecraft.world.level.block.Blocks.GRASS_BLOCK);
+        var hit = new BlockHitResult(Vec3.atCenterOf(soil).add(0, 0.5, 0), Direction.UP, soil, false);
+        var r = fake.getMainHandItem().useOn(new UseOnContext(fake, hand, hit));
+        boolean tilled = !level.getBlockState(soil).is(Blocks.GRASS_BLOCK);
         out.append("hoe ").append(r).append(" ").append(level.getBlockState(soil).getBlock()).append(" charge ").append(charge(fake.getMainHandItem())).append("; ");
         ok &= tilled;
         // screwdriver (meta 3) turns a generator; wrench (meta 0, sneaking) picks it up
         BlockPos gp = base.east(5);
-        level.setBlock(gp.below(), net.minecraft.world.level.block.Blocks.STONE.defaultBlockState(), 3);
+        level.setBlock(gp.below(), Blocks.STONE.defaultBlockState(), 3);
         Object gen = place(level, gp, "blockgenerator", 0);
         String f0 = String.valueOf(call(gen, "getFacing", new Class<?>[0]));
         legacyTool = LegacyStacks.toLegacy(charged("gravitool", 100000));
         legacyTool.func_77964_b(3);
         fake.setItemInHand(hand, LegacyStacks.toModern(legacyTool));
-        hit = new net.minecraft.world.phys.BlockHitResult(net.minecraft.world.phys.Vec3.atCenterOf(gp).add(0, 0.5, 0), net.minecraft.core.Direction.UP, gp, false);
-        var ctx = new net.minecraft.world.item.context.UseOnContext(fake, hand, hit);
+        hit = new BlockHitResult(Vec3.atCenterOf(gp).add(0, 0.5, 0), Direction.UP, gp, false);
+        var ctx = new UseOnContext(fake, hand, hit);
         var first = fake.getMainHandItem().onItemUseFirst(ctx);
         String f1 = String.valueOf(call(gen, "getFacing", new Class<?>[0]));
         out.append("screwdriver ").append(first).append(" facing ").append(f0).append(" -> ").append(f1).append("; ");
         legacyTool.func_77964_b(0);
         fake.setItemInHand(hand, LegacyStacks.toModern(legacyTool));
         fake.setShiftKeyDown(true);
-        var first2 = fake.getMainHandItem().onItemUseFirst(new net.minecraft.world.item.context.UseOnContext(fake, hand, hit));
+        var first2 = fake.getMainHandItem().onItemUseFirst(new UseOnContext(fake, hand, hit));
         fake.setShiftKeyDown(false);
         boolean picked = level.getBlockState(gp).isAir();
         out.append("wrench ").append(first2).append(" picked up ").append(picked).append("; ");
@@ -348,20 +357,20 @@ final class LegacySmokeIc2Classic {
         ok &= first == net.minecraft.world.InteractionResult.PASS && picked;
         // screwdriver on a vanilla block with a facing: Gravisuit's RotationHelper calls Forge's Block.rotateBlock (K23)
         BlockPos glaze = base.east(7);
-        level.setBlock(glaze.below(), net.minecraft.world.level.block.Blocks.STONE.defaultBlockState(), 3);
+        level.setBlock(glaze.below(), Blocks.STONE.defaultBlockState(), 3);
         var facing = net.minecraft.world.level.block.state.properties.BlockStateProperties.HORIZONTAL_FACING;
-        level.setBlock(glaze, BuiltInRegistries.BLOCK.getValue(Identifier.withDefaultNamespace("white_glazed_terracotta")).defaultBlockState().setValue(facing, net.minecraft.core.Direction.NORTH), 3);
+        level.setBlock(glaze, BuiltInRegistries.BLOCK.getValue(Identifier.withDefaultNamespace("white_glazed_terracotta")).defaultBlockState().setValue(facing, Direction.NORTH), 3);
         legacyTool = LegacyStacks.toLegacy(charged("gravitool", 100000));
         legacyTool.func_77964_b(3);
         fake.setItemInHand(hand, LegacyStacks.toModern(legacyTool));
-        var screwHit = new net.minecraft.world.phys.BlockHitResult(net.minecraft.world.phys.Vec3.atCenterOf(glaze).add(0, 0.5, 0), net.minecraft.core.Direction.UP, glaze, false);
-        var screwed = fake.getMainHandItem().onItemUseFirst(new net.minecraft.world.item.context.UseOnContext(fake, hand, screwHit));
+        var screwHit = new BlockHitResult(Vec3.atCenterOf(glaze).add(0, 0.5, 0), Direction.UP, glaze, false);
+        var screwed = fake.getMainHandItem().onItemUseFirst(new UseOnContext(fake, hand, screwHit));
         var turned = level.getBlockState(glaze).getValue(facing);
         out.append("screwdriver on glazed terracotta ").append(screwed).append(" north -> ").append(turned).append(" charge ").append(charge(fake.getMainHandItem())).append("; ");
-        ok &= turned != net.minecraft.core.Direction.NORTH;
+        ok &= turned != Direction.NORTH;
         // advanced lappack: charges an electric item in the inventory
         fake.getInventory().clearContent();
-        fake.setItemSlot(net.minecraft.world.entity.EquipmentSlot.CHEST, charged("advancedlappack", 10_000_000));
+        fake.setItemSlot(EquipmentSlot.CHEST, charged("advancedlappack", 10_000_000));
         fake.getInventory().setItem(0, charged("gravitool", 0));
         // Classic packs give EU to tools through ElectricItem.manager.chargeFromArmor (the drill and vajra call it when they run dry)
         Class<?> api = Class.forName("ic2.api.item.ElectricItem", true, macerator.getClass().getClassLoader());
@@ -371,24 +380,24 @@ final class LegacySmokeIc2Classic {
         manager.getClass().getMethod("chargeFromArmor", STACK, Class.forName("legacybridge.v1122.net.minecraft.entity.EntityLivingBase")).invoke(manager, legacyInv, lp);
         out.append("legacy tool after chargeFromArmor ").append(legacyInv.func_77978_p()).append(" worn ").append(lp.func_184582_a(legacybridge.v1122.net.minecraft.inventory.EntityEquipmentSlot.CHEST).func_77978_p()).append("; ");
         fake.getInventory().setItem(0, LegacyStacks.toModern(legacyInv));
-        fake.setItemSlot(net.minecraft.world.entity.EquipmentSlot.CHEST, LegacyStacks.toModern(lp.func_184582_a(legacybridge.v1122.net.minecraft.inventory.EntityEquipmentSlot.CHEST)));
-        double pack = charge(fake.getItemBySlot(net.minecraft.world.entity.EquipmentSlot.CHEST)), inv = charge(fake.getInventory().getItem(0));
+        fake.setItemSlot(EquipmentSlot.CHEST, LegacyStacks.toModern(lp.func_184582_a(legacybridge.v1122.net.minecraft.inventory.EntityEquipmentSlot.CHEST)));
+        double pack = charge(fake.getItemBySlot(EquipmentSlot.CHEST)), inv = charge(fake.getInventory().getItem(0));
         out.append("lappack 10000000 -> ").append(pack).append(", inventory gravitool 0 -> ").append(inv).append("; ");
         ok &= inv > 0 && pack < 10_000_000;
         // advanced electric jetpack: jump key lifts the player and spends EU
         fake.getInventory().clearContent();
-        fake.setItemSlot(net.minecraft.world.entity.EquipmentSlot.CHEST, charged("advancedelectricjetpack", 1_000_000));
+        fake.setItemSlot(EquipmentSlot.CHEST, charged("advancedelectricjetpack", 1_000_000));
         fake.snapTo(base.getX() + 0.5, 100, base.getZ() + 0.5, 0, 0); // the advanced jetpack stops lifting at its 256 block ceiling
         fake.setOnGround(false);
         fake.setDeltaMovement(0, 0, 0);
-        double before = charge(fake.getItemBySlot(net.minecraft.world.entity.EquipmentSlot.CHEST)), top = 0;
+        double before = charge(fake.getItemBySlot(EquipmentSlot.CHEST)), top = 0;
         keys(lp, true, "jumpKeyDown");
-        for (int i = 0; i < 20; i++) { fake.getItemBySlot(net.minecraft.world.entity.EquipmentSlot.CHEST).inventoryTick(level, fake, net.minecraft.world.entity.EquipmentSlot.CHEST); top = Math.max(top, Math.max(fake.getDeltaMovement().y, lp.field_70181_x)); }
+        for (int i = 0; i < 20; i++) { fake.getItemBySlot(EquipmentSlot.CHEST).inventoryTick(level, fake, EquipmentSlot.CHEST); top = Math.max(top, Math.max(fake.getDeltaMovement().y, lp.field_70181_x)); }
         keys(lp, false, "jumpKeyDown");
-        double after = charge(fake.getItemBySlot(net.minecraft.world.entity.EquipmentSlot.CHEST));
+        double after = charge(fake.getItemBySlot(EquipmentSlot.CHEST));
         out.append("jetpack charge ").append(before).append(" -> ").append(after).append(" lift ").append(top).append("; ");
         ok &= after < before && top > 0;
-        fake.setItemSlot(net.minecraft.world.entity.EquipmentSlot.CHEST, net.minecraft.world.item.ItemStack.EMPTY);
+        fake.setItemSlot(EquipmentSlot.CHEST, net.minecraft.world.item.ItemStack.EMPTY);
         fake.getInventory().clearContent();
         RESULT.put("gravisuitMore", out.toString());
         return ok ? null : "gravisuitMore";

@@ -6,6 +6,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
+import org.joml.Vector3f;
 
 class LoaderLookTest {
     /** The looks whose loader textures get stitched are read off the written JSON; a blockstate's file names the stand-in model. */
@@ -24,8 +25,8 @@ class LoaderLookTest {
         var turn = new legacybridge.v1122.net.minecraft.client.renderer.block.model.ItemTransformVec3f(
                 new legacybridge.v1122.org.lwjgl.util.vector.Vector3f(0, 90, 0), new legacybridge.v1122.org.lwjgl.util.vector.Vector3f(0, 0, 0), new legacybridge.v1122.org.lwjgl.util.vector.Vector3f(1, 1, 1));
         var by = LegacyItemModel.byPerspective(org.apache.commons.lang3.tuple.Pair.of(null, new legacybridge.v1122.net.minecraftforge.common.model.TRSRTransformation(turn).getMatrix()), context);
-        assertTrue(by.transformPosition(new org.joml.Vector3f(0.5F)).equals(new org.joml.Vector3f(0.5F), 1e-5F));
-        assertFalse(by.transformPosition(new org.joml.Vector3f(1, 0.5F, 0.5F)).equals(new org.joml.Vector3f(1, 0.5F, 0.5F), 1e-5F));
+        assertTrue(by.transformPosition(new Vector3f(0.5F)).equals(new Vector3f(0.5F), 1e-5F));
+        assertFalse(by.transformPosition(new Vector3f(1, 0.5F, 0.5F)).equals(new Vector3f(1, 0.5F, 0.5F), 1e-5F));
         assertNull(LegacyItemModel.byPerspective(org.apache.commons.lang3.tuple.Pair.of(null, null), context));
     }
 

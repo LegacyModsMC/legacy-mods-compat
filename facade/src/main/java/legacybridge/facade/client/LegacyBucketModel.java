@@ -14,6 +14,7 @@ import legacybridge.v1122.net.minecraftforge.fluids.FluidStack;
 import com.google.common.collect.ImmutableMap;
 
 import java.util.*;
+import legacybridge.v1122.net.minecraft.client.renderer.vertex.VertexFormat;
 
 /**
  * Forge's built-in "forge:forgebucket": the "base" picture, and in the shape of the "fluid" picture the still texture of the fluid the
@@ -34,7 +35,7 @@ public final class LegacyBucketModel implements legacybridge.v1122.net.minecraft
     @Override public IModel retexture(ImmutableMap with) { return new LegacyBucketModel((String) with.getOrDefault("base", base), (String) with.getOrDefault("fluid", mask), fluid); }
     @Override public Collection getTextures() { var out = new ArrayList<ResourceLocation>(); for (String t : new String[] {base, mask}) if (t != null) out.add(new ResourceLocation(t)); return out; }
 
-    @Override public IBakedModel bake(legacybridge.v1122.net.minecraftforge.common.model.IModelState state, legacybridge.v1122.net.minecraft.client.renderer.vertex.VertexFormat format, java.util.function.Function getter) {
+    @Override public IBakedModel bake(legacybridge.v1122.net.minecraftforge.common.model.IModelState state, VertexFormat format, java.util.function.Function getter) {
         var own = FluidRegistry.getFluid(fluid);
         var filled = new HashMap<String, IBakedModel>(); // per fluid and colour
         var overrides = new ItemOverrideList(List.of()) {
@@ -46,7 +47,7 @@ public final class LegacyBucketModel implements legacybridge.v1122.net.minecraft
         return with(own == null ? null : new FluidStack(own, 1000), format, getter, overrides);
     }
 
-    private IBakedModel with(FluidStack held, legacybridge.v1122.net.minecraft.client.renderer.vertex.VertexFormat format, java.util.function.Function getter, ItemOverrideList overrides) {
+    private IBakedModel with(FluidStack held, VertexFormat format, java.util.function.Function getter, ItemOverrideList overrides) {
         var quads = new ArrayList<Object>();
         var picture = base == null ? null : (TextureAtlasSprite) getter.apply(new ResourceLocation(base));
         if (picture != null) quads.addAll(ItemLayerModel.getQuadsForSprite(-1, picture, format, Optional.empty()));
@@ -63,7 +64,7 @@ public final class LegacyBucketModel implements legacybridge.v1122.net.minecraft
     }
 
     /** The still texture wherever the mask is opaque, on those faces (north and south: how deep each lies): one quad per run of pixels in a row. */
-    public static List<BakedQuad> shaped(TextureAtlasSprite mask, TextureAtlasSprite still, int argb, legacybridge.v1122.net.minecraft.client.renderer.vertex.VertexFormat format, float northZ, float southZ, EnumFacing... faces) {
+    public static List<BakedQuad> shaped(TextureAtlasSprite mask, TextureAtlasSprite still, int argb, VertexFormat format, float northZ, float southZ, EnumFacing... faces) {
         var out = new ArrayList<BakedQuad>();
         boolean[] px = legacybridge.facade.backend.Backend.Holder.get().spriteOpaque(mask.func_94215_i());
         int w = mask.func_94211_a(), h = mask.func_94216_b();

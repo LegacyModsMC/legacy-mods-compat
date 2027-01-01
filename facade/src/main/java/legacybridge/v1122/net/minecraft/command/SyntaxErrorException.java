@@ -1,9 +1,6 @@
-// GENERATED STUB by tools/stubgen from the 1.12.2 API surface used by the target mods.
-// Edit freely: stubgen never overwrites an existing file. Unimplemented members call Stub.hit(...).
 package legacybridge.v1122.net.minecraft.command;
 
-@SuppressWarnings({"all", "unchecked", "rawtypes"})
-public class SyntaxErrorException extends legacybridge.v1122.net.minecraft.command.CommandException {
-    public SyntaxErrorException(java.lang.String key, java.lang.Object[] args) { super(key, args); }
+public class SyntaxErrorException extends CommandException {
+    public SyntaxErrorException(String key, Object[] args) { super(key, args); }
     public SyntaxErrorException() { this("commands.generic.syntax", null); }
 }

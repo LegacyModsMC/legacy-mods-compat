@@ -13,6 +13,10 @@ import legacybridge.v1122.net.minecraft.item.ItemStack;
 import legacybridge.v1122.net.minecraftforge.fluids.FluidStack;
 
 import java.util.*;
+import legacybridge.v1122.mezz.jei.api.gui.IDrawableBuilder;
+import legacybridge.v1122.mezz.jei.api.ingredients.IIngredientBlacklist;
+import legacybridge.v1122.net.minecraft.inventory.Container;
+import legacybridge.v1122.net.minecraft.util.ResourceLocation;
 
 /**
  * JEI 4.x (1.12.2) as the legacy plugins saw it, recorded for the backend to hand to modern JEI: every
@@ -123,7 +127,7 @@ public final class LegacyJei implements legacybridge.v1122.mezz.jei.api.recipe.I
 
     /** Ingredients the plugins hide from JEI's list (UniDict's duplicate metals); the backend removes them from modern JEI. */
     public final List<Object> hidden = new ArrayList<>();
-    private final legacybridge.v1122.mezz.jei.api.ingredients.IIngredientBlacklist ingredientBlacklist = new legacybridge.v1122.mezz.jei.api.ingredients.IIngredientBlacklist() {
+    private final IIngredientBlacklist ingredientBlacklist = new IIngredientBlacklist() {
         @Override public <V> void addIngredientToBlacklist(V ingredient) { if (!isIngredientBlacklisted(ingredient)) hidden.add(ingredient); }
         @Override public <V> void removeIngredientFromBlacklist(V ingredient) { hidden.removeIf(h -> same(h, ingredient)); }
         @Override public <V> boolean isIngredientBlacklisted(V ingredient) { return hidden.stream().anyMatch(h -> same(h, ingredient)); }
@@ -134,7 +138,7 @@ public final class LegacyJei implements legacybridge.v1122.mezz.jei.api.recipe.I
         @Override public void removeItemFromBlacklist(ItemStack stack) { ingredientBlacklist.removeIngredientFromBlacklist(stack); }
         @Override public boolean isItemBlacklisted(ItemStack stack) { return ingredientBlacklist.isIngredientBlacklisted(stack); }
     };
-    @Override public legacybridge.v1122.mezz.jei.api.ingredients.IIngredientBlacklist getIngredientBlacklist() { return ingredientBlacklist; }
+    @Override public IIngredientBlacklist getIngredientBlacklist() { return ingredientBlacklist; }
     @Override public IItemBlacklist getItemBlacklist() { return itemBlacklist; }
 
     // ---- helpers. shortcut: recipe transfer (JEI's "+" button) is run by the backend (LegacyJeiTransfer).
@@ -146,21 +150,21 @@ public final class LegacyJei implements legacybridge.v1122.mezz.jei.api.recipe.I
     /** Recipe transfer handlers, by category uid ("minecraft.crafting" or a legacy category); the backend registers them with modern JEI. */
     public final Map<String, List<IRecipeTransferHandler<?>>> transferHandlers = new LinkedHashMap<>();
     @Override public void addRecipeTransferHandler(IRecipeTransferHandler<?> handler, String uid) { if (handler != null && uid != null) transferHandlers.computeIfAbsent(uid, k -> new ArrayList<>()).add(handler); }
-    @Override public <C extends legacybridge.v1122.net.minecraft.inventory.Container> void addRecipeTransferHandler(IRecipeTransferInfo<C> info) {
+    @Override public <C extends Container> void addRecipeTransferHandler(IRecipeTransferInfo<C> info) {
         addRecipeTransferHandler(new legacybridge.v1122.mezz.jei.transfer.BasicRecipeTransferHandler<>(stackHelper, this, info), info.getRecipeCategoryUid());
     }
     /** JEI 4's slot-range form (ProjectE's philosopher's stone, BuildCraft's assembly table): the recipe goes into slots [rs, rs+rc) from [is, is+ic). */
     @SuppressWarnings("unchecked")
-    @Override public void addRecipeTransferHandler(Class<? extends legacybridge.v1122.net.minecraft.inventory.Container> c, String uid, int rs, int rc, int is, int ic) {
-        addRecipeTransferHandler(new IRecipeTransferInfo<legacybridge.v1122.net.minecraft.inventory.Container>() {
-            @Override public Class<legacybridge.v1122.net.minecraft.inventory.Container> getContainerClass() { return (Class<legacybridge.v1122.net.minecraft.inventory.Container>) c; }
+    @Override public void addRecipeTransferHandler(Class<? extends Container> c, String uid, int rs, int rc, int is, int ic) {
+        addRecipeTransferHandler(new IRecipeTransferInfo<Container>() {
+            @Override public Class<Container> getContainerClass() { return (Class<Container>) c; }
             @Override public String getRecipeCategoryUid() { return uid; }
-            @Override public boolean canHandle(legacybridge.v1122.net.minecraft.inventory.Container container) { return true; }
-            @Override public List<legacybridge.v1122.net.minecraft.inventory.Slot> getRecipeSlots(legacybridge.v1122.net.minecraft.inventory.Container container) { return slots(container, rs, rc); }
-            @Override public List<legacybridge.v1122.net.minecraft.inventory.Slot> getInventorySlots(legacybridge.v1122.net.minecraft.inventory.Container container) { return slots(container, is, ic); }
+            @Override public boolean canHandle(Container container) { return true; }
+            @Override public List<legacybridge.v1122.net.minecraft.inventory.Slot> getRecipeSlots(Container container) { return slots(container, rs, rc); }
+            @Override public List<legacybridge.v1122.net.minecraft.inventory.Slot> getInventorySlots(Container container) { return slots(container, is, ic); }
         });
     }
-    private static List<legacybridge.v1122.net.minecraft.inventory.Slot> slots(legacybridge.v1122.net.minecraft.inventory.Container c, int start, int count) {
+    private static List<legacybridge.v1122.net.minecraft.inventory.Slot> slots(Container c, int start, int count) {
         List<legacybridge.v1122.net.minecraft.inventory.Slot> out = new ArrayList<>(count);
         for (int i = start; i < start + count; i++) out.add(c.func_75139_a(i));
         return out;
@@ -173,19 +177,19 @@ public final class LegacyJei implements legacybridge.v1122.mezz.jei.api.recipe.I
     @Override public IRecipeTransferError createUserErrorForSlots(String message, Collection<Integer> slots) { return () -> IRecipeTransferError.Type.USER; }
 
     // ---- IGuiHelper: texture regions (JEI 4's DrawableResource) and their animation
-    @Override public IDrawableStatic createDrawable(legacybridge.v1122.net.minecraft.util.ResourceLocation rl, int u, int v, int w, int h) {
+    @Override public IDrawableStatic createDrawable(ResourceLocation rl, int u, int v, int w, int h) {
         return createDrawable(rl, u, v, w, h, 0, 0, 0, 0);
     }
-    @Override public IDrawableStatic createDrawable(legacybridge.v1122.net.minecraft.util.ResourceLocation rl, int u, int v, int w, int h, int texW, int texH) {
+    @Override public IDrawableStatic createDrawable(ResourceLocation rl, int u, int v, int w, int h, int texW, int texH) {
         return new Texture(texture(rl), u, v, w, h, texW, texH, 0, 0, 0, 0);
     }
-    @Override public IDrawableStatic createDrawable(legacybridge.v1122.net.minecraft.util.ResourceLocation rl, int u, int v, int w, int h, int top, int bottom, int left, int right) {
+    @Override public IDrawableStatic createDrawable(ResourceLocation rl, int u, int v, int w, int h, int top, int bottom, int left, int right) {
         return new Texture(texture(rl), u, v, w, h, 256, 256, top, bottom, left, right);
     }
-    @Override public legacybridge.v1122.mezz.jei.api.gui.IDrawableBuilder drawableBuilder(legacybridge.v1122.net.minecraft.util.ResourceLocation rl, int u, int v, int w, int h) {
-        return new legacybridge.v1122.mezz.jei.api.gui.IDrawableBuilder() {
+    @Override public IDrawableBuilder drawableBuilder(ResourceLocation rl, int u, int v, int w, int h) {
+        return new IDrawableBuilder() {
             int tw = 256, th = 256;
-            @Override public legacybridge.v1122.mezz.jei.api.gui.IDrawableBuilder setTextureSize(int textureWidth, int textureHeight) { tw = textureWidth; th = textureHeight; return this; }
+            @Override public IDrawableBuilder setTextureSize(int textureWidth, int textureHeight) { tw = textureWidth; th = textureHeight; return this; }
             @Override public IDrawableStatic build() { return createDrawable(rl, u, v, w, h, tw, th); }
         };
     }
@@ -208,7 +212,7 @@ public final class LegacyJei implements legacybridge.v1122.mezz.jei.api.recipe.I
         };
     }
 
-    private static String texture(legacybridge.v1122.net.minecraft.util.ResourceLocation rl) {
+    private static String texture(ResourceLocation rl) {
         return rl.func_110624_b() + ":" + rl.func_110623_a().toLowerCase(Locale.ROOT);
     }
 

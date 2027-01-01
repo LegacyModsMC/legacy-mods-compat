@@ -1,7 +1,6 @@
 // Hand-written to 1.12.2: the stars of a critical hit (Tinkers' hearts of damage fly the same way).
 package legacybridge.v1122.net.minecraft.client.particle;
 
-@SuppressWarnings({"all", "unchecked", "rawtypes"})
 public class ParticleCrit extends Particle {
     float field_174839_a; // oSize
     protected ParticleCrit() {}

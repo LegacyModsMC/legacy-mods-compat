@@ -10,6 +10,11 @@ import net.minecraft.world.phys.Vec3;
 
 import java.util.LinkedHashMap;
 import java.util.Map;
+import legacybridge.v1122.net.minecraft.item.ItemBlock;
+import legacybridge.v1122.net.minecraft.item.ItemStack;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.world.level.block.Blocks;
+import net.neoforged.neoforge.common.util.FakePlayerFactory;
 
 /**
  * Smoke test of a basic IC2 setup: generator (coal) - copper cable - BatBox - cable - cable - macerator
@@ -33,13 +38,13 @@ final class LegacySmokeNetwork {
             int y = o.getY();
             origin = o;
             for (int x = o.getX(); x <= o.getX() + 7; x++) for (int z = o.getZ() - 1; z <= o.getZ() + 2; z++) { // the smoke world is kept between runs: start from stone and air
-                level.setBlock(new BlockPos(x, y - 1, z), net.minecraft.world.level.block.Blocks.STONE.defaultBlockState(), 3);
-                level.setBlock(new BlockPos(x, y, z), net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(), 3);
+                level.setBlock(new BlockPos(x, y - 1, z), Blocks.STONE.defaultBlockState(), 3);
+                level.setBlock(new BlockPos(x, y, z), Blocks.AIR.defaultBlockState(), 3);
             }
             var te = (LegacyBridgeBlockItem) item("ic2", "te");
-            var ib = (legacybridge.v1122.net.minecraft.item.ItemBlock) te.legacy();
+            var ib = (ItemBlock) te.legacy();
             // machines are placed by a player (as in play: IC2 sets their facing from the placer); these face south, the showcase camera
-            var placer = net.neoforged.neoforge.common.util.FakePlayerFactory.getMinecraft(level);
+            var placer = FakePlayerFactory.getMinecraft(level);
             placer.snapTo(o.getX() + 0.5, y, o.getZ() + 3.5, 180F, 0F);
             TE.put("generator", machine(o, te, ib, "generator", placer));
             cable(o.east());
@@ -55,15 +60,15 @@ final class LegacySmokeNetwork {
             TE.put("electric_furnace", machine(o.east(4).south(), te, ib, "electric_furnace", placer));
             for (var e : TE.entrySet()) RESULT.put(e.getKey(), String.valueOf(e.getValue()));
             // a redstone block on the BatBox: IC2 hears of it through neighborChanged and reads the power from the legacy world
-            level.setBlock(o.east(2).above(), net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(), 3);
-            level.setBlock(o.east(2).above(), net.minecraft.world.level.block.Blocks.REDSTONE_BLOCK.defaultBlockState(), 3);
+            level.setBlock(o.east(2).above(), Blocks.AIR.defaultBlockState(), 3);
+            level.setBlock(o.east(2).above(), Blocks.REDSTONE_BLOCK.defaultBlockState(), 3);
             var cbe = level.getBlockEntity(o.east());
             RESULT.put("cables", level.getBlockState(o.east()) + " be=" + cbe + " legacy=" + (cbe instanceof LegacyBridgeBlockEntity be ? be.legacy() : null)
                     + " world=" + LegacyWorlds.get(level).func_175625_s(new legacybridge.v1122.net.minecraft.util.math.BlockPos(o.east().getX(), o.east().getY(), o.east().getZ())));
-            put(TE.get("generator"), "fuelSlot", new legacybridge.v1122.net.minecraft.item.ItemStack(legacybridge.v1122.net.minecraft.init.Items.field_151044_h, 16));
+            put(TE.get("generator"), "fuelSlot", new ItemStack(legacybridge.v1122.net.minecraft.init.Items.field_151044_h, 16));
             var resource = (legacybridge.v1122.net.minecraft.item.Item) legacybridge.v1122.net.minecraftforge.fml.common.registry.ForgeRegistries.ITEMS.getValue(new legacybridge.v1122.net.minecraft.util.ResourceLocation("ic2:resource"));
-            put(TE.get("macerator"), "inputSlot", new legacybridge.v1122.net.minecraft.item.ItemStack(resource, 4, 1));
-            put(TE.get("electric_furnace"), "inputSlot", new legacybridge.v1122.net.minecraft.item.ItemStack(legacybridge.v1122.net.minecraft.init.Blocks.field_150366_p, 4)); // iron ore
+            put(TE.get("macerator"), "inputSlot", new ItemStack(resource, 4, 1));
+            put(TE.get("electric_furnace"), "inputSlot", new ItemStack(legacybridge.v1122.net.minecraft.init.Blocks.field_150366_p, 4)); // iron ore
         } catch (Throwable t) {
             RESULT.put("error", String.valueOf(t));
             LegacyBridgeMod.LOG.error("SMOKE network: setup failed", t);
@@ -83,13 +88,13 @@ final class LegacySmokeNetwork {
                     if (s != null) RESULT.put(m + "." + slot, String.valueOf(s.getClass().getMethod("get").invoke(s)));
                 }
             }
-            for (var e : java.util.Map.of("cableDrops", origin.east(), "maceratorDrops", origin.east(5)).entrySet()) {
+            for (var e : Map.of("cableDrops", origin.east(), "maceratorDrops", origin.east(5)).entrySet()) {
                 var drops = net.minecraft.world.level.block.Block.getDrops(level.getBlockState(e.getValue()), level, e.getValue(), level.getBlockEntity(e.getValue()));
-                RESULT.put(e.getKey(), drops.stream().map(d -> d.getCount() + "x" + net.minecraft.core.registries.BuiltInRegistries.ITEM.getKey(d.getItem()) + "@" + LegacyContent.metaOf(d)).toList().toString());
+                RESULT.put(e.getKey(), drops.stream().map(d -> d.getCount() + "x" + BuiltInRegistries.ITEM.getKey(d.getItem()) + "@" + LegacyContent.metaOf(d)).toList().toString());
             }
             wrench();
-            boolean crushed = !((legacybridge.v1122.net.minecraft.item.ItemStack) get(TE.get("macerator"), "outputSlot")).func_190926_b();
-            boolean smelted = !((legacybridge.v1122.net.minecraft.item.ItemStack) get(TE.get("electric_furnace"), "outputSlot")).func_190926_b();
+            boolean crushed = !((ItemStack) get(TE.get("macerator"), "outputSlot")).func_190926_b();
+            boolean smelted = !((ItemStack) get(TE.get("electric_furnace"), "outputSlot")).func_190926_b();
             Object rs = field(TE.get("batbox"), "redstone");
             int power = (Integer) rs.getClass().getMethod("getRedstoneInput").invoke(rs);
             RESULT.put("batboxRedstoneInput", String.valueOf(power));
@@ -102,7 +107,7 @@ final class LegacySmokeNetwork {
 
     /** IC2's wrench: right-click turns the BatBox to the clicked side; sneak-right-click picks up the electric furnace. */
     private static void wrench() throws ReflectiveOperationException {
-        var fake = net.neoforged.neoforge.common.util.FakePlayerFactory.getMinecraft(level);
+        var fake = FakePlayerFactory.getMinecraft(level);
         var wrench = new net.minecraft.world.item.ItemStack(item("ic2", "wrench"));
         BlockPos batbox = origin.east(2), furnace = origin.east(4).south();
         fake.setPos(batbox.getX() + 0.5, batbox.getY() + 1, batbox.getZ() + 0.5);
@@ -111,7 +116,7 @@ final class LegacySmokeNetwork {
         fake.setShiftKeyDown(true);
         String r = use(fake, wrench, furnace, Direction.UP);
         var drops = level.getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class, new net.minecraft.world.phys.AABB(furnace).inflate(2)).stream()
-                .map(e -> e.getItem().getCount() + "x" + net.minecraft.core.registries.BuiltInRegistries.ITEM.getKey(e.getItem().getItem()) + "@" + LegacyContent.metaOf(e.getItem())).toList();
+                .map(e -> e.getItem().getCount() + "x" + BuiltInRegistries.ITEM.getKey(e.getItem().getItem()) + "@" + LegacyContent.metaOf(e.getItem())).toList();
         RESULT.put("wrenchPickUp", r + ", block now " + level.getBlockState(furnace).getBlock() + ", drops " + drops);
         fake.setShiftKeyDown(false);
     }
@@ -125,20 +130,20 @@ final class LegacySmokeNetwork {
     }
 
     private static net.minecraft.world.item.Item item(String ns, String path) {
-        return net.minecraft.core.registries.BuiltInRegistries.ITEM.getValue(net.minecraft.resources.Identifier.fromNamespaceAndPath(ns, path));
+        return BuiltInRegistries.ITEM.getValue(net.minecraft.resources.Identifier.fromNamespaceAndPath(ns, path));
     }
 
-    private static Object machine(BlockPos pos, LegacyBridgeBlockItem item, legacybridge.v1122.net.minecraft.item.ItemBlock legacy, String name) {
+    private static Object machine(BlockPos pos, LegacyBridgeBlockItem item, ItemBlock legacy, String name) {
         return machine(pos, item, legacy, name, null);
     }
 
-    private static Object machine(BlockPos pos, LegacyBridgeBlockItem item, legacybridge.v1122.net.minecraft.item.ItemBlock legacy, String name, net.minecraft.world.entity.player.Player placer) {
+    private static Object machine(BlockPos pos, LegacyBridgeBlockItem item, ItemBlock legacy, String name, net.minecraft.world.entity.player.Player placer) {
         int meta = -1;
         for (var v : LegacyContent.variants(legacy, "ic2", "te")) if (("ic2.te." + name).equals(v.key())) meta = v.meta();
         if (meta < 0) throw new IllegalStateException("no IC2 te variant " + name);
         var block = (LegacyBridgeBlock) item.getBlock();
         level.setBlock(pos, block.defaultBlockState().setValue(block.meta(), meta), 3);
-        LegacyMachines.placeLegacy(level, pos, Direction.UP, legacy, new legacybridge.v1122.net.minecraft.item.ItemStack(legacy, 1, meta), placer);
+        LegacyMachines.placeLegacy(level, pos, Direction.UP, legacy, new ItemStack(legacy, 1, meta), placer);
         return LegacyWorlds.get(level).func_175625_s(new legacybridge.v1122.net.minecraft.util.math.BlockPos(pos.getX(), pos.getY(), pos.getZ()));
     }
 
@@ -148,11 +153,11 @@ final class LegacySmokeNetwork {
     static void modelRow(BlockPos o) {
         modelRowAt = o;
         for (int x = -1; x <= 8; x++) for (int z = -2; z <= 4; z++) { // a clear stone floor
-            level.setBlock(o.offset(x, -1, z), net.minecraft.world.level.block.Blocks.STONE.defaultBlockState(), 3);
-            for (int y = 0; y < 5; y++) level.setBlock(o.offset(x, y, z), net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(), 3);
+            level.setBlock(o.offset(x, -1, z), Blocks.STONE.defaultBlockState(), 3);
+            for (int y = 0; y < 5; y++) level.setBlock(o.offset(x, y, z), Blocks.AIR.defaultBlockState(), 3);
         }
-        level.setBlock(o.below(), net.minecraft.world.level.block.Blocks.FARMLAND.defaultBlockState(), 3);
-        level.setBlock(o.east().below(), net.minecraft.world.level.block.Blocks.FARMLAND.defaultBlockState(), 3);
+        level.setBlock(o.below(), Blocks.FARMLAND.defaultBlockState(), 3);
+        level.setBlock(o.east().below(), Blocks.FARMLAND.defaultBlockState(), 3);
         cable(o, new net.minecraft.world.item.ItemStack(item("ic2", "crop_stick")));
         cable(o.east(), new net.minecraft.world.item.ItemStack(item("ic2", "crop_stick"), 2));
         RESULT.put("cropBelow", String.valueOf(level.getBlockState(o.below()).getBlock()) + " " + level.getBlockState(o));
@@ -174,8 +179,8 @@ final class LegacySmokeNetwork {
     static void renderers(BlockPos o) {
         renderersAt = o;
         var te = (LegacyBridgeBlockItem) item("ic2", "te");
-        var ib = (legacybridge.v1122.net.minecraft.item.ItemBlock) te.legacy();
-        var placer = net.neoforged.neoforge.common.util.FakePlayerFactory.getMinecraft(level);
+        var ib = (ItemBlock) te.legacy();
+        var placer = FakePlayerFactory.getMinecraft(level);
         placer.snapTo(o.getX() + 0.5, o.getY(), o.getZ() + 6.5, 180F, 0F); // facing north, as the camera
         machine(o.east(1), te, ib, "personal_chest", placer);
         Object wind = machine(o.east(5), te, ib, "wind_kinetic_generator", placer);
@@ -195,7 +200,7 @@ final class LegacySmokeNetwork {
 
     /** Placed by clicking the face of the block on the other side (pos.relative(face.getOpposite())). */
     private static void place(BlockPos pos, net.minecraft.world.item.ItemStack stack, Direction face) {
-        var fake = net.neoforged.neoforge.common.util.FakePlayerFactory.getMinecraft(level);
+        var fake = FakePlayerFactory.getMinecraft(level);
         var against = pos.relative(face.getOpposite());
         fake.setItemInHand(InteractionHand.MAIN_HAND, stack.copy());
         var hit = new BlockHitResult(Vec3.atCenterOf(against).relative(face, 0.5), face, against, false);
@@ -203,7 +208,7 @@ final class LegacySmokeNetwork {
     }
 
     private static void cable(BlockPos pos, net.minecraft.world.item.ItemStack stack) {
-        var fake = net.neoforged.neoforge.common.util.FakePlayerFactory.getMinecraft(level);
+        var fake = FakePlayerFactory.getMinecraft(level);
         fake.setPos(pos.getX() + 0.5, pos.getY() + 1, pos.getZ() + 0.5);
         fake.setItemInHand(InteractionHand.MAIN_HAND, stack);
         var hit = new BlockHitResult(new Vec3(pos.getX() + 0.5, pos.getY(), pos.getZ() + 0.5), Direction.UP, pos.below(), false);
@@ -211,9 +216,9 @@ final class LegacySmokeNetwork {
         RESULT.put("cableAt" + pos.toShortString().replace(", ", ","), r + " " + level.getBlockState(pos).getBlock());
     }
 
-    private static void put(Object te, String slot, legacybridge.v1122.net.minecraft.item.ItemStack stack) throws ReflectiveOperationException {
+    private static void put(Object te, String slot, ItemStack stack) throws ReflectiveOperationException {
         Object s = field(te, slot);
-        s.getClass().getMethod("put", legacybridge.v1122.net.minecraft.item.ItemStack.class).invoke(s, stack);
+        s.getClass().getMethod("put", ItemStack.class).invoke(s, stack);
     }
 
     private static Object get(Object te, String slot) throws ReflectiveOperationException {

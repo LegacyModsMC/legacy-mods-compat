@@ -22,6 +22,10 @@ import java.util.Map;
 
 import static legacybridge.backend.LegacySmokeTools.call;
 import static legacybridge.backend.LegacySmokeTools.field;
+import java.util.Set;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.input.KeyEvent;
+import net.minecraft.world.level.LightLayer;
 
 /**
  * Multiplayer, the ChickenBones set as a player uses it: Translocators (placed on chests and tanks, the filter window, the
@@ -62,6 +66,17 @@ final class LegacyMpBones {
         try { return o == null ? "?" : String.valueOf(field(o, name)); }
         catch (ReflectiveOperationException e) { return "?"; }
     }
+    /** The jammer zaps who stands near it after a random wait (about one run in four in this test), and a jammed player's remote does nothing: 1.12.2's rule, not what the remote's checks are about. */
+    private static void unjam(ServerPlayer sp, Map<String, Object> out) throws ReflectiveOperationException {
+        var type = Class.forName("codechicken.wirelessredstone.manager.RedstoneEther", true, ((LegacyBridgeItem) item("wrcbe:remote")).legacy().getClass().getClassLoader());
+        var ether = type.getMethod("server").invoke(null);
+        var jammed = type.getDeclaredField("jammedentities");
+        jammed.setAccessible(true);
+        var player = LegacyMenus.player(sp);
+        out.put("bones jammed before the remote", String.valueOf(((Map<?, ?>) jammed.get(ether)).remove(player))); // above 0: it was
+        ether.getClass().getMethod("jamEntity", legacybridge.v1122.net.minecraft.entity.EntityLivingBase.class, boolean.class).invoke(ether, player, false); // tells the client too
+    }
+
     private static int parts(Level l, BlockPos at) {
         try { var te = tile(l, at); return te == null ? 0 : (int) call(call(te, "partList"), "size"); }
         catch (ReflectiveOperationException e) { return -1; }
@@ -111,10 +126,10 @@ final class LegacyMpBones {
     // ---- server ----
     private static int radiusChunks, squareChunks;
     /** Chunks other parts' machines were holding already (BuildCraft's quarry): not the loaders' doing. */
-    private static final java.util.Set<String> others = new java.util.HashSet<>();
+    private static final Set<String> others = new java.util.HashSet<>();
 
     /** The chunks around the loaders that today's game holds a mod's ticket for: what really keeps them running. */
-    private static java.util.Set<String> forced(ServerLevel l) {
+    private static Set<String> forced(ServerLevel l) {
         var out = new java.util.TreeSet<String>();
         try {
             var type = field(NeoForgeWorldAccess.class, "LEGACY_FORCED");
@@ -212,6 +227,7 @@ final class LegacyMpBones {
             others.addAll(forced(l));
             give(sp, meta("chickenchunks:chunk_loader", 0, 1), meta("chickenchunks:chunk_loader", 1, 1), new ItemStack(Items.NETHERITE_PICKAXE));
             stand(sp, LOADER, 0, 2, 30F);
+            sp.addEffect(new net.minecraft.world.effect.MobEffectInstance(net.minecraft.world.effect.MobEffects.HASTE, 400, 4)); // the loader takes 67 ticks to mine without it, of the client's 90: too few to spare when it skips some
         }
         s = t - CHUNKS;
         if (s == 60) {
@@ -228,7 +244,7 @@ final class LegacyMpBones {
         if (s == 210) stand(sp, SPOT, 0, 2, 30F);
         if (s == 260) check(out, "spotPlaced", l.getBlockState(SPOT).is(block("chickenchunks:chunk_loader")), "block " + l.getBlockState(SPOT));
         if (s == 270) stand(sp, LOADER, 0, 2, 30F);
-        if (t > CHUNKS + 285 && released(l, LOADER, t, CHUNKS + 520)) check(out, "loaderReleases", l.getBlockState(LOADER).isAir() && forced(l).equals(java.util.Set.of((SPOT.getX() >> 4) + "," + (SPOT.getZ() >> 4))),
+        if (t > CHUNKS + 285 && released(l, LOADER, t, CHUNKS + 520)) check(out, "loaderReleases", l.getBlockState(LOADER).isAir() && forced(l).equals(Set.of((SPOT.getX() >> 4) + "," + (SPOT.getZ() >> 4))),
                 "loader " + l.getBlockState(LOADER) + ", still forced " + forced(l) + " (the spot loader's alone is " + (SPOT.getX() >> 4) + "," + (SPOT.getZ() >> 4) + ")");
 
         if (t == WIRELESS) {
@@ -261,6 +277,7 @@ final class LegacyMpBones {
             give(sp, new ItemStack(item("wrcbe:remote")), new ItemStack(item("wrcbe:sniffer")), new ItemStack(item("wrcbe:triangulator")));
             stand(sp, RECV, 0, 3, -20F);
         }
+        if (t == HANDS + 5) unjam(sp, out); // out of the jammer's reach now
         s = t - HANDS;
         if (s == 75) check(out, "remoteFrequency", legacyMeta(sp.getInventory().getItem(0)) == 11, "remote's frequency " + legacyMeta(sp.getInventory().getItem(0)));
         if (s == 110) check(out, "remoteLights", lamps(l).equals("true false"), "lamps " + lamps(l));
@@ -284,7 +301,7 @@ final class LegacyMpBones {
             cover.func_77982_d(tag);
             LegacySmokeWireless.use(l, LegacyStacks.toModern(cover), GLOW.below(), Direction.UP);
         }
-        if (s == 395) check(out, "glowingPart", parts(l, GLOW) == 1 && l.getBrightness(net.minecraft.world.level.LightLayer.BLOCK, GLOW) > 0, parts(l, GLOW) + " parts, light " + l.getBrightness(net.minecraft.world.level.LightLayer.BLOCK, GLOW));
+        if (s == 395) check(out, "glowingPart", parts(l, GLOW) == 1 && l.getBrightness(LightLayer.BLOCK, GLOW) > 0, parts(l, GLOW) + " parts, light " + l.getBrightness(LightLayer.BLOCK, GLOW));
         if (s == 130) check(out, "sawCuts", sp.getInventory().getItem(0).is(item("microblockcbe:microblock")) && legacyMeta(sp.getInventory().getItem(0)) == 2 && sp.getInventory().getItem(0).getCount() == 2,
                 "in hand " + sp.getInventory().getItem(0).getCount() + " " + name(sp.getInventory().getItem(0)) + " " + legacyMeta(sp.getInventory().getItem(0)));
         if (s == 135) { sp.closeContainer(); stand(sp, PARTS, 0, 2, 30F); }
@@ -332,7 +349,7 @@ final class LegacyMpBones {
             } catch (ReflectiveOperationException e) { return -2; }
         }
 
-        static void client(net.minecraft.client.Minecraft mc, int t, Map<String, Object> out) throws Throwable {
+        static void client(Minecraft mc, int t, Map<String, Object> out) throws Throwable {
             var p = mc.player;
             if (p == null || mc.level == null || t < ITEMS) return;
             if (t == ITEMS || t == FLUID || t == CRAFT || t == CHUNKS || t == WIRELESS || t == HANDS || t == MICRO || t == AGAIN) p.getInventory().setSelectedSlot(0);
@@ -346,7 +363,7 @@ final class LegacyMpBones {
             else again(mc, t - AGAIN, out);
         }
 
-        private static void items(net.minecraft.client.Minecraft mc, int s, Map<String, Object> out) {
+        private static void items(Minecraft mc, int s, Map<String, Object> out) {
             var p = mc.player;
             var onWest = new Vec3(MOVE.getX(), MOVE.getY() + 0.5, MOVE.getZ() + 0.5); // the chests' faces toward the gap between them
             var onEast = onWest.add(1, 0, 0);
@@ -388,7 +405,7 @@ final class LegacyMpBones {
             }
         }
 
-        private static void fluid(net.minecraft.client.Minecraft mc, int s, Map<String, Object> out) {
+        private static void fluid(Minecraft mc, int s, Map<String, Object> out) {
             if (s == 15) sneak(mc, true);
             if (s == 25) click(mc, POUR.west(), Direction.EAST, new Vec3(POUR.getX(), POUR.getY() + 0.5, POUR.getZ() + 0.5));
             if (s == 33) click(mc, POUR.east(), Direction.WEST, new Vec3(POUR.getX() + 1, POUR.getY() + 0.5, POUR.getZ() + 0.5));
@@ -400,7 +417,7 @@ final class LegacyMpBones {
                     parts(mc.level, POUR) + " parts, west " + seen(mc.level, POUR.west()) + " mB, east " + seen(mc.level, POUR.east()) + " mB");
         }
 
-        private static void craft(net.minecraft.client.Minecraft mc, int s, Map<String, Object> out) {
+        private static void craft(Minecraft mc, int s, Map<String, Object> out) {
             var p = mc.player;
             var floor = new Vec3(GRID.getX() + 0.5, GRID.getY(), GRID.getZ() + 0.5);
             var middle = floor.add(0, 0.008, 0);
@@ -427,7 +444,7 @@ final class LegacyMpBones {
             if (s == 130) check(out, "gridCrafts", p.getInventory().countItem(Items.OAK_PLANKS) == 4, p.getInventory().countItem(Items.OAK_PLANKS) + " planks, grid " + mc.level.getBlockState(GRID));
         }
 
-        private static void chunks(net.minecraft.client.Minecraft mc, int s, Map<String, Object> out) {
+        private static void chunks(Minecraft mc, int s, Map<String, Object> out) {
             var p = mc.player;
             var top = new Vec3(LOADER.getX() + 0.5, LOADER.getY() + 0.1, LOADER.getZ() + 0.6);
             if (s == 20) click(mc, LOADER.below(), Direction.UP, Vec3.atCenterOf(LOADER.below()).add(0, 0.5, 0));
@@ -464,9 +481,9 @@ final class LegacyMpBones {
 
         /** The top of a wireless part's base, clear of its dish. */
         private static Vec3 base(BlockPos at) { return new Vec3(at.getX() + 0.5, at.getY() + 0.11, at.getZ() + 0.8); }
-        private static void pull(net.minecraft.client.Minecraft mc) { var at = beside(mc.level, SEND); click(mc, at, Direction.UP, new Vec3(at.getX() + 0.5, at.getY() + 0.12, at.getZ() + 0.5)); }
+        private static void pull(Minecraft mc) { var at = beside(mc.level, SEND); click(mc, at, Direction.UP, new Vec3(at.getX() + 0.5, at.getY() + 0.12, at.getZ() + 0.5)); }
 
-        private static void wireless(net.minecraft.client.Minecraft mc, int s, Map<String, Object> out) throws Throwable {
+        private static void wireless(Minecraft mc, int s, Map<String, Object> out) throws Throwable {
             var p = mc.player;
             if (s == 20) place(mc, SEND);
             if (s == 65) p.getInventory().setSelectedSlot(1);
@@ -503,7 +520,7 @@ final class LegacyMpBones {
             if (s == 435) { check(out, "jammerPlaced", parts(mc.level, JAMMER) == 1, "parts " + parts(mc.level, JAMMER)); shot(mc, "wireless-jammer"); }
         }
 
-        private static void hands(net.minecraft.client.Minecraft mc, int s, Map<String, Object> out) throws Throwable {
+        private static void hands(Minecraft mc, int s, Map<String, Object> out) throws Throwable {
             var p = mc.player;
             // sneaking, the remote opens its frequency window
             if (s == 20) sneak(mc, true);
@@ -533,14 +550,19 @@ final class LegacyMpBones {
             if (s == 230) {
                 check(out, "triangulatorWindow", window(mc).contains("GuiRedstoneWireless"), "window " + window(mc));
                 shot(mc, "wireless-triangulator-window");
+                var icon = legacybridge.v1122.net.minecraft.client.Minecraft.func_71410_x().func_147117_R().func_110572_b("wrcbe:triang_0");
+                check(out, "triangulatorIcon", LegacyClientAssets.paintsItself("wrcbe:triang_0") && java.util.Arrays.stream(icon.func_147965_a(0)[0]).anyMatch(c -> c != 0), "it never painted itself");
             }
             if (s == 232) mc.gui.setScreen(null);
             if (s == 238) p.getInventory().setSelectedSlot(0); // where the server puts the map
             if (s == 300) p.setXRot(55F); // looking down: the held map comes up
-            if (s == 334) { check(out, "mapLand", painted(mc.level, p.getMainHandItem()) > 300, painted(mc.level, p.getMainHandItem()) + " painted points"); shot(mc, "wireless-map"); }
+            if (s >= 315 && s <= 334 && !"ok".equals(out.get("bones:mapLand"))) { // any tick of it: the server, sometimes some ticks ahead, takes the map at 340
+                check(out, "mapLand", painted(mc.level, p.getMainHandItem()) > 300, painted(mc.level, p.getMainHandItem()) + " painted points");
+                if (s == 334 || "ok".equals(out.get("bones:mapLand"))) shot(mc, "wireless-map");
+            }
         }
 
-        private static void micro(net.minecraft.client.Minecraft mc, int s, Map<String, Object> out) {
+        private static void micro(Minecraft mc, int s, Map<String, Object> out) {
             var p = mc.player;
             if (s == 20) click(mc, BENCH, Direction.SOUTH, new Vec3(BENCH.getX() + 0.5, BENCH.getY() + 0.5, BENCH.getZ() + 1));
             // the saw above the block: two slabs; the saw above a slab: two covers
@@ -572,10 +594,10 @@ final class LegacyMpBones {
                 mc.gameMode.stopDestroyBlock();
             }
             if (s == 340) { check(out, "breakOne", parts(mc.level, PARTS) == 1, parts(mc.level, PARTS) + " parts"); shot(mc, "covers-one-left"); }
-            if (s == 395) check(out, "glowingPart", mc.level.getBrightness(net.minecraft.world.level.LightLayer.BLOCK, GLOW) > 0, "light " + mc.level.getBrightness(net.minecraft.world.level.LightLayer.BLOCK, GLOW) + ", parts " + parts(mc.level, GLOW));
+            if (s == 395) check(out, "glowingPart", mc.level.getBrightness(LightLayer.BLOCK, GLOW) > 0, "light " + mc.level.getBrightness(LightLayer.BLOCK, GLOW) + ", parts " + parts(mc.level, GLOW));
         }
 
-        private static void again(net.minecraft.client.Minecraft mc, int s, Map<String, Object> out) throws Throwable {
+        private static void again(Minecraft mc, int s, Map<String, Object> out) throws Throwable {
             var p = mc.player;
             if (s == 5) {
                 var server = mc.getCurrentServer();
@@ -609,42 +631,42 @@ final class LegacyMpBones {
                     + ", screen " + mc.gui.screen() + ", looking at " + (mc.hitResult instanceof BlockHitResult h ? h.getBlockPos().subtract(SPOT) + " from it" : mc.hitResult) + ", selected " + p.getInventory().getSelectedSlot());
         }
 
-        private static String window(net.minecraft.client.Minecraft mc) {
+        private static String window(Minecraft mc) {
             return mc.gui.screen() instanceof LegacyPlainScreen s ? s.legacyGuiName() : mc.gui.screen() instanceof LegacyScreen l ? String.valueOf(l.legacyGuiName()) : String.valueOf(mc.gui.screen());
         }
-        private static Object gui(net.minecraft.client.Minecraft mc) { return mc.gui.screen() instanceof LegacyPlainScreen s ? s.gui() : null; }
+        private static Object gui(Minecraft mc) { return mc.gui.screen() instanceof LegacyPlainScreen s ? s.gui() : null; }
 
-        private static void key(net.minecraft.client.Minecraft mc, net.minecraft.client.KeyMapping k, boolean down) { net.minecraft.client.KeyMapping.set(k.getKey(), down); }
-        private static void sneak(net.minecraft.client.Minecraft mc, boolean down) { key(mc, mc.options.keyShift, down); }
+        private static void key(Minecraft mc, net.minecraft.client.KeyMapping k, boolean down) { net.minecraft.client.KeyMapping.set(k.getKey(), down); }
+        private static void sneak(Minecraft mc, boolean down) { key(mc, mc.options.keyShift, down); }
         /** A mod's own key, pressed on the keyboard. */
-        private static void press(net.minecraft.client.Minecraft mc, String mapping, boolean down) {
+        private static void press(Minecraft mc, String mapping, boolean down) {
             for (var k : mc.options.keyMappings) if (k.getName().equals(mapping))
-                mc.keyboardHandler.keyPress(mc.getWindow().handle(), down ? 1 : 0, new net.minecraft.client.input.KeyEvent(k.getKey().getValue(), 0, 0));
+                mc.keyboardHandler.keyPress(mc.getWindow().handle(), down ? 1 : 0, new KeyEvent(k.getKey().getValue(), 0, 0));
         }
 
         /** Look at that point and tell the server so at once: the mods trace the ray themselves. */
-        private static void aim(net.minecraft.client.Minecraft mc, Vec3 on) {
+        private static void aim(Minecraft mc, Vec3 on) {
             var p = mc.player;
             p.lookAt(net.minecraft.commands.arguments.EntityAnchorArgument.Anchor.EYES, on);
             mc.getConnection().send(new net.minecraft.network.protocol.game.ServerboundMovePlayerPacket.Rot(p.getYRot(), p.getXRot(), p.onGround(), p.horizontalCollision));
         }
-        private static void click(net.minecraft.client.Minecraft mc, BlockPos at, Direction face, Vec3 on) {
+        private static void click(Minecraft mc, BlockPos at, Direction face, Vec3 on) {
             aim(mc, on);
             mc.gameMode.useItemOn(mc.player, InteractionHand.MAIN_HAND, new BlockHitResult(on, face, at, false));
         }
         /** Put what is in hand on the floor there. */
-        private static void place(net.minecraft.client.Minecraft mc, BlockPos at) { click(mc, at.below(), Direction.UP, Vec3.atCenterOf(at.below()).add(0, 0.5, 0)); }
-        private static void use(net.minecraft.client.Minecraft mc) { mc.gameMode.useItem(mc.player, InteractionHand.MAIN_HAND); }
+        private static void place(Minecraft mc, BlockPos at) { click(mc, at.below(), Direction.UP, Vec3.atCenterOf(at.below()).add(0, 0.5, 0)); }
+        private static void use(Minecraft mc) { mc.gameMode.useItem(mc.player, InteractionHand.MAIN_HAND); }
 
-        private static void dig(net.minecraft.client.Minecraft mc, BlockPos at, Vec3 on) {
+        private static void dig(Minecraft mc, BlockPos at, Vec3 on) {
             if (mc.level.getBlockState(at).isAir()) { release(mc); return; }
             mc.mouseHandler.grabMouse();
             aim(mc, on);
             key(mc, mc.options.keyAttack, true);
         }
-        private static void release(net.minecraft.client.Minecraft mc) { key(mc, mc.options.keyAttack, false); }
+        private static void release(Minecraft mc) { key(mc, mc.options.keyAttack, false); }
 
-        private static void slot(net.minecraft.client.Minecraft mc, int slot, int button, ContainerInput how) {
+        private static void slot(Minecraft mc, int slot, int button, ContainerInput how) {
             mc.gameMode.handleContainerInput(mc.player.containerMenu.containerId, slot, button, how, mc.player);
         }
 
@@ -655,7 +677,7 @@ final class LegacyMpBones {
         }
 
         /** A 1.12.2 button of the open window, by what it says. */
-        private static void button(net.minecraft.client.Minecraft mc, String label) {
+        private static void button(Minecraft mc, String label) {
             if (!(mc.gui.screen() instanceof LegacyPlainScreen screen)) return;
             var said = new java.util.ArrayList<String>();
             for (Object o : (java.util.List<?>) ((legacybridge.v1122.net.minecraft.client.gui.GuiScreen) screen.gui()).field_146292_n) {
@@ -667,7 +689,7 @@ final class LegacyMpBones {
         }
 
         /** CodeChickenLib's window: a widget by its action, clicked where it is drawn. */
-        private static void widget(net.minecraft.client.Minecraft mc, String action) throws ReflectiveOperationException {
+        private static void widget(Minecraft mc, String action) throws ReflectiveOperationException {
             if (!(mc.gui.screen() instanceof LegacyPlainScreen screen)) return;
             var gui = screen.gui();
             for (Object w : (java.util.List<?>) field(gui, "widgets")) {
@@ -683,19 +705,19 @@ final class LegacyMpBones {
         }
 
         /** Click the text box, rub out what is there, type the number and press Enter. */
-        private static void type(net.minecraft.client.Minecraft mc, String box, String digits) throws ReflectiveOperationException {
+        private static void type(Minecraft mc, String box, String digits) throws ReflectiveOperationException {
             if (!(mc.gui.screen() instanceof LegacyPlainScreen screen)) return;
             var gui = screen.gui();
             click(screen, gui, field(gui, box));
-            for (int i = 0; i < 6; i++) screen.keyPressed(new net.minecraft.client.input.KeyEvent(42, 0, 0)); // Backspace
+            for (int i = 0; i < 6; i++) screen.keyPressed(new KeyEvent(42, 0, 0)); // Backspace
             for (char c : digits.toCharArray()) {
-                screen.keyPressed(new net.minecraft.client.input.KeyEvent(c == '0' ? 39 : 29 + c - '0', 0, 0));
+                screen.keyPressed(new KeyEvent(c == '0' ? 39 : 29 + c - '0', 0, 0));
                 screen.charTyped(new net.minecraft.client.input.CharacterEvent(c));
             }
-            screen.keyPressed(new net.minecraft.client.input.KeyEvent(40, 0, 0)); // Enter
+            screen.keyPressed(new KeyEvent(40, 0, 0)); // Enter
         }
 
-        private static void shot(net.minecraft.client.Minecraft mc, String name) {
+        private static void shot(Minecraft mc, String name) {
             mc.gui.hud.getChat().clearMessages(false);
             mc.gui.toastManager().clear();
             net.minecraft.client.Screenshot.grab(mc.gameDirectory, "bones-" + name + ".png", mc.gameRenderer.mainRenderTarget(), 1, m -> {});

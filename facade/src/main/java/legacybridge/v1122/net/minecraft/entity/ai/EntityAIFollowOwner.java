@@ -5,7 +5,6 @@ import legacybridge.v1122.net.minecraft.entity.EntityLivingBase;
 import legacybridge.v1122.net.minecraft.entity.passive.EntityTameable;
 import legacybridge.v1122.net.minecraft.util.math.BlockPos;
 
-@SuppressWarnings({"all", "unchecked", "rawtypes"})
 public class EntityAIFollowOwner extends EntityAIBase {
     private EntityTameable field_75338_d; // tameable
     private EntityLivingBase field_75339_e; // owner

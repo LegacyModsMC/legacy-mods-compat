@@ -3,8 +3,7 @@ package legacybridge.v1122.net.minecraft.block;
 import legacybridge.v1122.net.minecraft.util.EnumFacing;
 
 /** 1.12.2's lever: its orientation enum and FACING property, which mods' rotation code uses. shortcut: the lever block itself is today's. */
-@SuppressWarnings({"all", "unchecked", "rawtypes"})
-public class BlockLever extends legacybridge.v1122.net.minecraft.block.Block {
+public class BlockLever extends Block {
     /** FACING */
     public static legacybridge.v1122.net.minecraft.block.properties.PropertyEnum field_176360_a = legacybridge.v1122.net.minecraft.block.properties.PropertyEnum.func_177709_a("facing", EnumOrientation.class);
     /** POWERED */

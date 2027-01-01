@@ -26,6 +26,12 @@ import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
+import legacybridge.v1122.net.minecraft.entity.player.EntityPlayer;
+import net.minecraft.client.player.RemotePlayer;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.entity.EntitySpawnReason;
+import net.minecraft.world.level.GameType;
+import net.minecraft.world.phys.Vec3;
 
 /**
  * -PshowcaseAether=true (with -PshowcaseBc etc. off): in the Aether dimension, screenshots of its sky by day and night,
@@ -40,7 +46,7 @@ final class LegacyShowcaseAether {
     private static final int Y = 200; // above the Aether's islands
     private static final Set<String> MISSING = new TreeSet<>();
     private static final List<Entity> MOBS = new ArrayList<>();
-    private static final List<net.minecraft.world.phys.Vec3> SPOTS = new ArrayList<>();
+    private static final List<Vec3> SPOTS = new ArrayList<>();
     private static int shots;
 
     static void tick(Minecraft mc, int t) {
@@ -87,7 +93,7 @@ final class LegacyShowcaseAether {
         if (t == 1530) server(mc, sp -> ride(sp));
         if (t == 1610) shot(mc, "overlay: moa jumps, extra hearts");
         if (t == 1620) { mc.options.setCameraType(CameraType.FIRST_PERSON); LegacyBridgeMod.LOG.info("showcaseAether: MISSING {} {}", MISSING.size(), MISSING); }
-        if (t == 1630) { shot(mc, "done"); server(mc, sp -> { sp.stopRiding(); sp.setGameMode(net.minecraft.world.level.GameType.CREATIVE); }); }
+        if (t == 1630) { shot(mc, "done"); server(mc, sp -> { sp.stopRiding(); sp.setGameMode(GameType.CREATIVE); }); }
         more(mc, t);
     }
 
@@ -104,7 +110,7 @@ final class LegacyShowcaseAether {
             LegacyBridgeMod.LOG.info("showcaseAether: engine started {} {} ({})", kind, i.getIdentifier(), i.getSource());
     }
 
-    private static net.minecraft.client.player.RemotePlayer other;
+    private static RemotePlayer other;
     private static LegacyBridgeEntity spirit, phyg;
     private static final BlockPos JUKEBOX = new BlockPos(0, Y, -2);
 
@@ -115,7 +121,7 @@ final class LegacyShowcaseAether {
             mc.options.setCameraType(CameraType.THIRD_PERSON_BACK);
         }
         if (t == 1680) { // another player, as the client has one: a RemotePlayer, here without a server behind it
-            other = new net.minecraft.client.player.RemotePlayer(mc.level, new com.mojang.authlib.GameProfile(java.util.UUID.randomUUID(), "Friend"));
+            other = new RemotePlayer(mc.level, new com.mojang.authlib.GameProfile(java.util.UUID.randomUUID(), "Friend"));
             other.setId(987654);
             place(other, 2.0, -3.0);
             mc.level.addEntity(other);
@@ -124,7 +130,7 @@ final class LegacyShowcaseAether {
         if (t == 1700) { // what PacketAccessory does on a client: the world finds the player by id, the capability gets the accessories
             var own = legacyData(legacybridge.v1122.net.minecraft.client.Minecraft.func_71410_x().field_71439_g);
             var found = legacybridge.v1122.net.minecraft.client.Minecraft.func_71410_x().field_71441_e.func_73045_a(other.getId());
-            if (!(found instanceof legacybridge.v1122.net.minecraft.entity.player.EntityPlayer p)) MISSING.add("other player: not found by entity id");
+            if (!(found instanceof EntityPlayer p)) MISSING.add("other player: not found by entity id");
             else try {
                 var inventory = own.getClass().getMethod("getAccessoryInventory").invoke(own);
                 var data = legacyData(p);
@@ -144,7 +150,7 @@ final class LegacyShowcaseAether {
         if (t == 2040) { // the last line of the Sun Spirit's talk (set by bosses()) starts the fight
             var e = find(mc, "sun_spirit", "sunspirit");
             if (e == null) MISSING.add("boss bar: no Sun Spirit on the client");
-            else LegacyBridgeMod.LOG.info("showcaseAether: right-click the Sun Spirit: {}", mc.gameMode.interact(mc.player, e, new net.minecraft.world.phys.EntityHitResult(e), net.minecraft.world.InteractionHand.MAIN_HAND));
+            else LegacyBridgeMod.LOG.info("showcaseAether: right-click the Sun Spirit: {}", mc.gameMode.interact(mc.player, e, new net.minecraft.world.phys.EntityHitResult(e), InteractionHand.MAIN_HAND));
         }
         if (t == 2090) {
             var data = legacyData(legacybridge.v1122.net.minecraft.client.Minecraft.func_71410_x().field_71439_g);
@@ -157,8 +163,8 @@ final class LegacyShowcaseAether {
         }
         if (t == 2120) server(mc, sp -> { clearMobs(sp); jukebox(sp); });
         if (t == 2180) {
-            var hit = new net.minecraft.world.phys.BlockHitResult(net.minecraft.world.phys.Vec3.atCenterOf(JUKEBOX).add(0, 0.5, 0), net.minecraft.core.Direction.UP, JUKEBOX, false);
-            LegacyBridgeMod.LOG.info("showcaseAether: put {} in the jukebox: {}", mc.player.getMainHandItem(), mc.gameMode.useItemOn(mc.player, net.minecraft.world.InteractionHand.MAIN_HAND, hit));
+            var hit = new net.minecraft.world.phys.BlockHitResult(Vec3.atCenterOf(JUKEBOX).add(0, 0.5, 0), net.minecraft.core.Direction.UP, JUKEBOX, false);
+            LegacyBridgeMod.LOG.info("showcaseAether: put {} in the jukebox: {}", mc.player.getMainHandItem(), mc.gameMode.useItemOn(mc.player, InteractionHand.MAIN_HAND, hit));
         }
         if (t == 2220) {
             var e = find(mc, "aerbunny"); // its sounds are the Aether's own (a Phyg's are the pig's)
@@ -176,7 +182,7 @@ final class LegacyShowcaseAether {
         }
     }
 
-    private static void place(net.minecraft.client.player.RemotePlayer p, double x, double z) {
+    private static void place(RemotePlayer p, double x, double z) {
         p.setPos(x, Y, z);
         p.setYRot(90F);
         p.yBodyRot = p.yHeadRot = p.yBodyRotO = p.yHeadRotO = 90F;
@@ -195,8 +201,8 @@ final class LegacyShowcaseAether {
             String name = BuiltInRegistries.ENTITY_TYPE.getKey(type).getPath();
             double x = name.equals("sun_spirit") || name.equals("sunspirit") ? 0.5 : name.contains("queen") ? -3.5 : Double.NaN;
             if (Double.isNaN(x)) continue;
-            var e = type.create(sp.level(), net.minecraft.world.entity.EntitySpawnReason.COMMAND);
-            var at = new net.minecraft.world.phys.Vec3(x, Y, -3.5);
+            var e = type.create(sp.level(), EntitySpawnReason.COMMAND);
+            var at = new Vec3(x, Y, -3.5);
             e.setPos(at.x, at.y, at.z);
             sp.level().addFreshEntity(e);
             MOBS.add(e);
@@ -214,14 +220,14 @@ final class LegacyShowcaseAether {
         l.setBlock(JUKEBOX, Blocks.JUKEBOX.defaultBlockState(), 3);
         for (var type : mobTypes()) {
             if (!BuiltInRegistries.ENTITY_TYPE.getKey(type).getPath().equals("aerbunny")) continue;
-            var e = type.create(l, net.minecraft.world.entity.EntitySpawnReason.COMMAND);
+            var e = type.create(l, EntitySpawnReason.COMMAND);
             e.setPos(2.0, Y, -1.0);
             l.addFreshEntity(e);
         }
         for (var item : BuiltInRegistries.ITEM) {
             var key = BuiltInRegistries.ITEM.getKey(item);
             if (key.getNamespace().equals(NS) && new ItemStack(item).has(net.minecraft.core.component.DataComponents.JUKEBOX_PLAYABLE)) {
-                sp.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, new ItemStack(item));
+                sp.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(item));
                 break;
             }
         }
@@ -251,7 +257,7 @@ final class LegacyShowcaseAether {
         if (level == null) { MISSING.add("the Aether dimension"); return; }
         server.getCommands().performPrefixedCommand(server.createCommandSourceStack().withSuppressedOutput(), "time set midnight");
         server.getCommands().performPrefixedCommand(server.createCommandSourceStack().withSuppressedOutput(), "difficulty normal");
-        sp.setGameMode(net.minecraft.world.level.GameType.CREATIVE);
+        sp.setGameMode(GameType.CREATIVE);
         sp.getInventory().clearContent();
         sp.teleportTo(level, 0.5, Y, 0.5, Set.of(), 0F, 20F, true);
         eternalDay(sp, true); // whatever the last run left
@@ -328,11 +334,11 @@ final class LegacyShowcaseAether {
         int row = 0, inRow = 0;
         var seen = new java.util.HashSet<EntityType<?>>();
         for (var type : types) {
-            var e = type.create(l, net.minecraft.world.entity.EntitySpawnReason.COMMAND);
+            var e = type.create(l, EntitySpawnReason.COMMAND);
             if (e == null) { MISSING.add("mob not created: " + BuiltInRegistries.ENTITY_TYPE.getKey(type)); continue; }
             double wide = Math.max(1.6, e.getBbWidth() + 1.0);
             if (x + wide > 16 || inRow == 5) { row++; x = 0; inRow = 0; }
-            var at = new net.minecraft.world.phys.Vec3(-8 + x + wide / 2, Y + row, -5 - row * 6);
+            var at = new Vec3(-8 + x + wide / 2, Y + row, -5 - row * 6);
             x += wide;
             inRow++;
             e.setPos(at.x, at.y, at.z);
@@ -360,7 +366,7 @@ final class LegacyShowcaseAether {
             var e = MOBS.get(i);
             var at = SPOTS.get(i);
             e.setPos(at.x, at.y, at.z);
-            e.setDeltaMovement(net.minecraft.world.phys.Vec3.ZERO);
+            e.setDeltaMovement(Vec3.ZERO);
             e.setYRot(0F);
             e.setXRot(0F);
             if (e instanceof net.minecraft.world.entity.LivingEntity le) { le.yBodyRot = 0F; le.yHeadRot = 0F; }
@@ -500,8 +506,8 @@ final class LegacyShowcaseAether {
         }
         for (var type : mobTypes()) {
             if (!BuiltInRegistries.ENTITY_TYPE.getKey(type).getPath().equals("whirlwind")) continue;
-            var wind = type.create(l, net.minecraft.world.entity.EntitySpawnReason.COMMAND);
-            var at = new net.minecraft.world.phys.Vec3(-4.5, Y, -3);
+            var wind = type.create(l, EntitySpawnReason.COMMAND);
+            var at = new Vec3(-4.5, Y, -3);
             wind.setPos(at.x, at.y, at.z);
             l.addFreshEntity(wind);
             MOBS.add(wind);
@@ -512,11 +518,11 @@ final class LegacyShowcaseAether {
 
     private static Object legacyPlayer(net.minecraft.world.entity.player.Player p) { return legacyData(LegacyMenus.player(p)); }
 
-    private static Object legacyData(legacybridge.v1122.net.minecraft.entity.player.EntityPlayer p) {
+    private static Object legacyData(EntityPlayer p) {
         try {
             var cl = ((LegacyBridgeItem) BuiltInRegistries.ITEM.getValue(Identifier.fromNamespaceAndPath(NS, "zanite_gemstone"))).legacy().getClass().getClassLoader();
             var api = Class.forName("com.gildedgames.the_aether.api.AetherAPI", true, cl);
-            return api.getMethod("get", legacybridge.v1122.net.minecraft.entity.player.EntityPlayer.class).invoke(api.getMethod("getInstance").invoke(null), p);
+            return api.getMethod("get", EntityPlayer.class).invoke(api.getMethod("getInstance").invoke(null), p);
         } catch (ReflectiveOperationException e) { throw new IllegalStateException(e); }
     }
 
@@ -546,13 +552,13 @@ final class LegacyShowcaseAether {
     private static void ride(ServerPlayer sp) {
         platform(sp);
         look(sp, 0.5, Y, 0.5, 180F, 10F);
-        sp.setGameMode(net.minecraft.world.level.GameType.SURVIVAL);
+        sp.setGameMode(GameType.SURVIVAL);
         var data = legacyPlayer(sp);
         try { data.getClass().getMethod("updateShardCount", int.class).invoke(data, 5); }
         catch (ReflectiveOperationException e) { LegacyBridgeMod.LOG.error("showcaseAether: life shards", e); }
         for (var type : mobTypes()) {
             if (!BuiltInRegistries.ENTITY_TYPE.getKey(type).getPath().equals("moa")) continue;
-            var moa = type.create(sp.level(), net.minecraft.world.entity.EntitySpawnReason.COMMAND);
+            var moa = type.create(sp.level(), EntitySpawnReason.COMMAND);
             moa.setPos(0.5, Y, 0.5);
             sp.level().addFreshEntity(moa);
             if (moa instanceof LegacyBridgeEntity b && b.legacy() != null) call(b.legacy(), "setSaddled", true);

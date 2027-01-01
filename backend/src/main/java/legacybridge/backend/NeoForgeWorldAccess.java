@@ -11,14 +11,41 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
+import java.nio.file.Path;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import java.util.UUID;
+import java.util.concurrent.ConcurrentHashMap;
+import legacybridge.facade.world.BridgedPlayer;
+import legacybridge.v1122.net.minecraft.block.state.IBlockState;
+import legacybridge.v1122.net.minecraft.entity.Entity;
+import legacybridge.v1122.net.minecraft.item.ItemStack;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.resources.ResourceKey;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.server.level.TicketType;
+import net.minecraft.sounds.SoundSource;
+import net.minecraft.tags.BlockTags;
+import net.minecraft.world.entity.decoration.painting.Painting;
+import net.minecraft.world.entity.item.ItemEntity;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.level.ChunkPos;
+import net.minecraft.world.level.ClipContext;
+import net.minecraft.world.level.block.DoorBlock;
+import net.minecraft.world.level.block.state.properties.Property;
+import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.Vec3;
 
 /** Backend.WorldAccess over one modern level: the server's (D16) or the client's copy (D20). */
 final class NeoForgeWorldAccess implements Backend.WorldAccess {
-    private final net.minecraft.world.level.Level level;
+    private final Level level;
 
     private final boolean modDimension; // asked on every read: worked out once
 
-    NeoForgeWorldAccess(net.minecraft.world.level.Level level) {
+    NeoForgeWorldAccess(Level level) {
         this.level = level;
         modDimension = level instanceof ServerLevel sl && LegacyDimensions.idOf(sl.dimension()) != null;
     }
@@ -47,20 +74,21 @@ final class NeoForgeWorldAccess implements Backend.WorldAccess {
 
     /** What {@code level.getBlockState} answers (air for a chunk {@link #unbuilt}), without finding the chunk again for every block of it. */
     BlockState state(int x, int y, int z) {
-        if (fromDisplay() && ((ServerLevel) level).getChunkSource().getChunkForLighting(x >> 4, z >> 4) instanceof net.minecraft.world.level.chunk.ChunkAccess c)
+        // any other thread takes the loaded chunk as it is: asking the game would wait for the server thread, forever if that waits for this one (Mystcraft counts blocks on its own thread)
+        if (level instanceof ServerLevel other && !other.getServer().isSameThread() && other.getChunkSource().getChunkForLighting(x >> 4, z >> 4) instanceof net.minecraft.world.level.chunk.ChunkAccess c)
             return (c instanceof net.minecraft.world.level.chunk.ImposterProtoChunk full ? full.getWrapped() : c).getBlockState(new BlockPos(x, y, z));
         if (!(level instanceof ServerLevel sl) || !sl.getServer().isSameThread() || sl.isDebug())
-            return unbuilt(x, z) ? net.minecraft.world.level.block.Blocks.AIR.defaultBlockState() : level.getBlockState(new BlockPos(x, y, z));
+            return unbuilt(x, z) ? Blocks.AIR.defaultBlockState() : level.getBlockState(new BlockPos(x, y, z));
         var chunk = lastChunk;
         if (chunk == null || chunk.getLevel() != sl || chunk.getPos().x() != x >> 4 || chunk.getPos().z() != z >> 4) {
-            if (unbuilt(x, z)) return net.minecraft.world.level.block.Blocks.AIR.defaultBlockState();
+            if (unbuilt(x, z)) return Blocks.AIR.defaultBlockState();
             if (Math.abs((long) x) >= 29_999_984 || Math.abs((long) z) >= 29_999_984) return level.getBlockState(new BlockPos(x, y, z)); // past the world's edge: no chunk there
             lastChunk = chunk = sl.getChunk(x >> 4, z >> 4);
         }
         int i = chunk.getSectionIndex(y);
-        if (i < 0 || i >= chunk.getSectionsCount()) return net.minecraft.world.level.block.Blocks.VOID_AIR.defaultBlockState();
+        if (i < 0 || i >= chunk.getSectionsCount()) return Blocks.VOID_AIR.defaultBlockState();
         var section = chunk.getSection(i);
-        return section.hasOnlyAir() ? net.minecraft.world.level.block.Blocks.AIR.defaultBlockState() : section.getBlockState(x & 15, y & 15, z & 15);
+        return section.hasOnlyAir() ? Blocks.AIR.defaultBlockState() : section.getBlockState(x & 15, y & 15, z & 15);
     }
 
     /**
@@ -82,12 +110,12 @@ final class NeoForgeWorldAccess implements Backend.WorldAccess {
     }
 
     /** The legacy state a modern state stands for (a vanilla block: its legacy default state); null if there is none. */
-    static legacybridge.v1122.net.minecraft.block.state.IBlockState legacyState(BlockState state) {
+    static IBlockState legacyState(BlockState state) {
         return state.getBlock() instanceof LegacyBridgeBlock b ? b.legacyState(state) : vanilla(state).legacy;
     }
 
     /** What a block that isn't a mod's is to legacy code: the state it stands for (null: none), its metadata, and what getBlockState answers. */
-    record Vanilla(legacybridge.v1122.net.minecraft.block.state.IBlockState legacy, int meta, legacybridge.v1122.net.minecraft.block.state.IBlockState read) {
+    record Vanilla(IBlockState legacy, int meta, IBlockState read) {
         static Vanilla of(BlockState state) {
             var same = sameId(state.getBlock());
             var legacy = same != null ? withModernValues(same.func_176223_P(), state) : flattened(state.getBlock());
@@ -100,8 +128,8 @@ final class NeoForgeWorldAccess implements Backend.WorldAccess {
     }
 
     /** Worked out once per state (a quarry or new chunks read thousands of blocks a tick) until the tags, which decide {@link #newerBlock}, load again. */
-    private static volatile java.util.Map<BlockState, Vanilla> vanilla = new java.util.concurrent.ConcurrentHashMap<>();
-    static void forgetVanilla() { vanilla = new java.util.concurrent.ConcurrentHashMap<>(); }
+    private static volatile Map<BlockState, Vanilla> vanilla = new ConcurrentHashMap<>();
+    static void forgetVanilla() { vanilla = new ConcurrentHashMap<>(); }
     static Vanilla vanilla(BlockState state) {
         var known = vanilla;
         var v = known.get(state);
@@ -111,13 +139,13 @@ final class NeoForgeWorldAccess implements Backend.WorldAccess {
 
     /** A vanilla block's legacy default state with every property both versions name alike set from the modern state (a dispenser's facing, water's level). */
     @SuppressWarnings({"unchecked", "rawtypes"})
-    static legacybridge.v1122.net.minecraft.block.state.IBlockState withModernValues(legacybridge.v1122.net.minecraft.block.state.IBlockState legacy, BlockState state) {
+    static IBlockState withModernValues(IBlockState legacy, BlockState state) {
         var result = legacy;
         for (Object o : legacy.func_177227_a()) {
             var lp = (legacybridge.v1122.net.minecraft.block.properties.IProperty) o;
             for (var mp : state.getProperties()) {
                 if (!mp.getName().equals(lp.func_177701_a())) continue;
-                var value = lp.func_185929_b(((net.minecraft.world.level.block.state.properties.Property) mp).getName(state.getValue(mp)));
+                var value = lp.func_185929_b(((Property) mp).getName(state.getValue(mp)));
                 if (value.isPresent()) result = result.func_177226_a(lp, (Comparable) value.get());
             }
         }
@@ -125,7 +153,7 @@ final class NeoForgeWorldAccess implements Backend.WorldAccess {
     }
 
     /** The legacy block a modern block stands for. */
-    static legacybridge.v1122.net.minecraft.block.Block legacyBlock(net.minecraft.world.level.block.Block block) {
+    static legacybridge.v1122.net.minecraft.block.Block legacyBlock(Block block) {
         if (block instanceof LegacyBridgeBlock b) return b.legacy();
         var legacy = vanilla(block.defaultBlockState()).legacy;
         return legacy == null ? null : legacy.func_177230_c();
@@ -133,41 +161,44 @@ final class NeoForgeWorldAccess implements Backend.WorldAccess {
 
     /**
      * A block 1.12.2 never had (tuff, deepslate ores): "deepslate_X" stands for X, others for the plain block their tool mines,
-     * so legacy tools judge them right (IC2's Vajra breaks them fast). shortcut: by tool only (no hardness or harvest level of its own);
+     * so legacy tools judge them right (IC2's Vajra breaks them fast); what isn't solid is a plant, or the water it stands in: read as stone,
+     * Thaumcraft's ores took the place of leaf litter and its crystals hung from it. shortcut: by tool only (no hardness or harvest level of its own);
      * give them their own legacy stand-ins if a mod treats tuff differently from stone.
      */
-    private static legacybridge.v1122.net.minecraft.block.state.IBlockState newerBlock(BlockState state) {
+    private static IBlockState newerBlock(BlockState state) {
         Identifier id = BuiltInRegistries.BLOCK.getKey(state.getBlock());
-        if (!id.getNamespace().equals("minecraft") || state.isAir()) return null;
-        if (id.getPath().startsWith("deepslate_")) {
+        if (state.isAir()) return null;
+        if (id.getNamespace().equals("minecraft") && id.getPath().startsWith("deepslate_")) {
             var plain = ForgeRegistries.BLOCKS.getValue(new ResourceLocation("minecraft", id.getPath().substring("deepslate_".length())));
             if (plain != null && plain.getRegistryName() != null && !plain.getRegistryName().func_110623_a().equals("air")) return ((legacybridge.v1122.net.minecraft.block.Block) plain).func_176223_P();
         }
-        String stand = state.is(net.minecraft.tags.BlockTags.MINEABLE_WITH_PICKAXE) ? "stone" : state.is(net.minecraft.tags.BlockTags.MINEABLE_WITH_SHOVEL) ? "dirt"
-                : state.is(net.minecraft.tags.BlockTags.MINEABLE_WITH_AXE) ? "planks" : null;
+        boolean solid = state.isSolid();
+        String stand = !solid && state.getFluidState().is(net.minecraft.tags.FluidTags.WATER) ? "water" : !solid && state.canBeReplaced() ? "tallgrass"
+                : state.is(BlockTags.MINEABLE_WITH_PICKAXE) ? "stone" : state.is(BlockTags.MINEABLE_WITH_SHOVEL) ? "dirt"
+                : state.is(BlockTags.MINEABLE_WITH_AXE) ? "planks" : state.is(BlockTags.LEAVES) ? "leaves" : solid ? null : "yellow_flower";
         var b = stand == null ? null : ForgeRegistries.BLOCKS.getValue(new ResourceLocation("minecraft", stand));
         return b == null ? null : ((legacybridge.v1122.net.minecraft.block.Block) b).func_176223_P();
     }
 
     /** A vanilla block: the legacy vanilla block of the same id, or a renamed one (RENAMED_TO_LEGACY). */
-    private static legacybridge.v1122.net.minecraft.block.Block sameId(net.minecraft.world.level.block.Block block) {
+    private static legacybridge.v1122.net.minecraft.block.Block sameId(Block block) {
         Identifier id = BuiltInRegistries.BLOCK.getKey(block);
         String path = RENAMED_TO_LEGACY.getOrDefault(id.toString(), id.getPath());
         return (legacybridge.v1122.net.minecraft.block.Block) ForgeRegistries.BLOCKS.getValue(new ResourceLocation(id.getNamespace(), path));
     }
 
     /** A vanilla block split by the 1.13 flattening (oak_log was log:0): the legacy state its item came from, by the game's data fixers (LegacyFlattening). */
-    private static legacybridge.v1122.net.minecraft.block.state.IBlockState flattened(net.minecraft.world.level.block.Block block) {
+    private static IBlockState flattened(Block block) {
         var item = block.asItem();
-        if (item == net.minecraft.world.item.Items.AIR) return null;
+        if (item == Items.AIR) return null;
         Object[] l = LegacyFlattening.legacy(item);
         return l != null && l[0] instanceof legacybridge.v1122.net.minecraft.item.ItemBlock ib ? ib.func_179223_d().func_176203_a((Integer) l[1]) : null;
     }
 
     /** Vanilla blocks renamed since 1.12.2 that legacy world code looks for (IC2 trees need grass under them; ores replace stone). */
-    private static final java.util.Map<String, String> RENAMED_TO_LEGACY = java.util.Map.of(
+    private static final Map<String, String> RENAMED_TO_LEGACY = Map.of(
             "minecraft:grass_block", "grass", "minecraft:short_grass", "tallgrass", "minecraft:deepslate", "stone", "minecraft:water_cauldron", "cauldron");
-    private static final java.util.Map<String, String> RENAMED_TO_MODERN = java.util.Map.of(
+    private static final Map<String, String> RENAMED_TO_MODERN = Map.of(
             "minecraft:grass", "grass_block", "minecraft:tallgrass", "short_grass",
             "minecraft:flowing_water", "water", "minecraft:flowing_lava", "lava");
 
@@ -177,7 +208,7 @@ final class NeoForgeWorldAccess implements Backend.WorldAccess {
         return s.getBlock() instanceof LegacyBridgeBlock b ? s.getValue(b.meta()) : vanilla(s).meta;
     }
 
-    @Override public legacybridge.v1122.net.minecraft.block.state.IBlockState blockState(int x, int y, int z) {
+    @Override public IBlockState blockState(int x, int y, int z) {
         BlockState s = state(x, y, z);
         if (s.isAir()) return legacybridge.v1122.net.minecraft.init.Blocks.field_150350_a.func_176223_P(); // most of a scan: no lookup
         return s.getBlock() instanceof LegacyBridgeBlock b ? Backend.WorldAccess.stateFrom(b.legacy(), s.getValue(b.meta())) : vanilla(s).read;
@@ -186,34 +217,19 @@ final class NeoForgeWorldAccess implements Backend.WorldAccess {
     // shortcut: today's doors (and subclasses); a mod's own door block is not seen as one
     @Override public int door(int x, int y, int z) {
         BlockState s = state(x, y, z);
-        return s.getBlock() instanceof net.minecraft.world.level.block.DoorBlock d && d.type().canOpenByHand() ? s.getValue(net.minecraft.world.level.block.DoorBlock.OPEN) ? 1 : 0 : -1;
+        return s.getBlock() instanceof DoorBlock d && d.type().canOpenByHand() ? s.getValue(DoorBlock.OPEN) ? 1 : 0 : -1;
     }
 
     @Override public void setDoor(int x, int y, int z, boolean open) {
-        var pos = new net.minecraft.core.BlockPos(x, y, z);
+        var pos = new BlockPos(x, y, z);
         BlockState s = state(x, y, z);
-        if (door(x, y, z) >= 0) ((net.minecraft.world.level.block.DoorBlock) s.getBlock()).setOpen(null, level, s, pos, open);
+        if (door(x, y, z) >= 0) ((DoorBlock) s.getBlock()).setOpen(null, level, s, pos, open);
     }
 
     @Override public boolean isAir(int x, int y, int z) { return state(x, y, z).isAir(); }
 
-    /** IC2's te block keeps what it is in a property whose value (MetaTeBlock) holds a TeBlock; its id is the item's metadata (see ic2Variant). -1 if the state has none. */
-    private static int ic2TypeId(legacybridge.v1122.net.minecraft.block.state.IBlockState legacy) {
-        try {
-            for (Object v : legacy.func_177228_b().values()) {
-                java.lang.reflect.Field f;
-                try { f = v.getClass().getField("teBlock"); } catch (NoSuchFieldException ignored) { continue; }
-                Object tb = f.get(v);
-                var getId = tb.getClass().getMethod("getId"); // on an enum constant's own (non-public) class
-                getId.setAccessible(true);
-                if (getId.invoke(tb) instanceof Integer id && id >= 0) return id;
-            }
-        } catch (ReflectiveOperationException | RuntimeException e) { LegacyBridgeMod.LOG.debug("no IC2 type in state {}: {}", legacy, e.toString()); }
-        return -1;
-    }
-
     /** The modern state a legacy state stands for (a bridged block: its metadata's state; a vanilla block: today's block and values), or null. */
-    static BlockState modernState(legacybridge.v1122.net.minecraft.block.state.IBlockState legacy) {
+    static BlockState modernState(IBlockState legacy) {
         var block = legacy.func_177230_c();
         Block modern = LegacyRegistration.blocks().get(block);
         if (modern == null) {
@@ -227,8 +243,7 @@ final class NeoForgeWorldAccess implements Backend.WorldAccess {
         }
         BlockState s = modern.defaultBlockState();
         if (modern instanceof LegacyBridgeBlock b) {
-            int meta = ic2TypeId(legacy);
-            if (meta < 0) meta = block.func_176201_c(legacy);
+            int meta = block.func_176201_c(legacy);
             if (meta <= b.maxMeta()) s = s.setValue(b.meta(), meta);
         }
         return s;
@@ -248,7 +263,7 @@ final class NeoForgeWorldAccess implements Backend.WorldAccess {
         if (s == null) return false;
         Block modern = s.getBlock();
         BlockState current = level.getBlockState(pos);
-        // a machine keeps its variant (the item's, see ic2Variant); a plain block takes the legacy state's (rubber wood drying, regrowing resin)
+        // a machine keeps its variant (the item's, see pickedVariant); a plain block takes the legacy state's (rubber wood drying, regrowing resin)
         if (current.getBlock() == modern && !(modern instanceof LegacyBridgeBlock) && current != s) return level.setBlock(pos, s, flags & 3); // a vanilla block's state turned by legacy code (a screwdriver's facing)
         if (current.getBlock() == modern && ((modern instanceof LegacyBridgeEntityBlock && !metaIsState(block, current, meta)) || !(modern instanceof LegacyBridgeBlock pb) || current.getValue(pb.meta()) == meta || meta > pb.maxMeta())) return true;
         if (s.isAir()) removed = new Object[] {pos, current}; // legacy harvesting asks for its drops next (harvestVanilla)
@@ -268,8 +283,8 @@ final class NeoForgeWorldAccess implements Backend.WorldAccess {
             if (!BuiltInRegistries.BLOCK.containsKey(mid)) mid = split(rl, meta, mid);
             if (!BuiltInRegistries.BLOCK.containsKey(mid)) { LegacyBridgeMod.LOG.warn("legacy code placed {} (no modern block); left as it was", rl); return null; }
             modern = BuiltInRegistries.BLOCK.getValue(mid);
-            if (modern == net.minecraft.world.level.block.Blocks.CAULDRON && meta > 0) modern = net.minecraft.world.level.block.Blocks.WATER_CAULDRON; // one with water is a block of its own now
-            if ((meta == 10 || meta == 15) && (modern == net.minecraft.world.level.block.Blocks.RED_MUSHROOM_BLOCK || modern == net.minecraft.world.level.block.Blocks.BROWN_MUSHROOM_BLOCK)) modern = net.minecraft.world.level.block.Blocks.MUSHROOM_STEM; // variants stem, all_stem
+            if (modern == Blocks.CAULDRON && meta > 0) modern = Blocks.WATER_CAULDRON; // one with water is a block of its own now
+            if ((meta == 10 || meta == 15) && (modern == Blocks.RED_MUSHROOM_BLOCK || modern == Blocks.BROWN_MUSHROOM_BLOCK)) modern = Blocks.MUSHROOM_STEM; // variants stem, all_stem
         }
         BlockState s = modern.defaultBlockState();
         if (modern instanceof LegacyBridgeBlock b && meta <= b.maxMeta()) s = s.setValue(b.meta(), meta);
@@ -280,15 +295,15 @@ final class NeoForgeWorldAccess implements Backend.WorldAccess {
     /** A vanilla block's modern state with every property both versions name alike taken from the legacy metadata's state (a furnace's or glazed terracotta's facing). */
     @SuppressWarnings({"unchecked", "rawtypes"})
     private static BlockState withLegacyValues(BlockState s, legacybridge.v1122.net.minecraft.block.Block block, int meta) {
-        legacybridge.v1122.net.minecraft.block.state.IBlockState legacy;
+        IBlockState legacy;
         try { legacy = block.func_176203_a(meta); } catch (RuntimeException e) { return s; }
         if (legacy == null) return s;
         for (Object o : legacy.func_177227_a()) {
             var lp = (legacybridge.v1122.net.minecraft.block.properties.IProperty) o;
             for (var mp : s.getProperties()) {
                 if (!mp.getName().equals(lp.func_177701_a())) continue;
-                var value = ((net.minecraft.world.level.block.state.properties.Property) mp).getValue(lp.func_177702_a(legacy.func_177229_b(lp)));
-                if (value.isPresent()) s = s.setValue((net.minecraft.world.level.block.state.properties.Property) mp, (Comparable) value.get());
+                var value = ((Property) mp).getValue(lp.func_177702_a(legacy.func_177229_b(lp)));
+                if (value.isPresent()) s = s.setValue((Property) mp, (Comparable) value.get());
             }
         }
         return s;
@@ -335,10 +350,11 @@ final class NeoForgeWorldAccess implements Backend.WorldAccess {
             be.setLegacy(te);
             if (level.isClientSide()) LegacyBridgeBlockEntity.redrawLater(level, pos); // the mod fills it in after installing it (IC2): drawn at the end of the tick, as 1.12.2 drew lazily
             if (!level.isClientSide()) blockUpdated(x, y, z); // the client's copy gets the new tile entity
-            int variant = level.isClientSide() ? -1 : ic2Variant(te); // the client's copy never changes blocks: the server does
             BlockState s = level.getBlockState(pos), v = s;
-            if (variant >= 0 && s.getBlock() instanceof LegacyBridgeBlock b && variant <= b.maxMeta() && s.getValue(b.meta()) != variant)
-                v = s.setValue(b.meta(), variant);
+            if (!level.isClientSide() && te != null && s.getBlock() instanceof LegacyBridgeBlock b) { // the client's copy never changes blocks: the server does
+                int variant = pickedVariant(b, s, pos);
+                if (variant >= 0 && variant <= b.maxMeta()) v = s.setValue(b.meta(), variant);
+            }
             if (!level.isClientSide() && te != null && v.getBlock() instanceof LegacyBridgeEntityBlock eb) v = v.setValue(LegacyBridgeBlock.OCCLUDES, eb.legacyOccludes(level, pos, v));
             if (v != s) level.setBlock(pos, v, 3); // same block: the block entity stays
         }
@@ -346,44 +362,48 @@ final class NeoForgeWorldAccess implements Backend.WorldAccess {
     }
 
     /**
-     * The variant an IC2 tile entity should show: its TeBlock id, which is also its item's metadata (a cable has none). IC2 keeps
-     * the block's material in the legacy metadata, so a tile IC2 places itself would otherwise count as
-     * whatever item variant shares that number. -1 for other tile entities.
-     * shortcut: IC2's field and method found by name; generalise if another mod's block hides its type the same way.
+     * The variant a block with a tile entity says it is (1.12.2's pick block), when its states can't hold it: IC2 keeps which machine it is in
+     * the tile entity and only the material in the metadata. -1: the state's metadata is the variant, or the pick is another item (IC2's cable).
      */
-    static int ic2Variant(Object te) {
-        if (te == null) return -1;
-        for (Class<?> c = te.getClass(); c != null; c = c.getSuperclass()) {
-            try {
-                var f = c.getDeclaredField("teBlock");
-                f.setAccessible(true);
-                Object tb = f.get(te);
-                if (tb == null) return -1;
-                var getId = tb.getClass().getMethod("getId"); // on an enum constant's own (non-public) class
-                getId.setAccessible(true);
-                return (Integer) getId.invoke(tb); // -1: a tile with no item (cables)
-            } catch (NoSuchFieldException ignored) {
-            } catch (ReflectiveOperationException | RuntimeException e) {
-                LegacyBridgeMod.LOG.debug("no IC2 variant for {}: {}", te, e.toString());
-                return -1;
-            }
+    private int pickedVariant(LegacyBridgeBlock b, BlockState s, BlockPos pos) {
+        if (!VARIANT_IN_TILE.computeIfAbsent(b, k -> variantInTile(b))) return -1;
+        try {
+            var stack = b.legacy().func_185473_a(LegacyWorlds.get(level), new legacybridge.v1122.net.minecraft.util.math.BlockPos(pos.getX(), pos.getY(), pos.getZ()), b.legacyState(s));
+            if (stack == null || stack.func_190926_b() || stack.func_77973_b() != legacybridge.v1122.net.minecraft.item.Item.func_150898_a(b.legacy())) return -1;
+            return LegacyContent.metaOf(LegacyStacks.toModern(stack));
+        } catch (RuntimeException | LinkageError e) {
+            LegacyBridgeMod.LOG.debug("no picked variant for {} at {}: {}", b.legacy().getRegistryName(), pos, e.toString());
+            return -1;
         }
-        return -1;
+    }
+
+    private static final Map<Block, Boolean> VARIANT_IN_TILE = new ConcurrentHashMap<>();
+
+    /** A 1.12.2 state holds 16 values: item variants past that, or that don't come back from their own state, live in the tile entity. */
+    private static boolean variantInTile(LegacyBridgeBlock b) {
+        boolean in = b.maxMeta() > 15;
+        for (var stack : LegacyContent.subItems(legacybridge.v1122.net.minecraft.item.Item.func_150898_a(b.legacy()))) {
+            int meta = stack.func_77960_j();
+            if (in || meta == 0) continue;
+            try { in = b.legacy().func_176201_c(b.legacy().func_176203_a(meta)) != meta; } catch (RuntimeException e) { in = true; }
+        }
+        if (in) LegacyBridgeMod.LOG.info("legacy block {} keeps its variant in its tile entity", b.legacy().getRegistryName());
+        return in;
     }
 
     @Override public String biome(int x, int y, int z) {
         return level.getBiome(new BlockPos(x, y, z)).unwrapKey().map(k -> k.identifier().toString()).orElse("minecraft:plains");
     }
 
-    @Override public java.util.Set<String> biomeTypes(String biomeId) {
-        var reg = level.registryAccess().lookupOrThrow(net.minecraft.core.registries.Registries.BIOME);
-        var holder = reg.get(net.minecraft.resources.ResourceKey.create(net.minecraft.core.registries.Registries.BIOME, Identifier.parse(biomeId)));
-        java.util.Set<String> out = new java.util.HashSet<>();
+    @Override public Set<String> biomeTypes(String biomeId) {
+        var reg = level.registryAccess().lookupOrThrow(Registries.BIOME);
+        var holder = reg.get(ResourceKey.create(Registries.BIOME, Identifier.parse(biomeId)));
+        Set<String> out = new java.util.HashSet<>();
         if (holder.isEmpty()) return out;
         for (String t : legacybridge.v1122.net.minecraftforge.common.BiomeDictionary.Type.names()) {
             String tag = "is_" + t.toLowerCase(java.util.Locale.ROOT);
             for (String ns : new String[]{"c", "minecraft"})
-                if (holder.get().is(net.minecraft.tags.TagKey.create(net.minecraft.core.registries.Registries.BIOME, Identifier.fromNamespaceAndPath(ns, tag)))) out.add(t);
+                if (holder.get().is(net.minecraft.tags.TagKey.create(Registries.BIOME, Identifier.fromNamespaceAndPath(ns, tag)))) out.add(t);
         }
         // 1.12.2 counted taiga as FOREST and CONIFEROUS (IC2 plants rubber trees by these); modern tags name it only is_taiga
         if (holder.get().is(net.minecraft.tags.BiomeTags.IS_TAIGA)) { out.add("FOREST"); out.add("CONIFEROUS"); }
@@ -391,19 +411,23 @@ final class NeoForgeWorldAccess implements Backend.WorldAccess {
     }
 
     @Override public float[] climate(String biomeId) {
-        var holder = level.registryAccess().lookupOrThrow(net.minecraft.core.registries.Registries.BIOME).get(net.minecraft.resources.ResourceKey.create(net.minecraft.core.registries.Registries.BIOME, Identifier.parse(biomeId)));
+        var holder = level.registryAccess().lookupOrThrow(Registries.BIOME).get(ResourceKey.create(Registries.BIOME, Identifier.parse(biomeId)));
         if (holder.isEmpty()) return new float[] {0.8F, 0.4F};
         var c = holder.get().value().getModifiedClimateSettings();
         return new float[] {c.temperature(), c.downfall()};
     }
 
     /** <world>/data/legacybridge/<dimension>/: apart from today's own saved data. */
-    @Override public java.nio.file.Path legacyDataDir() {
-        if (!(level instanceof net.minecraft.server.level.ServerLevel sl)) return null;
+    @Override public Path legacyDataDir() {
+        if (!(level instanceof ServerLevel sl)) return null;
         return legacyDataDir(sl.getServer(), sl.dimension());
     }
-    static java.nio.file.Path legacyDataDir(net.minecraft.server.MinecraftServer server, net.minecraft.resources.ResourceKey<Level> dimension) {
-        return server.getWorldPath(net.minecraft.world.level.storage.LevelResource.ROOT).resolve("data").resolve("legacybridge").resolve(dimension.identifier().toString().replace(':', '_'));
+    @Override public Path legacySharedDir() { return level instanceof ServerLevel sl ? legacySharedDir(sl.getServer()) : null; }
+    private static Path legacySharedDir(net.minecraft.server.MinecraftServer server) {
+        return server.getWorldPath(net.minecraft.world.level.storage.LevelResource.ROOT).resolve("data").resolve("legacybridge");
+    }
+    static Path legacyDataDir(net.minecraft.server.MinecraftServer server, ResourceKey<Level> dimension) {
+        return legacySharedDir(server).resolve(dimension.identifier().toString().replace(':', '_'));
     }
 
     @Override public int difficulty() { return level.getDifficulty().getId(); }
@@ -422,25 +446,25 @@ final class NeoForgeWorldAccess implements Backend.WorldAccess {
                 .place(sl, sl.getChunkSource().getGenerator(), net.minecraft.util.RandomSource.create(random.nextLong()), new BlockPos(x, y, z));
     }
     @Override public int height(int x, int z) { return level.getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING, x, z); }
-    @Override public boolean isOperator(java.util.UUID player) {
+    @Override public boolean isOperator(UUID player) {
         var server = level.getServer();
         var sp = server == null ? null : server.getPlayerList().getPlayer(player);
         return server.getPlayerList().isOp(sp != null ? sp.nameAndId() : new net.minecraft.server.players.NameAndId(player, "")); // the list knows them by id, also those not online
     }
 
     /** 1.12.2's rule names -> today's (from vanilla's GameRuleRegistryFix); "!" means the rule was turned around. */
-    private static final java.util.Map<String, String> RULES = java.util.Map.ofEntries(
-            java.util.Map.entry("commandBlockOutput", "command_block_output"), java.util.Map.entry("doDaylightCycle", "advance_time"),
-            java.util.Map.entry("doEntityDrops", "entity_drops"), java.util.Map.entry("doLimitedCrafting", "limited_crafting"),
-            java.util.Map.entry("doMobLoot", "mob_drops"), java.util.Map.entry("doMobSpawning", "spawn_mobs"),
-            java.util.Map.entry("doTileDrops", "block_drops"), java.util.Map.entry("doWeatherCycle", "advance_weather"),
-            java.util.Map.entry("keepInventory", "keep_inventory"), java.util.Map.entry("logAdminCommands", "log_admin_commands"),
-            java.util.Map.entry("maxCommandChainLength", "max_command_sequence_length"), java.util.Map.entry("maxEntityCramming", "max_entity_cramming"),
-            java.util.Map.entry("mobGriefing", "mob_griefing"), java.util.Map.entry("naturalRegeneration", "natural_health_regeneration"),
-            java.util.Map.entry("randomTickSpeed", "random_tick_speed"), java.util.Map.entry("reducedDebugInfo", "reduced_debug_info"),
-            java.util.Map.entry("sendCommandFeedback", "send_command_feedback"), java.util.Map.entry("showDeathMessages", "show_death_messages"),
-            java.util.Map.entry("spawnRadius", "respawn_radius"), java.util.Map.entry("spectatorsGenerateChunks", "spectators_generate_chunks"),
-            java.util.Map.entry("announceAdvancements", "show_advancement_messages"), java.util.Map.entry("disableElytraMovementCheck", "!elytra_movement_check"));
+    private static final Map<String, String> RULES = Map.ofEntries(
+            Map.entry("commandBlockOutput", "command_block_output"), Map.entry("doDaylightCycle", "advance_time"),
+            Map.entry("doEntityDrops", "entity_drops"), Map.entry("doLimitedCrafting", "limited_crafting"),
+            Map.entry("doMobLoot", "mob_drops"), Map.entry("doMobSpawning", "spawn_mobs"),
+            Map.entry("doTileDrops", "block_drops"), Map.entry("doWeatherCycle", "advance_weather"),
+            Map.entry("keepInventory", "keep_inventory"), Map.entry("logAdminCommands", "log_admin_commands"),
+            Map.entry("maxCommandChainLength", "max_command_sequence_length"), Map.entry("maxEntityCramming", "max_entity_cramming"),
+            Map.entry("mobGriefing", "mob_griefing"), Map.entry("naturalRegeneration", "natural_health_regeneration"),
+            Map.entry("randomTickSpeed", "random_tick_speed"), Map.entry("reducedDebugInfo", "reduced_debug_info"),
+            Map.entry("sendCommandFeedback", "send_command_feedback"), Map.entry("showDeathMessages", "show_death_messages"),
+            Map.entry("spawnRadius", "respawn_radius"), Map.entry("spectatorsGenerateChunks", "spectators_generate_chunks"),
+            Map.entry("announceAdvancements", "show_advancement_messages"), Map.entry("disableElytraMovementCheck", "!elytra_movement_check"));
 
     // shortcut: the server's rules only (a client copy answers null, so false/0), and rules a mod adds (GameRules.addGameRule) don't exist; add them when a mod needs one
     @Override public String gameRule(String name) {
@@ -460,12 +484,26 @@ final class NeoForgeWorldAccess implements Backend.WorldAccess {
     @Override public boolean canSeeSky(int x, int y, int z) { return unbuilt(x, z) || level.canSeeSky(new BlockPos(x, y, z)); }
 
     /** Like /forceload's ticket but not saved: mods get their own saved tickets back and ask again (ForgeChunkManager), and a chunk nobody asks for stays unloaded. */
-    private static final net.minecraft.server.level.TicketType LEGACY_FORCED = new net.minecraft.server.level.TicketType(net.minecraft.server.level.TicketType.NO_TIMEOUT,
-            net.minecraft.server.level.TicketType.FLAG_LOADING | net.minecraft.server.level.TicketType.FLAG_SIMULATION | net.minecraft.server.level.TicketType.FLAG_KEEP_DIMENSION_ACTIVE);
+    private static final TicketType LEGACY_FORCED = new TicketType(TicketType.NO_TIMEOUT,
+            TicketType.FLAG_LOADING | TicketType.FLAG_SIMULATION | TicketType.FLAG_KEEP_DIMENSION_ACTIVE);
     @Override public void forceChunk(int chunkX, int chunkZ, boolean forced) {
         if (!(level instanceof ServerLevel sl)) return;
-        var pos = new net.minecraft.world.level.ChunkPos(chunkX, chunkZ);
+        var pos = new ChunkPos(chunkX, chunkZ);
         if (forced) sl.getChunkSource().addTicketWithRadius(LEGACY_FORCED, pos, 2); else sl.getChunkSource().removeTicketWithRadius(LEGACY_FORCED, pos, 2); // 2: entities tick
+    }
+    @Override public boolean populated(int chunkX, int chunkZ) {
+        var chunk = level instanceof ServerLevel sl ? sl.getChunkSource().getChunkNow(chunkX, chunkZ) : null;
+        return chunk == null || !chunk.getData(LegacyWorldGen.PENDING);
+    }
+    /** Only a mod's dimension, and not from inside its own generator: that would wait for itself. */
+    @Override public void provideChunk(int chunkX, int chunkZ) {
+        if (modDimension && level instanceof ServerLevel sl && sl.getServer().isSameThread() && !unbuiltRisk() && !LegacyWorlds.get(sl).legacyBridgeGeneratorLock.isHeldByCurrentThread())
+            LegacyWorldGen.provide(sl, new ChunkPos(chunkX, chunkZ));
+    }
+    @Override public boolean randomlyTicks(int x, int y, int z) {
+        var chunk = level.getChunkSource().getChunkNow(x >> 4, z >> 4);
+        int i = chunk == null ? -1 : chunk.getSectionIndex(y);
+        return i >= 0 && i < chunk.getSectionsCount() && chunk.getSection(i).isRandomlyTicking();
     }
     @Override public long[] loadedChunks() {
         if (!(level instanceof ServerLevel sl)) return new long[0];
@@ -474,10 +512,10 @@ final class NeoForgeWorldAccess implements Backend.WorldAccess {
         return out.toLongArray();
     }
 
-    @Override public void spawnItem(double x, double y, double z, legacybridge.v1122.net.minecraft.item.ItemStack stack, double mx, double my, double mz, int pickupDelay, boolean invulnerable) {
+    @Override public void spawnItem(double x, double y, double z, ItemStack stack, double mx, double my, double mz, int pickupDelay, boolean invulnerable) {
         var modern = LegacyStacks.toModern(stack);
         if (modern.isEmpty()) return;
-        var e = new net.minecraft.world.entity.item.ItemEntity(level, x, y, z, modern, mx, my, mz);
+        var e = new ItemEntity(level, x, y, z, modern, mx, my, mz);
         e.setPickUpDelay(pickupDelay);
         e.setPermanentlyInvulnerable(invulnerable); // the Aether's boss drops: the Sun Spirit's key falls beside lava
         level.addFreshEntity(e);
@@ -486,7 +524,7 @@ final class NeoForgeWorldAccess implements Backend.WorldAccess {
     private Object[] removed; // the last block legacy code removed: {pos, modern state}
 
     @Override public int breakEvent(legacybridge.v1122.net.minecraft.entity.player.EntityPlayer player, int x, int y, int z) {
-        if (!(level instanceof net.minecraft.server.level.ServerLevel sl) || player == null || !(LegacyMenus.modern(player.func_110124_au()) instanceof net.minecraft.server.level.ServerPlayer sp)) return 0;
+        if (!(level instanceof ServerLevel sl) || player == null || !(LegacyMenus.modern(player.func_110124_au()) instanceof ServerPlayer sp)) return 0;
         BlockPos pos = new BlockPos(x, y, z);
         BlockState s = level.getBlockState(pos);
         if (LegacyBridgeItem.breakAsked(() -> net.neoforged.neoforge.common.CommonHooks.fireBlockBreak(sl, sp.gameMode.getGameModeForPlayer(), sp, pos, s).isCanceled())) return -1;
@@ -494,8 +532,8 @@ final class NeoForgeWorldAccess implements Backend.WorldAccess {
         return net.minecraft.world.item.enchantment.EnchantmentHelper.processBlockExperience(sl, tool, s.getExpDrop(sl, pos, level.getBlockEntity(pos), sp, tool));
     }
 
-    @Override public boolean harvestVanilla(legacybridge.v1122.net.minecraft.entity.player.EntityPlayer player, int x, int y, int z, legacybridge.v1122.net.minecraft.item.ItemStack tool) {
-        if (!(level instanceof net.minecraft.server.level.ServerLevel sl)) return false;
+    @Override public boolean harvestVanilla(legacybridge.v1122.net.minecraft.entity.player.EntityPlayer player, int x, int y, int z, ItemStack tool) {
+        if (!(level instanceof ServerLevel sl)) return false;
         BlockPos pos = new BlockPos(x, y, z);
         BlockState s = removed != null && removed[0].equals(pos) ? (BlockState) removed[1] : level.getBlockState(pos);
         if (s.isAir() || s.getBlock() instanceof LegacyBridgeBlock) return false;
@@ -505,16 +543,16 @@ final class NeoForgeWorldAccess implements Backend.WorldAccess {
         return true;
     }
 
-    @Override public legacybridge.v1122.net.minecraft.item.ItemStack blockItem(int x, int y, int z) {
+    @Override public ItemStack blockItem(int x, int y, int z) {
         var item = state(x, y, z).getBlock().asItem();
-        return item == net.minecraft.world.item.Items.AIR ? null : LegacyStacks.toLegacy(new net.minecraft.world.item.ItemStack(item));
+        return item == Items.AIR ? null : LegacyStacks.toLegacy(new net.minecraft.world.item.ItemStack(item));
     }
 
     // ---- entities (D20 note "mod entities")
     /** The newest bridged entity spawned (the smoke reads it: a level search can miss an entity whose chunk section isn't loaded yet). */
     static volatile LegacyBridgeEntity LAST_SPAWNED;
-    private static final java.util.Set<String> SPAWNED = java.util.concurrent.ConcurrentHashMap.newKeySet();
-    @Override public boolean spawnEntity(legacybridge.v1122.net.minecraft.entity.Entity e) {
+    private static final Set<String> SPAWNED = ConcurrentHashMap.newKeySet();
+    @Override public boolean spawnEntity(Entity e) {
         var type = LegacyBridgeEntity.typeOf(e.getClass());
         if (level.isClientSide()) { // 1.12.2 ticked what a mod spawned on the client too (the Aether's parachute holds the player there)
             if (type != null) LegacyPlayerTick.Client.own(e);
@@ -525,10 +563,11 @@ final class NeoForgeWorldAccess implements Backend.WorldAccess {
         if (type == null) { // a mob of the game made by a mod (ProjectE's mob randomizer), or one it kept and lets go (a net). shortcut: a new one of that kind; of what the mod itself set on it only age and name count
             var key = legacybridge.v1122.net.minecraft.entity.EntityList.func_191301_a(e);
             if (key == null) return false;
-            var kept = e.legacyBridgeCreature == null ? null : LegacyMobView.load(e.legacyBridgeCreature, (net.minecraft.server.level.ServerLevel) level);
+            var kept = e.legacyBridgeCreature == null ? null : LegacyMobView.load(e.legacyBridgeCreature, (ServerLevel) level);
             var kind = LegacyMobView.kindOf(e);
             var m = kept != null ? kept : kind == null ? null : kind.create(level, net.minecraft.world.entity.EntitySpawnReason.MOB_SUMMONED);
             if (m instanceof net.minecraft.world.entity.projectile.Projectile || m instanceof net.minecraft.world.entity.item.PrimedTnt) return launch(e, m);
+            if (e instanceof legacybridge.v1122.net.minecraft.entity.EntityHanging h) return hang(h, m);
             if (!(m instanceof net.minecraft.world.entity.LivingEntity)) return false;
             if (kept == null && e instanceof legacybridge.v1122.net.minecraft.entity.monster.EntityCreeper c) { // charge and blast size as the mod set them
                 var out = net.minecraft.world.level.storage.TagValueOutput.createWithContext(net.minecraft.util.ProblemReporter.DISCARDING, level.registryAccess());
@@ -550,8 +589,24 @@ final class NeoForgeWorldAccess implements Backend.WorldAccess {
         return added;
     }
 
+    /** A painting or item frame of the game that a mod puts up (BuildCraft's builder): on the wall the mod chose, with the picture or item it had. */
+    private boolean hang(legacybridge.v1122.net.minecraft.entity.EntityHanging e, net.minecraft.world.entity.Entity was) {
+        if (e.field_174860_b == null || e.func_174857_n() == null) return false;
+        var at = new BlockPos(e.func_174857_n().func_177958_n(), e.func_174857_n().func_177956_o(), e.func_174857_n().func_177952_p());
+        var facing = net.minecraft.core.Direction.from3DDataValue(e.field_174860_b.func_176745_a());
+        net.minecraft.world.entity.decoration.HangingEntity m;
+        if (e instanceof legacybridge.v1122.net.minecraft.entity.item.EntityItemFrame f) {
+            var frame = new net.minecraft.world.entity.decoration.ItemFrame(level, at, facing);
+            frame.setItem(LegacyStacks.toModern(f.func_82335_i()), false);
+            frame.setRotation(f.func_82333_j());
+            m = frame;
+        } else m = e.legacyBridgeCreature != null && was instanceof Painting p ? new Painting(level, at, facing, p.getVariant())
+                : Painting.create(level, at, facing).orElse(null);
+        return m != null && m.survives() && level.addFreshEntity(m);
+    }
+
     /** A projectile or lit TNT of the game that a mod made: flies as the mod set it off, for the one who threw it. */
-    private boolean launch(legacybridge.v1122.net.minecraft.entity.Entity e, net.minecraft.world.entity.Entity m) {
+    private boolean launch(Entity e, net.minecraft.world.entity.Entity m) {
         m.snapTo(e.field_70165_t, e.field_70163_u, e.field_70161_v, e.field_70177_z, e.field_70125_A);
         m.setDeltaMovement(e.field_70159_w, e.field_70181_x, e.field_70179_y);
         var by = switch (e) {
@@ -574,22 +629,22 @@ final class NeoForgeWorldAccess implements Backend.WorldAccess {
         if (options != null) ((ServerLevel) level).sendParticles(options, far, false, x, y, z, count, dx, dy, dz, speed);
     }
 
-    @Override public void entityState(legacybridge.v1122.net.minecraft.entity.Entity e, byte state) {
+    @Override public void entityState(Entity e, byte state) {
         if (state != 21 && state != 63 && e.legacyBridgeModern instanceof LegacyBridgeEntity m) m.level().broadcastEntityEvent(m, state);
     }
 
     /** The modern entity a legacy one stands for: a bridged entity's, or a legacy player's modern player; null if none. */
-    private net.minecraft.world.entity.Entity modern(legacybridge.v1122.net.minecraft.entity.Entity e) {
+    private net.minecraft.world.entity.Entity modern(Entity e) {
         if (e.legacyBridgeModern instanceof net.minecraft.world.entity.Entity m) return m;
-        if (e instanceof legacybridge.facade.world.BridgedPlayer bp) return LegacyMenus.modern(bp.legacyBridgeId());
+        if (e instanceof BridgedPlayer bp) return LegacyMenus.modern(bp.legacyBridgeId());
         return null;
     }
 
-    @Override public Boolean startRiding(legacybridge.v1122.net.minecraft.entity.Entity rider, legacybridge.v1122.net.minecraft.entity.Entity vehicle, boolean force) {
+    @Override public Boolean startRiding(Entity rider, Entity vehicle, boolean force) {
         var r = modern(rider);
         var v = modern(vehicle);
         if (r == null || v == null) return null;
-        if (v instanceof net.minecraft.server.level.ServerPlayer p && !(r instanceof net.minecraft.world.entity.player.Player)) return rideAPlayer(r, p);
+        if (v instanceof ServerPlayer p && !(r instanceof Player)) return rideAPlayer(r, p);
         return r.startRiding(v, force, true);
     }
 
@@ -597,7 +652,7 @@ final class NeoForgeWorldAccess implements Backend.WorldAccess {
      * The game lets nothing ride a player (a player's type isn't saved); 1.12.2 did, and the Aether's aerbunny is carried so. The client
      * accepts it when told. The rider isn't saved with the player: logging out puts it down, as the game does with all passengers.
      */
-    private static boolean rideAPlayer(net.minecraft.world.entity.Entity rider, net.minecraft.server.level.ServerPlayer player) {
+    private static boolean rideAPlayer(net.minecraft.world.entity.Entity rider, ServerPlayer player) {
         if (rider.getVehicle() == player || !player.getPassengers().isEmpty()) return false;
         rider.stopRiding();
         try {
@@ -618,91 +673,78 @@ final class NeoForgeWorldAccess implements Backend.WorldAccess {
         return best;
     }
 
-    @Override public boolean dismount(legacybridge.v1122.net.minecraft.entity.Entity rider) {
+    @Override public boolean dismount(Entity rider) {
         var r = modern(rider);
         if (r == null || !r.isPassenger()) return false;
         var vehicle = r.getVehicle();
         r.stopRiding();
-        if (vehicle instanceof net.minecraft.server.level.ServerPlayer p) p.connection.send(new net.minecraft.network.protocol.game.ClientboundSetPassengersPacket(p));
+        if (vehicle instanceof ServerPlayer p) p.connection.send(new net.minecraft.network.protocol.game.ClientboundSetPassengersPacket(p));
         return true;
     }
 
-    @Override public java.util.List<legacybridge.v1122.net.minecraft.entity.Entity> entities(double minX, double minY, double minZ, double maxX, double maxY, double maxZ) {
-        java.util.List<legacybridge.v1122.net.minecraft.entity.Entity> out = new java.util.ArrayList<>();
-        for (var m : level.getEntities((net.minecraft.world.entity.Entity) null, new net.minecraft.world.phys.AABB(minX, minY, minZ, maxX, maxY, maxZ))) {
+    @Override public List<Entity> entities(double minX, double minY, double minZ, double maxX, double maxY, double maxZ) {
+        List<Entity> out = new ArrayList<>();
+        for (var m : level.getEntities((net.minecraft.world.entity.Entity) null, new AABB(minX, minY, minZ, maxX, maxY, maxZ))) {
             var e = legacy(m);
             if (e != null) out.add(e);
         }
         return out;
     }
 
-    /** What legacy code sees of an entity here: a bridged one's own, a player's (server), a dropped item's view (BuildCraft collects drops), a vanilla mob's or projectile's stand-in; null if nothing. */
-    private legacybridge.v1122.net.minecraft.entity.Entity legacy(net.minecraft.world.entity.Entity m) {
+    /** What legacy code sees of an entity here: a bridged one's own, a player's (server), a dropped item's view (BuildCraft collects drops), the stand-in of anything else of the game's; null if nothing. shortcut: a client sees only creatures; add when a mod looks for more there. */
+    private Entity legacy(net.minecraft.world.entity.Entity m) {
         if (m instanceof LegacyBridgeEntity b && b.legacy() != null && !b.legacy().field_70128_L) return b.legacy();
-        if (m instanceof net.minecraft.world.entity.player.Player p && !level.isClientSide()) return LegacyMenus.player(p);
-        if (m instanceof net.minecraft.world.entity.item.ItemEntity i && !level.isClientSide() && !i.isRemoved()) return LegacyItemEntityView.of(LegacyWorlds.get(level), i);
-        return level.isClientSide() ? LegacyMobView.clientView(m) : m instanceof net.minecraft.world.entity.projectile.Projectile ? LegacyMobView.shot(m) : LegacyMobView.of(m);
+        if (m instanceof Player p && !level.isClientSide()) return LegacyMenus.player(p);
+        if (m instanceof ItemEntity i && !level.isClientSide() && !i.isRemoved()) return LegacyItemEntityView.of(LegacyWorlds.get(level), i);
+        return level.isClientSide() ? LegacyMobView.clientView(m) : LegacyMobView.any(m);
     }
 
-    @Override public java.util.List<legacybridge.v1122.net.minecraft.entity.Entity> allEntities() {
-        var out = new java.util.ArrayList<legacybridge.v1122.net.minecraft.entity.Entity>();
-        var all = level instanceof net.minecraft.server.level.ServerLevel s ? s.getAllEntities() : ((net.minecraft.client.multiplayer.ClientLevel) level).entitiesForRendering();
+    @Override public List<Entity> allEntities() {
+        var out = new ArrayList<Entity>();
+        var all = level instanceof ServerLevel s ? s.getAllEntities() : ((net.minecraft.client.multiplayer.ClientLevel) level).entitiesForRendering();
         for (var m : all) { var e = legacy(m); if (e != null) out.add(e); }
         return out;
     }
 
-    @Override public legacybridge.v1122.net.minecraft.entity.Entity entityByUuid(java.util.UUID id) {
+    @Override public Entity entityByUuid(UUID id) {
         var m = level.getEntity(id);
         return m == null ? null : legacy(m);
     }
 
-    @Override public java.util.List<legacybridge.v1122.net.minecraft.entity.Entity> portalTravellers(double minX, double minY, double minZ, double maxX, double maxY, double maxZ, int nx, int ny, int nz, double plane) {
-        java.util.List<legacybridge.v1122.net.minecraft.entity.Entity> out = new java.util.ArrayList<>();
+    @Override public List<Entity> portalTravellers(double minX, double minY, double minZ, double maxX, double maxY, double maxZ, int nx, int ny, int nz, double plane) {
+        List<Entity> out = new ArrayList<>();
         if (level.isClientSide()) return out;
-        var box = new net.minecraft.world.phys.AABB(minX, minY, minZ, maxX, maxY, maxZ);
+        var box = new AABB(minX, minY, minZ, maxX, maxY, maxZ);
         LegacyPortalTravellerView.seen(level, box);
         // canUsePortal: alive, not riding, and not a boss that vanilla keeps out of portals
-        for (var m : level.getEntities((net.minecraft.world.entity.Entity) null, box, m -> (m instanceof net.minecraft.world.entity.LivingEntity || m instanceof net.minecraft.world.entity.item.ItemEntity)
-                && !(m instanceof net.minecraft.world.entity.player.Player) && !m.isVehicle() && m.canUsePortal(false)))
+        for (var m : level.getEntities((net.minecraft.world.entity.Entity) null, box, m -> (m instanceof net.minecraft.world.entity.LivingEntity || m instanceof ItemEntity)
+                && !(m instanceof Player) && !m.isVehicle() && m.canUsePortal(false)))
             out.add(LegacyPortalTravellerView.of(LegacyWorlds.get(level), m, nx, ny, nz, plane));
         return out;
     }
 
-    /** shortcut: active potion effects aren't copied; upgrade if a mod needs them. */
-    @Override public java.util.List<legacybridge.v1122.net.minecraft.entity.Entity> scanTargets(double minX, double minY, double minZ, double maxX, double maxY, double maxZ) {
-        java.util.List<legacybridge.v1122.net.minecraft.entity.Entity> out = new java.util.ArrayList<>();
-        if (level.isClientSide()) return out;
-        for (var m : level.getEntities((net.minecraft.world.entity.Entity) null, new net.minecraft.world.phys.AABB(minX, minY, minZ, maxX, maxY, maxZ))) {
-            // creatures, projectiles and dropped items are in every query already
-            if (m instanceof LegacyBridgeEntity || m instanceof net.minecraft.world.entity.projectile.Projectile || m instanceof net.minecraft.world.entity.LivingEntity || m instanceof net.minecraft.world.entity.item.ItemEntity) continue;
-            var e = LegacyMobView.standIn(m);
-            if (e != null) out.add(e);
-        }
-        return out;
+    @Override public Entity portalPlayer(double minX, double minY, double minZ, double maxX, double maxY, double maxZ, int nx, int ny, int nz, double plane) {
+        return level.isClientSide() ? LegacyPortalTravellerView.Client.player(level, new AABB(minX, minY, minZ, maxX, maxY, maxZ), nx, ny, nz, plane) : null;
     }
 
-    @Override public legacybridge.v1122.net.minecraft.entity.Entity portalPlayer(double minX, double minY, double minZ, double maxX, double maxY, double maxZ, int nx, int ny, int nz, double plane) {
-        return level.isClientSide() ? LegacyPortalTravellerView.Client.player(level, new net.minecraft.world.phys.AABB(minX, minY, minZ, maxX, maxY, maxZ), nx, ny, nz, plane) : null;
-    }
-
-    @Override public legacybridge.v1122.net.minecraft.entity.Entity entityById(int id) {
+    @Override public Entity entityById(int id) {
         // a player by id is its legacy player, on a client too (the Aether's accessory packet looks itself up that way)
-        if (level.getEntity(id) instanceof net.minecraft.world.entity.player.Player p && LegacyBridgeEntity.legacyOf(p) instanceof legacybridge.v1122.net.minecraft.entity.Entity own) return own;
+        if (level.getEntity(id) instanceof Player p && LegacyBridgeEntity.legacyOf(p) instanceof Entity own) return own;
         var m = level.getEntity(id);
         return m == null ? null : legacy(m);
     }
 
-    @Override public java.util.List<double[]> collisionBoxes(double minX, double minY, double minZ, double maxX, double maxY, double maxZ) {
-        java.util.List<double[]> out = new java.util.ArrayList<>();
-        for (var shape : level.getBlockCollisions(null, new net.minecraft.world.phys.AABB(minX, minY, minZ, maxX, maxY, maxZ)))
+    @Override public List<double[]> collisionBoxes(double minX, double minY, double minZ, double maxX, double maxY, double maxZ) {
+        List<double[]> out = new ArrayList<>();
+        for (var shape : level.getBlockCollisions(null, new AABB(minX, minY, minZ, maxX, maxY, maxZ)))
             for (var b : shape.toAabbs()) out.add(new double[] {b.minX, b.minY, b.minZ, b.maxX, b.maxY, b.maxZ});
         return out;
     }
 
     @Override public double[] rayTrace(double ax, double ay, double az, double bx, double by, double bz, boolean liquids, boolean ignoreNoBox) {
-        var hit = level.clip(new net.minecraft.world.level.ClipContext(new net.minecraft.world.phys.Vec3(ax, ay, az), new net.minecraft.world.phys.Vec3(bx, by, bz),
-                ignoreNoBox ? net.minecraft.world.level.ClipContext.Block.COLLIDER : net.minecraft.world.level.ClipContext.Block.OUTLINE,
-                liquids ? net.minecraft.world.level.ClipContext.Fluid.ANY : net.minecraft.world.level.ClipContext.Fluid.NONE, net.minecraft.world.phys.shapes.CollisionContext.empty()));
+        var hit = level.clip(new ClipContext(new Vec3(ax, ay, az), new Vec3(bx, by, bz),
+                ignoreNoBox ? ClipContext.Block.COLLIDER : ClipContext.Block.OUTLINE,
+                liquids ? ClipContext.Fluid.ANY : ClipContext.Fluid.NONE, net.minecraft.world.phys.shapes.CollisionContext.empty()));
         if (hit.getType() != net.minecraft.world.phys.HitResult.Type.BLOCK) return null;
         var p = hit.getBlockPos();
         return new double[] {hit.getLocation().x, hit.getLocation().y, hit.getLocation().z, p.getX(), p.getY(), p.getZ(), hit.getDirection().get3DDataValue()};
@@ -710,7 +752,7 @@ final class NeoForgeWorldAccess implements Backend.WorldAccess {
 
     @Override public void destroyBlock(int x, int y, int z, boolean drop) { level.destroyBlock(new BlockPos(x, y, z), drop); }
 
-    @Override public void explode(legacybridge.v1122.net.minecraft.entity.Entity exploder, double x, double y, double z, float size, boolean fire, boolean terrain) {
+    @Override public void explode(Entity exploder, double x, double y, double z, float size, boolean fire, boolean terrain) {
         var source = exploder != null && exploder.legacyBridgeModern instanceof net.minecraft.world.entity.Entity m ? m : null;
         level.explode(source, x, y, z, size, fire, terrain ? Level.ExplosionInteraction.TNT : Level.ExplosionInteraction.NONE);
     }
@@ -731,10 +773,10 @@ final class NeoForgeWorldAccess implements Backend.WorldAccess {
 
     @Override public void breakProgress(int breakerId, int x, int y, int z, int progress) { level.destroyBlockProgress(breakerId, new BlockPos(x, y, z), progress); }
 
-    @Override public java.util.Set<java.util.UUID> chunkWatchers(int cx, int cz) {
-        if (!(level instanceof ServerLevel sl)) return java.util.Set.of();
-        java.util.Set<java.util.UUID> out = new java.util.HashSet<>();
-        for (var p : sl.getChunkSource().chunkMap.getPlayers(new net.minecraft.world.level.ChunkPos(cx, cz), false)) out.add(p.getUUID());
+    @Override public Set<UUID> chunkWatchers(int cx, int cz) {
+        if (!(level instanceof ServerLevel sl)) return Set.of();
+        Set<UUID> out = new java.util.HashSet<>();
+        for (var p : sl.getChunkSource().chunkMap.getPlayers(new ChunkPos(cx, cz), false)) out.add(p.getUUID());
         return out;
     }
 
@@ -758,15 +800,15 @@ final class NeoForgeWorldAccess implements Backend.WorldAccess {
         return level.getBrightness(sky ? net.minecraft.world.level.LightLayer.SKY : net.minecraft.world.level.LightLayer.BLOCK, new BlockPos(x, y, z));
     }
     static final java.util.concurrent.atomic.AtomicInteger BREAK_EFFECTS = new java.util.concurrent.atomic.AtomicInteger(); // smoke: BuildCraft's quarry breaks are heard
-    @Override public void breakEffects(int x, int y, int z, legacybridge.v1122.net.minecraft.block.state.IBlockState was) {
+    @Override public void breakEffects(int x, int y, int z, IBlockState was) {
         var pos = new BlockPos(x, y, z);
         var state = level.getBlockState(pos);
         if (state.isAir() && was != null) state = modernState(was);
         if (state.isAir()) return;
-        level.levelEvent(2001, pos, net.minecraft.world.level.block.Block.getId(state));
+        level.levelEvent(2001, pos, Block.getId(state));
         BREAK_EFFECTS.incrementAndGet();
     }
-    private static final java.util.Set<String> UNKNOWN_SOUNDS = java.util.concurrent.ConcurrentHashMap.newKeySet();
+    private static final Set<String> UNKNOWN_SOUNDS = ConcurrentHashMap.newKeySet();
 
     @Override public void playSound(Object except, double x, double y, double z, String sound, String category, float volume, float pitch) {
         Identifier id = Identifier.tryParse(sound);
@@ -776,11 +818,11 @@ final class NeoForgeWorldAccess implements Backend.WorldAccess {
             LegacyBridgeMod.LOG.info("legacy sound {} has no modern sound of that name", sound);
         else if (UNKNOWN_SOUNDS.add(sound)) LegacyBridgeMod.LOG.info("legacy sound: a mod plays {} through the world (first time)", sound);
         net.minecraft.world.entity.Entity left = null;
-        if (except instanceof legacybridge.facade.world.BridgedPlayer bp && level.getServer() != null) left = level.getServer().getPlayerList().getPlayer(bp.legacyBridgeId());
+        if (except instanceof BridgedPlayer bp && level.getServer() != null) left = level.getServer().getPlayerList().getPlayer(bp.legacyBridgeId());
         else if (except != null && level.isClientSide()) left = LegacyNetwork.Client.player();
         else if (except != null) return; // a legacy player we can't place: 1.12.2 would leave them out; nobody else is known to be meant
-        net.minecraft.sounds.SoundSource source;
-        try { source = net.minecraft.sounds.SoundSource.valueOf(category); } catch (IllegalArgumentException e) { source = net.minecraft.sounds.SoundSource.MASTER; }
+        SoundSource source;
+        try { source = SoundSource.valueOf(category); } catch (IllegalArgumentException e) { source = SoundSource.MASTER; }
         level.playSound(left, x, y, z, net.minecraft.sounds.SoundEvent.createVariableRangeEvent(id), source, volume, pitch);
     }
 
@@ -819,14 +861,14 @@ final class NeoForgeWorldAccess implements Backend.WorldAccess {
         }
     }
     @Override public boolean insideBorder(int x, int z) { return level.getWorldBorder().isWithinBounds(new BlockPos(x, 0, z)); }
-    @Override public boolean entityInTheWay(double minX, double minY, double minZ, double maxX, double maxY, double maxZ, legacybridge.v1122.net.minecraft.entity.Entity except) {
-        var skip = except == null ? null : except instanceof legacybridge.facade.world.BridgedPlayer bp ? LegacyMenus.modern(bp.legacyBridgeId())
+    @Override public boolean entityInTheWay(double minX, double minY, double minZ, double maxX, double maxY, double maxZ, Entity except) {
+        var skip = except == null ? null : except instanceof BridgedPlayer bp ? LegacyMenus.modern(bp.legacyBridgeId())
                 : except.legacyBridgeModern instanceof net.minecraft.world.entity.Entity m ? m : null;
-        return !level.getEntities(skip, new net.minecraft.world.phys.AABB(minX, minY, minZ, maxX, maxY, maxZ),
+        return !level.getEntities(skip, new AABB(minX, minY, minZ, maxX, maxY, maxZ),
                 e -> e.blocksBuilding && !e.isRemoved() && (skip == null || !skip.isPassengerOfSameVehicle(e))).isEmpty();
     }
     @Override public void spawnExperience(double x, double y, double z, int amount) {
-        if (level instanceof ServerLevel sl && amount > 0) net.minecraft.world.entity.ExperienceOrb.award(sl, new net.minecraft.world.phys.Vec3(x, y, z), amount);
+        if (level instanceof ServerLevel sl && amount > 0) net.minecraft.world.entity.ExperienceOrb.award(sl, new Vec3(x, y, z), amount);
     }
     @Override public void spawnLightning(double x, double y, double z, boolean effectOnly) {
         var bolt = new net.minecraft.world.entity.LightningBolt(net.minecraft.world.entity.EntityTypes.LIGHTNING_BOLT, level);
@@ -836,7 +878,7 @@ final class NeoForgeWorldAccess implements Backend.WorldAccess {
     }
     @Override public boolean bonemeal(int x, int y, int z) {
         var pos = new BlockPos(x, y, z);
-        boolean grew = net.minecraft.world.item.BoneMealItem.applyBonemeal(new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.BONE_MEAL), level, pos, null);
+        boolean grew = net.minecraft.world.item.BoneMealItem.applyBonemeal(new net.minecraft.world.item.ItemStack(Items.BONE_MEAL), level, pos, null);
         if (grew && !level.isClientSide()) level.levelEvent(1505, pos, 15); // the green sparkles
         return grew;
     }

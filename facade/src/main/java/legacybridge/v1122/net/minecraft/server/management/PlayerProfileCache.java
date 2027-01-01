@@ -4,7 +4,6 @@ import com.mojang.authlib.GameProfile;
 import legacybridge.facade.backend.Backend;
 
 /** 1.12.2's remembered player names and ids (CodeChickenLib asks whether an absent player is an operator), answered by today's cache. */
-@SuppressWarnings({"all", "unchecked", "rawtypes"})
 public class PlayerProfileCache {
     public static final PlayerProfileCache LEGACY_BRIDGE = new PlayerProfileCache();
     /** usernameToProfileEntryMap: lower-case name to entry, only names already known. shortcut: lookups only, going through it finds nothing */

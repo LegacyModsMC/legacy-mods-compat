@@ -8,8 +8,7 @@ import legacybridge.v1122.net.minecraft.util.math.BlockPos;
  * A lake as 1.12.2 dug it: four to seven overlapping ellipsoids in a 16x8x16 box, the lower half liquid and the upper half air, only where
  * the liquid would not run out. shortcut: a cold biome's lake isn't frozen at once; the game's own weather ices it over.
  */
-@SuppressWarnings({"all", "unchecked", "rawtypes"})
-public class WorldGenLakes extends legacybridge.v1122.net.minecraft.world.gen.feature.WorldGenerator {
+public class WorldGenLakes extends WorldGenerator {
     private legacybridge.v1122.net.minecraft.block.Block field_150556_a;
     public WorldGenLakes(legacybridge.v1122.net.minecraft.block.Block liquid) { field_150556_a = liquid; }
     protected WorldGenLakes() {}

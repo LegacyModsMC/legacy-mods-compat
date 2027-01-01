@@ -48,10 +48,8 @@ final class LegacyDrawn {
             out.items.add(new Item(state, i));
         }
         for (var b : blocks) {
-            var modern = NeoForgeWorldAccess.modernState((legacybridge.v1122.net.minecraft.block.state.IBlockState) b.state());
-            if (modern == null) continue;
-            var state = new BlockModelRenderState();
-            mc.getBlockModelResolver().update(state, modern, net.minecraft.client.renderer.entity.TntRenderer.BLOCK_DISPLAY_CONTEXT);
+            var state = LegacyLooks.drawn((legacybridge.v1122.net.minecraft.block.state.IBlockState) b.state());
+            if (state == null) continue;
             out.blocks.add(new Block(state, b));
         }
         for (var m : mobs) {

@@ -4,7 +4,6 @@ package legacybridge.v1122.net.minecraft.client.renderer.vertex;
  * 1.12.2's vertex buffer object, emulated for world drawing (D20 TESRs): bufferData keeps the vertices a BufferBuilder
  * built (BuildCraft compiles its lasers once), drawArrays draws them again each frame in the current transform.
  */
-@SuppressWarnings({"all", "unchecked", "rawtypes"})
 public class VertexBuffer {
     private Object[] kept;
 

@@ -1,5 +1,12 @@
 package legacybridge.facade;
 
+import com.mojang.authlib.GameProfile;
+import java.net.URL;
+import java.util.UUID;
+import legacybridge.v1122.net.minecraft.entity.player.EntityPlayer;
+import legacybridge.v1122.net.minecraft.util.EnumFacing;
+import org.objectweb.asm.Type;
+
 /** Stand-ins for library methods legacy code calls that no longer exist (the relocator redirects calls here, Java25Fixes). */
 public final class Compat {
     private Compat() {}
@@ -25,9 +32,9 @@ public final class Compat {
     }
 
     /** Type.getType as mods use ASM 5's, which checked nothing: a bare class name stands for that class. */
-    public static org.objectweb.asm.Type asmType(String descriptor) {
-        try { return org.objectweb.asm.Type.getType(descriptor); }
-        catch (IllegalArgumentException | StringIndexOutOfBoundsException e) { return org.objectweb.asm.Type.getObjectType(descriptor); }
+    public static Type asmType(String descriptor) {
+        try { return Type.getType(descriptor); }
+        catch (IllegalArgumentException | StringIndexOutOfBoundsException e) { return Type.getObjectType(descriptor); }
     }
 
     /** Class.forName as 1.12.2's loader answered it: a class that can't be loaded (its parent is absent) is not found. All mods share this loader. */
@@ -40,7 +47,7 @@ public final class Compat {
     // ---- a mod's own files by name: the modern mod loader fails on names URLs don't allow (a space: IC2's
     // "sounds/Machines/Electro Furnace/..."), where 1.12.2's class loader just found them
 
-    public static java.net.URL getResource(ClassLoader loader, String name) {
+    public static URL getResource(ClassLoader loader, String name) {
         try { return loader.getResource(name); }
         catch (IllegalArgumentException e) { return fromJarOf(StackWalker.getInstance(StackWalker.Option.RETAIN_CLASS_REFERENCE).getCallerClass(), name); }
     }
@@ -48,7 +55,7 @@ public final class Compat {
         try { return loader.getResourceAsStream(name); }
         catch (IllegalArgumentException e) { return open(fromJarOf(StackWalker.getInstance(StackWalker.Option.RETAIN_CLASS_REFERENCE).getCallerClass(), name)); }
     }
-    public static java.net.URL getResource(Class<?> c, String name) {
+    public static URL getResource(Class<?> c, String name) {
         try { return c.getResource(name); }
         catch (IllegalArgumentException e) { return fromJarOf(c, absolute(c, name)); }
     }
@@ -66,7 +73,7 @@ public final class Compat {
     }
 
     /** The entry of that name in the jar the class came from, as a URL with the name encoded; null if it has none. */
-    static java.net.URL fromJarOf(Class<?> c, String name) {
+    static URL fromJarOf(Class<?> c, String name) {
         try {
             var source = c.getProtectionDomain().getCodeSource();
             if (source == null || source.getLocation() == null) return null;
@@ -74,39 +81,31 @@ public final class Compat {
             if (jar.startsWith("jar:")) jar = jar.substring(4);
             int bang = jar.indexOf("!/");
             if (bang >= 0) jar = jar.substring(0, bang);
-            java.net.URL url = java.net.URI.create("jar:" + jar + "!/" + new java.net.URI(null, null, name, null).getRawPath()).toURL();
+            URL url = java.net.URI.create("jar:" + jar + "!/" + new java.net.URI(null, null, name, null).getRawPath()).toURL();
             try (var in = url.openStream()) { return url; }
         } catch (java.io.IOException | java.net.URISyntaxException | IllegalArgumentException | SecurityException e) {
             return null;
         }
     }
 
-    private static java.io.InputStream open(java.net.URL url) {
+    private static java.io.InputStream open(URL url) {
         try { return url == null ? null : url.openStream(); }
         catch (java.io.IOException e) { return null; }
     }
 
     /** authlib's old GameProfile.isComplete(): an id and a non-blank name. */
-    public static boolean gameProfileComplete(com.mojang.authlib.GameProfile p) {
+    public static boolean gameProfileComplete(GameProfile p) {
         return gameProfileId(p) != null && !p.name().isBlank();
     }
     // Old profiles could lack a name or an id (OpenBlocks' eggs, a player looked up by name); a modern one can't: "" and the zero id stand for none.
-    private static final java.util.UUID NO_ID = new java.util.UUID(0, 0);
+    private static final UUID NO_ID = new UUID(0, 0);
     public static String someName(String name) { return name == null ? "" : name; }
-    public static java.util.UUID someId(java.util.UUID id) { return id == null ? NO_ID : id; }
-    public static String gameProfileName(com.mojang.authlib.GameProfile p) { return p.name().isEmpty() ? null : p.name(); }
-    public static java.util.UUID gameProfileId(com.mojang.authlib.GameProfile p) { return p.id().equals(NO_ID) ? null : p.id(); }
+    public static UUID someId(UUID id) { return id == null ? NO_ID : id; }
+    public static String gameProfileName(GameProfile p) { return p.name().isEmpty() ? null : p.name(); }
+    public static UUID gameProfileId(GameProfile p) { return p.id().equals(NO_ID) ? null : p.id(); }
 
     /** Thread.stop(Throwable) no longer exists. shortcut: interrupts the thread (the timeout still fires, the thread isn't killed mid-call); upgrade if a mod needs a hard stop. */
     public static void threadStop(Thread t, Throwable cause) { t.interrupt(); }
-
-    /** Thaumcraft's thaumometer (Java25Fixes) looking for what it points at: its own query, plus stand-ins for the vanilla mobs there (server only). */
-    public static java.util.List<?> scanTargets(legacybridge.v1122.net.minecraft.world.World world, legacybridge.v1122.net.minecraft.entity.Entity except, legacybridge.v1122.net.minecraft.util.math.AxisAlignedBB box) {
-        @SuppressWarnings("unchecked")
-        java.util.List<Object> found = world.func_72839_b(except, box);
-        if (world instanceof legacybridge.facade.world.BridgedWorld bw) found.addAll(bw.legacyBridgeScanTargets(box));
-        return found;
-    }
 
     // ---- iChunUtil world portals (Java25Fixes): vanilla mobs and dropped items go through too
 
@@ -123,26 +122,26 @@ public final class Compat {
         }
         var travellers = bw.legacyBridgePortalTravellers(box, face.func_82601_c(), face.func_96559_d(), face.func_82599_e(), plane(portal, face));
         // the plain views of mobs and dropped items aren't for portals: their travellers stand for them
-        found.removeIf(e -> e instanceof legacybridge.v1122.net.minecraft.entity.Entity v && v.legacyBridgeVanilla && !(v instanceof legacybridge.v1122.net.minecraft.entity.player.EntityPlayer) || e instanceof legacybridge.v1122.net.minecraft.entity.item.EntityItem item && item.legacyBridgeModern == null);
+        found.removeIf(e -> e instanceof legacybridge.v1122.net.minecraft.entity.Entity v && v.legacyBridgeVanilla && !(v instanceof EntityPlayer) || e instanceof legacybridge.v1122.net.minecraft.entity.item.EntityItem item && item.legacyBridgeModern == null);
         found.addAll(travellers);
         return found;
     }
 
     /** The portal has just moved this entity to its pair. */
     public static void portalTeleported(Object portal, Object entity) {
-        boolean player = entity instanceof legacybridge.v1122.net.minecraft.entity.player.EntityPlayer p && p.field_70170_p != null && p.field_70170_p.field_72995_K;
+        boolean player = entity instanceof EntityPlayer p && p.field_70170_p != null && p.field_70170_p.field_72995_K;
         if (!player && !(entity instanceof legacybridge.facade.world.PortalTraveller)) return;
         Object pair = call(portal, "getPair");
         var face = face(pair);
         if (entity instanceof legacybridge.facade.world.PortalTraveller traveller)
             traveller.legacyBridgeExit(face.func_82601_c(), face.func_96559_d(), face.func_82599_e(), plane(pair, face));
-        else legacybridge.facade.backend.Backend.Holder.get().portalPlayerExit((legacybridge.v1122.net.minecraft.entity.player.EntityPlayer) entity, face.func_82601_c(), face.func_96559_d(), face.func_82599_e(), plane(pair, face));
+        else legacybridge.facade.backend.Backend.Holder.get().portalPlayerExit((EntityPlayer) entity, face.func_82601_c(), face.func_96559_d(), face.func_82599_e(), plane(pair, face));
     }
 
-    private static legacybridge.v1122.net.minecraft.util.EnumFacing face(Object portal) { return (legacybridge.v1122.net.minecraft.util.EnumFacing) call(portal, "getFaceOn"); }
+    private static EnumFacing face(Object portal) { return (EnumFacing) call(portal, "getFaceOn"); }
 
     /** Where the portal's surface lies along its face: getPosition + getPlaneOffset x face. */
-    private static double plane(Object portal, legacybridge.v1122.net.minecraft.util.EnumFacing face) {
+    private static double plane(Object portal, EnumFacing face) {
         var p = (legacybridge.v1122.net.minecraft.util.math.Vec3d) call(portal, "getPosition");
         double along = face.func_82601_c() != 0 ? p.field_72450_a : face.func_96559_d() != 0 ? p.field_72448_b : p.field_72449_c;
         int sign = face.func_82601_c() + face.func_96559_d() + face.func_82599_e();

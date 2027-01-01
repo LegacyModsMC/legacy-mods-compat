@@ -1,7 +1,8 @@
 // Started as a GENERATED STUB (tools/stubgen); hand-implemented to 1.12.2 semantics (pure data).
 package legacybridge.v1122.net.minecraft.block.properties;
 
-@SuppressWarnings({"all", "unchecked", "rawtypes"})
+import com.google.common.base.Optional;
+
 public class PropertyInteger extends PropertyHelper<Integer> {
     private final com.google.common.collect.ImmutableSet<Integer> allowedValues;
 
@@ -19,12 +20,12 @@ public class PropertyInteger extends PropertyHelper<Integer> {
 
     public java.util.Collection<Integer> func_177700_c() { return allowedValues; }
 
-    public com.google.common.base.Optional<Integer> func_185929_b(String value) {
+    public Optional<Integer> func_185929_b(String value) {
         try {
             Integer i = Integer.valueOf(value);
-            return allowedValues.contains(i) ? com.google.common.base.Optional.of(i) : com.google.common.base.Optional.absent();
+            return allowedValues.contains(i) ? Optional.of(i) : Optional.absent();
         } catch (NumberFormatException e) {
-            return com.google.common.base.Optional.absent();
+            return Optional.absent();
         }
     }
 

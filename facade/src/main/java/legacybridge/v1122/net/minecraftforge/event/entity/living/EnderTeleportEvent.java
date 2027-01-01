@@ -2,7 +2,6 @@ package legacybridge.v1122.net.minecraftforge.event.entity.living;
 
 /** Forge 1.12.2: an enderman, shulker or pearl thrower is about to teleport. */
 @legacybridge.v1122.net.minecraftforge.fml.common.eventhandler.Cancelable
-@SuppressWarnings({"all", "unchecked", "rawtypes"})
 public class EnderTeleportEvent extends LivingEvent {
     private double targetX, targetY, targetZ;
     private float attackDamage;

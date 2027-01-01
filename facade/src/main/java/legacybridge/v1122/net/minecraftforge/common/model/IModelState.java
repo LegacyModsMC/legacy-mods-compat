@@ -1,11 +1,9 @@
-// GENERATED STUB by tools/stubgen from the 1.12.2 API surface used by the target mods.
-// Edit freely: stubgen never overwrites an existing file. Unimplemented members call Stub.hit(...).
 package legacybridge.v1122.net.minecraftforge.common.model;
 
-@SuppressWarnings({"all", "unchecked", "rawtypes"})
+import java.util.Optional;
+
 public interface IModelState {
-    // ---- added by tools/stubgen --merge
-    default java.util.Optional apply(java.util.Optional p0) {
-        return java.util.Optional.empty();
+    default Optional apply(Optional p0) {
+        return Optional.empty();
     }
 }

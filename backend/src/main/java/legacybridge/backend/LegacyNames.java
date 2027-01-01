@@ -4,6 +4,7 @@ import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Collections;
 import java.util.List;
+import java.util.Map;
 
 /**
  * Pure string rules for matching a 1.12.2 translation key ("ic2.resource.copper_ore",
@@ -99,9 +100,9 @@ final class LegacyNames {
      * front/side/top/bottom texture ids, or null if there's no front or side.
      */
     // shortcut: IC2's face-naming convention only; other mods' code-drawn blocks stay without a model until legacy client code runs (D15).
-    static java.util.Map<String, String> faces(Collection<String> entries, String namespace, String name) {
+    static Map<String, String> faces(Collection<String> entries, String namespace, String name) {
         String prefix = "assets/" + namespace + "/textures/blocks/";
-        java.util.Map<String, String> found = new java.util.HashMap<>();
+        Map<String, String> found = new java.util.HashMap<>();
         for (String e : entries) {
             if (!e.startsWith(prefix) || !e.endsWith(".png")) continue;
             String rel = e.substring(prefix.length(), e.length() - 4), file = rel.substring(rel.lastIndexOf('/') + 1);
@@ -117,10 +118,10 @@ final class LegacyNames {
         String top = first(found, "top", "topbottom"), bottom = first(found, "bottom", "topbottom", "top");
         if (top == null) top = side;       // e.g. fluids: still texture everywhere
         if (bottom == null) bottom = top;
-        return java.util.Map.of("front", front, "side", side, "top", top, "bottom", bottom);
+        return Map.of("front", front, "side", side, "top", top, "bottom", bottom);
     }
 
-    private static String first(java.util.Map<String, String> found, String... faces) {
+    private static String first(Map<String, String> found, String... faces) {
         for (String f : faces) if (found.containsKey(f)) return found.get(f);
         return null;
     }

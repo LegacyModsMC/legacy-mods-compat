@@ -11,13 +11,20 @@ import net.minecraft.world.level.block.Blocks;
 
 import java.util.List;
 import java.util.Map;
+import java.util.TreeMap;
+import legacybridge.v1122.net.minecraft.entity.EntityLiving;
+import net.minecraft.core.Direction;
+import net.minecraft.world.phys.AABB;
 
 /** Multiplayer, what mods draw on the thing looked at: a jar's aspects through Thaumcraft's goggles, ProjectE's transmutation preview (DrawBlockHighlightEvent), and an item's aspects in the inventory's tooltip (RenderTooltipEvent). */
 final class LegacyMpLabels {
     private LegacyMpLabels() {}
 
     private static final BlockPos AT = LegacyMultiplayerTest.BASE.offset(-20, 1, 45), JAR = AT.offset(0, 1, -2);
-    static final int LENGTH = 340;
+    static final int CRUMBS = 345, STAGE = 18;
+    /** Blocks that make their own crumbs, each hit and broken in turn. */
+    static final String[] CRUMBLY = {"buildcrafttransport:pipe_wood_item", "logisticspipes:pipe_basic", "enderstorage:ender_storage", "ic2:te"};
+    static final int LENGTH = CRUMBS + STAGE * CRUMBLY.length + 5;
 
     static boolean loaded() { return BuiltInRegistries.ITEM.containsKey(Identifier.fromNamespaceAndPath("thaumcraft", "goggles")); }
 
@@ -39,7 +46,7 @@ final class LegacyMpLabels {
         }
         if (t == 60) {
             l.setBlock(JAR, Blocks.COBBLESTONE.defaultBlockState(), 3);
-            BuiltInRegistries.ITEM.getOptional(Identifier.fromNamespaceAndPath("projecte", "item.pe_philosophers_stone")).ifPresent(i -> { sp.getInventory().setSelectedSlot(0); sp.getInventory().setItem(0, new ItemStack(i)); });
+            BuiltInRegistries.ITEM.getOptional(Identifier.fromNamespaceAndPath("projecte", "item.pe_philosophers_stone")).ifPresent(i -> { sp.getInventory().setSelectedSlot(0); sp.connection.send(new net.minecraft.network.protocol.game.ClientboundSetHeldSlotPacket(0)); sp.getInventory().setItem(0, new ItemStack(i)); });
         }
         if (t == 135 && BuiltInRegistries.BLOCK.containsKey(Identifier.fromNamespaceAndPath("tconstruct", "wooden_hopper"))) {
             var at = AT.offset(1, 0, -1);
@@ -48,12 +55,12 @@ final class LegacyMpLabels {
         if (t == 140) {
             var at = AT.offset(1, 0, -1);
             ((legacybridge.v1122.net.minecraft.tileentity.TileEntityHopper) ((LegacyBridgeBlockEntity) l.getBlockEntity(at)).legacy()).func_70299_a(0, LegacyStacks.toLegacy(new ItemStack(Items.IRON_INGOT, 3)));
-            LegacyMenus.open(sp, at, net.minecraft.core.Direction.UP, net.minecraft.world.phys.Vec3.atCenterOf(at));
+            LegacyMenus.open(sp, at, Direction.UP, net.minecraft.world.phys.Vec3.atCenterOf(at));
         }
         if (t == 170) sp.closeContainer();
         if (t == 172) { // two Tinkers frames on the wall (one glass, which hides behind what it shows) and an arrow of cobalt: what they are goes along with their spawn
             for (int i = 0; i < 2; i++) {
-                var hung = LegacySmokeEvents.hang(l, sp, AT.offset(i == 0 ? -1 : 1, 1, -4), net.minecraft.core.Direction.SOUTH, i == 0 ? 3 : 6);
+                var hung = LegacySmokeEvents.hang(l, sp, AT.offset(i == 0 ? -1 : 1, 1, -4), Direction.SOUTH, i == 0 ? 3 : 6);
                 ((legacybridge.v1122.net.minecraft.entity.item.EntityItemFrame) hung.legacy()).func_82334_a(LegacyStacks.toLegacy(new ItemStack(i == 0 ? Items.DIAMOND_SWORD : Items.GOLDEN_APPLE)));
             }
             sp.getInventory().clearContent();
@@ -65,7 +72,7 @@ final class LegacyMpLabels {
             out.put("labelArrowSpawned", LegacyWorlds.get(l).func_72838_d(arrow));
         }
         if (t == 230) { // dressed mobs, a spider, and mods' armour on armour stands, all standing still
-            for (var e : l.getEntitiesOfClass(LegacyBridgeEntity.class, new net.minecraft.world.phys.AABB(AT).inflate(6))) e.discard();
+            for (var e : l.getEntitiesOfClass(LegacyBridgeEntity.class, new AABB(AT).inflate(6))) e.discard();
             for (var p : BlockPos.betweenClosed(AT.offset(-3, 0, -2), AT.offset(3, 2, 3))) l.setBlock(p, Blocks.AIR.defaultBlockState(), 2);
             sp.connection.teleport(AT.getX() + 0.5, AT.getY(), AT.getZ() + 2.5, 180F, 12F);
             String[] mobs = {"cultistknight", "pech", "mindspider", "cultistcleric"};
@@ -73,7 +80,7 @@ final class LegacyMpLabels {
                 var m = (LegacyBridgeEntity) BuiltInRegistries.ENTITY_TYPE.getValue(Identifier.fromNamespaceAndPath("thaumcraft", mobs[i])).create(l, net.minecraft.world.entity.EntitySpawnReason.COMMAND);
                 m.snapTo(AT.getX() - 1.5 + i * 1.3, AT.getY(), AT.getZ() - 1.5, 0F, 0F);
                 l.addFreshEntity(m);
-                var living = (legacybridge.v1122.net.minecraft.entity.EntityLiving) m.legacy();
+                var living = (EntityLiving) m.legacy();
                 living.field_70714_bg.field_75782_a.clear();
                 living.field_70715_bh.field_75782_a.clear();
                 if (i == 1) living.func_184611_a(legacybridge.v1122.net.minecraft.util.EnumHand.MAIN_HAND, LegacyStacks.toLegacy(new ItemStack(Items.BOW)));
@@ -88,18 +95,33 @@ final class LegacyMpLabels {
             }
         }
         if (t == 262) DRESSED[0].func_184609_a(legacybridge.v1122.net.minecraft.util.EnumHand.MAIN_HAND);
-        if (t == LENGTH - 8) for (var e : l.getEntitiesOfClass(net.minecraft.world.entity.Entity.class, new net.minecraft.world.phys.AABB(AT).inflate(6))) if (e instanceof LegacyBridgeEntity || e instanceof net.minecraft.world.entity.decoration.ArmorStand) e.discard();
-        if (t == 296 || t == LENGTH - 8) { // up to the eyes in IC2's coolant: its own fog
+        if (t == 332) for (var e : l.getEntitiesOfClass(net.minecraft.world.entity.Entity.class, new AABB(AT).inflate(6))) if (e instanceof LegacyBridgeEntity || e instanceof net.minecraft.world.entity.decoration.ArmorStand) e.discard();
+        if (t == 296 || t == 332) { // up to the eyes in IC2's coolant: its own fog
             var fluid = t == 296 ? BuiltInRegistries.BLOCK.stream().filter(b -> b instanceof LegacyBridgeBlock && BuiltInRegistries.BLOCK.getKey(b).toString().matches("ic2:.*coolant")).findFirst().orElse(null) : null;
             if (fluid != null) out.put("labelFogIn", BuiltInRegistries.BLOCK.getKey(fluid).toString());
-            for (var pos : net.minecraft.core.BlockPos.betweenClosed(sp.blockPosition().offset(-1, 0, -1), sp.blockPosition().offset(1, 2, 1)))
+            for (var pos : BlockPos.betweenClosed(sp.blockPosition().offset(-1, 0, -1), sp.blockPosition().offset(1, 2, 1)))
                 if (fluid != null ? l.getBlockState(pos).isAir() : l.getBlockState(pos).getBlock() instanceof LegacyBridgeBlock b && BuiltInRegistries.BLOCK.getKey(b).getNamespace().equals("ic2"))
-                    l.setBlock(pos.immutable(), fluid != null ? fluid.defaultBlockState() : net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(), 2);
+                    l.setBlock(pos.immutable(), fluid != null ? fluid.defaultBlockState() : Blocks.AIR.defaultBlockState(), 2);
         }
-        if (t == LENGTH - 5) sp.getInventory().clearContent();
+        if (t == 335) sp.getInventory().clearContent();
+        if (t == CRUMBS - 5) for (var p : BlockPos.betweenClosed(AT.offset(-3, 0, -3), AT.offset(3, 4, 3))) l.setBlock(p, Blocks.AIR.defaultBlockState(), 2); // the coolant spread
+        if (t == CRUMBS - 5) sp.connection.teleport(AT.getX() + 0.5, AT.getY(), AT.getZ() + 0.5, 180F, 4F);
+        if (t >= CRUMBS && (t - CRUMBS) % STAGE == 0) {
+            l.setBlock(JAR, Blocks.AIR.defaultBlockState(), 3);
+            l.setBlock(JAR.below(), Blocks.STONE.defaultBlockState(), 2);
+            int i = (t - CRUMBS) / STAGE;
+            if (i < CRUMBLY.length) BuiltInRegistries.ITEM.getOptional(Identifier.parse(CRUMBLY[i])).ifPresentOrElse(item -> {
+                var stack = LegacyStacks.toModern(new legacybridge.v1122.net.minecraft.item.ItemStack(LegacyStacks.toLegacy(new ItemStack(item)).func_77973_b(), 1, CRUMBLY[i].equals("ic2:te") ? 3 : 0)); // te 3: a generator
+                sp.getInventory().setSelectedSlot(0);
+                sp.getInventory().setItem(0, stack);
+                sp.gameMode.useItemOn(sp, l, stack, net.minecraft.world.InteractionHand.MAIN_HAND, new net.minecraft.world.phys.BlockHitResult(net.minecraft.world.phys.Vec3.atCenterOf(JAR.below()).add(0, 0.5, 0), Direction.UP, JAR.below(), false));
+                sp.getInventory().setItem(0, ItemStack.EMPTY);
+                out.put("labelCrumbs_" + CRUMBLY[i], BuiltInRegistries.BLOCK.getKey(l.getBlockState(JAR).getBlock()).toString());
+            }, () -> out.put("labelNoCrumbs", CRUMBLY[i]));
+        }
     }
 
-    private static final legacybridge.v1122.net.minecraft.entity.EntityLiving[] DRESSED = new legacybridge.v1122.net.minecraft.entity.EntityLiving[4];
+    private static final EntityLiving[] DRESSED = new EntityLiving[4];
     private static java.util.function.Consumer<net.minecraft.world.item.Item> wear(net.minecraft.world.entity.LivingEntity who, EquipmentSlot slot) { return i -> who.setItemSlot(slot, new ItemStack(i)); }
     private static Runnable missing(Map<String, Object> out, String id) { return () -> out.merge("labelNoArmour", id, (a, b) -> a + ", " + b); }
 
@@ -113,10 +135,23 @@ final class LegacyMpLabels {
             }
         }
 
+        private static String looked;
+        private static int looking;
         private static java.lang.reflect.Field tags; // Thaumcraft's "aspects without holding shift": no key can be held here
 
         static void client(net.minecraft.client.Minecraft mc, int t, Map<String, Object> out) {
             if (t == 40) mc.gui.toastManager().clear();
+            if (t >= CRUMBS && mc.level.getBlockState(JAR).getBlock() instanceof LegacyBridgeBlock b && mc.hitResult instanceof net.minecraft.world.phys.BlockHitResult hit && hit.getBlockPos().equals(JAR)) {
+                String id = BuiltInRegistries.BLOCK.getKey(b).toString();
+                if (id.equals(looked) ? ++looking == 5 : (looking = 0) > 0) { // as the game does for a block being dug and broken
+                    LegacyParticles.Client.added = 0;
+                    mc.level.addBreakingBlockEffects(JAR, hit.getDirection(), false);
+                    int hits = LegacyParticles.Client.added;
+                    mc.level.addDestroyBlockEffect(JAR, mc.level.getBlockState(JAR));
+                    out.put("labelCrumbs_" + id, List.of(hits, LegacyParticles.Client.added - hits));
+                } else if (looking == 7) LegacyMultiplayerTest.Client.shot(mc);
+                looked = id;
+            }
             if (t == 45) { out.put("labelJar", texts()); LegacyMultiplayerTest.Client.shot(mc); }
             if (t == 85) { out.put("labelPreview", LegacyWorldLast.highlightQuads); LegacyMultiplayerTest.Client.shot(mc); }
             if (t == 95) {
@@ -140,24 +175,24 @@ final class LegacyMpLabels {
             }
             if (t == 215) {
                 var all = new java.util.TreeSet<String>();
-                for (var e : mc.level.getEntitiesOfClass(LegacyBridgeEntity.class, new net.minecraft.world.phys.AABB(AT).inflate(6)))
-                    try { all.add(seen(mc, e)); } catch (ReflectiveOperationException | RuntimeException x) { all.add(e.getType() + " " + x); }
+                for (var e : mc.level.getEntitiesOfClass(LegacyBridgeEntity.class, new AABB(AT).inflate(6)))
+                    if (!(e.legacy() instanceof legacybridge.v1122.net.minecraft.entity.EntityLivingBase)) try { all.add(seen(mc, e)); } catch (ReflectiveOperationException | RuntimeException x) { all.add(e.getType() + " " + x); }
                 out.put("labelSpawned", List.copyOf(all));
                 LegacyMultiplayerTest.Client.shot(mc);
             }
             if (t == 250) out.put("labelFogBefore", LegacyClientEvents.fogDensity); // well before the coolant (296): a busy machine's client lags the server
             if (t == 315) { out.put("labelFog", LegacyClientEvents.fogDensity); LegacyMultiplayerTest.Client.shot(mc); }
             if (t == 250) {
-                var all = new java.util.TreeMap<String, Object>();
-                for (var e : mc.level.getEntitiesOfClass(LegacyBridgeEntity.class, new net.minecraft.world.phys.AABB(AT).inflate(6))) {
+                var all = new TreeMap<String, Object>();
+                for (var e : mc.level.getEntitiesOfClass(LegacyBridgeEntity.class, new AABB(AT).inflate(6))) {
                     var state = (LegacyEntityRenderer.State) mc.getEntityRenderDispatcher().getRenderer(e).createRenderState(e, 1F);
-                    all.put(e.legacy().getClass().getSimpleName(), state.quads.stream().collect(java.util.stream.Collectors.groupingBy(q -> q.texture(), java.util.TreeMap::new, java.util.stream.Collectors.counting())) + " items " + state.items.size());
+                    all.put(e.legacy().getClass().getSimpleName(), state.quads.stream().collect(java.util.stream.Collectors.groupingBy(q -> q.texture(), TreeMap::new, java.util.stream.Collectors.counting())) + " items " + state.items.size());
                 }
                 out.put("labelDressed", all);
-                out.put("labelArmour", new java.util.TreeMap<>(LegacyArmorLooks.DRAWN));
+                out.put("labelArmour", new TreeMap<>(LegacyArmorLooks.DRAWN));
                 LegacyMultiplayerTest.Client.shot(mc);
             }
-            if (t >= 262 && t < 285) for (var e : mc.level.getEntitiesOfClass(LegacyBridgeEntity.class, new net.minecraft.world.phys.AABB(AT).inflate(6)))
+            if (t >= 262 && t < 285) for (var e : mc.level.getEntitiesOfClass(LegacyBridgeEntity.class, new AABB(AT).inflate(6)))
                 if (e.legacy() instanceof legacybridge.v1122.net.minecraft.entity.EntityLivingBase living && living.field_70733_aJ > 0) out.merge("labelSwing", e.legacy().getClass().getSimpleName(), (a, b) -> a.toString().contains(b.toString()) ? a : a + ", " + b);
             if (t == 160 && mc.gui.screen() instanceof LegacyScreen s) {
                 out.put("labelHopper", (s.gui == null ? "no window" : s.gui.getClass().getSimpleName()) + " " + s.getMenu().slots.size() + " slots, first at " + s.getMenu().slots.get(0).x + " with " + s.getMenu().slots.get(0).getItem().getCount());

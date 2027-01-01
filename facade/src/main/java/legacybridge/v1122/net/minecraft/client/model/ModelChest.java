@@ -1,11 +1,10 @@
 package legacybridge.v1122.net.minecraft.client.model;
 
 /** 1.12.2's chest model: lid, knob and body. */
-@SuppressWarnings({"all", "unchecked", "rawtypes"})
-public class ModelChest extends legacybridge.v1122.net.minecraft.client.model.ModelBase {
-    public legacybridge.v1122.net.minecraft.client.model.ModelRenderer field_78234_a; // chestLid
-    public legacybridge.v1122.net.minecraft.client.model.ModelRenderer field_78232_b; // chestBelow
-    public legacybridge.v1122.net.minecraft.client.model.ModelRenderer field_78233_c; // chestKnob
+public class ModelChest extends ModelBase {
+    public ModelRenderer field_78234_a; // chestLid
+    public ModelRenderer field_78232_b; // chestBelow
+    public ModelRenderer field_78233_c; // chestKnob
     public ModelChest() {
         field_78090_t = 64;
         field_78089_u = 64;

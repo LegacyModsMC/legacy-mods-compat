@@ -1,15 +1,8 @@
-// GENERATED STUB by tools/stubgen from the 1.12.2 API surface used by the target mods.
-// Edit freely: stubgen never overwrites an existing file. Unimplemented members call Stub.hit(...).
 package legacybridge.v1122.net.minecraftforge.fml.common.network;
 
-@SuppressWarnings({"all", "unchecked", "rawtypes"})
 public class FMLEmbeddedChannel extends io.netty.channel.embedded.EmbeddedChannel {
-    public legacybridge.v1122.net.minecraft.network.Packet generatePacketFrom(java.lang.Object p0) {
-        legacybridge.facade.Stub.hit("FMLEmbeddedChannel.generatePacketFrom(Ljava/lang/Object;)Lnet/minecraft/network/Packet;");
-        return null;
-    }
     /** The pipeline name of the first handler of that type, as FML (mods add their own handlers after the codec). */
-    public java.lang.String findChannelHandlerNameForType(java.lang.Class type) {
+    public String findChannelHandlerNameForType(Class type) {
         for (java.util.Map.Entry<String, io.netty.channel.ChannelHandler> e : pipeline()) if (type.isInstance(e.getValue())) return e.getKey();
         return null;
     }

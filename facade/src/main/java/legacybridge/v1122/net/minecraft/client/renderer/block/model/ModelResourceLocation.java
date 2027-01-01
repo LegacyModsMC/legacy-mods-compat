@@ -1,7 +1,6 @@
 package legacybridge.v1122.net.minecraft.client.renderer.block.model;
 
 /** 1.12.2's model location: a resource location plus a variant ("ic2:te#type=generator", "minecraft:stone#inventory"). */
-@SuppressWarnings({"all", "unchecked", "rawtypes"})
 public class ModelResourceLocation extends legacybridge.v1122.net.minecraft.util.ResourceLocation {
     private final String field_177519_c; // variant
 

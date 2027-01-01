@@ -16,7 +16,6 @@ import legacybridge.v1122.net.minecraft.util.math.BlockPos;
 import legacybridge.v1122.net.minecraft.world.IBlockAccess;
 import legacybridge.v1122.net.minecraft.world.World;
 
-@SuppressWarnings({"all", "unchecked", "rawtypes"})
 public class BlockFence extends Block {
     public static PropertyBool field_176526_a = PropertyBool.func_177716_a("north"), field_176525_b = PropertyBool.func_177716_a("east"),
             field_176527_M = PropertyBool.func_177716_a("south"), field_176528_N = PropertyBool.func_177716_a("west");

@@ -3,26 +3,27 @@ package legacybridge.v1122.net.minecraftforge.fluids.capability.templates;
 
 import legacybridge.v1122.net.minecraftforge.fluids.FluidStack;
 import legacybridge.v1122.net.minecraftforge.fluids.capability.CapabilityFluidHandler;
+import legacybridge.v1122.net.minecraft.item.ItemStack;
+import legacybridge.v1122.net.minecraft.nbt.NBTTagCompound;
 
 /** Forge's item fluid container: the fluid lives in the stack's NBT under "Fluid"; only a single item fills or drains. */
-@SuppressWarnings({"all", "unchecked", "rawtypes"})
 public class FluidHandlerItemStack implements legacybridge.v1122.net.minecraftforge.fluids.capability.IFluidHandlerItem, legacybridge.v1122.net.minecraftforge.common.capabilities.ICapabilityProvider {
     public static final String FLUID_NBT_KEY = "Fluid";
-    public legacybridge.v1122.net.minecraft.item.ItemStack container;
+    public ItemStack container;
     protected int capacity;
 
-    public FluidHandlerItemStack(legacybridge.v1122.net.minecraft.item.ItemStack container, int capacity) { this.container = container; this.capacity = capacity; }
+    public FluidHandlerItemStack(ItemStack container, int capacity) { this.container = container; this.capacity = capacity; }
 
-    public legacybridge.v1122.net.minecraft.item.ItemStack getContainer() { return container; }
+    public ItemStack getContainer() { return container; }
 
     public FluidStack getFluid() {
-        legacybridge.v1122.net.minecraft.nbt.NBTTagCompound tag = container.func_77978_p();
+        NBTTagCompound tag = container.func_77978_p();
         if (tag == null || !tag.func_74764_b(FLUID_NBT_KEY)) return null;
         return FluidStack.loadFluidStackFromNBT(tag.func_74775_l(FLUID_NBT_KEY));
     }
     protected void setFluid(FluidStack fluid) {
-        if (!container.func_77942_o()) container.func_77982_d(new legacybridge.v1122.net.minecraft.nbt.NBTTagCompound());
-        legacybridge.v1122.net.minecraft.nbt.NBTTagCompound fluidTag = new legacybridge.v1122.net.minecraft.nbt.NBTTagCompound();
+        if (!container.func_77942_o()) container.func_77982_d(new NBTTagCompound());
+        NBTTagCompound fluidTag = new NBTTagCompound();
         fluid.writeToNBT(fluidTag);
         container.func_77978_p().func_74782_a(FLUID_NBT_KEY, fluidTag);
     }

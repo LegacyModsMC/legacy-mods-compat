@@ -14,6 +14,10 @@ import java.util.LinkedHashMap;
 import java.util.Map;
 
 import static legacybridge.backend.LegacySmokeTools.charge;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.level.block.state.properties.BlockStateProperties;
+import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.phys.Vec3;
 
 /**
  * Gravitation Suite 3.1.1 (docs/GRAVISUITE-COMPLETION.md): each item doing what a player uses it for, through GraviSuite's
@@ -164,7 +168,7 @@ final class LegacySmokeGraviSuite {
         clear(level, center.offset(-2, -2, -1), center.offset(2, 2, 4));
         for (int dx = -1; dx <= 1; dx++) for (int dy = -1; dy <= 1; dy++) level.setBlock(center.offset(dx, dy, 0), Blocks.STONE.defaultBlockState(), 3);
         level.setBlock(center.offset(0, -2, 2), Blocks.STONE.defaultBlockState(), 3);
-        dropped(level, center, net.minecraft.world.item.Items.COBBLESTONE);
+        dropped(level, center, Items.COBBLESTONE);
         // standing south of the wall, looking north at its centre
         var fake = player(level, center.offset(0, -1, 2), 180F, 0F);
         fake.snapTo(center.getX() + 0.5, center.getY() - fake.getEyeHeight() + 0.5, center.getZ() + 2.5, 180F, 0F);
@@ -175,7 +179,7 @@ final class LegacySmokeGraviSuite {
         int gone = 0;
         for (int dx = -1; dx <= 1; dx++) for (int dy = -1; dy <= 1; dy++) if (level.getBlockState(center.offset(dx, dy, 0)).isAir()) gone++;
         double after = charge(fake.getMainHandItem());
-        int drops = dropped(level, center, net.minecraft.world.item.Items.COBBLESTONE);
+        int drops = dropped(level, center, Items.COBBLESTONE);
         fake.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
         RESULT.put("bigHoles", "destroyBlock (false: the drill broke them itself) " + broke + ", " + gone + "/9 of the face dug, " + drops + " cobblestone dropped, " + seen + " blocks' particles and sound, charge 100000 -> " + after);
         return gone == 9 && seen == 9 && drops == 9 && after < 100000 - 8 * 100 ? null : "bigHoles";
@@ -192,9 +196,9 @@ final class LegacySmokeGraviSuite {
         saw.mineBlock(level, Blocks.OAK_LOG.defaultBlockState(), at, fake);
         double afterLog = charge(fake.getMainHandItem());
         level.setBlock(at, Blocks.OAK_LEAVES.defaultBlockState().setValue(net.minecraft.world.level.block.LeavesBlock.PERSISTENT, true), 3);
-        dropped(level, at, net.minecraft.world.item.Items.OAK_LEAVES);
+        dropped(level, at, Items.OAK_LEAVES);
         fake.gameMode.destroyBlock(at);
-        int leaves = dropped(level, at, net.minecraft.world.item.Items.OAK_LEAVES);
+        int leaves = dropped(level, at, Items.OAK_LEAVES);
         double afterLeaves = charge(fake.getMainHandItem());
         fake.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
         RESULT.put("chainsaw", "log speed " + logSpeed + ", charge 100000 -> " + afterLog + "; leaves cut: " + leaves + " oak leaves dropped, charge -> " + afterLeaves);
@@ -205,7 +209,7 @@ final class LegacySmokeGraviSuite {
     private static String sheep(ServerLevel level) {
         BlockPos at = BASE.offset(8, level.getMaxY() - 40, 6);
         clear(level, at.offset(-1, 0, -1), at.offset(1, 2, 1));
-        dropped(level, at, net.minecraft.world.item.Items.WOOL.white());
+        dropped(level, at, Items.WOOL.white());
         var sheep = net.minecraft.world.entity.EntityTypes.SHEEP.create(level, net.minecraft.world.entity.EntitySpawnReason.COMMAND);
         sheep.setNoAi(true);
         sheep.setColor(net.minecraft.world.item.DyeColor.WHITE);
@@ -213,12 +217,12 @@ final class LegacySmokeGraviSuite {
         level.addFreshEntity(sheep);
         var fake = player(level, at.south(), 180F, 0F);
         fake.setItemInHand(InteractionHand.MAIN_HAND, charged("advancedchainsaw", 100000));
-        fake.interactOn(sheep, InteractionHand.MAIN_HAND, net.minecraft.world.phys.Vec3.ZERO);
-        int wool = dropped(level, at, net.minecraft.world.item.Items.WOOL.white());
+        fake.interactOn(sheep, InteractionHand.MAIN_HAND, Vec3.ZERO);
+        int wool = dropped(level, at, Items.WOOL.white());
         double after = charge(fake.getMainHandItem());
         boolean sheared = sheep.isSheared();
-        fake.interactOn(sheep, InteractionHand.MAIN_HAND, net.minecraft.world.phys.Vec3.ZERO);
-        int again = dropped(level, at, net.minecraft.world.item.Items.WOOL.white());
+        fake.interactOn(sheep, InteractionHand.MAIN_HAND, Vec3.ZERO);
+        int again = dropped(level, at, Items.WOOL.white());
         fake.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
         sheep.discard();
         RESULT.put("sheep", "sheared " + sheared + ", " + wool + " wool, charge 100000 -> " + after + ", a second click: " + again + " wool");
@@ -230,14 +234,14 @@ final class LegacySmokeGraviSuite {
         BlockPos at = BASE.offset(12, level.getMaxY() - 40, 0);
         clear(level, at.offset(-1, 0, -1), at.offset(1, 2, 1));
         level.setBlock(at, Blocks.OBSIDIAN.defaultBlockState(), 3);
-        dropped(level, at, net.minecraft.world.item.Items.OBSIDIAN);
+        dropped(level, at, Items.OBSIDIAN);
         var fake = player(level, at.south(), 180F, 0F);
         var vajra = charged("vajra", 3_000_000);
         float speed = vajra.getDestroySpeed(Blocks.OBSIDIAN.defaultBlockState());
         fake.setItemInHand(InteractionHand.MAIN_HAND, vajra);
         boolean harvest = fake.hasCorrectToolForDrops(Blocks.OBSIDIAN.defaultBlockState());
         boolean broke = fake.gameMode.destroyBlock(at);
-        int obsidian = dropped(level, at, net.minecraft.world.item.Items.OBSIDIAN);
+        int obsidian = dropped(level, at, Items.OBSIDIAN);
         double after = charge(fake.getMainHandItem());
         fake.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
         float newer = Math.min(vajra.getDestroySpeed(Blocks.TUFF.defaultBlockState()), Math.min(vajra.getDestroySpeed(Blocks.DEEPSLATE.defaultBlockState()), vajra.getDestroySpeed(Blocks.DEEPSLATE_IRON_ORE.defaultBlockState())));
@@ -289,7 +293,7 @@ final class LegacySmokeGraviSuite {
         var fake = player(level, dirt.above().south(), 180F, 45F);
         var hoe = withMode(charged("gravitool", 300000), "saveToolMode", "GraviToolMode", "HOE");
         fake.setItemInHand(InteractionHand.MAIN_HAND, hoe);
-        fake.gameMode.useItemOn(fake, level, hoe, InteractionHand.MAIN_HAND, new net.minecraft.world.phys.BlockHitResult(net.minecraft.world.phys.Vec3.atCenterOf(dirt).add(0, 0.5, 0), Direction.UP, dirt, false));
+        fake.gameMode.useItemOn(fake, level, hoe, InteractionHand.MAIN_HAND, new BlockHitResult(Vec3.atCenterOf(dirt).add(0, 0.5, 0), Direction.UP, dirt, false));
         String tilled = String.valueOf(BuiltInRegistries.BLOCK.getKey(level.getBlockState(dirt).getBlock()));
         double afterHoe = charge(fake.getMainHandItem());
 
@@ -304,7 +308,7 @@ final class LegacySmokeGraviSuite {
         fake.setItemInHand(InteractionHand.MAIN_HAND, wrench);
         // the wrench turns the machine to face the side it is used on (a macerator only faces sideways)
         fake.getMainHandItem().onItemUseFirst(new net.minecraft.world.item.context.UseOnContext(fake, InteractionHand.MAIN_HAND,
-                new net.minecraft.world.phys.BlockHitResult(net.minecraft.world.phys.Vec3.atCenterOf(mac).add(0.5, 0, 0), Direction.EAST, mac, false)));
+                new BlockHitResult(Vec3.atCenterOf(mac).add(0.5, 0, 0), Direction.EAST, mac, false)));
         Object now = level.getBlockEntity(mac) instanceof LegacyBridgeBlockEntity be && be.legacy() != null ? be.legacy() : null;
         Object facingAfter = now == null ? "gone" : LegacyMenus.method(now, "getFacing").invoke(now);
         fake.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
@@ -320,18 +324,18 @@ final class LegacySmokeGraviSuite {
         var tap = withMode(charged("gravitool", 300000), "saveToolMode", "GraviToolMode", "TREETAP");
         fake.snapTo(log.getX() + 0.5, log.getY(), log.getZ() + 2.5, 0F, 0F);
         fake.setItemInHand(InteractionHand.MAIN_HAND, tap);
-        fake.gameMode.useItemOn(fake, level, tap, InteractionHand.MAIN_HAND, new net.minecraft.world.phys.BlockHitResult(net.minecraft.world.phys.Vec3.atCenterOf(log).add(0, 0, 0.5), Direction.SOUTH, log, false));
+        fake.gameMode.useItemOn(fake, level, tap, InteractionHand.MAIN_HAND, new BlockHitResult(Vec3.atCenterOf(log).add(0, 0, 0.5), Direction.SOUTH, log, false));
         String logAfter = String.valueOf(level.getBlockState(log));
         int resin = 0;
         for (var e : level.getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class, new net.minecraft.world.phys.AABB(log).inflate(4))) { if (e.getItem().getHoverName().getString().toLowerCase(java.util.Locale.ROOT).contains("resin")) resin += e.getItem().getCount(); e.discard(); }
         double afterTap = charge(fake.getMainHandItem());
-        level.setBlock(glaze, BuiltInRegistries.BLOCK.getValue(Identifier.withDefaultNamespace("white_glazed_terracotta")).defaultBlockState().setValue(net.minecraft.world.level.block.state.properties.BlockStateProperties.HORIZONTAL_FACING, Direction.NORTH), 3);
+        level.setBlock(glaze, BuiltInRegistries.BLOCK.getValue(Identifier.withDefaultNamespace("white_glazed_terracotta")).defaultBlockState().setValue(BlockStateProperties.HORIZONTAL_FACING, Direction.NORTH), 3);
         var screw = withMode(charged("gravitool", 300000), "saveToolMode", "GraviToolMode", "SCREWDRIVER");
         fake.snapTo(glaze.getX() + 0.5, glaze.getY(), glaze.getZ() + 2.5, 0F, 0F);
         fake.setItemInHand(InteractionHand.MAIN_HAND, screw);
         fake.getMainHandItem().onItemUseFirst(new net.minecraft.world.item.context.UseOnContext(fake, InteractionHand.MAIN_HAND,
-                new net.minecraft.world.phys.BlockHitResult(net.minecraft.world.phys.Vec3.atCenterOf(glaze).add(0, 0, 0.5), Direction.SOUTH, glaze, false)));
-        var turned = level.getBlockState(glaze).getValue(net.minecraft.world.level.block.state.properties.BlockStateProperties.HORIZONTAL_FACING);
+                new BlockHitResult(Vec3.atCenterOf(glaze).add(0, 0, 0.5), Direction.SOUTH, glaze, false)));
+        var turned = level.getBlockState(glaze).getValue(BlockStateProperties.HORIZONTAL_FACING);
         double afterScrew = charge(fake.getMainHandItem());
         fake.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
         // Forge's own Block.rotateBlock / getValidRotations (K23) on the same vanilla block: cycle its facing, four valid rotations
@@ -340,7 +344,7 @@ final class LegacySmokeGraviSuite {
         var lblock = lw.func_180495_p(lpos).func_177230_c();
         var valid = lblock.getValidRotations(lw, lpos);
         boolean forgeTurned = lblock.rotateBlock(lw, lpos, legacybridge.v1122.net.minecraft.util.EnumFacing.UP);
-        var forgeFacing = level.getBlockState(glaze).getValue(net.minecraft.world.level.block.state.properties.BlockStateProperties.HORIZONTAL_FACING);
+        var forgeFacing = level.getBlockState(glaze).getValue(BlockStateProperties.HORIZONTAL_FACING);
         RESULT.put("rotateBlock", "valid " + (valid == null ? null : valid.length) + ", rotateBlock " + forgeTurned + ", facing " + turned + " -> " + forgeFacing);
         if (valid == null || valid.length != 4 || !forgeTurned || forgeFacing == turned) return "Block.rotateBlock";
         RESULT.put("gravitoolTap", "rubber " + logBefore + " -> " + logAfter + ", resin " + resin + ", charge 300000 -> " + afterTap);

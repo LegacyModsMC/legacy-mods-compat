@@ -1,0 +1,1375 @@
+legacybridge/v1122/net/minecraft/advancements/Advancement
+ 1 func_192067_g ()Llegacybridge/v1122/net/minecraft/util/ResourceLocation;
+ 1 func_192068_c ()Llegacybridge/v1122/net/minecraft/advancements/DisplayInfo;
+legacybridge/v1122/net/minecraft/advancements/AdvancementList$Listener
+ 1 func_191931_a (Llegacybridge/v1122/net/minecraft/advancements/Advancement;)V
+ 1 func_191928_b (Llegacybridge/v1122/net/minecraft/advancements/Advancement;)V
+ 1 func_191932_c (Llegacybridge/v1122/net/minecraft/advancements/Advancement;)V
+ 1 func_191929_d (Llegacybridge/v1122/net/minecraft/advancements/Advancement;)V
+ 1 func_191930_a ()V
+legacybridge/v1122/net/minecraft/advancements/AdvancementProgress
+ 1 func_192105_a ()Z
+ 1 func_192107_d ()Ljava/lang/Iterable;
+legacybridge/v1122/net/minecraft/advancements/DisplayInfo
+ 1 func_192297_a ()Llegacybridge/v1122/net/minecraft/util/text/ITextComponent;
+ 1 func_192298_b ()Llegacybridge/v1122/net/minecraft/item/ItemStack;
+ 1 func_192291_d ()Llegacybridge/v1122/net/minecraft/advancements/FrameType;
+legacybridge/v1122/net/minecraft/advancements/FrameType
+ 1 func_192307_a ()Ljava/lang/String;
+legacybridge/v1122/net/minecraft/advancements/ICriterionTrigger
+ 1 func_192164_b (Llegacybridge/v1122/net/minecraft/advancements/PlayerAdvancements;Llegacybridge/v1122/net/minecraft/advancements/ICriterionTrigger$Listener;)V
+ 1 func_192167_a (Llegacybridge/v1122/net/minecraft/advancements/PlayerAdvancements;)V
+legacybridge/v1122/net/minecraft/advancements/PlayerAdvancements
+ 1 func_192739_a (Llegacybridge/v1122/net/minecraft/entity/player/EntityPlayerMP;)V
+ 1 func_192750_a (Llegacybridge/v1122/net/minecraft/advancements/Advancement;Ljava/lang/String;)Z
+ 1 func_192747_a (Llegacybridge/v1122/net/minecraft/advancements/Advancement;)Llegacybridge/v1122/net/minecraft/advancements/AdvancementProgress;
+legacybridge/v1122/net/minecraft/advancements/critereon/DamageSourcePredicate
+ 1 func_193418_a (Llegacybridge/v1122/net/minecraft/entity/player/EntityPlayerMP;Llegacybridge/v1122/net/minecraft/util/DamageSource;)Z
+ 9 func_192447_a (Lcom/google/gson/JsonElement;)Llegacybridge/v1122/net/minecraft/advancements/critereon/DamageSourcePredicate;
+legacybridge/v1122/net/minecraft/advancements/critereon/EnchantedItemTrigger
+ 1 func_192190_a (Llegacybridge/v1122/net/minecraft/entity/player/EntityPlayerMP;Llegacybridge/v1122/net/minecraft/item/ItemStack;I)V
+legacybridge/v1122/net/minecraft/advancements/critereon/UsedTotemTrigger
+ 1 func_193187_a (Llegacybridge/v1122/net/minecraft/entity/player/EntityPlayerMP;Llegacybridge/v1122/net/minecraft/item/ItemStack;)V
+legacybridge/v1122/net/minecraft/block/Block
+ 1 canPlaceTorchOnTop (Llegacybridge/v1122/net/minecraft/block/state/IBlockState;Llegacybridge/v1122/net/minecraft/world/IBlockAccess;Llegacybridge/v1122/net/minecraft/util/math/BlockPos;)Z
+ 1 addLandingEffects (Llegacybridge/v1122/net/minecraft/block/state/IBlockState;Llegacybridge/v1122/net/minecraft/world/WorldServer;Llegacybridge/v1122/net/minecraft/util/math/BlockPos;Llegacybridge/v1122/net/minecraft/block/state/IBlockState;Llegacybridge/v1122/net/minecraft/entity/EntityLivingBase;I)Z
+ 1 addRunningEffects (Llegacybridge/v1122/net/minecraft/block/state/IBlockState;Llegacybridge/v1122/net/minecraft/world/World;Llegacybridge/v1122/net/minecraft/util/math/BlockPos;Llegacybridge/v1122/net/minecraft/entity/Entity;)Z
+ 1 addHitEffects (Llegacybridge/v1122/net/minecraft/block/state/IBlockState;Llegacybridge/v1122/net/minecraft/world/World;Llegacybridge/v1122/net/minecraft/util/math/RayTraceResult;Llegacybridge/v1122/net/minecraft/client/particle/ParticleManager;)Z
+ 1 addDestroyEffects (Llegacybridge/v1122/net/minecraft/world/World;Llegacybridge/v1122/net/minecraft/util/math/BlockPos;Llegacybridge/v1122/net/minecraft/client/particle/ParticleManager;)Z
+ 12 func_193382_c (Llegacybridge/v1122/net/minecraft/block/Block;)Z
+ 1 func_149637_q (Llegacybridge/v1122/net/minecraft/block/state/IBlockState;)Z
+ 1 isEntityInsideMaterial (Llegacybridge/v1122/net/minecraft/world/IBlockAccess;Llegacybridge/v1122/net/minecraft/util/math/BlockPos;Llegacybridge/v1122/net/minecraft/block/state/IBlockState;Llegacybridge/v1122/net/minecraft/entity/Entity;DLlegacybridge/v1122/net/minecraft/block/material/Material;Z)Ljava/lang/Boolean;
+ 1 canBeConnectedTo (Llegacybridge/v1122/net/minecraft/world/IBlockAccess;Llegacybridge/v1122/net/minecraft/util/math/BlockPos;Llegacybridge/v1122/net/minecraft/util/EnumFacing;)Z
+ 1 func_176218_Q ()Llegacybridge/v1122/net/minecraft/block/Block$EnumOffsetType;
+ 1 isBeaconBase (Llegacybridge/v1122/net/minecraft/world/IBlockAccess;Llegacybridge/v1122/net/minecraft/util/math/BlockPos;Llegacybridge/v1122/net/minecraft/util/math/BlockPos;)Z
+ 1 onNeighborChange (Llegacybridge/v1122/net/minecraft/world/IBlockAccess;Llegacybridge/v1122/net/minecraft/util/math/BlockPos;Llegacybridge/v1122/net/minecraft/util/math/BlockPos;)V
+ 1 getBeaconColorMultiplier (Llegacybridge/v1122/net/minecraft/block/state/IBlockState;Llegacybridge/v1122/net/minecraft/world/World;Llegacybridge/v1122/net/minecraft/util/math/BlockPos;Llegacybridge/v1122/net/minecraft/util/math/BlockPos;)[F
+ 1 isStickyBlock (Llegacybridge/v1122/net/minecraft/block/state/IBlockState;)Z
+ 1 func_149698_L ()Z
+ 1 func_149679_a (ILjava/util/Random;)I
+ 1 getFogColor (Llegacybridge/v1122/net/minecraft/world/World;Llegacybridge/v1122/net/minecraft/util/math/BlockPos;Llegacybridge/v1122/net/minecraft/block/state/IBlockState;Llegacybridge/v1122/net/minecraft/entity/Entity;Llegacybridge/v1122/net/minecraft/util/math/Vec3d;F)Llegacybridge/v1122/net/minecraft/util/math/Vec3d;
+legacybridge/v1122/net/minecraft/block/BlockBush
+ 4 func_176475_e (Llegacybridge/v1122/net/minecraft/world/World;Llegacybridge/v1122/net/minecraft/util/math/BlockPos;Llegacybridge/v1122/net/minecraft/block/state/IBlockState;)V
+legacybridge/v1122/net/minecraft/block/BlockCocoa
+ 1 func_176499_e (Llegacybridge/v1122/net/minecraft/world/World;Llegacybridge/v1122/net/minecraft/util/math/BlockPos;Llegacybridge/v1122/net/minecraft/block/state/IBlockState;)Z
+legacybridge/v1122/net/minecraft/block/BlockCrops
+ 1 func_185525_y (Llegacybridge/v1122/net/minecraft/block/state/IBlockState;)Z
+legacybridge/v1122/net/minecraft/block/BlockDoor
+ 1 func_185473_a (Llegacybridge/v1122/net/minecraft/world/World;Llegacybridge/v1122/net/minecraft/util/math/BlockPos;Llegacybridge/v1122/net/minecraft/block/state/IBlockState;)Llegacybridge/v1122/net/minecraft/item/ItemStack;
+legacybridge/v1122/net/minecraft/block/BlockDoublePlant
+ 1 func_176491_a (Llegacybridge/v1122/net/minecraft/world/World;Llegacybridge/v1122/net/minecraft/util/math/BlockPos;Llegacybridge/v1122/net/minecraft/block/BlockDoublePlant$EnumPlantType;I)V
+legacybridge/v1122/net/minecraft/block/BlockJukebox$TileEntityJukebox
+ 1 func_145856_a ()Llegacybridge/v1122/net/minecraft/item/ItemStack;
+legacybridge/v1122/net/minecraft/block/BlockLeaves
+ 4 func_176232_d (Llegacybridge/v1122/net/minecraft/block/state/IBlockState;)I
+ 1 func_180664_k ()Llegacybridge/v1122/net/minecraft/util/BlockRenderLayer;
+ 1 func_176233_b (I)Llegacybridge/v1122/net/minecraft/block/BlockPlanks$EnumType;
+ 1 func_176225_a (Llegacybridge/v1122/net/minecraft/block/state/IBlockState;Llegacybridge/v1122/net/minecraft/world/IBlockAccess;Llegacybridge/v1122/net/minecraft/util/math/BlockPos;Llegacybridge/v1122/net/minecraft/util/EnumFacing;)Z
+ 4 func_176234_a (Llegacybridge/v1122/net/minecraft/world/World;Llegacybridge/v1122/net/minecraft/util/math/BlockPos;Llegacybridge/v1122/net/minecraft/block/state/IBlockState;I)V
+ 1 func_150122_b (Z)V
+legacybridge/v1122/net/minecraft/block/BlockMushroom
+ 1 func_176485_d (Llegacybridge/v1122/net/minecraft/world/World;Llegacybridge/v1122/net/minecraft/util/math/BlockPos;Llegacybridge/v1122/net/minecraft/block/state/IBlockState;Ljava/util/Random;)Z
+legacybridge/v1122/net/minecraft/block/BlockPortal
+ 1 func_181089_f (Llegacybridge/v1122/net/minecraft/world/World;Llegacybridge/v1122/net/minecraft/util/math/BlockPos;)Llegacybridge/v1122/net/minecraft/block/state/pattern/BlockPattern$PatternHelper;
+legacybridge/v1122/net/minecraft/block/BlockRailBase
+ 1 onMinecartPass (Llegacybridge/v1122/net/minecraft/world/World;Llegacybridge/v1122/net/minecraft/entity/item/EntityMinecart;Llegacybridge/v1122/net/minecraft/util/math/BlockPos;)V
+legacybridge/v1122/net/minecraft/block/BlockRedstoneDiode
+ 1 func_149667_c (Llegacybridge/v1122/net/minecraft/block/Block;)Z
+legacybridge/v1122/net/minecraft/block/BlockSapling
+ 1 func_176476_e (Llegacybridge/v1122/net/minecraft/world/World;Llegacybridge/v1122/net/minecraft/util/math/BlockPos;Llegacybridge/v1122/net/minecraft/block/state/IBlockState;Ljava/util/Random;)V
+legacybridge/v1122/net/minecraft/block/BlockSlab
+ 1 func_150002_b (I)Ljava/lang/String;
+ 1 func_176551_l ()Llegacybridge/v1122/net/minecraft/block/properties/IProperty;
+ 1 func_185674_a (Llegacybridge/v1122/net/minecraft/item/ItemStack;)Ljava/lang/Comparable;
+legacybridge/v1122/net/minecraft/block/BlockTNT
+ 1 func_180652_a (Llegacybridge/v1122/net/minecraft/world/World;Llegacybridge/v1122/net/minecraft/util/math/BlockPos;Llegacybridge/v1122/net/minecraft/world/Explosion;)V
+ 1 func_180692_a (Llegacybridge/v1122/net/minecraft/world/World;Llegacybridge/v1122/net/minecraft/util/math/BlockPos;Llegacybridge/v1122/net/minecraft/block/state/IBlockState;Llegacybridge/v1122/net/minecraft/entity/EntityLivingBase;)V
+legacybridge/v1122/net/minecraft/block/state/IBlockBehaviors
+ 1 func_189546_a (Llegacybridge/v1122/net/minecraft/world/World;Llegacybridge/v1122/net/minecraft/util/math/BlockPos;Llegacybridge/v1122/net/minecraft/block/Block;Llegacybridge/v1122/net/minecraft/util/math/BlockPos;)V
+legacybridge/v1122/net/minecraft/block/state/IBlockProperties
+ 1 func_185916_f ()Z
+ 1 func_185909_g (Llegacybridge/v1122/net/minecraft/world/IBlockAccess;Llegacybridge/v1122/net/minecraft/util/math/BlockPos;)Llegacybridge/v1122/net/minecraft/block/material/MapColor;
+ 1 func_185903_a (Llegacybridge/v1122/net/minecraft/entity/player/EntityPlayer;Llegacybridge/v1122/net/minecraft/world/World;Llegacybridge/v1122/net/minecraft/util/math/BlockPos;)F
+ 1 func_185912_n ()Z
+ 1 getLightOpacity (Llegacybridge/v1122/net/minecraft/world/IBlockAccess;Llegacybridge/v1122/net/minecraft/util/math/BlockPos;)I
+ 1 func_185918_c (Llegacybridge/v1122/net/minecraft/world/World;Llegacybridge/v1122/net/minecraft/util/math/BlockPos;)Llegacybridge/v1122/net/minecraft/util/math/AxisAlignedBB;
+ 1 func_185915_l ()Z
+ 1 func_185888_a (Llegacybridge/v1122/net/minecraft/world/World;Llegacybridge/v1122/net/minecraft/util/math/BlockPos;)I
+ 1 func_185906_d ()I
+ 1 getLightValue (Llegacybridge/v1122/net/minecraft/world/IBlockAccess;Llegacybridge/v1122/net/minecraft/util/math/BlockPos;)I
+ 1 func_185892_j ()F
+ 1 func_185910_a (Llegacybridge/v1122/net/minecraft/world/World;Llegacybridge/v1122/net/minecraft/util/math/BlockPos;Llegacybridge/v1122/net/minecraft/util/math/Vec3d;Llegacybridge/v1122/net/minecraft/util/math/Vec3d;)Llegacybridge/v1122/net/minecraft/util/math/RayTraceResult;
+ 1 func_185911_a (Llegacybridge/v1122/net/minecraft/world/IBlockAccess;Llegacybridge/v1122/net/minecraft/util/math/BlockPos;Llegacybridge/v1122/net/minecraft/util/EnumFacing;)I
+ 1 func_191059_e (Llegacybridge/v1122/net/minecraft/world/IBlockAccess;Llegacybridge/v1122/net/minecraft/util/math/BlockPos;)Llegacybridge/v1122/net/minecraft/util/math/Vec3d;
+ 1 func_185893_b (Llegacybridge/v1122/net/minecraft/world/IBlockAccess;Llegacybridge/v1122/net/minecraft/util/math/BlockPos;Llegacybridge/v1122/net/minecraft/util/EnumFacing;)I
+legacybridge/v1122/net/minecraft/client/LoadingScreenRenderer
+ 1 func_73721_b (Ljava/lang/String;)V
+ 1 func_73719_c (Ljava/lang/String;)V
+ 1 func_73718_a (I)V
+legacybridge/v1122/net/minecraft/client/Minecraft
+ 1 func_71364_i ()V
+ 1 func_71356_B ()Z
+ 1 func_152342_ad ()Llegacybridge/v1122/net/minecraft/client/resources/SkinManager;
+ 1 func_110436_a ()V
+ 1 func_71381_h ()V
+ 9 func_175610_ah ()I
+ 1 func_110437_J ()Ljava/net/Proxy;
+ 1 func_184123_d ()Ljava/lang/String;
+ 1 func_71359_d ()Llegacybridge/v1122/net/minecraft/world/storage/ISaveFormat;
+ 1 func_175601_h ()V
+ 1 func_71400_g ()V
+ 1 func_71371_a (Ljava/lang/String;Ljava/lang/String;Llegacybridge/v1122/net/minecraft/world/WorldSettings;)V
+ 1 func_71355_q ()Z
+ 1 func_181537_a (Z)V
+ 1 func_71403_a (Llegacybridge/v1122/net/minecraft/client/multiplayer/WorldClient;)V
+legacybridge/v1122/net/minecraft/client/audio/ISound
+ 1 func_184366_a (Llegacybridge/v1122/net/minecraft/client/audio/SoundHandler;)Llegacybridge/v1122/net/minecraft/client/audio/SoundEventAccessor;
+legacybridge/v1122/net/minecraft/client/audio/Sound
+ 1 func_188721_b ()Llegacybridge/v1122/net/minecraft/util/ResourceLocation;
+legacybridge/v1122/net/minecraft/client/audio/SoundEventAccessor
+ 1 func_148720_g ()Llegacybridge/v1122/net/minecraft/client/audio/Sound;
+legacybridge/v1122/net/minecraft/client/audio/SoundHandler
+ 1 func_184398_a (Llegacybridge/v1122/net/minecraft/util/ResourceLocation;)Llegacybridge/v1122/net/minecraft/client/audio/SoundEventAccessor;
+ 1 func_147690_c ()V
+legacybridge/v1122/net/minecraft/client/entity/AbstractClientPlayer
+ 1 func_110306_p ()Llegacybridge/v1122/net/minecraft/util/ResourceLocation;
+ 1 func_110303_q ()Llegacybridge/v1122/net/minecraft/util/ResourceLocation;
+ 1 func_184833_s ()Z
+ 1 func_184834_t ()Llegacybridge/v1122/net/minecraft/util/ResourceLocation;
+legacybridge/v1122/net/minecraft/client/entity/EntityPlayerSP
+ 1 func_192035_E ()Llegacybridge/v1122/net/minecraft/stats/RecipeBook;
+ 1 func_146107_m ()Llegacybridge/v1122/net/minecraft/stats/StatisticsManager;
+legacybridge/v1122/net/minecraft/client/gui/FontRenderer
+ 1 func_78264_a (Z)V
+ 1 func_82883_a ()Z
+ 1 func_78275_b (Z)V
+ 1 func_78260_a ()Z
+ 1 func_175064_b (C)I
+ 1 func_78277_a (CZ)F
+ 4 setColor (FFFF)V
+ 1 func_78266_a (IZ)F
+legacybridge/v1122/net/minecraft/client/gui/GuiButton
+ 1 func_146111_b (II)V
+legacybridge/v1122/net/minecraft/client/gui/GuiButtonImage
+ 1 func_191746_c (II)V
+legacybridge/v1122/net/minecraft/client/gui/GuiConfirmOpenLink
+ 1 func_146358_g ()V
+legacybridge/v1122/net/minecraft/client/gui/GuiIngame
+ 1 func_73834_c ()I
+ 1 func_175179_f ()Llegacybridge/v1122/net/minecraft/client/gui/FontRenderer;
+ 1 func_184046_j ()Llegacybridge/v1122/net/minecraft/client/gui/GuiBossOverlay;
+legacybridge/v1122/net/minecraft/client/gui/GuiLabel
+ 1 func_146159_a (Llegacybridge/v1122/net/minecraft/client/Minecraft;II)V
+legacybridge/v1122/net/minecraft/client/gui/GuiListExtended$IGuiListEntry
+ 1 func_192634_a (IIIIIIIZF)V
+ 1 func_148278_a (IIIIII)Z
+legacybridge/v1122/net/minecraft/client/gui/GuiMainMenu
+ 1 func_73878_a (ZI)V
+legacybridge/v1122/net/minecraft/client/gui/GuiScreen
+ 9 func_175277_d (I)Z
+ 9 func_175279_e (I)Z
+ 9 func_175280_f (I)Z
+ 9 func_175278_g (I)Z
+ 1 func_175273_b (Llegacybridge/v1122/net/minecraft/client/Minecraft;II)V
+ 1 func_191927_a (Llegacybridge/v1122/net/minecraft/item/ItemStack;)Ljava/util/List;
+ 4 drawHoveringText (Ljava/util/List;IILlegacybridge/v1122/net/minecraft/client/gui/FontRenderer;)V
+ 1 func_183500_a (II)V
+ 1 func_146270_b (I)V
+ 1 func_73878_a (ZI)V
+legacybridge/v1122/net/minecraft/client/gui/inventory/GuiContainer
+ 1 func_146977_a (Llegacybridge/v1122/net/minecraft/inventory/Slot;)V
+ 1 func_146981_a (Llegacybridge/v1122/net/minecraft/inventory/Slot;II)Z
+ 4 func_146983_a (I)Z
+legacybridge/v1122/net/minecraft/client/gui/recipebook/GuiButtonRecipe
+ 1 func_193928_a (Llegacybridge/v1122/net/minecraft/client/gui/recipebook/RecipeList;Llegacybridge/v1122/net/minecraft/client/gui/recipebook/RecipeBookPage;Llegacybridge/v1122/net/minecraft/stats/RecipeBook;)V
+legacybridge/v1122/net/minecraft/client/gui/recipebook/IRecipeShownListener
+ 1 func_192043_J_ ()V
+ 1 func_194310_f ()Llegacybridge/v1122/net/minecraft/client/gui/recipebook/GuiRecipeBook;
+legacybridge/v1122/net/minecraft/client/gui/recipebook/RecipeBookPage
+ 1 func_194193_a ()Llegacybridge/v1122/net/minecraft/item/crafting/IRecipe;
+ 1 func_194196_a (IIIIIII)Z
+legacybridge/v1122/net/minecraft/client/gui/recipebook/RecipeList
+ 1 func_194213_a (Llegacybridge/v1122/net/minecraft/item/crafting/IRecipe;)Z
+ 1 func_192708_c ()Z
+ 1 func_192711_b ()Ljava/util/List;
+ 1 func_194211_e ()Z
+legacybridge/v1122/net/minecraft/client/gui/toasts/GuiToast
+ 1 func_191783_a (Llegacybridge/v1122/net/minecraft/client/gui/ScaledResolution;)V
+ 1 func_192990_a (Ljava/lang/Class;Ljava/lang/Object;)Llegacybridge/v1122/net/minecraft/client/gui/toasts/IToast;
+ 1 func_191788_b ()V
+legacybridge/v1122/net/minecraft/client/gui/toasts/IToast
+ 1 func_193652_b ()Ljava/lang/Object;
+legacybridge/v1122/net/minecraft/client/model/ModelBook
+ 1 func_78088_a (Llegacybridge/v1122/net/minecraft/entity/Entity;FFFFFF)V
+legacybridge/v1122/net/minecraft/client/model/ModelElytra
+ 1 func_78088_a (Llegacybridge/v1122/net/minecraft/entity/Entity;FFFFFF)V
+ 1 func_78087_a (FFFFFFLlegacybridge/v1122/net/minecraft/entity/Entity;)V
+legacybridge/v1122/net/minecraft/client/multiplayer/ClientAdvancementManager$IListener
+ 1 func_191933_a (Llegacybridge/v1122/net/minecraft/advancements/Advancement;Llegacybridge/v1122/net/minecraft/advancements/AdvancementProgress;)V
+ 1 func_193982_e (Llegacybridge/v1122/net/minecraft/advancements/Advancement;)V
+legacybridge/v1122/net/minecraft/client/multiplayer/ClientAdvancementManager
+ 1 func_192798_a (Llegacybridge/v1122/net/minecraft/client/multiplayer/ClientAdvancementManager$IListener;)V
+legacybridge/v1122/net/minecraft/client/multiplayer/PlayerControllerMP
+ 1 func_187099_a (Llegacybridge/v1122/net/minecraft/client/entity/EntityPlayerSP;Llegacybridge/v1122/net/minecraft/client/multiplayer/WorldClient;Llegacybridge/v1122/net/minecraft/util/math/BlockPos;Llegacybridge/v1122/net/minecraft/util/EnumFacing;Llegacybridge/v1122/net/minecraft/util/math/Vec3d;Llegacybridge/v1122/net/minecraft/util/EnumHand;)Llegacybridge/v1122/net/minecraft/util/EnumActionResult;
+legacybridge/v1122/net/minecraft/client/multiplayer/WorldClient
+ 1 func_72882_A ()V
+legacybridge/v1122/net/minecraft/client/network/NetHandlerPlayClient
+ 1 func_175105_e ()Lcom/mojang/authlib/GameProfile;
+ 1 func_191982_f ()Llegacybridge/v1122/net/minecraft/client/multiplayer/ClientAdvancementManager;
+ 1 func_147298_b ()Llegacybridge/v1122/net/minecraft/network/NetworkManager;
+legacybridge/v1122/net/minecraft/client/particle/ParticleLava$Factory
+ 1 func_178902_a (ILlegacybridge/v1122/net/minecraft/world/World;DDDDDD[I)Llegacybridge/v1122/net/minecraft/client/particle/Particle;
+legacybridge/v1122/net/minecraft/client/particle/ParticleManager
+ 1 func_180533_a (Llegacybridge/v1122/net/minecraft/util/math/BlockPos;Llegacybridge/v1122/net/minecraft/block/state/IBlockState;)V
+legacybridge/v1122/net/minecraft/client/renderer/ActiveRenderInfo
+ 9 getCameraPosition ()Llegacybridge/v1122/net/minecraft/util/math/Vec3d;
+ 9 func_74583_a (Llegacybridge/v1122/net/minecraft/entity/player/EntityPlayer;Z)V
+ 9 func_186703_a (Llegacybridge/v1122/net/minecraft/world/World;Llegacybridge/v1122/net/minecraft/entity/Entity;F)Llegacybridge/v1122/net/minecraft/block/state/IBlockState;
+ 9 func_178806_a (Llegacybridge/v1122/net/minecraft/entity/Entity;D)Llegacybridge/v1122/net/minecraft/util/math/Vec3d;
+legacybridge/v1122/net/minecraft/client/renderer/BlockModelShapes
+ 1 func_178121_a (Llegacybridge/v1122/net/minecraft/block/Block;Llegacybridge/v1122/net/minecraft/client/renderer/block/statemap/IStateMapper;)V
+legacybridge/v1122/net/minecraft/client/renderer/BufferBuilder
+ 1 func_178962_a (IIII)V
+ 1 func_78914_f ()V
+ 1 func_181674_a (FFF)V
+ 1 func_178993_a (Llegacybridge/v1122/net/minecraft/client/renderer/BufferBuilder$State;)V
+ 1 func_178987_a (DDD)V
+ 1 func_78909_a (I)I
+ 1 func_178978_a (FFFI)V
+ 1 func_178994_b (FFFI)V
+ 1 func_178975_e (FFF)V
+ 1 func_178968_d (I)V
+ 1 func_178990_f (FFF)V
+ 1 putColorRGBA (IIIII)V
+legacybridge/v1122/net/minecraft/client/renderer/ChunkRenderContainer
+ 1 func_178004_a (DDD)V
+legacybridge/v1122/net/minecraft/client/renderer/DestroyBlockProgress
+ 1 func_180246_b ()Llegacybridge/v1122/net/minecraft/util/math/BlockPos;
+ 1 func_73106_e ()I
+legacybridge/v1122/net/minecraft/client/renderer/EntityRenderer
+ 1 func_78481_a (FZ)F
+ 1 func_78482_e (F)V
+ 1 func_78475_f (F)V
+ 1 func_180437_a (Llegacybridge/v1122/net/minecraft/client/renderer/RenderGlobal;FIDDD)V
+ 1 func_78474_d (F)V
+ 1 func_78468_a (IF)V
+ 1 func_78466_h (F)V
+ 1 func_191514_d (Z)V
+ 1 func_78479_a (FI)V
+legacybridge/v1122/net/minecraft/client/renderer/GLAllocation
+ 9 func_74524_c (I)Ljava/nio/ByteBuffer;
+legacybridge/v1122/net/minecraft/client/renderer/GlStateManager
+ 9 func_179118_c ()V
+ 9 func_179092_a (IF)V
+ 9 func_179088_q ()V
+ 9 func_179113_r ()V
+ 9 func_179136_a (FF)V
+ 9 func_179115_u ()V
+ 9 func_179134_v ()V
+ 9 func_187422_a (Llegacybridge/v1122/net/minecraft/client/renderer/GlStateManager$LogicOp;)V
+ 9 func_187433_a (IIIILjava/nio/IntBuffer;)V
+ 9 func_179103_j (I)V
+ 9 func_187425_g (II)V
+ 9 func_187413_a (IIIIIILjava/nio/IntBuffer;)V
+ 9 func_187409_d (II)V
+ 9 func_179111_a (ILjava/nio/FloatBuffer;)V
+ 9 func_187405_c (IIII)V
+ 9 func_187420_d (IIII)V
+ 9 func_187406_e (IIII)V
+ 9 func_187429_p (I)V
+ 9 func_187410_q (I)V
+ 9 func_187442_t (I)I
+ 9 func_187445_a (ILjava/nio/IntBuffer;)V
+ 9 func_179142_g ()V
+ 9 func_179119_h ()V
+ 9 func_187431_e (I)V
+ 9 func_187417_n ()V
+ 9 func_179143_c (I)V
+ 9 func_187407_a (Llegacybridge/v1122/net/minecraft/client/renderer/GlStateManager$CullFace;)V
+ 9 func_179107_e (I)V
+ 9 func_187421_b (III)V
+ 9 func_179082_a (FFFF)V
+ 9 func_179110_a (Ljava/nio/FloatBuffer;)V
+ 9 func_187443_a (IIIIIIII)V
+ 9 func_187448_b (IILjava/nio/FloatBuffer;)V
+ 9 func_187399_a (III)V
+ 9 func_187432_a (FFF)V
+legacybridge/v1122/net/minecraft/client/renderer/ItemRenderer
+ 1 func_187457_a (Llegacybridge/v1122/net/minecraft/client/entity/AbstractClientPlayer;FFLlegacybridge/v1122/net/minecraft/util/EnumHand;FLlegacybridge/v1122/net/minecraft/item/ItemStack;F)V
+ 1 func_78441_a ()V
+ 1 func_187460_a (Llegacybridge/v1122/net/minecraft/util/EnumHand;)V
+legacybridge/v1122/net/minecraft/client/renderer/OpenGlHelper
+ 9 func_148822_b ()Z
+ 9 func_77472_b (I)V
+ 9 func_153193_b ()Z
+ 9 func_153171_g (II)V
+legacybridge/v1122/net/minecraft/client/renderer/RegionRenderCacheBuilder
+ 1 func_179038_a (Llegacybridge/v1122/net/minecraft/util/BlockRenderLayer;)Llegacybridge/v1122/net/minecraft/client/renderer/BufferBuilder;
+ 1 func_179039_a (I)Llegacybridge/v1122/net/minecraft/client/renderer/BufferBuilder;
+legacybridge/v1122/net/minecraft/client/renderer/RenderGlobal
+ 9 func_189697_a (Llegacybridge/v1122/net/minecraft/util/math/AxisAlignedBB;FFFF)V
+ 9 func_189694_a (DDDDDDFFFF)V
+ 1 func_72712_a ()V
+ 1 func_174971_n ()V
+ 1 func_174985_d ()Z
+ 1 func_174964_o ()V
+ 1 func_174980_p ()V
+ 1 func_174963_q ()V
+ 1 func_174986_e ()V
+ 1 func_180446_a (Llegacybridge/v1122/net/minecraft/entity/Entity;Llegacybridge/v1122/net/minecraft/client/renderer/culling/ICamera;F)V
+ 1 func_184383_a (Llegacybridge/v1122/net/minecraft/entity/Entity;Llegacybridge/v1122/net/minecraft/entity/Entity;Llegacybridge/v1122/net/minecraft/client/renderer/culling/ICamera;)Z
+ 1 func_174970_a (Llegacybridge/v1122/net/minecraft/entity/Entity;DLlegacybridge/v1122/net/minecraft/client/renderer/culling/ICamera;IZ)V
+ 1 func_174977_a (Llegacybridge/v1122/net/minecraft/util/BlockRenderLayer;DILlegacybridge/v1122/net/minecraft/entity/Entity;)I
+ 1 func_72734_e ()V
+ 1 func_174976_a (FI)V
+ 1 func_180447_b (FIDDD)V
+ 1 func_72721_a (DDDF)Z
+ 1 func_174967_a (J)V
+ 1 func_180449_a (Llegacybridge/v1122/net/minecraft/entity/Entity;F)V
+ 1 func_180443_s ()V
+ 1 func_174969_t ()V
+ 1 func_174981_a (Llegacybridge/v1122/net/minecraft/client/renderer/Tessellator;Llegacybridge/v1122/net/minecraft/client/renderer/BufferBuilder;Llegacybridge/v1122/net/minecraft/entity/Entity;F)V
+ 1 func_184385_a (IIIIIIZ)V
+ 1 func_174972_a (Llegacybridge/v1122/net/minecraft/util/EnumParticleTypes;DDDDDD[I)V
+ 1 func_174974_b (IZDDDDDD[I)Llegacybridge/v1122/net/minecraft/client/particle/Particle;
+ 1 func_181023_a (Ljava/util/Collection;Ljava/util/Collection;)V
+legacybridge/v1122/net/minecraft/client/renderer/RenderItem
+ 1 func_175048_a (Llegacybridge/v1122/net/minecraft/item/Item;ILjava/lang/String;)V
+ 4 func_175029_a (Llegacybridge/v1122/net/minecraft/block/Block;ILjava/lang/String;)V
+ 1 func_175050_a (Llegacybridge/v1122/net/minecraft/item/ItemStack;)Z
+ 1 func_175041_b ()V
+ 1 func_184394_a (Llegacybridge/v1122/net/minecraft/item/ItemStack;Llegacybridge/v1122/net/minecraft/client/renderer/block/model/IBakedModel;Llegacybridge/v1122/net/minecraft/client/renderer/block/model/ItemCameraTransforms$TransformType;Z)V
+ 1 func_180452_a (IIZ)V
+legacybridge/v1122/net/minecraft/client/renderer/ViewFrustum
+ 1 func_178160_a ()V
+ 1 func_178163_a (DD)V
+ 1 func_187474_a (IIIIIIZ)V
+legacybridge/v1122/net/minecraft/client/renderer/WorldVertexBufferUploader
+ 1 func_181679_a (Llegacybridge/v1122/net/minecraft/client/renderer/BufferBuilder;)V
+legacybridge/v1122/net/minecraft/client/renderer/block/model/FaceBakery
+ 9 func_178410_a ([I)Llegacybridge/v1122/net/minecraft/util/EnumFacing;
+legacybridge/v1122/net/minecraft/client/renderer/block/model/ItemCameraTransforms
+ 9 func_188034_a (Llegacybridge/v1122/net/minecraft/client/renderer/block/model/ItemTransformVec3f;Z)V
+legacybridge/v1122/net/minecraft/client/renderer/block/model/ModelBlock
+ 1 func_178298_a ()Ljava/util/List;
+ 1 func_187967_g ()Llegacybridge/v1122/net/minecraft/client/renderer/block/model/ItemOverrideList;
+ 1 func_178308_c (Ljava/lang/String;)Ljava/lang/String;
+legacybridge/v1122/net/minecraft/client/renderer/block/model/ModelManager
+ 1 func_174952_b ()Llegacybridge/v1122/net/minecraft/client/renderer/texture/TextureMap;
+legacybridge/v1122/net/minecraft/client/renderer/block/model/ModelRotation
+ 1 func_177525_a ()Llegacybridge/v1122/org/lwjgl/util/vector/Matrix4f;
+legacybridge/v1122/net/minecraft/client/renderer/block/model/SimpleBakedModel$Builder
+ 1 func_177645_b ()Llegacybridge/v1122/net/minecraft/client/renderer/block/model/IBakedModel;
+legacybridge/v1122/net/minecraft/client/renderer/block/model/WeightedBakedModel$Builder
+ 1 func_177676_a ()Llegacybridge/v1122/net/minecraft/client/renderer/block/model/WeightedBakedModel;
+legacybridge/v1122/net/minecraft/client/renderer/chunk/ChunkCompileTaskGenerator
+ 1 func_178546_a ()Llegacybridge/v1122/net/minecraft/client/renderer/chunk/ChunkCompileTaskGenerator$Status;
+ 1 func_178543_a (Llegacybridge/v1122/net/minecraft/client/renderer/chunk/CompiledChunk;)V
+ 1 func_178545_d ()Llegacybridge/v1122/net/minecraft/client/renderer/RegionRenderCacheBuilder;
+ 1 func_178542_e ()V
+ 1 func_178540_f ()Ljava/util/concurrent/locks/ReentrantLock;
+legacybridge/v1122/net/minecraft/client/renderer/chunk/CompiledChunk
+ 1 func_178486_a (Llegacybridge/v1122/net/minecraft/util/BlockRenderLayer;)V
+ 1 func_178493_c (Llegacybridge/v1122/net/minecraft/util/BlockRenderLayer;)V
+ 1 func_178492_d (Llegacybridge/v1122/net/minecraft/util/BlockRenderLayer;)Z
+ 1 func_178485_b ()Ljava/util/List;
+ 1 func_178490_a (Llegacybridge/v1122/net/minecraft/tileentity/TileEntity;)V
+ 1 func_178488_a (Llegacybridge/v1122/net/minecraft/client/renderer/chunk/SetVisibility;)V
+legacybridge/v1122/net/minecraft/client/renderer/chunk/IRenderChunkFactory
+ 1 func_189565_a (Llegacybridge/v1122/net/minecraft/world/World;Llegacybridge/v1122/net/minecraft/client/renderer/RenderGlobal;I)Llegacybridge/v1122/net/minecraft/client/renderer/chunk/RenderChunk;
+legacybridge/v1122/net/minecraft/client/renderer/chunk/RenderChunk
+ 1 func_178581_b (FFFLlegacybridge/v1122/net/minecraft/client/renderer/chunk/ChunkCompileTaskGenerator;)V
+ 4 func_178578_b ()V
+ 1 func_178574_d ()Llegacybridge/v1122/net/minecraft/client/renderer/chunk/ChunkCompileTaskGenerator;
+ 1 func_178582_e ()Llegacybridge/v1122/net/minecraft/client/renderer/chunk/ChunkCompileTaskGenerator;
+ 4 func_188280_f ()D
+ 1 func_178573_a (Llegacybridge/v1122/net/minecraft/client/renderer/BufferBuilder;Llegacybridge/v1122/net/minecraft/util/math/BlockPos;)V
+ 1 func_178584_a (Llegacybridge/v1122/net/minecraft/util/BlockRenderLayer;FFFLlegacybridge/v1122/net/minecraft/client/renderer/BufferBuilder;Llegacybridge/v1122/net/minecraft/client/renderer/chunk/CompiledChunk;)V
+ 1 func_178571_g ()Llegacybridge/v1122/net/minecraft/client/renderer/chunk/CompiledChunk;
+ 1 func_178568_j ()Llegacybridge/v1122/net/minecraft/util/math/BlockPos;
+ 1 func_178575_a (Z)V
+ 4 createRegionRenderCache (Llegacybridge/v1122/net/minecraft/world/World;Llegacybridge/v1122/net/minecraft/util/math/BlockPos;Llegacybridge/v1122/net/minecraft/util/math/BlockPos;I)Llegacybridge/v1122/net/minecraft/world/ChunkCache;
+legacybridge/v1122/net/minecraft/client/renderer/chunk/VisGraph
+ 1 func_178606_a (Llegacybridge/v1122/net/minecraft/util/math/BlockPos;)V
+ 1 func_178607_a ()Llegacybridge/v1122/net/minecraft/client/renderer/chunk/SetVisibility;
+legacybridge/v1122/net/minecraft/client/renderer/culling/ClippingHelper
+ 1 func_78553_b (DDDDDD)Z
+legacybridge/v1122/net/minecraft/client/renderer/culling/ICamera
+ 1 func_78546_a (Llegacybridge/v1122/net/minecraft/util/math/AxisAlignedBB;)Z
+ 1 func_78547_a (DDD)V
+legacybridge/v1122/net/minecraft/client/renderer/entity/Render
+ 4 func_177067_a (Llegacybridge/v1122/net/minecraft/entity/Entity;DDD)V
+legacybridge/v1122/net/minecraft/client/renderer/entity/RenderEntityItem
+ 1 func_76986_a (Llegacybridge/v1122/net/minecraft/entity/item/EntityItem;DDDFF)V
+ 1 shouldSpreadItems ()Z
+ 1 shouldBob ()Z
+legacybridge/v1122/net/minecraft/client/renderer/entity/RenderItemFrame
+ 1 func_76986_a (Llegacybridge/v1122/net/minecraft/entity/item/EntityItemFrame;DDDFF)V
+legacybridge/v1122/net/minecraft/client/renderer/entity/RenderLiving
+ 4 func_110827_b (Llegacybridge/v1122/net/minecraft/entity/EntityLiving;DDDFF)V
+legacybridge/v1122/net/minecraft/client/renderer/entity/RenderLivingBase
+ 4 func_177088_c (Llegacybridge/v1122/net/minecraft/entity/EntityLivingBase;)Z
+ 4 func_180565_e ()V
+ 4 func_177090_c (Llegacybridge/v1122/net/minecraft/entity/EntityLivingBase;F)Z
+ 4 func_177091_f ()V
+ 1 func_177067_a (Llegacybridge/v1122/net/minecraft/entity/EntityLivingBase;DDD)V
+legacybridge/v1122/net/minecraft/client/renderer/entity/RenderManager
+ 1 func_178634_b ()Z
+ 1 func_178628_a (DDD)V
+ 1 func_180597_a (Llegacybridge/v1122/net/minecraft/world/World;Llegacybridge/v1122/net/minecraft/client/gui/FontRenderer;Llegacybridge/v1122/net/minecraft/entity/Entity;Llegacybridge/v1122/net/minecraft/entity/Entity;Llegacybridge/v1122/net/minecraft/client/settings/GameSettings;F)V
+ 1 func_188390_b (Llegacybridge/v1122/net/minecraft/entity/Entity;)Z
+ 1 func_178635_a (Llegacybridge/v1122/net/minecraft/entity/Entity;Llegacybridge/v1122/net/minecraft/client/renderer/culling/ICamera;DDD)Z
+ 1 func_178632_c (Z)V
+legacybridge/v1122/net/minecraft/client/renderer/texture/ITextureObject
+ 1 func_110552_b ()I
+ 1 func_110551_a (Llegacybridge/v1122/net/minecraft/client/resources/IResourceManager;)V
+legacybridge/v1122/net/minecraft/client/renderer/texture/TextureAtlasSprite
+ 1 getDependencies ()Ljava/util/Collection;
+ 1 func_188537_a (F)F
+ 1 func_188536_b (F)F
+ 1 func_130102_n ()V
+ 1 func_110966_b (I)V
+ 1 func_110969_c (I)V
+legacybridge/v1122/net/minecraft/client/renderer/texture/TextureUtil
+ 9 func_147953_a ([III)V
+ 9 func_177054_c (I)I
+legacybridge/v1122/net/minecraft/client/renderer/tileentity/TileEntityRendererDispatcher
+ 1 func_190056_a (Llegacybridge/v1122/net/minecraft/world/World;Llegacybridge/v1122/net/minecraft/client/renderer/texture/TextureManager;Llegacybridge/v1122/net/minecraft/client/gui/FontRenderer;Llegacybridge/v1122/net/minecraft/entity/Entity;Llegacybridge/v1122/net/minecraft/util/math/RayTraceResult;F)V
+ 1 func_180546_a (Llegacybridge/v1122/net/minecraft/tileentity/TileEntity;FI)V
+legacybridge/v1122/net/minecraft/client/resources/AbstractResourcePack
+ 1 func_110590_a (Llegacybridge/v1122/net/minecraft/util/ResourceLocation;)Ljava/io/InputStream;
+ 1 func_135058_a (Llegacybridge/v1122/net/minecraft/client/resources/data/MetadataSerializer;Ljava/lang/String;)Llegacybridge/v1122/net/minecraft/client/resources/data/IMetadataSection;
+ 1 func_110586_a ()Ljava/awt/image/BufferedImage;
+legacybridge/v1122/net/minecraft/client/resources/FileResourcePack
+ 4 finalize ()V
+legacybridge/v1122/net/minecraft/client/resources/FolderResourcePack
+ 12 func_191384_a (Ljava/io/File;Ljava/lang/String;)Z
+legacybridge/v1122/net/minecraft/client/resources/IResource
+ 1 func_110526_a (Ljava/lang/String;)Llegacybridge/v1122/net/minecraft/client/resources/data/IMetadataSection;
+ 1 func_110528_c ()Z
+ 1 func_177240_d ()Ljava/lang/String;
+legacybridge/v1122/net/minecraft/client/resources/IResourcePack
+ 1 func_135058_a (Llegacybridge/v1122/net/minecraft/client/resources/data/MetadataSerializer;Ljava/lang/String;)Llegacybridge/v1122/net/minecraft/client/resources/data/IMetadataSection;
+ 1 func_110586_a ()Ljava/awt/image/BufferedImage;
+legacybridge/v1122/net/minecraft/client/resources/LanguageManager
+ 1 func_135042_a ()Z
+ 1 func_135044_b ()Z
+legacybridge/v1122/net/minecraft/client/resources/ResourcePackRepository$Entry
+ 1 func_110514_c ()Llegacybridge/v1122/net/minecraft/client/resources/IResourcePack;
+legacybridge/v1122/net/minecraft/client/resources/SkinManager
+ 1 func_152792_a (Lcom/mojang/authlib/minecraft/MinecraftProfileTexture;Lcom/mojang/authlib/minecraft/MinecraftProfileTexture$Type;)Llegacybridge/v1122/net/minecraft/util/ResourceLocation;
+legacybridge/v1122/net/minecraft/client/resources/data/IMetadataSectionSerializer
+ 1 func_110483_a ()Ljava/lang/String;
+legacybridge/v1122/net/minecraft/client/resources/data/MetadataSerializer
+ 1 func_110504_a (Llegacybridge/v1122/net/minecraft/client/resources/data/IMetadataSectionSerializer;Ljava/lang/Class;)V
+legacybridge/v1122/net/minecraft/client/settings/GameSettings
+ 9 func_74298_c (I)Ljava/lang/String;
+ 1 func_74308_b (Llegacybridge/v1122/net/minecraft/client/settings/GameSettings$Options;)Z
+ 1 func_186711_a (Llegacybridge/v1122/net/minecraft/util/SoundCategory;)F
+legacybridge/v1122/net/minecraft/client/settings/KeyBinding
+ 1 setKeyConflictContext (Llegacybridge/v1122/net/minecraftforge/client/settings/IKeyConflictContext;)V
+ 1 getKeyConflictContext ()Llegacybridge/v1122/net/minecraftforge/client/settings/IKeyConflictContext;
+ 1 getKeyModifierDefault ()Llegacybridge/v1122/net/minecraftforge/client/settings/KeyModifier;
+ 1 getKeyModifier ()Llegacybridge/v1122/net/minecraftforge/client/settings/KeyModifier;
+ 1 setKeyModifierAndCode (Llegacybridge/v1122/net/minecraftforge/client/settings/KeyModifier;I)V
+ 1 setToDefault ()V
+ 1 isSetToDefaultValue ()Z
+ 1 conflicts (Llegacybridge/v1122/net/minecraft/client/settings/KeyBinding;)Z
+ 1 hasKeyCodeModifierConflict (Llegacybridge/v1122/net/minecraft/client/settings/KeyBinding;)Z
+legacybridge/v1122/net/minecraft/client/shader/Framebuffer
+ 1 func_147610_a (Z)V
+ 1 func_147613_a (II)V
+ 1 func_147608_a ()V
+ 1 func_147614_f ()V
+ 1 func_147607_a (I)V
+ 1 func_147609_e ()V
+ 1 func_147615_c (II)V
+ 1 func_147612_c ()V
+legacybridge/v1122/net/minecraft/client/shader/ShaderGroup
+ 1 func_148021_a ()V
+ 1 func_148026_a (II)V
+ 1 func_148018_a (F)V
+legacybridge/v1122/net/minecraft/client/util/RecipeItemHelper
+ 1 func_194112_a (Llegacybridge/v1122/net/minecraft/item/ItemStack;)V
+legacybridge/v1122/net/minecraft/client/util/SuffixArray
+ 1 func_194057_a (Ljava/lang/Object;Ljava/lang/String;)V
+ 1 func_194058_a ()V
+ 1 func_194055_a (Ljava/lang/String;)Ljava/util/List;
+legacybridge/v1122/net/minecraft/command/CommandBase
+ 9 func_175765_c (Ljava/lang/String;)D
+legacybridge/v1122/net/minecraft/command/EntitySelector
+ 9 func_82386_a (Llegacybridge/v1122/net/minecraft/command/ICommandSender;Ljava/lang/String;)Llegacybridge/v1122/net/minecraft/entity/player/EntityPlayerMP;
+legacybridge/v1122/net/minecraft/command/PlayerNotFoundException
+ 1 fillInStackTrace ()Ljava/lang/Throwable;
+legacybridge/v1122/net/minecraft/crash/CrashReport
+ 1 func_85058_a (Ljava/lang/String;)Llegacybridge/v1122/net/minecraft/crash/CrashReportCategory;
+ 9 func_85055_a (Ljava/lang/Throwable;Ljava/lang/String;)Llegacybridge/v1122/net/minecraft/crash/CrashReport;
+legacybridge/v1122/net/minecraft/crash/CrashReportCategory
+ 1 func_189529_a (Ljava/lang/String;Llegacybridge/v1122/net/minecraft/crash/ICrashReportDetail;)V
+ 1 func_71507_a (Ljava/lang/String;Ljava/lang/Object;)V
+ 9 func_180523_a (Llegacybridge/v1122/net/minecraft/crash/CrashReportCategory;Llegacybridge/v1122/net/minecraft/util/math/BlockPos;Llegacybridge/v1122/net/minecraft/block/Block;I)V
+ 1 func_71499_a (Ljava/lang/String;Ljava/lang/Throwable;)V
+legacybridge/v1122/net/minecraft/creativetab/CreativeTabs
+ 1 hasSearchBar ()Z
+legacybridge/v1122/net/minecraft/dispenser/BehaviorDefaultDispenseItem
+ 4 func_82485_a (Llegacybridge/v1122/net/minecraft/dispenser/IBlockSource;)V
+legacybridge/v1122/net/minecraft/enchantment/EnchantmentThorns
+ 9 func_92094_a (ILjava/util/Random;)Z
+ 9 func_92095_b (ILjava/util/Random;)I
+legacybridge/v1122/net/minecraft/entity/Entity
+ 1 func_180427_aV ()Z
+ 1 func_70112_a (D)Z
+ 1 func_98034_c (Llegacybridge/v1122/net/minecraft/entity/player/EntityPlayer;)Z
+ 1 func_145773_az ()Z
+ 1 func_85029_a (Llegacybridge/v1122/net/minecraft/crash/CrashReportCategory;)V
+ 1 func_90999_ad ()Z
+ 1 func_145770_h (DDD)Z
+ 9 func_184183_bd ()D
+ 4 func_184184_Z ()Llegacybridge/v1122/net/minecraft/util/SoundEvent;
+ 4 func_184181_aa ()Llegacybridge/v1122/net/minecraft/util/SoundEvent;
+ 1 func_70021_al ()[Llegacybridge/v1122/net/minecraft/entity/Entity;
+ 1 func_184213_bq ()Z
+legacybridge/v1122/net/minecraft/entity/EntityLiving
+ 1 func_70663_b (FFF)F
+ 1 func_70615_aA ()V
+ 1 func_175456_n ()V
+legacybridge/v1122/net/minecraft/entity/EntityLivingBase
+ 1 func_85035_bI ()I
+ 1 func_85034_r (I)V
+ 1 func_184595_k (DDD)Z
+ 1 func_174812_G ()V
+ 1 func_184599_cB ()I
+ 1 func_70608_bn ()Z
+ 1 func_70098_U ()V
+ 1 shouldRiderFaceForward (Llegacybridge/v1122/net/minecraft/entity/player/EntityPlayer;)Z
+legacybridge/v1122/net/minecraft/entity/IRangedAttackMob
+ 1 func_184724_a (Z)V
+legacybridge/v1122/net/minecraft/entity/ai/attributes/AbstractAttributeMap
+ 1 func_111148_a (Lcom/google/common/collect/Multimap;)V
+ 1 func_111147_b (Lcom/google/common/collect/Multimap;)V
+legacybridge/v1122/net/minecraft/entity/boss/EntityDragon
+ 1 func_70974_a (IF)[D
+ 1 func_184667_a (I[D[D)F
+legacybridge/v1122/net/minecraft/entity/boss/EntityWither
+ 1 func_82207_a (I)F
+ 1 func_82210_r (I)F
+legacybridge/v1122/net/minecraft/entity/item/EntityArmorStand
+ 1 func_175418_s ()Llegacybridge/v1122/net/minecraft/util/math/Rotations;
+ 1 func_175408_t ()Llegacybridge/v1122/net/minecraft/util/math/Rotations;
+ 1 func_175404_u ()Llegacybridge/v1122/net/minecraft/util/math/Rotations;
+ 1 func_175411_v ()Llegacybridge/v1122/net/minecraft/util/math/Rotations;
+ 1 func_175403_w ()Llegacybridge/v1122/net/minecraft/util/math/Rotations;
+ 1 func_175407_x ()Llegacybridge/v1122/net/minecraft/util/math/Rotations;
+legacybridge/v1122/net/minecraft/entity/item/EntityItem
+ 1 func_70071_h_ ()V
+ 4 func_70081_e (I)V
+legacybridge/v1122/net/minecraft/entity/monster/EntityCreeper
+ 1 func_70829_a (I)V
+legacybridge/v1122/net/minecraft/entity/monster/EntityEnderman
+ 1 func_70823_r ()Z
+legacybridge/v1122/net/minecraft/entity/monster/EntityGhast
+ 1 func_110182_bF ()Z
+legacybridge/v1122/net/minecraft/entity/monster/EntityShulker
+ 1 func_184696_cZ ()Llegacybridge/v1122/net/minecraft/util/EnumFacing;
+ 1 func_184688_a (F)F
+legacybridge/v1122/net/minecraft/entity/monster/EntitySnowman
+ 1 func_184748_o ()Z
+legacybridge/v1122/net/minecraft/entity/passive/AbstractHorse
+ 1 func_110254_bY ()F
+ 1 func_110258_o (F)F
+ 1 func_110223_p (F)F
+legacybridge/v1122/net/minecraft/entity/passive/EntityBat
+ 1 func_82235_h ()Z
+legacybridge/v1122/net/minecraft/entity/passive/EntityHorse
+ 1 func_110202_bQ ()I
+legacybridge/v1122/net/minecraft/entity/passive/EntityParrot
+ 1 func_192004_dr ()Z
+legacybridge/v1122/net/minecraft/entity/passive/EntityRabbit
+ 1 func_175529_r (I)V
+legacybridge/v1122/net/minecraft/entity/passive/EntityVillager
+ 1 getProfessionForge ()Llegacybridge/v1122/net/minecraftforge/fml/common/registry/VillagerRegistry$VillagerProfession;
+legacybridge/v1122/net/minecraft/entity/passive/EntityWolf
+ 1 func_70919_bu ()Z
+legacybridge/v1122/net/minecraft/entity/player/EntityPlayer
+ 1 func_190775_a (Llegacybridge/v1122/net/minecraft/entity/Entity;Llegacybridge/v1122/net/minecraft/util/EnumHand;)Llegacybridge/v1122/net/minecraft/util/EnumActionResult;
+ 1 func_175140_cp ()Z
+ 1 func_71009_b (Llegacybridge/v1122/net/minecraft/entity/Entity;)V
+ 1 func_71047_c (Llegacybridge/v1122/net/minecraft/entity/Entity;)V
+ 1 func_184810_cG ()V
+ 1 func_192021_a (Ljava/util/List;)V
+ 1 func_189808_dh ()Z
+ 1 func_70996_bM ()Z
+ 1 func_175148_a (Llegacybridge/v1122/net/minecraft/entity/player/EnumPlayerModelParts;)Z
+ 1 func_184817_da ()F
+legacybridge/v1122/net/minecraft/entity/player/EntityPlayerMP
+ 1 func_175141_a (Llegacybridge/v1122/net/minecraft/tileentity/TileEntitySign;)V
+ 1 func_71113_k ()V
+ 1 func_193105_t ()Z
+ 1 func_192037_E ()Llegacybridge/v1122/net/minecraft/stats/RecipeBookServer;
+legacybridge/v1122/net/minecraft/entity/player/InventoryPlayer
+ 1 func_70436_m ()V
+ 1 func_194015_p ()I
+legacybridge/v1122/net/minecraft/entity/projectile/EntityThrowable
+ 1 func_70112_a (D)Z
+legacybridge/v1122/net/minecraft/entity/projectile/EntityTippedArrow
+ 1 func_184555_a (Llegacybridge/v1122/net/minecraft/item/ItemStack;)V
+legacybridge/v1122/net/minecraft/inventory/IContainerListener
+ 1 func_71111_a (Llegacybridge/v1122/net/minecraft/inventory/Container;ILlegacybridge/v1122/net/minecraft/item/ItemStack;)V
+ 1 func_71110_a (Llegacybridge/v1122/net/minecraft/inventory/Container;Llegacybridge/v1122/net/minecraft/util/NonNullList;)V
+legacybridge/v1122/net/minecraft/inventory/InventoryCrafting
+ 1 func_194018_a (Llegacybridge/v1122/net/minecraft/client/util/RecipeItemHelper;)V
+legacybridge/v1122/net/minecraft/inventory/Slot
+ 1 getBackgroundLocation ()Llegacybridge/v1122/net/minecraft/util/ResourceLocation;
+ 1 setBackgroundLocation (Llegacybridge/v1122/net/minecraft/util/ResourceLocation;)V
+ 1 setBackgroundName (Ljava/lang/String;)V
+legacybridge/v1122/net/minecraft/item/Item
+ 1 doesSneakBypassUse (Llegacybridge/v1122/net/minecraft/item/ItemStack;Llegacybridge/v1122/net/minecraft/world/IBlockAccess;Llegacybridge/v1122/net/minecraft/util/math/BlockPos;Llegacybridge/v1122/net/minecraft/entity/player/EntityPlayer;)Z
+ 1 onEntitySwing (Llegacybridge/v1122/net/minecraft/entity/EntityLivingBase;Llegacybridge/v1122/net/minecraft/item/ItemStack;)Z
+ 1 canDestroyBlockInCreative (Llegacybridge/v1122/net/minecraft/world/World;Llegacybridge/v1122/net/minecraft/util/math/BlockPos;Llegacybridge/v1122/net/minecraft/item/ItemStack;Llegacybridge/v1122/net/minecraft/entity/player/EntityPlayer;)Z
+ 1 getFontRenderer (Llegacybridge/v1122/net/minecraft/item/ItemStack;)Llegacybridge/v1122/net/minecraft/client/gui/FontRenderer;
+ 1 func_179215_a (Llegacybridge/v1122/net/minecraft/nbt/NBTTagCompound;)Z
+ 1 func_185040_i ()Z
+ 1 func_111207_a (Llegacybridge/v1122/net/minecraft/item/ItemStack;Llegacybridge/v1122/net/minecraft/entity/player/EntityPlayer;Llegacybridge/v1122/net/minecraft/entity/EntityLivingBase;Llegacybridge/v1122/net/minecraft/util/EnumHand;)Z
+ 1 onLeftClickEntity (Llegacybridge/v1122/net/minecraft/item/ItemStack;Llegacybridge/v1122/net/minecraft/entity/player/EntityPlayer;Llegacybridge/v1122/net/minecraft/entity/Entity;)Z
+ 1 shouldCauseBlockBreakReset (Llegacybridge/v1122/net/minecraft/item/ItemStack;Llegacybridge/v1122/net/minecraft/item/ItemStack;)Z
+ 1 isShield (Llegacybridge/v1122/net/minecraft/item/ItemStack;Llegacybridge/v1122/net/minecraft/entity/EntityLivingBase;)Z
+legacybridge/v1122/net/minecraft/item/ItemArrow
+ 1 func_185052_a (Llegacybridge/v1122/net/minecraft/world/World;Llegacybridge/v1122/net/minecraft/item/ItemStack;Llegacybridge/v1122/net/minecraft/entity/EntityLivingBase;)Llegacybridge/v1122/net/minecraft/entity/projectile/EntityArrow;
+ 1 isInfinite (Llegacybridge/v1122/net/minecraft/item/ItemStack;Llegacybridge/v1122/net/minecraft/item/ItemStack;Llegacybridge/v1122/net/minecraft/entity/player/EntityPlayer;)Z
+legacybridge/v1122/net/minecraft/item/ItemBanner
+ 9 func_190910_a (Llegacybridge/v1122/net/minecraft/item/EnumDyeColor;Llegacybridge/v1122/net/minecraft/nbt/NBTTagList;)Llegacybridge/v1122/net/minecraft/item/ItemStack;
+legacybridge/v1122/net/minecraft/item/ItemBlock
+ 1 func_179222_a (Llegacybridge/v1122/net/minecraft/world/World;Llegacybridge/v1122/net/minecraft/util/math/BlockPos;Llegacybridge/v1122/net/minecraft/util/EnumFacing;Llegacybridge/v1122/net/minecraft/entity/player/EntityPlayer;Llegacybridge/v1122/net/minecraft/item/ItemStack;)Z
+ 9 func_179224_a (Llegacybridge/v1122/net/minecraft/world/World;Llegacybridge/v1122/net/minecraft/entity/player/EntityPlayer;Llegacybridge/v1122/net/minecraft/util/math/BlockPos;Llegacybridge/v1122/net/minecraft/item/ItemStack;)Z
+legacybridge/v1122/net/minecraft/item/ItemBow
+ 9 func_185059_b (I)F
+ 1 func_185060_a (Llegacybridge/v1122/net/minecraft/entity/player/EntityPlayer;)Llegacybridge/v1122/net/minecraft/item/ItemStack;
+ 4 func_185058_h_ (Llegacybridge/v1122/net/minecraft/item/ItemStack;)Z
+legacybridge/v1122/net/minecraft/item/ItemDye
+ 9 func_180617_a (Llegacybridge/v1122/net/minecraft/world/World;Llegacybridge/v1122/net/minecraft/util/math/BlockPos;I)V
+legacybridge/v1122/net/minecraft/item/ItemEgg
+ 1 func_77659_a (Llegacybridge/v1122/net/minecraft/world/World;Llegacybridge/v1122/net/minecraft/entity/player/EntityPlayer;Llegacybridge/v1122/net/minecraft/util/EnumHand;)Llegacybridge/v1122/net/minecraft/util/ActionResult;
+legacybridge/v1122/net/minecraft/item/ItemHangingEntity
+ 1 func_180614_a (Llegacybridge/v1122/net/minecraft/entity/player/EntityPlayer;Llegacybridge/v1122/net/minecraft/world/World;Llegacybridge/v1122/net/minecraft/util/math/BlockPos;Llegacybridge/v1122/net/minecraft/util/EnumHand;Llegacybridge/v1122/net/minecraft/util/EnumFacing;FFF)Llegacybridge/v1122/net/minecraft/util/EnumActionResult;
+legacybridge/v1122/net/minecraft/item/ItemSnowball
+ 1 func_77659_a (Llegacybridge/v1122/net/minecraft/world/World;Llegacybridge/v1122/net/minecraft/entity/player/EntityPlayer;Llegacybridge/v1122/net/minecraft/util/EnumHand;)Llegacybridge/v1122/net/minecraft/util/ActionResult;
+legacybridge/v1122/net/minecraft/network/NetHandlerPlayServer
+ 1 func_147358_a (Llegacybridge/v1122/net/minecraft/network/play/client/CPacketInput;)V
+ 1 func_147347_a (Llegacybridge/v1122/net/minecraft/network/play/client/CPacketPlayer;)V
+ 1 func_147340_a (Llegacybridge/v1122/net/minecraft/network/play/client/CPacketUseEntity;)V
+ 1 func_147342_a (Llegacybridge/v1122/net/minecraft/network/play/client/CPacketClientStatus;)V
+ 1 func_147356_a (Llegacybridge/v1122/net/minecraft/network/play/client/CPacketCloseWindow;)V
+ 1 func_147351_a (Llegacybridge/v1122/net/minecraft/network/play/client/CPacketClickWindow;)V
+ 1 func_147338_a (Llegacybridge/v1122/net/minecraft/network/play/client/CPacketEnchantItem;)V
+ 1 func_147344_a (Llegacybridge/v1122/net/minecraft/network/play/client/CPacketCreativeInventoryAction;)V
+ 1 func_147339_a (Llegacybridge/v1122/net/minecraft/network/play/client/CPacketConfirmTransaction;)V
+ 1 func_147343_a (Llegacybridge/v1122/net/minecraft/network/play/client/CPacketUpdateSign;)V
+ 1 func_147353_a (Llegacybridge/v1122/net/minecraft/network/play/client/CPacketKeepAlive;)V
+ 1 func_147341_a (Llegacybridge/v1122/net/minecraft/network/play/client/CPacketTabComplete;)V
+ 1 func_147352_a (Llegacybridge/v1122/net/minecraft/network/play/client/CPacketClientSettings;)V
+ 1 func_147349_a (Llegacybridge/v1122/net/minecraft/network/play/client/CPacketCustomPayload;)V
+ 1 func_194028_b (Llegacybridge/v1122/net/minecraft/util/text/ITextComponent;)V
+legacybridge/v1122/net/minecraft/network/NetworkManager
+ 1 getDirection ()Llegacybridge/v1122/net/minecraft/network/EnumPacketDirection;
+ 1 channelActive (Lio/netty/channel/ChannelHandlerContext;)V
+ 1 channelInactive (Lio/netty/channel/ChannelHandlerContext;)V
+ 1 exceptionCaught (Lio/netty/channel/ChannelHandlerContext;Ljava/lang/Throwable;)V
+ 1 func_74430_c ()Ljava/net/SocketAddress;
+legacybridge/v1122/net/minecraft/potion/Potion
+ 1 shouldRender (Llegacybridge/v1122/net/minecraft/potion/PotionEffect;)Z
+ 1 shouldRenderInvText (Llegacybridge/v1122/net/minecraft/potion/PotionEffect;)Z
+ 1 renderInventoryEffect (IILlegacybridge/v1122/net/minecraft/potion/PotionEffect;Llegacybridge/v1122/net/minecraft/client/Minecraft;)V
+ 1 renderHUDEffect (IILlegacybridge/v1122/net/minecraft/potion/PotionEffect;Llegacybridge/v1122/net/minecraft/client/Minecraft;F)V
+ 9 func_188412_a (I)Llegacybridge/v1122/net/minecraft/potion/Potion;
+legacybridge/v1122/net/minecraft/profiler/Profiler
+ 1 func_76321_b (Ljava/lang/String;)Ljava/util/List;
+legacybridge/v1122/net/minecraft/realms/RealmsBridge
+ 1 switchToRealms (Llegacybridge/v1122/net/minecraft/client/gui/GuiScreen;)V
+ 1 getNotificationScreen (Llegacybridge/v1122/net/minecraft/client/gui/GuiScreen;)Llegacybridge/v1122/net/minecraft/client/gui/GuiScreenRealmsProxy;
+legacybridge/v1122/net/minecraft/scoreboard/Score
+ 1 func_96647_c (I)V
+legacybridge/v1122/net/minecraft/scoreboard/Scoreboard
+ 1 func_96529_a (Ljava/lang/String;Llegacybridge/v1122/net/minecraft/scoreboard/ScoreObjective;)Llegacybridge/v1122/net/minecraft/scoreboard/Score;
+legacybridge/v1122/net/minecraft/scoreboard/Team
+ 1 func_96661_b ()Ljava/lang/String;
+legacybridge/v1122/net/minecraft/server/MinecraftServer
+ 1 getServerModName ()Ljava/lang/String;
+ 1 func_71241_aa ()Z
+ 9 func_130071_aq ()J
+legacybridge/v1122/net/minecraft/server/dedicated/DedicatedServer
+ 1 a (Llegacybridge/v1122/net/minecraft/util/text/ITextComponent;)V
+ 1 func_175593_aQ ()J
+legacybridge/v1122/net/minecraft/server/management/PlayerInteractionManager
+ 1 func_73080_a (Llegacybridge/v1122/net/minecraft/world/WorldServer;)V
+ 1 func_73083_d ()Z
+ 1 func_180784_a (Llegacybridge/v1122/net/minecraft/util/math/BlockPos;Llegacybridge/v1122/net/minecraft/util/EnumFacing;)V
+legacybridge/v1122/net/minecraft/server/management/PlayerList
+ 1 func_72375_a (Llegacybridge/v1122/net/minecraft/entity/player/EntityPlayerMP;Llegacybridge/v1122/net/minecraft/world/WorldServer;)V
+ 1 func_72354_b (Llegacybridge/v1122/net/minecraft/entity/player/EntityPlayerMP;Llegacybridge/v1122/net/minecraft/world/WorldServer;)V
+ 1 func_72385_f (Llegacybridge/v1122/net/minecraft/entity/player/EntityPlayerMP;)V
+legacybridge/v1122/net/minecraft/server/management/PreYggdrasilConverter
+ 9 func_187473_a (Llegacybridge/v1122/net/minecraft/server/MinecraftServer;Ljava/lang/String;)Ljava/lang/String;
+legacybridge/v1122/net/minecraft/server/management/UserListOps
+ 1 func_187452_a (Lcom/mojang/authlib/GameProfile;)I
+legacybridge/v1122/net/minecraft/stats/IStatType
+ 1 func_75843_a (I)Ljava/lang/String;
+legacybridge/v1122/net/minecraft/stats/RecipeBook
+ 1 func_192815_c ()Z
+ 1 func_192810_b (Z)V
+ 1 func_193830_f (Llegacybridge/v1122/net/minecraft/item/crafting/IRecipe;)Z
+legacybridge/v1122/net/minecraft/stats/StatList
+ 9 func_151177_a (Ljava/lang/String;)Llegacybridge/v1122/net/minecraft/stats/StatBase;
+legacybridge/v1122/net/minecraft/stats/StatisticsManager
+ 1 func_150871_b (Llegacybridge/v1122/net/minecraft/entity/player/EntityPlayer;Llegacybridge/v1122/net/minecraft/stats/StatBase;I)V
+legacybridge/v1122/net/minecraft/tileentity/MobSpawnerBaseLogic
+ 1 func_190894_a (Llegacybridge/v1122/net/minecraft/util/ResourceLocation;)V
+legacybridge/v1122/net/minecraft/tileentity/TileEntity
+ 1 hasFastRenderer ()Z
+legacybridge/v1122/net/minecraft/tileentity/TileEntityChest
+ 1 func_145980_j ()Llegacybridge/v1122/net/minecraft/block/BlockChest$Type;
+ 1 func_145836_u ()V
+legacybridge/v1122/net/minecraft/tileentity/TileEntityMobSpawner
+ 1 func_145881_a ()Llegacybridge/v1122/net/minecraft/tileentity/MobSpawnerBaseLogic;
+legacybridge/v1122/net/minecraft/tileentity/TileEntitySkull
+ 1 func_145903_a (I)V
+legacybridge/v1122/net/minecraft/util/DamageSource
+ 1 func_188404_v ()Llegacybridge/v1122/net/minecraft/util/math/Vec3d;
+legacybridge/v1122/net/minecraft/util/EnumParticleTypes
+ 1 func_179344_e ()Z
+legacybridge/v1122/net/minecraft/util/IThreadListener
+ 1 func_152344_a (Ljava/lang/Runnable;)Lcom/google/common/util/concurrent/ListenableFuture;
+ 1 func_152345_ab ()Z
+legacybridge/v1122/net/minecraft/util/MouseHelper
+ 1 func_74372_a ()V
+ 1 func_74373_b ()V
+legacybridge/v1122/net/minecraft/util/ReportedException
+ 1 getCause ()Ljava/lang/Throwable;
+ 1 getMessage ()Ljava/lang/String;
+legacybridge/v1122/net/minecraft/util/datafix/IDataWalker
+ 1 func_188266_a (Llegacybridge/v1122/net/minecraft/util/datafix/IDataFixer;Llegacybridge/v1122/net/minecraft/nbt/NBTTagCompound;I)Llegacybridge/v1122/net/minecraft/nbt/NBTTagCompound;
+legacybridge/v1122/net/minecraft/util/datafix/IFixableData
+ 1 func_188216_a ()I
+ 1 func_188217_a (Llegacybridge/v1122/net/minecraft/nbt/NBTTagCompound;)Llegacybridge/v1122/net/minecraft/nbt/NBTTagCompound;
+legacybridge/v1122/net/minecraft/util/math/MathHelper
+ 9 func_82714_a (Ljava/lang/String;II)I
+legacybridge/v1122/net/minecraft/util/text/translation/LanguageMap
+ 9 inject (Ljava/io/InputStream;)V
+legacybridge/v1122/net/minecraft/village/MerchantRecipe
+ 1 func_77394_a ()Llegacybridge/v1122/net/minecraft/item/ItemStack;
+ 1 func_77396_b ()Llegacybridge/v1122/net/minecraft/item/ItemStack;
+ 1 func_77397_d ()Llegacybridge/v1122/net/minecraft/item/ItemStack;
+ 1 func_82783_a (I)V
+ 1 func_77395_g ()Llegacybridge/v1122/net/minecraft/nbt/NBTTagCompound;
+legacybridge/v1122/net/minecraft/village/Village
+ 1 func_180608_a ()Llegacybridge/v1122/net/minecraft/util/math/BlockPos;
+ 1 func_75568_b ()I
+ 1 func_75567_c ()I
+ 1 func_75562_e ()I
+ 1 func_179866_a (Llegacybridge/v1122/net/minecraft/util/math/BlockPos;)Z
+legacybridge/v1122/net/minecraft/world/ChunkCache
+ 1 func_72806_N ()Z
+ 1 func_190300_a (Llegacybridge/v1122/net/minecraft/util/math/BlockPos;Llegacybridge/v1122/net/minecraft/world/chunk/Chunk$EnumCreateEntityType;)Llegacybridge/v1122/net/minecraft/tileentity/TileEntity;
+legacybridge/v1122/net/minecraft/world/ColorizerFoliage
+ 9 func_77470_a (DD)I
+legacybridge/v1122/net/minecraft/world/IInteractionObject
+ 1 func_174876_a (Llegacybridge/v1122/net/minecraft/entity/player/InventoryPlayer;Llegacybridge/v1122/net/minecraft/entity/player/EntityPlayer;)Llegacybridge/v1122/net/minecraft/inventory/Container;
+legacybridge/v1122/net/minecraft/world/IWorldEventListener
+ 1 func_184376_a (Llegacybridge/v1122/net/minecraft/world/World;Llegacybridge/v1122/net/minecraft/util/math/BlockPos;Llegacybridge/v1122/net/minecraft/block/state/IBlockState;Llegacybridge/v1122/net/minecraft/block/state/IBlockState;I)V
+ 1 func_174959_b (Llegacybridge/v1122/net/minecraft/util/math/BlockPos;)V
+ 1 func_147585_a (IIIIII)V
+ 1 func_184375_a (Llegacybridge/v1122/net/minecraft/entity/player/EntityPlayer;Llegacybridge/v1122/net/minecraft/util/SoundEvent;Llegacybridge/v1122/net/minecraft/util/SoundCategory;DDDFF)V
+ 1 func_184377_a (Llegacybridge/v1122/net/minecraft/util/SoundEvent;Llegacybridge/v1122/net/minecraft/util/math/BlockPos;)V
+ 1 func_180442_a (IZDDDDDD[I)V
+ 1 func_190570_a (IZZDDDDDD[I)V
+ 1 func_72703_a (Llegacybridge/v1122/net/minecraft/entity/Entity;)V
+ 1 func_72709_b (Llegacybridge/v1122/net/minecraft/entity/Entity;)V
+ 1 func_180440_a (ILlegacybridge/v1122/net/minecraft/util/math/BlockPos;I)V
+ 1 func_180439_a (Llegacybridge/v1122/net/minecraft/entity/player/EntityPlayer;ILlegacybridge/v1122/net/minecraft/util/math/BlockPos;I)V
+ 1 func_180441_b (ILlegacybridge/v1122/net/minecraft/util/math/BlockPos;I)V
+legacybridge/v1122/net/minecraft/world/World
+ 4 func_72970_h ()Llegacybridge/v1122/net/minecraft/world/chunk/IChunkProvider;
+ 4 func_175680_a (IIZ)Z
+ 1 func_175679_n (Llegacybridge/v1122/net/minecraft/util/math/BlockPos;)V
+ 1 func_175669_a (ILlegacybridge/v1122/net/minecraft/util/math/BlockPos;I)V
+ 1 func_72975_g (IIII)V
+ 1 func_175681_c (Ljava/util/Collection;)V
+ 1 func_175692_b (I)V
+ 1 func_175682_a (Llegacybridge/v1122/net/minecraft/util/EnumParticleTypes;ZDDDDDD[I)V
+ 1 func_72910_y ()Ljava/util/List;
+ 1 func_190526_b (II)Z
+ 1 func_72827_u ()Ljava/lang/String;
+ 1 func_72866_a (Llegacybridge/v1122/net/minecraft/entity/Entity;Z)V
+ 1 func_175658_ac ()I
+legacybridge/v1122/net/minecraft/world/WorldEntitySpawner
+ 9 func_180267_a (Llegacybridge/v1122/net/minecraft/entity/EntityLiving$SpawnPlacementType;Llegacybridge/v1122/net/minecraft/world/World;Llegacybridge/v1122/net/minecraft/util/math/BlockPos;)Z
+legacybridge/v1122/net/minecraft/world/WorldServer
+ 1 func_72835_b ()V
+ 4 func_175680_a (IIZ)Z
+ 4 func_72970_h ()Llegacybridge/v1122/net/minecraft/world/chunk/IChunkProvider;
+ 1 getChunkSaveLocation ()Ljava/io/File;
+ 1 func_191952_z ()Llegacybridge/v1122/net/minecraft/advancements/AdvancementManager;
+ 1 func_175712_a (Llegacybridge/v1122/net/minecraft/world/gen/structure/StructureBoundingBox;Z)Ljava/util/List;
+ 1 func_72866_a (Llegacybridge/v1122/net/minecraft/entity/Entity;Z)V
+legacybridge/v1122/net/minecraft/world/biome/Biome
+ 1 func_76738_d ()Z
+ 1 func_76731_a (F)I
+ 1 func_180627_b (Llegacybridge/v1122/net/minecraft/util/math/BlockPos;)I
+ 1 func_180625_c (Llegacybridge/v1122/net/minecraft/util/math/BlockPos;)I
+ 1 func_76741_f ()F
+ 1 func_76729_a ()Llegacybridge/v1122/net/minecraft/world/biome/BiomeDecorator;
+ 1 func_185363_b ()Z
+ 1 func_76746_c ()Z
+ 1 func_76736_e ()Z
+ 1 func_150562_l ()Ljava/lang/Class;
+ 1 func_150561_m ()Llegacybridge/v1122/net/minecraft/world/biome/Biome$TempCategory;
+ 1 getModdedBiomeGrassColor (I)I
+ 1 getModdedBiomeFoliageColor (I)I
+legacybridge/v1122/net/minecraft/world/biome/BiomeDecorator
+ 1 func_180292_a (Llegacybridge/v1122/net/minecraft/world/World;Ljava/util/Random;Llegacybridge/v1122/net/minecraft/world/biome/Biome;Llegacybridge/v1122/net/minecraft/util/math/BlockPos;)V
+ 4 func_150513_a (Llegacybridge/v1122/net/minecraft/world/biome/Biome;Llegacybridge/v1122/net/minecraft/world/World;Ljava/util/Random;)V
+legacybridge/v1122/net/minecraft/world/biome/BiomeProvider
+ 1 func_76939_a (FI)F
+legacybridge/v1122/net/minecraft/world/chunk/Chunk
+ 1 func_76600_a (II)Z
+ 4 func_76590_a ()V
+ 1 func_177437_b (Llegacybridge/v1122/net/minecraft/util/math/BlockPos;)I
+ 1 func_177436_a (Llegacybridge/v1122/net/minecraft/util/math/BlockPos;Llegacybridge/v1122/net/minecraft/block/state/IBlockState;)Llegacybridge/v1122/net/minecraft/block/state/IBlockState;
+ 1 func_177431_a (Llegacybridge/v1122/net/minecraft/world/EnumSkyBlock;Llegacybridge/v1122/net/minecraft/util/math/BlockPos;I)V
+ 1 func_177443_a (Llegacybridge/v1122/net/minecraft/util/math/BlockPos;I)I
+ 1 func_76612_a (Llegacybridge/v1122/net/minecraft/entity/Entity;)V
+ 1 func_76622_b (Llegacybridge/v1122/net/minecraft/entity/Entity;)V
+ 1 func_76608_a (Llegacybridge/v1122/net/minecraft/entity/Entity;I)V
+ 1 func_177444_d (Llegacybridge/v1122/net/minecraft/util/math/BlockPos;)Z
+ 1 func_76631_c ()V
+ 1 func_76623_d ()V
+ 1 func_177414_a (Llegacybridge/v1122/net/minecraft/entity/Entity;Llegacybridge/v1122/net/minecraft/util/math/AxisAlignedBB;Ljava/util/List;Lcom/google/common/base/Predicate;)V
+ 1 func_177430_a (Ljava/lang/Class;Llegacybridge/v1122/net/minecraft/util/math/AxisAlignedBB;Ljava/util/List;Lcom/google/common/base/Predicate;)V
+ 1 func_186030_a (Llegacybridge/v1122/net/minecraft/world/chunk/IChunkProvider;Llegacybridge/v1122/net/minecraft/world/gen/IChunkGenerator;)V
+ 1 func_76606_c (II)Z
+ 1 func_76616_a ([B)V
+ 1 func_177446_d (Z)V
+legacybridge/v1122/net/minecraft/world/chunk/IChunkProvider
+ 1 func_73156_b ()Z
+ 1 func_73148_d ()Ljava/lang/String;
+legacybridge/v1122/net/minecraft/world/chunk/storage/AnvilChunkLoader
+ 9 func_186051_a (Llegacybridge/v1122/net/minecraft/nbt/NBTTagCompound;Llegacybridge/v1122/net/minecraft/world/World;Z)Llegacybridge/v1122/net/minecraft/entity/Entity;
+ 1 chunkExists (Llegacybridge/v1122/net/minecraft/world/World;II)Z
+ 1 func_75815_a (Llegacybridge/v1122/net/minecraft/world/World;II)Llegacybridge/v1122/net/minecraft/world/chunk/Chunk;
+legacybridge/v1122/net/minecraft/world/chunk/storage/IChunkLoader
+ 1 func_75815_a (Llegacybridge/v1122/net/minecraft/world/World;II)Llegacybridge/v1122/net/minecraft/world/chunk/Chunk;
+ 1 func_75817_a ()V
+legacybridge/v1122/net/minecraft/world/gen/ChunkProviderServer
+ 1 func_186027_a (Z)Z
+ 1 func_104112_b ()V
+ 1 func_73156_b ()Z
+ 1 func_73148_d ()Ljava/lang/String;
+ 1 func_189549_a (Llegacybridge/v1122/net/minecraft/world/chunk/Chunk;)V
+ 1 func_73240_a ()V
+ 1 func_186028_c (II)Llegacybridge/v1122/net/minecraft/world/chunk/Chunk;
+ 1 func_73157_c ()Z
+ 1 func_73152_e ()I
+legacybridge/v1122/net/minecraft/world/gen/IChunkGenerator
+ 1 func_185932_a (II)Llegacybridge/v1122/net/minecraft/world/chunk/Chunk;
+ 1 func_185933_a (Llegacybridge/v1122/net/minecraft/world/chunk/Chunk;II)Z
+ 1 func_177458_a (Llegacybridge/v1122/net/minecraft/entity/EnumCreatureType;Llegacybridge/v1122/net/minecraft/util/math/BlockPos;)Ljava/util/List;
+ 1 func_180513_a (Llegacybridge/v1122/net/minecraft/world/World;Ljava/lang/String;Llegacybridge/v1122/net/minecraft/util/math/BlockPos;Z)Llegacybridge/v1122/net/minecraft/util/math/BlockPos;
+ 1 func_193414_a (Llegacybridge/v1122/net/minecraft/world/World;Ljava/lang/String;Llegacybridge/v1122/net/minecraft/util/math/BlockPos;)Z
+legacybridge/v1122/net/minecraft/world/gen/feature/WorldGenDoublePlant
+ 1 func_180710_a (Llegacybridge/v1122/net/minecraft/block/BlockDoublePlant$EnumPlantType;)V
+ 1 func_180709_b (Llegacybridge/v1122/net/minecraft/world/World;Ljava/util/Random;Llegacybridge/v1122/net/minecraft/util/math/BlockPos;)Z
+legacybridge/v1122/net/minecraft/world/gen/feature/WorldGenFlowers
+ 1 func_180709_b (Llegacybridge/v1122/net/minecraft/world/World;Ljava/util/Random;Llegacybridge/v1122/net/minecraft/util/math/BlockPos;)Z
+legacybridge/v1122/net/minecraft/world/gen/structure/MapGenNetherBridge
+ 1 func_75059_a ()Ljava/util/List;
+legacybridge/v1122/net/minecraft/world/gen/structure/MapGenScatteredFeature
+ 1 func_180706_b (Llegacybridge/v1122/net/minecraft/world/World;Llegacybridge/v1122/net/minecraft/util/math/BlockPos;Z)Llegacybridge/v1122/net/minecraft/util/math/BlockPos;
+ 1 func_82667_a ()Ljava/util/List;
+legacybridge/v1122/net/minecraft/world/gen/structure/MapGenStronghold
+ 1 func_180706_b (Llegacybridge/v1122/net/minecraft/world/World;Llegacybridge/v1122/net/minecraft/util/math/BlockPos;Z)Llegacybridge/v1122/net/minecraft/util/math/BlockPos;
+legacybridge/v1122/net/minecraft/world/gen/structure/MapGenStructure
+ 1 func_175796_a (Llegacybridge/v1122/net/minecraft/world/World;Llegacybridge/v1122/net/minecraft/util/math/BlockPos;)Z
+legacybridge/v1122/net/minecraft/world/gen/structure/StructureBoundingBox
+ 9 func_175897_a (IIIIIIIIILlegacybridge/v1122/net/minecraft/util/EnumFacing;)Llegacybridge/v1122/net/minecraft/world/gen/structure/StructureBoundingBox;
+legacybridge/v1122/net/minecraft/world/gen/structure/StructureComponent
+ 9 func_74883_a (Ljava/util/List;Llegacybridge/v1122/net/minecraft/world/gen/structure/StructureBoundingBox;)Llegacybridge/v1122/net/minecraft/world/gen/structure/StructureComponent;
+ 4 func_175804_a (Llegacybridge/v1122/net/minecraft/world/World;Llegacybridge/v1122/net/minecraft/world/gen/structure/StructureBoundingBox;IIIIIILlegacybridge/v1122/net/minecraft/block/state/IBlockState;Llegacybridge/v1122/net/minecraft/block/state/IBlockState;Z)V
+ 4 func_74871_b (Llegacybridge/v1122/net/minecraft/world/World;IIILlegacybridge/v1122/net/minecraft/world/gen/structure/StructureBoundingBox;)V
+ 4 func_189915_a (Llegacybridge/v1122/net/minecraft/world/World;Llegacybridge/v1122/net/minecraft/world/gen/structure/StructureBoundingBox;Ljava/util/Random;IIILlegacybridge/v1122/net/minecraft/util/EnumFacing;Llegacybridge/v1122/net/minecraft/block/BlockDoor;)V
+legacybridge/v1122/net/minecraft/world/gen/structure/StructureVillagePieces$Village
+ 4 func_143012_a (Llegacybridge/v1122/net/minecraft/nbt/NBTTagCompound;)V
+ 4 func_143011_b (Llegacybridge/v1122/net/minecraft/nbt/NBTTagCompound;Llegacybridge/v1122/net/minecraft/world/gen/structure/template/TemplateManager;)V
+ 4 func_74889_b (Llegacybridge/v1122/net/minecraft/world/World;Llegacybridge/v1122/net/minecraft/world/gen/structure/StructureBoundingBox;)I
+ 12 func_74895_a (Llegacybridge/v1122/net/minecraft/world/gen/structure/StructureBoundingBox;)Z
+ 4 func_74893_a (Llegacybridge/v1122/net/minecraft/world/World;Llegacybridge/v1122/net/minecraft/world/gen/structure/StructureBoundingBox;IIII)V
+ 4 chooseForgeProfession (ILlegacybridge/v1122/net/minecraftforge/fml/common/registry/VillagerRegistry$VillagerProfession;)Llegacybridge/v1122/net/minecraftforge/fml/common/registry/VillagerRegistry$VillagerProfession;
+ 4 func_189926_a (Llegacybridge/v1122/net/minecraft/world/World;Llegacybridge/v1122/net/minecraft/util/EnumFacing;IIILlegacybridge/v1122/net/minecraft/world/gen/structure/StructureBoundingBox;)V
+ 4 func_175808_b (Llegacybridge/v1122/net/minecraft/world/World;Llegacybridge/v1122/net/minecraft/block/state/IBlockState;IIILlegacybridge/v1122/net/minecraft/world/gen/structure/StructureBoundingBox;)V
+legacybridge/v1122/net/minecraft/world/storage/ISaveFormat
+ 1 func_75800_d ()V
+ 1 func_75803_c (Ljava/lang/String;)Llegacybridge/v1122/net/minecraft/world/storage/WorldInfo;
+ 1 func_75802_e (Ljava/lang/String;)Z
+legacybridge/v1122/net/minecraft/world/storage/ISaveHandler
+ 1 func_75757_d ()Llegacybridge/v1122/net/minecraft/world/storage/WorldInfo;
+ 1 func_75762_c ()V
+ 1 func_75763_a (Llegacybridge/v1122/net/minecraft/world/WorldProvider;)Llegacybridge/v1122/net/minecraft/world/chunk/storage/IChunkLoader;
+ 1 func_75755_a (Llegacybridge/v1122/net/minecraft/world/storage/WorldInfo;Llegacybridge/v1122/net/minecraft/nbt/NBTTagCompound;)V
+ 1 func_75761_a (Llegacybridge/v1122/net/minecraft/world/storage/WorldInfo;)V
+ 1 func_75756_e ()Llegacybridge/v1122/net/minecraft/world/storage/IPlayerFileData;
+ 1 func_75759_a ()V
+ 1 func_186340_h ()Llegacybridge/v1122/net/minecraft/world/gen/structure/template/TemplateManager;
+legacybridge/v1122/net/minecraft/world/storage/MapData
+ 1 func_82568_a (Llegacybridge/v1122/net/minecraft/entity/player/EntityPlayer;)Llegacybridge/v1122/net/minecraft/world/storage/MapData$MapInfo;
+legacybridge/v1122/net/minecraft/world/storage/ThreadedFileIOBase
+ 9 func_178779_a ()Llegacybridge/v1122/net/minecraft/world/storage/ThreadedFileIOBase;
+ 1 func_75735_a (Llegacybridge/v1122/net/minecraft/world/storage/IThreadedFileIO;)V
+legacybridge/v1122/net/minecraft/world/storage/WorldInfo
+ 1 func_76093_s ()Z
+ 1 setAdditionalProperties (Ljava/util/Map;)V
+ 1 getAdditionalProperty (Ljava/lang/String;)Llegacybridge/v1122/net/minecraft/nbt/NBTBase;
+legacybridge/v1122/net/minecraft/world/storage/loot/LootEntry
+ 4 func_186362_a (Lcom/google/gson/JsonObject;Lcom/google/gson/JsonSerializationContext;)V
+legacybridge/v1122/net/minecraft/world/storage/loot/conditions/LootCondition$Serializer
+ 1 func_186605_a (Lcom/google/gson/JsonObject;Llegacybridge/v1122/net/minecraft/world/storage/loot/conditions/LootCondition;Lcom/google/gson/JsonSerializationContext;)V
+legacybridge/v1122/net/minecraft/world/storage/loot/functions/LootFunction$Serializer
+ 1 func_186532_a (Lcom/google/gson/JsonObject;Llegacybridge/v1122/net/minecraft/world/storage/loot/functions/LootFunction;Lcom/google/gson/JsonSerializationContext;)V
+legacybridge/v1122/net/minecraft/world/storage/loot/properties/EntityProperty$Serializer
+ 1 func_186650_a (Llegacybridge/v1122/net/minecraft/world/storage/loot/properties/EntityProperty;Lcom/google/gson/JsonSerializationContext;)Lcom/google/gson/JsonElement;
+ 1 func_186652_a (Lcom/google/gson/JsonElement;Lcom/google/gson/JsonDeserializationContext;)Llegacybridge/v1122/net/minecraft/world/storage/loot/properties/EntityProperty;
+legacybridge/v1122/net/minecraft/world/storage/loot/properties/EntityProperty
+ 1 func_186657_a (Ljava/util/Random;Llegacybridge/v1122/net/minecraft/entity/Entity;)Z
+legacybridge/v1122/net/minecraftforge/client/ForgeHooksClient
+ 9 orientBedCamera (Llegacybridge/v1122/net/minecraft/world/IBlockAccess;Llegacybridge/v1122/net/minecraft/util/math/BlockPos;Llegacybridge/v1122/net/minecraft/block/state/IBlockState;Llegacybridge/v1122/net/minecraft/entity/Entity;)V
+ 9 dispatchRenderLast (Llegacybridge/v1122/net/minecraft/client/renderer/RenderGlobal;F)V
+ 9 setRenderPass (I)V
+ 9 renderMainMenu (Llegacybridge/v1122/net/minecraft/client/gui/GuiMainMenu;Llegacybridge/v1122/net/minecraft/client/gui/FontRenderer;IILjava/lang/String;)Ljava/lang/String;
+legacybridge/v1122/net/minecraftforge/client/IClientCommand
+ 1 allowUsageWithoutPrefix (Llegacybridge/v1122/net/minecraft/command/ICommandSender;Ljava/lang/String;)Z
+legacybridge/v1122/net/minecraftforge/client/MinecraftForgeClient
+ 9 onRebuildChunk (Llegacybridge/v1122/net/minecraft/world/World;Llegacybridge/v1122/net/minecraft/util/math/BlockPos;Llegacybridge/v1122/net/minecraft/world/ChunkCache;)V
+ 9 registerImageLayerSupplier (Llegacybridge/v1122/net/minecraft/util/ResourceLocation;Ljava/util/function/Supplier;)V
+legacybridge/v1122/net/minecraftforge/client/event/EntityViewRenderEvent$CameraSetup
+ 1 getYaw ()F
+ 1 getPitch ()F
+ 1 getRoll ()F
+ 1 setRoll (F)V
+legacybridge/v1122/net/minecraftforge/client/event/RenderItemInFrameEvent
+ 1 getItem ()Llegacybridge/v1122/net/minecraft/item/ItemStack;
+legacybridge/v1122/net/minecraftforge/client/event/RenderLivingEvent
+ 1 getEntity ()Llegacybridge/v1122/net/minecraft/entity/EntityLivingBase;
+ 1 getRenderer ()Llegacybridge/v1122/net/minecraft/client/renderer/entity/RenderLivingBase;
+legacybridge/v1122/net/minecraftforge/client/model/SimpleModelFontRenderer
+ 1 setSprite (Llegacybridge/v1122/net/minecraft/client/renderer/texture/TextureAtlasSprite;)V
+ 1 build ()Lcom/google/common/collect/ImmutableList;
+legacybridge/v1122/net/minecraftforge/client/model/obj/OBJLoader
+ 1 addDomain (Ljava/lang/String;)V
+legacybridge/v1122/net/minecraftforge/client/model/pipeline/IVertexProducer
+ 1 pipe (Llegacybridge/v1122/net/minecraftforge/client/model/pipeline/IVertexConsumer;)V
+legacybridge/v1122/net/minecraftforge/client/model/pipeline/LightUtil$ItemConsumer
+ 1 setAuxColor ([F)V
+legacybridge/v1122/net/minecraftforge/client/model/pipeline/LightUtil
+ 9 pack ([F[ILlegacybridge/v1122/net/minecraft/client/renderer/vertex/VertexFormat;II)V
+legacybridge/v1122/net/minecraftforge/client/settings/IKeyConflictContext
+ 1 isActive ()Z
+legacybridge/v1122/net/minecraftforge/client/settings/KeyModifier
+ 1 isActive (Llegacybridge/v1122/net/minecraftforge/client/settings/IKeyConflictContext;)Z
+legacybridge/v1122/net/minecraftforge/common/DimensionManager
+ 9 setWorld (ILlegacybridge/v1122/net/minecraft/world/WorldServer;Llegacybridge/v1122/net/minecraft/server/MinecraftServer;)V
+legacybridge/v1122/net/minecraftforge/common/ForgeHooks
+ 9 onLivingJump (Llegacybridge/v1122/net/minecraft/entity/EntityLivingBase;)V
+legacybridge/v1122/net/minecraftforge/common/ForgeVersion
+ 9 getResult (Llegacybridge/v1122/net/minecraftforge/fml/common/ModContainer;)Llegacybridge/v1122/net/minecraftforge/common/ForgeVersion$CheckResult;
+legacybridge/v1122/net/minecraftforge/common/IPlantable
+ 1 getPlantType (Llegacybridge/v1122/net/minecraft/world/IBlockAccess;Llegacybridge/v1122/net/minecraft/util/math/BlockPos;)Llegacybridge/v1122/net/minecraftforge/common/EnumPlantType;
+legacybridge/v1122/net/minecraftforge/common/ISpecialArmor
+ 1 getProperties (Llegacybridge/v1122/net/minecraft/entity/EntityLivingBase;Llegacybridge/v1122/net/minecraft/item/ItemStack;Llegacybridge/v1122/net/minecraft/util/DamageSource;DI)Llegacybridge/v1122/net/minecraftforge/common/ISpecialArmor$ArmorProperties;
+ 1 getArmorDisplay (Llegacybridge/v1122/net/minecraft/entity/player/EntityPlayer;Llegacybridge/v1122/net/minecraft/item/ItemStack;I)I
+ 1 damageArmor (Llegacybridge/v1122/net/minecraft/entity/EntityLivingBase;Llegacybridge/v1122/net/minecraft/item/ItemStack;Llegacybridge/v1122/net/minecraft/util/DamageSource;II)V
+legacybridge/v1122/net/minecraftforge/common/MinecraftForge
+ 9 addGrassSeed (Llegacybridge/v1122/net/minecraft/item/ItemStack;I)V
+legacybridge/v1122/net/minecraftforge/common/util/EnumHelper
+ 9 setFailsafeFieldValue (Ljava/lang/reflect/Field;Ljava/lang/Object;Ljava/lang/Object;)V
+legacybridge/v1122/net/minecraftforge/event/ForgeEventFactory
+ 9 onPlayerDestroyItem (Llegacybridge/v1122/net/minecraft/entity/player/EntityPlayer;Llegacybridge/v1122/net/minecraft/item/ItemStack;Llegacybridge/v1122/net/minecraft/util/EnumHand;)V
+ 9 onExplosionStart (Llegacybridge/v1122/net/minecraft/world/World;Llegacybridge/v1122/net/minecraft/world/Explosion;)Z
+ 9 onExplosionDetonate (Llegacybridge/v1122/net/minecraft/world/World;Llegacybridge/v1122/net/minecraft/world/Explosion;Ljava/util/List;D)V
+ 9 onItemTooltip (Llegacybridge/v1122/net/minecraft/item/ItemStack;Llegacybridge/v1122/net/minecraft/entity/player/EntityPlayer;Ljava/util/List;Llegacybridge/v1122/net/minecraft/client/util/ITooltipFlag;)Llegacybridge/v1122/net/minecraftforge/event/entity/player/ItemTooltipEvent;
+legacybridge/v1122/net/minecraftforge/event/entity/player/PlayerInteractEvent
+ 1 setCancellationResult (Llegacybridge/v1122/net/minecraft/util/EnumActionResult;)V
+legacybridge/v1122/net/minecraftforge/event/terraingen/BiomeEvent$BiomeColor
+ 1 getNewColor ()I
+legacybridge/v1122/net/minecraftforge/event/terraingen/InitMapGenEvent
+ 1 getType ()Llegacybridge/v1122/net/minecraftforge/event/terraingen/InitMapGenEvent$EventType;
+ 1 getOriginalGen ()Llegacybridge/v1122/net/minecraft/world/gen/MapGenBase;
+legacybridge/v1122/net/minecraftforge/event/terraingen/WorldTypeEvent$InitBiomeGens
+ 1 getSeed ()J
+ 1 getNewBiomeGens ()[Llegacybridge/v1122/net/minecraft/world/gen/layer/GenLayer;
+ 1 setNewBiomeGens ([Llegacybridge/v1122/net/minecraft/world/gen/layer/GenLayer;)V
+legacybridge/v1122/net/minecraftforge/fluids/BlockFluidBase
+ 1 getFogColor (Llegacybridge/v1122/net/minecraft/world/World;Llegacybridge/v1122/net/minecraft/util/math/BlockPos;Llegacybridge/v1122/net/minecraft/block/state/IBlockState;Llegacybridge/v1122/net/minecraft/entity/Entity;Llegacybridge/v1122/net/minecraft/util/math/Vec3d;F)Llegacybridge/v1122/net/minecraft/util/math/Vec3d;
+legacybridge/v1122/net/minecraftforge/fluids/Fluid
+ 1 getColor (Llegacybridge/v1122/net/minecraft/world/World;Llegacybridge/v1122/net/minecraft/util/math/BlockPos;)I
+legacybridge/v1122/net/minecraftforge/fluids/FluidEvent
+ 9 fireEvent (Llegacybridge/v1122/net/minecraftforge/fluids/FluidEvent;)V
+legacybridge/v1122/net/minecraftforge/fluids/FluidRegistry
+ 9 getDefaultFluidName (Llegacybridge/v1122/net/minecraftforge/fluids/Fluid;)Ljava/lang/String;
+legacybridge/v1122/net/minecraftforge/fluids/capability/IFluidTankProperties
+ 1 getContents ()Llegacybridge/v1122/net/minecraftforge/fluids/FluidStack;
+ 1 canFill ()Z
+ 1 canDrain ()Z
+ 1 canFillFluidType (Llegacybridge/v1122/net/minecraftforge/fluids/FluidStack;)Z
+ 1 canDrainFluidType (Llegacybridge/v1122/net/minecraftforge/fluids/FluidStack;)Z
+legacybridge/v1122/net/minecraftforge/fml/client/DefaultGuiFactory
+ 1 createConfigGui (Llegacybridge/v1122/net/minecraft/client/gui/GuiScreen;)Llegacybridge/v1122/net/minecraft/client/gui/GuiScreen;
+legacybridge/v1122/net/minecraftforge/fml/client/FMLClientHandler
+ 1 trackMissingTexture (Llegacybridge/v1122/net/minecraft/util/ResourceLocation;)V
+ 1 hasOptifine ()Z
+ 1 handleLoadingScreen (Llegacybridge/v1122/net/minecraft/client/gui/ScaledResolution;)Z
+legacybridge/v1122/net/minecraftforge/fml/client/IModGuiFactory
+ 1 initialize (Llegacybridge/v1122/net/minecraft/client/Minecraft;)V
+ 1 hasConfigGui ()Z
+ 1 createConfigGui (Llegacybridge/v1122/net/minecraft/client/gui/GuiScreen;)Llegacybridge/v1122/net/minecraft/client/gui/GuiScreen;
+ 1 runtimeGuiCategories ()Ljava/util/Set;
+legacybridge/v1122/net/minecraftforge/fml/client/SplashProgress
+ 9 finish ()V
+legacybridge/v1122/net/minecraftforge/fml/client/config/DummyConfigElement
+ 1 setConfigEntryClass (Ljava/lang/Class;)Llegacybridge/v1122/net/minecraftforge/fml/client/config/IConfigElement;
+ 1 setArrayEntryClass (Ljava/lang/Class;)Llegacybridge/v1122/net/minecraftforge/fml/client/config/IConfigElement;
+ 1 getLanguageKey ()Ljava/lang/String;
+ 1 setToDefault ()V
+ 1 getList ()[Ljava/lang/Object;
+ 1 getComment ()Ljava/lang/String;
+legacybridge/v1122/net/minecraftforge/fml/client/config/GuiConfig
+ 9 getAbridgedConfigPath (Ljava/lang/String;)Ljava/lang/String;
+legacybridge/v1122/net/minecraftforge/fml/client/config/GuiConfigEntries$CategoryEntry
+ 4 buildChildScreen ()Llegacybridge/v1122/net/minecraft/client/gui/GuiScreen;
+ 1 isDefault ()Z
+ 1 setToDefault ()V
+ 1 saveConfigElement ()Z
+ 1 isChanged ()Z
+ 1 undoChanges ()V
+ 1 enabled ()Z
+legacybridge/v1122/net/minecraftforge/fml/client/config/GuiEditArrayEntries$BaseEntry
+ 1 drawToolTip (II)V
+legacybridge/v1122/net/minecraftforge/fml/client/config/GuiEditArrayEntries$StringEntry
+ 1 keyTyped (CI)V
+ 1 updateCursorCounter ()V
+ 1 mouseClicked (III)V
+legacybridge/v1122/net/minecraftforge/fml/client/config/GuiEditArrayEntries
+ 1 getMC ()Llegacybridge/v1122/net/minecraft/client/Minecraft;
+legacybridge/v1122/net/minecraftforge/fml/client/config/GuiSlider$ISlider
+ 1 onChangeSliderValue (Llegacybridge/v1122/net/minecraftforge/fml/client/config/GuiSlider;)V
+legacybridge/v1122/net/minecraftforge/fml/client/config/GuiSlider
+ 1 updateSlider ()V
+legacybridge/v1122/net/minecraftforge/fml/client/config/GuiUtils
+ 9 drawGradientRect (IIIIIII)V
+ 9 drawHoveringText (Ljava/util/List;IIIIILlegacybridge/v1122/net/minecraft/client/gui/FontRenderer;)V
+ 9 drawHoveringText (Llegacybridge/v1122/net/minecraft/item/ItemStack;Ljava/util/List;IIIIILlegacybridge/v1122/net/minecraft/client/gui/FontRenderer;)V
+legacybridge/v1122/net/minecraftforge/fml/client/config/IConfigElement
+ 1 isProperty ()Z
+ 1 getLanguageKey ()Ljava/lang/String;
+ 1 getChildElements ()Ljava/util/List;
+ 1 isList ()Z
+ 1 getDefaults ()[Ljava/lang/Object;
+ 1 requiresMcRestart ()Z
+ 1 getList ()[Ljava/lang/Object;
+ 1 getValidationPattern ()Ljava/util/regex/Pattern;
+ 1 requiresWorldRestart ()Z
+legacybridge/v1122/net/minecraftforge/fml/client/event/ConfigChangedEvent
+ 1 getModID ()Ljava/lang/String;
+legacybridge/v1122/net/minecraftforge/fml/common/FMLCommonHandler
+ 1 firePlayerSmeltedEvent (Llegacybridge/v1122/net/minecraft/entity/player/EntityPlayer;Llegacybridge/v1122/net/minecraft/item/ItemStack;)V
+ 1 exitJava (IZ)V
+ 1 getFMLLogger ()Lorg/apache/logging/log4j/Logger;
+ 1 getBrandings (Z)Ljava/util/List;
+legacybridge/v1122/net/minecraftforge/fml/common/FMLLog
+ 9 log (Lorg/apache/logging/log4j/Level;Ljava/lang/Throwable;Ljava/lang/String;[Ljava/lang/Object;)V
+legacybridge/v1122/net/minecraftforge/fml/common/Loader
+ 1 getMinecraftModContainer ()Llegacybridge/v1122/net/minecraftforge/fml/common/MinecraftDummyContainer;
+legacybridge/v1122/net/minecraftforge/fml/common/MetadataCollection
+ 9 from (Ljava/io/InputStream;Ljava/lang/String;)Llegacybridge/v1122/net/minecraftforge/fml/common/MetadataCollection;
+ 1 getMetadataForId (Ljava/lang/String;Ljava/util/Map;)Llegacybridge/v1122/net/minecraftforge/fml/common/ModMetadata;
+legacybridge/v1122/net/minecraftforge/fml/common/ModClassLoader
+ 1 getParentSources ()[Ljava/io/File;
+ 1 getDefaultLibraries ()Ljava/util/List;
+ 1 isDefaultLibrary (Ljava/io/File;)Z
+ 1 clearNegativeCacheFor (Ljava/util/Set;)V
+legacybridge/v1122/net/minecraftforge/fml/common/ModContainer
+ 1 getProcessedVersion ()Llegacybridge/v1122/net/minecraftforge/fml/common/versioning/ArtifactVersion;
+legacybridge/v1122/net/minecraftforge/fml/common/asm/transformers/deobf/FMLDeobfuscatingRemapper
+ 1 setupLoadOnly (Ljava/lang/String;Z)V
+ 1 setup (Ljava/io/File;Llegacybridge/v1122/net/minecraft/launchwrapper/LaunchClassLoader;Ljava/lang/String;)V
+ 1 isRemappedClass (Ljava/lang/String;)Z
+ 1 parseField ([Ljava/lang/String;)V
+ 1 getFieldType (Ljava/lang/String;Ljava/lang/String;)Ljava/lang/String;
+ 1 parseClass (Lcom/google/common/collect/ImmutableBiMap$Builder;[Ljava/lang/String;)V
+ 1 parseMethod ([Ljava/lang/String;)V
+ 1 mapMemberFieldName (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)Ljava/lang/String;
+ 1 storeMemberFieldMapping (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)V
+ 1 mapFieldName (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Z)Ljava/lang/String;
+ 1 mapSignature (Ljava/lang/String;Z)Ljava/lang/String;
+ 1 getRawFieldMap (Ljava/lang/String;)Ljava/util/Map;
+ 1 getFieldMap (Ljava/lang/String;Z)Ljava/util/Map;
+ 1 getMethodMap (Ljava/lang/String;)Ljava/util/Map;
+ 1 findAndMergeSuperMaps (Ljava/lang/String;)V
+ 1 mergeSuperMaps (Ljava/lang/String;Ljava/lang/String;[Ljava/lang/String;)V
+ 1 getObfedClasses ()Ljava/util/Set;
+ 1 getStaticFieldType (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)Ljava/lang/String;
+legacybridge/v1122/net/minecraftforge/fml/common/discovery/ASMDataTable
+ 1 getCandidatesFor (Ljava/lang/String;)Ljava/util/Set;
+legacybridge/v1122/net/minecraftforge/fml/common/discovery/ModCandidate
+ 1 getClassList ()Ljava/util/Set;
+ 1 getContainedMods ()Ljava/util/List;
+legacybridge/v1122/net/minecraftforge/fml/common/eventhandler/ASMEventHandler
+ 1 getPriority ()Llegacybridge/v1122/net/minecraftforge/fml/common/eventhandler/EventPriority;
+legacybridge/v1122/net/minecraftforge/fml/common/eventhandler/Event
+ 1 getListenerList ()Llegacybridge/v1122/net/minecraftforge/fml/common/eventhandler/ListenerList;
+legacybridge/v1122/net/minecraftforge/fml/common/eventhandler/ListenerList
+ 1 getListeners (I)[Llegacybridge/v1122/net/minecraftforge/fml/common/eventhandler/IEventListener;
+legacybridge/v1122/net/minecraftforge/fml/common/network/FMLEmbeddedChannel
+ 1 generatePacketFrom (Ljava/lang/Object;)Llegacybridge/v1122/net/minecraft/network/Packet;
+legacybridge/v1122/net/minecraftforge/fml/common/network/IGuiHandler
+ 1 getServerGuiElement (ILlegacybridge/v1122/net/minecraft/entity/player/EntityPlayer;Llegacybridge/v1122/net/minecraft/world/World;III)Ljava/lang/Object;
+ 1 getClientGuiElement (ILlegacybridge/v1122/net/minecraft/entity/player/EntityPlayer;Llegacybridge/v1122/net/minecraft/world/World;III)Ljava/lang/Object;
+legacybridge/v1122/net/minecraftforge/fml/common/network/handshake/NetworkDispatcher
+ 1 serverToClientHandshake (Llegacybridge/v1122/net/minecraft/entity/player/EntityPlayerMP;)V
+ 4 setModList (Ljava/util/Map;)V
+ 1 insertIntoChannel ()V
+ 1 clientToServerHandshake ()V
+ 1 serverInitiateHandshake ()I
+ 1 clientListenForServerHandshake ()V
+ 1 completeClientSideConnection (Llegacybridge/v1122/net/minecraftforge/fml/common/network/handshake/NetworkDispatcher$ConnectionType;)V
+ 1 completeServerSideConnection (Llegacybridge/v1122/net/minecraftforge/fml/common/network/handshake/NetworkDispatcher$ConnectionType;)V
+ 1 handleVanilla (Llegacybridge/v1122/net/minecraft/network/Packet;)Z
+ 1 getModList ()Ljava/util/Map;
+ 1 userEventTriggered (Lio/netty/channel/ChannelHandlerContext;Ljava/lang/Object;)V
+ 1 kickVanilla ()V
+ 1 kickWithMessage (Ljava/lang/String;)V
+ 1 handleClientSideCustomPacket (Llegacybridge/v1122/net/minecraft/network/play/server/SPacketCustomPayload;Lio/netty/channel/ChannelHandlerContext;)Z
+ 1 handleMultiPartCustomPacket (Llegacybridge/v1122/net/minecraft/network/play/server/SPacketCustomPayload;Lio/netty/channel/ChannelHandlerContext;)Z
+ 1 handleServerSideCustomPacket (Llegacybridge/v1122/net/minecraft/network/play/client/CPacketCustomPayload;Lio/netty/channel/ChannelHandlerContext;)Z
+ 1 rejectHandshake (Ljava/lang/String;)V
+ 1 completeHandshake (Llegacybridge/v1122/net/minecraftforge/fml/relauncher/Side;)V
+ 1 completeClientHandshake ()V
+ 1 abortClientHandshake (Ljava/lang/String;)V
+ 1 exceptionCaught (Lio/netty/channel/ChannelHandlerContext;Ljava/lang/Throwable;)V
+ 1 cleanAttributes (Lio/netty/channel/ChannelHandlerContext;)V
+ 1 setOverrideDimension (I)V
+ 1 getOverrideDimension (Llegacybridge/v1122/net/minecraft/network/play/server/SPacketJoinGame;)I
+ 1 getConnectionType ()Llegacybridge/v1122/net/minecraftforge/fml/common/network/handshake/NetworkDispatcher$ConnectionType;
+legacybridge/v1122/net/minecraftforge/fml/common/registry/IEntityAdditionalSpawnData
+ 1 writeSpawnData (Lio/netty/buffer/ByteBuf;)V
+ 1 readSpawnData (Lio/netty/buffer/ByteBuf;)V
+legacybridge/v1122/net/minecraftforge/fml/common/registry/IThrowableEntity
+ 1 getThrower ()Llegacybridge/v1122/net/minecraft/entity/Entity;
+ 1 setThrower (Llegacybridge/v1122/net/minecraft/entity/Entity;)V
+legacybridge/v1122/net/minecraftforge/fml/common/registry/VillagerRegistry$IVillageCreationHandler
+ 1 getVillagePieceWeight (Ljava/util/Random;I)Llegacybridge/v1122/net/minecraft/world/gen/structure/StructureVillagePieces$PieceWeight;
+ 1 getComponentClass ()Ljava/lang/Class;
+ 1 buildComponent (Llegacybridge/v1122/net/minecraft/world/gen/structure/StructureVillagePieces$PieceWeight;Llegacybridge/v1122/net/minecraft/world/gen/structure/StructureVillagePieces$Start;Ljava/util/List;Ljava/util/Random;IIILlegacybridge/v1122/net/minecraft/util/EnumFacing;I)Llegacybridge/v1122/net/minecraft/world/gen/structure/StructureVillagePieces$Village;
+legacybridge/v1122/net/minecraftforge/items/VanillaDoubleChestItemHandler
+ 1 getChest (Z)Llegacybridge/v1122/net/minecraft/tileentity/TileEntityChest;
+ 1 getOtherChest ()Llegacybridge/v1122/net/minecraft/tileentity/TileEntityChest;
+ 1 isItemValid (ILlegacybridge/v1122/net/minecraft/item/ItemStack;)Z
+ 1 hashCode ()I
+ 1 needsRefresh ()Z
+legacybridge/v1122/net/minecraftforge/oredict/OreIngredient
+ 1 a ()[Llegacybridge/v1122/net/minecraft/item/ItemStack;
+ 1 b ()Lit/unimi/dsi/fastutil/ints/IntList;
+ 1 a (Llegacybridge/v1122/net/minecraft/item/ItemStack;)Z
+legacybridge/v1122/net/minecraftforge/registries/ForgeRegistry
+ 1 getID (Llegacybridge/v1122/net/minecraftforge/registries/IForgeRegistryEntry;)I
+ 1 getID (Llegacybridge/v1122/net/minecraft/util/ResourceLocation;)I
+ 1 getIDRaw (Llegacybridge/v1122/net/minecraftforge/registries/IForgeRegistryEntry;)I
+ 1 getIDRaw (Llegacybridge/v1122/net/minecraft/util/ResourceLocation;)I
+ 1 validateKey ()V
+ 1 add (ILlegacybridge/v1122/net/minecraftforge/registries/IForgeRegistryEntry;)I
+ 1 add (ILlegacybridge/v1122/net/minecraftforge/registries/IForgeRegistryEntry;Ljava/lang/String;)I
+ 1 getRaw (Llegacybridge/v1122/net/minecraft/util/ResourceLocation;)Llegacybridge/v1122/net/minecraftforge/registries/IForgeRegistryEntry;
+ 1 getRaw (I)Llegacybridge/v1122/net/minecraftforge/registries/IForgeRegistryEntry;
+ 1 addAlias (Llegacybridge/v1122/net/minecraft/util/ResourceLocation;Llegacybridge/v1122/net/minecraft/util/ResourceLocation;)V
+ 1 addDummy (Llegacybridge/v1122/net/minecraft/util/ResourceLocation;)V
+ 1 getDelegate (Llegacybridge/v1122/net/minecraftforge/registries/IForgeRegistryEntry;)Llegacybridge/v1122/net/minecraftforge/registries/RegistryDelegate;
+ 1 resetDelegates ()V
+ 1 getDefault ()Llegacybridge/v1122/net/minecraftforge/registries/IForgeRegistryEntry;
+ 1 isDummied (Llegacybridge/v1122/net/minecraft/util/ResourceLocation;)Z
+ 1 validateContent (Llegacybridge/v1122/net/minecraft/util/ResourceLocation;)V
+ 1 sync (Llegacybridge/v1122/net/minecraft/util/ResourceLocation;Llegacybridge/v1122/net/minecraftforge/registries/ForgeRegistry;)V
+ 1 block (I)V
+ 1 freeze ()V
+ 1 unfreeze ()V
+ 1 getRegisterEvent (Llegacybridge/v1122/net/minecraft/util/ResourceLocation;)Llegacybridge/v1122/net/minecraftforge/event/RegistryEvent$Register;
+ 1 dump (Llegacybridge/v1122/net/minecraft/util/ResourceLocation;)V
+ 1 loadIds (Ljava/util/Map;Ljava/util/Map;Ljava/util/Map;Ljava/util/Map;Llegacybridge/v1122/net/minecraftforge/registries/ForgeRegistry;Llegacybridge/v1122/net/minecraft/util/ResourceLocation;)V
+ 1 markDummy (Llegacybridge/v1122/net/minecraft/util/ResourceLocation;I)Z
+ 1 makeSnapshot ()Llegacybridge/v1122/net/minecraftforge/registries/ForgeRegistry$Snapshot;
+ 1 getMissingEvent (Llegacybridge/v1122/net/minecraft/util/ResourceLocation;Ljava/util/Map;)Llegacybridge/v1122/net/minecraftforge/event/RegistryEvent$MissingMappings;
+ 1 processMissingEvent (Llegacybridge/v1122/net/minecraft/util/ResourceLocation;Llegacybridge/v1122/net/minecraftforge/registries/ForgeRegistry;Ljava/util/List;Ljava/util/Map;Ljava/util/Map;Ljava/util/Collection;Ljava/util/Collection;Z)V
+ 1 lambda$getMissingEvent$3 (Ljava/util/List;Llegacybridge/v1122/net/minecraftforge/registries/ForgeRegistry;Llegacybridge/v1122/net/minecraft/util/ResourceLocation;Ljava/lang/Integer;)V
+ 1 lambda$makeSnapshot$2 (Llegacybridge/v1122/net/minecraftforge/registries/ForgeRegistry$Snapshot;Ljava/lang/Integer;Llegacybridge/v1122/net/minecraftforge/registries/IForgeRegistryEntry;)V
+ 1 lambda$dump$1 (Ljava/lang/Integer;)V
+ 1 lambda$dump$0 (Ljava/util/List;Llegacybridge/v1122/net/minecraft/util/ResourceLocation;)V
+legacybridge/v1122/org/lwjgl/Sys
+ 9 getTimerResolution ()J
+ 9 getTime ()J
+legacybridge/v1122/org/lwjgl/input/Cursor
+ 9 getMinCursorSize ()I
+ 9 getMaxCursorSize ()I
+ 1 destroy ()V
+legacybridge/v1122/org/lwjgl/input/Keyboard
+ 9 enableRepeatEvents (Z)V
+ 9 getKeyIndex (Ljava/lang/String;)I
+ 9 next ()Z
+legacybridge/v1122/org/lwjgl/input/Mouse
+ 9 isGrabbed ()Z
+ 9 isInsideWindow ()Z
+ 9 setNativeCursor (Llegacybridge/v1122/org/lwjgl/input/Cursor;)Llegacybridge/v1122/org/lwjgl/input/Cursor;
+ 9 next ()Z
+legacybridge/v1122/org/lwjgl/opengl/ARBBufferObject
+ 9 glBindBufferARB (II)V
+ 9 glDeleteBuffersARB (I)V
+ 9 glGenBuffersARB ()I
+ 9 glBufferDataARB (ILjava/nio/ByteBuffer;I)V
+legacybridge/v1122/org/lwjgl/opengl/ARBDrawInstanced
+ 9 glDrawArraysInstancedARB (IIII)V
+legacybridge/v1122/org/lwjgl/opengl/ARBInstancedArrays
+ 9 glVertexAttribDivisorARB (II)V
+legacybridge/v1122/org/lwjgl/opengl/ARBShaderObjects
+ 9 glDeleteObjectARB (I)V
+ 9 glCreateShaderObjectARB (I)I
+ 9 glShaderSourceARB (ILjava/lang/CharSequence;)V
+ 9 glCompileShaderARB (I)V
+ 9 glCreateProgramObjectARB ()I
+ 9 glAttachObjectARB (II)V
+ 9 glLinkProgramARB (I)V
+ 9 glUseProgramObjectARB (I)V
+ 9 glValidateProgramARB (I)V
+ 9 glUniform1fARB (IF)V
+ 9 glUniform1iARB (II)V
+ 9 glGetObjectParameteriARB (II)I
+ 9 glGetInfoLogARB (II)Ljava/lang/String;
+ 9 glGetUniformLocationARB (ILjava/lang/CharSequence;)I
+ 9 glDetachObjectARB (II)V
+ 9 glUniform3fARB (IFFF)V
+ 9 glUniform2fARB (IFF)V
+ 9 glUniform4fARB (IFFFF)V
+legacybridge/v1122/org/lwjgl/opengl/ARBVertexArrayObject
+ 9 glBindVertexArray (I)V
+ 9 glGenVertexArrays ()I
+legacybridge/v1122/org/lwjgl/opengl/ARBVertexShader
+ 9 glVertexAttribPointerARB (IIIZIJ)V
+ 9 glEnableVertexAttribArrayARB (I)V
+ 9 glDisableVertexAttribArrayARB (I)V
+ 9 glGetAttribLocationARB (ILjava/lang/CharSequence;)I
+legacybridge/v1122/org/lwjgl/opengl/Display
+ 9 destroy ()V
+ 9 update ()V
+ 9 isActive ()Z
+legacybridge/v1122/org/lwjgl/opengl/EXTFramebufferBlit
+ 9 glBlitFramebufferEXT (IIIIIIIIII)V
+legacybridge/v1122/org/lwjgl/opengl/GL11
+ 9 glNormal3f (FFF)V
+ 9 glColorMask (ZZZZ)V
+ 9 glClearStencil (I)V
+ 9 glDrawPixels (IIIILjava/nio/ByteBuffer;)V
+ 9 glDepthMask (Z)V
+ 9 glGetTexLevelParameteri (III)I
+ 9 glGetTexImage (IIIILjava/nio/IntBuffer;)V
+ 9 glPixelStorei (II)V
+ 9 glReadPixels (IIIIIILjava/nio/ByteBuffer;)V
+ 9 glRasterPos2i (II)V
+ 9 glStencilFunc (III)V
+ 9 glTexCoord4d (DDDD)V
+ 9 glStencilOp (III)V
+ 9 glStencilMask (I)V
+ 9 glShadeModel (I)V
+ 9 glAlphaFunc (IF)V
+ 9 glDepthFunc (I)V
+ 9 glFinish ()V
+ 9 glColor3d (DDD)V
+ 9 glColor3ub (BBB)V
+ 9 glColor4ub (BBBB)V
+ 9 glNormal3d (DDD)V
+ 9 glTexGen (IILjava/nio/FloatBuffer;)V
+ 9 glTexGeni (III)V
+ 9 glGetInteger (I)I
+ 9 glDeleteTextures (I)V
+ 9 glEnableClientState (I)V
+ 9 glDisableClientState (I)V
+ 9 glDrawArrays (III)V
+ 9 glGetInteger (ILjava/nio/IntBuffer;)V
+ 9 glHint (II)V
+ 9 glGetTexLevelParameter (IIILjava/nio/IntBuffer;)V
+ 9 glVertexPointer (IILjava/nio/FloatBuffer;)V
+ 9 glVertex2f (FF)V
+ 9 glVertex2i (II)V
+ 9 glTexImage2D (IIIIIIIILjava/nio/ByteBuffer;)V
+ 9 glTexSubImage2D (IIIIIIIILjava/nio/ByteBuffer;)V
+ 9 glTexCoordPointer (IILjava/nio/FloatBuffer;)V
+ 9 glClearColor (FFFF)V
+ 9 glColorPointer (IIIJ)V
+ 9 glGetFloat (ILjava/nio/FloatBuffer;)V
+ 9 glLineStipple (IS)V
+ 9 glPolygonMode (II)V
+ 9 glPointSize (F)V
+ 9 glNormalPointer (IIJ)V
+ 9 glVertexPointer (IIIJ)V
+ 9 glTexCoordPointer (IIIJ)V
+ 9 glGetDouble (I)D
+ 9 glGetFloat (I)F
+ 9 glReadPixels (IIIIIILjava/nio/IntBuffer;)V
+legacybridge/v1122/org/lwjgl/opengl/GL13
+ 9 glActiveTexture (I)V
+legacybridge/v1122/org/lwjgl/opengl/GL14
+ 9 glWindowPos2i (II)V
+legacybridge/v1122/org/lwjgl/opengl/GL15
+ 9 glBindBuffer (II)V
+ 9 glDeleteBuffers (I)V
+ 9 glGenBuffers ()I
+ 9 glBufferData (ILjava/nio/ByteBuffer;I)V
+legacybridge/v1122/org/lwjgl/opengl/GL20
+ 9 glShaderSource (ILjava/lang/CharSequence;)V
+ 9 glCreateShader (I)I
+ 9 glCompileShader (I)V
+ 9 glDeleteShader (I)V
+ 9 glCreateProgram ()I
+ 9 glAttachShader (II)V
+ 9 glLinkProgram (I)V
+ 9 glUseProgram (I)V
+ 9 glUniform1f (IF)V
+ 9 glUniform2f (IFF)V
+ 9 glUniform3f (IFFF)V
+ 9 glUniform4f (IFFFF)V
+ 9 glUniform1i (II)V
+ 9 glUniform2i (III)V
+ 9 glUniform3i (IIII)V
+ 9 glUniform4i (IIIII)V
+ 9 glUniformMatrix2 (IZLjava/nio/FloatBuffer;)V
+ 9 glUniformMatrix4 (IZLjava/nio/FloatBuffer;)V
+ 9 glGetShaderi (II)I
+ 9 glGetProgrami (II)I
+ 9 glGetShaderInfoLog (II)Ljava/lang/String;
+ 9 glGetProgramInfoLog (II)Ljava/lang/String;
+ 9 glGetUniformLocation (ILjava/lang/CharSequence;)I
+ 9 glDetachShader (II)V
+ 9 glValidateProgram (I)V
+ 9 glDeleteProgram (I)V
+ 9 glVertexAttribPointer (IIIZIJ)V
+ 9 glEnableVertexAttribArray (I)V
+ 9 glDisableVertexAttribArray (I)V
+ 9 glGetAttribLocation (ILjava/lang/CharSequence;)I
+legacybridge/v1122/org/lwjgl/opengl/GL30
+ 9 glBlitFramebuffer (IIIIIIIIII)V
+ 9 glBindVertexArray (I)V
+ 9 glGenVertexArrays ()I
+legacybridge/v1122/org/lwjgl/opengl/GL31
+ 9 glDrawArraysInstanced (IIII)V
+legacybridge/v1122/org/lwjgl/opengl/GL33
+ 9 glVertexAttribDivisor (II)V
+legacybridge/v1122/org/lwjgl/opengl/KHRDebug
+ 9 glDebugMessageControl (IIILjava/nio/IntBuffer;Z)V
+ 9 glDebugMessageCallback (Llegacybridge/v1122/org/lwjgl/opengl/KHRDebugCallback;)V
+legacybridge/v1122/org/lwjgl/opengl/KHRDebugCallback
+ 1 getHandler ()Llegacybridge/v1122/org/lwjgl/opengl/KHRDebugCallback$Handler;
+legacybridge/v1122/org/lwjgl/opengl/Util
+ 9 checkGLError ()V
+ 9 translateGLErrorString (I)Ljava/lang/String;

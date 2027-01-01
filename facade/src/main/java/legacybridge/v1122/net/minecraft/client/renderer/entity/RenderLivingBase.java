@@ -8,7 +8,6 @@ import legacybridge.v1122.net.minecraft.client.renderer.entity.layers.LayerRende
 import legacybridge.v1122.net.minecraft.entity.Entity;
 import legacybridge.v1122.net.minecraft.entity.EntityLivingBase;
 
-@SuppressWarnings({"all", "unchecked", "rawtypes"})
 public abstract class RenderLivingBase<T> extends Render {
     public ModelBase field_77045_g;                                // mainModel
     public java.util.List field_177097_h = new java.util.ArrayList(); // layerRenderers
@@ -124,23 +123,5 @@ public abstract class RenderLivingBase<T> extends Render {
         for (Object o : field_177097_h)
             ((LayerRenderer) o).func_177141_a(e, limbSwing, limbSwingAmount, partialTicks, ageInTicks, netHeadYaw, headPitch, scale);
     }
-    // ---- added by tools/stubgen --merge
     public boolean field_188323_j;
-    protected boolean func_177088_c(legacybridge.v1122.net.minecraft.entity.EntityLivingBase p0) {
-        legacybridge.facade.Stub.hit("RenderLivingBase.func_177088_c(Lnet/minecraft/entity/EntityLivingBase;)Z");
-        return false;
-    }
-    protected void func_180565_e() {
-        legacybridge.facade.Stub.hit("RenderLivingBase.func_180565_e()V");
-    }
-    protected boolean func_177090_c(legacybridge.v1122.net.minecraft.entity.EntityLivingBase p0, float p1) {
-        legacybridge.facade.Stub.hit("RenderLivingBase.func_177090_c(Lnet/minecraft/entity/EntityLivingBase;F)Z");
-        return false;
-    }
-    protected void func_177091_f() {
-        legacybridge.facade.Stub.hit("RenderLivingBase.func_177091_f()V");
-    }
-    public void func_177067_a(legacybridge.v1122.net.minecraft.entity.EntityLivingBase p0, double p1, double p2, double p3) {
-        legacybridge.facade.Stub.hit("RenderLivingBase.func_177067_a(Lnet/minecraft/entity/EntityLivingBase;DDD)V");
-    }
 }

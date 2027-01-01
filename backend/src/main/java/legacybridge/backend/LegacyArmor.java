@@ -5,6 +5,8 @@ import net.minecraft.tags.DamageTypeTags;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.player.Player;
 import net.neoforged.neoforge.event.entity.living.LivingIncomingDamageEvent;
+import legacybridge.v1122.net.minecraft.util.DamageSource;
+import legacybridge.v1122.net.minecraftforge.common.ISpecialArmor;
 
 /**
  * Forge 1.12.2's ISpecialArmor (D20 armour): worn armour whose mod decides how much damage it takes away and how it
@@ -14,15 +16,15 @@ final class LegacyArmor {
     private LegacyArmor() {}
 
     /** The modern damage in 1.12.2 terms: its name and the flags armour code reads. */
-    static legacybridge.v1122.net.minecraft.util.DamageSource legacySource(net.minecraft.world.damagesource.DamageSource s) {
+    static DamageSource legacySource(net.minecraft.world.damagesource.DamageSource s) {
         var attacker = s.getEntity() instanceof Player p ? LegacyMenus.player(p) : null;
         // 1.12.2 code compares the shared sources by identity (IC2's quantum boots: source == DamageSource.FALL)
         if (s.getEntity() == null && s.getDirectEntity() == null && SHARED.containsKey(s.getMsgId())) return SHARED.get(s.getMsgId());
-        var l = attacker != null ? new legacybridge.v1122.net.minecraft.util.EntityDamageSource(s.getMsgId(), attacker) : new legacybridge.v1122.net.minecraft.util.DamageSource(s.getMsgId());
+        var l = attacker != null ? new legacybridge.v1122.net.minecraft.util.EntityDamageSource(s.getMsgId(), attacker) : new DamageSource(s.getMsgId());
         return flags(s, l);
     }
 
-    static legacybridge.v1122.net.minecraft.util.DamageSource flags(net.minecraft.world.damagesource.DamageSource s, legacybridge.v1122.net.minecraft.util.DamageSource l) {
+    static DamageSource flags(net.minecraft.world.damagesource.DamageSource s, DamageSource l) {
         if (s.is(DamageTypeTags.BYPASSES_ARMOR)) l.func_76348_h();
         if (s.is(DamageTypeTags.IS_FIRE)) l.func_76361_j();
         if (s.is(DamageTypeTags.IS_PROJECTILE)) l.func_76349_b();
@@ -32,25 +34,38 @@ final class LegacyArmor {
         return l;
     }
 
-    private static final java.util.Map<String, legacybridge.v1122.net.minecraft.util.DamageSource> SHARED = new java.util.HashMap<>();
+    private static final java.util.Map<String, DamageSource> SHARED = new java.util.HashMap<>();
     static {
-        for (var f : legacybridge.v1122.net.minecraft.util.DamageSource.class.getFields())
-            if (java.lang.reflect.Modifier.isStatic(f.getModifiers()) && f.getType() == legacybridge.v1122.net.minecraft.util.DamageSource.class)
-                try { var d = (legacybridge.v1122.net.minecraft.util.DamageSource) f.get(null); SHARED.putIfAbsent(d.field_76373_n, d); } catch (IllegalAccessException ignored) { }
+        for (var f : DamageSource.class.getFields())
+            if (java.lang.reflect.Modifier.isStatic(f.getModifiers()) && f.getType() == DamageSource.class)
+                try { var d = (DamageSource) f.get(null); SHARED.putIfAbsent(d.field_76373_n, d); } catch (IllegalAccessException ignored) { }
     }
 
     private static final EquipmentSlot[] ARMOR = {EquipmentSlot.FEET, EquipmentSlot.LEGS, EquipmentSlot.CHEST, EquipmentSlot.HEAD}; // 1.12.2's armour slot order
 
+    /** Forge's ForgeHooks.getTotalArmorValue: what special armour adds to the bar, over the armour points the player's attribute has (it has none of these pieces'). */
+    static int display(Player player) {
+        int sum = 0;
+        for (int i = 0; i < ARMOR.length; i++) {
+            var stack = player.getItemBySlot(ARMOR[i]);
+            if (!(stack.getItem() instanceof LegacyBridgeItem item) || !(item.legacy() instanceof ISpecialArmor special)) continue;
+            if (item.legacy() instanceof legacybridge.v1122.net.minecraft.item.ItemArmor a) sum += a.field_77879_b;
+            try { sum += special.getArmorDisplay(LegacyMenus.player(player), LegacyStacks.toLegacy(stack), i); }
+            catch (RuntimeException | LinkageError ex) { LegacyBridgeMod.LOG.debug("legacy armour {} failed to say what it shows", item.legacy().getRegistryName(), ex); }
+        }
+        return sum;
+    }
+
     static void onIncomingDamage(LivingIncomingDamageEvent e) {
         if (!(e.getEntity() instanceof Player player) || !(player.level() instanceof ServerLevel)) return;
-        record Worn(EquipmentSlot slot, LegacyBridgeItem item, legacybridge.v1122.net.minecraft.item.ItemStack stack, legacybridge.v1122.net.minecraftforge.common.ISpecialArmor.ArmorProperties props) {}
+        record Worn(EquipmentSlot slot, LegacyBridgeItem item, legacybridge.v1122.net.minecraft.item.ItemStack stack, ISpecialArmor.ArmorProperties props) {}
         java.util.List<Worn> worn = new java.util.ArrayList<>();
-        legacybridge.v1122.net.minecraft.util.DamageSource source = null;
+        DamageSource source = null;
         var lp = LegacyMenus.player(player);
         double damage = e.getAmount();
         for (int i = 0; i < ARMOR.length; i++) {
             var stack = player.getItemBySlot(ARMOR[i]);
-            if (!(stack.getItem() instanceof LegacyBridgeItem item) || !(item.legacy() instanceof legacybridge.v1122.net.minecraftforge.common.ISpecialArmor special)) continue;
+            if (!(stack.getItem() instanceof LegacyBridgeItem item) || !(item.legacy() instanceof ISpecialArmor special)) continue;
             var l = LegacyStacks.toLegacy(stack);
             if (l == null) continue;
             if (source == null) source = legacySource(e.getSource());
@@ -83,7 +98,7 @@ final class LegacyArmor {
                 left -= absorb;
                 var before = w.stack().func_77946_l();
                 try {
-                    ((legacybridge.v1122.net.minecraftforge.common.ISpecialArmor) w.item().legacy()).damageArmor(lp, w.stack(), source, Math.max(1, (int) absorb), w.props().Slot);
+                    ((ISpecialArmor) w.item().legacy()).damageArmor(lp, w.stack(), source, Math.max(1, (int) absorb), w.props().Slot);
                 } catch (RuntimeException | LinkageError ex) {
                     LegacyBridgeMod.LOG.error("legacy armour {} failed to wear", w.item().legacy().getRegistryName(), ex);
                 }

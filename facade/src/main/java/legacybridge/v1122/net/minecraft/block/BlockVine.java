@@ -16,7 +16,6 @@ import legacybridge.v1122.net.minecraft.world.IBlockAccess;
 import legacybridge.v1122.net.minecraft.world.World;
 
 /** shortcut: no growing or dropping off of its own (Tinkers' vines bring theirs); add updateTick and neighborChanged when a mod's vine relies on them. */
-@SuppressWarnings({"all", "unchecked", "rawtypes"})
 public class BlockVine extends Block implements legacybridge.v1122.net.minecraftforge.common.IShearable {
     public static PropertyBool field_176277_a = PropertyBool.func_177716_a("up");
     public static PropertyBool field_176273_b = PropertyBool.func_177716_a("north");

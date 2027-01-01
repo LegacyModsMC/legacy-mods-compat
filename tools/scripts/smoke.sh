@@ -10,6 +10,8 @@ rm -f backend/run-smoke/{,classic-universe/}world/dimensions/minecraft/*/data/mi
 # old Mystcraft Ages: each run writes about five. Keep the newest five
 SW=backend/run-smoke/world
 for n in $(ls -t $SW/dimensions/legacybridge/mystcraft 2>/dev/null | tail -n +6); do rm -r "$SW/dimensions/legacybridge/mystcraft/$n"; rm -f $SW/data/legacybridge/global/agedata_$n.dat; done
+# IC2 Classic: a new world each time, as machines left from the last run keep the new ones off the energy grid
+[[ "$*" == *legacy-classic* ]] && rm -rf backend/run-smoke/classic-universe/world
 # a new checkout: a port nobody else uses, never paused, no watchdog
 P=backend/run-smoke/server.properties; [ -f $P ] || { mkdir -p backend/run-smoke; printf '%s\n' server-port=25597 query.port=25597 max-tick-time=-1 pause-when-empty-seconds=-1 > $P; }
 timeout ${SMOKE_LIMIT:-1700} ./gradlew :backend:smokeTest -q "$@" > $S/smoke.log 2>&1; r=$?; echo "smoke exit $r"

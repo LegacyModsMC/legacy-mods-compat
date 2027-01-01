@@ -10,6 +10,10 @@ import net.minecraft.world.level.block.Blocks;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import net.minecraft.client.KeyMapping;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EntityTypes;
+import net.minecraft.world.item.ItemStack;
 
 /**
  * Multiplayer, Portal Gun fired by a real client: the player stands between two stone walls holding the gun; the client holds the
@@ -26,7 +30,7 @@ final class LegacyMpPortalGun {
     static final BlockPos FLOOR = LegacyMultiplayerTest.BASE.offset(-20, 0, 14);
     static final int GAP = 14; // walls at x and x + GAP: out of reach, so the held attack button mines nothing
     static final int LENGTH = 300, WAIT = 40; // WAIT: the box loads and last run's portals pair again before it is rebuilt
-    private static net.minecraft.world.entity.Entity cow, sentCow, sentItem;
+    private static Entity cow, sentCow, sentItem;
 
     static boolean loaded() { return BuiltInRegistries.ITEM.containsKey(Identifier.fromNamespaceAndPath("portalgun", "item_portalgun")); }
 
@@ -48,7 +52,7 @@ final class LegacyMpPortalGun {
         }
         t -= WAIT;
         if (t == 0) {
-            for (var e : l.getEntitiesOfClass(net.minecraft.world.entity.Entity.class, new net.minecraft.world.phys.AABB(FLOOR).inflate(GAP + 4), e -> !(e instanceof net.minecraft.world.entity.player.Player))) e.discard();
+            for (var e : l.getEntitiesOfClass(Entity.class, new net.minecraft.world.phys.AABB(FLOOR).inflate(GAP + 4), e -> !(e instanceof net.minecraft.world.entity.player.Player))) e.discard();
             for (BlockPos p : BlockPos.betweenClosed(FLOOR.offset(-1, 0, -3), FLOOR.offset(GAP + 1, 6, 3))) {
                 int dx = p.getX() - FLOOR.getX();
                 boolean solid = p.getY() == FLOOR.getY() || dx == 0 || dx == GAP;
@@ -56,12 +60,12 @@ final class LegacyMpPortalGun {
             }
             for (BlockPos p : BlockPos.betweenClosed(FLOOR.offset(-1, 0, -3), FLOOR.offset(GAP + 1, 10, 3))) l.getChunkSource().getLightEngine().checkBlock(p); // the kept MP world had stale sky light here (8-13 under open sky): the screenshot came out dark
             l.setBlock(FLOOR.offset(2, 1, 0), Blocks.GOLD_BLOCK.defaultBlockState(), 2); // behind the player facing east: seen only through the orange portal (see-through check)
-            sp.setItemSlot(net.minecraft.world.entity.EquipmentSlot.CHEST, net.minecraft.world.item.ItemStack.EMPTY);
-            sp.setItemInHand(InteractionHand.OFF_HAND, net.minecraft.world.item.ItemStack.EMPTY); // iChunUtil: a two-handed item works only with the off hand empty (1.12.2 too)
+            sp.setItemSlot(net.minecraft.world.entity.EquipmentSlot.CHEST, ItemStack.EMPTY);
+            sp.setItemInHand(InteractionHand.OFF_HAND, ItemStack.EMPTY); // iChunUtil: a two-handed item works only with the off hand empty (1.12.2 too)
             sp.getAbilities().flying = false;
             sp.onUpdateAbilities();
             face(sp, 90F); // west
-            sp.setItemInHand(InteractionHand.MAIN_HAND, new net.minecraft.world.item.ItemStack(BuiltInRegistries.ITEM.getValue(Identifier.fromNamespaceAndPath("portalgun", "item_portalgun"))));
+            sp.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(BuiltInRegistries.ITEM.getValue(Identifier.fromNamespaceAndPath("portalgun", "item_portalgun"))));
             out.put("pgGiven", true);
         }
         if (t == 60) face(sp, -90F); // east, after the blue shot (the client fires once it sees the gun and faces west)
@@ -71,12 +75,12 @@ final class LegacyMpPortalGun {
         }
         if (t == 140) {
             portals(sp, out);
-            sp.setItemInHand(InteractionHand.MAIN_HAND, net.minecraft.world.item.ItemStack.EMPTY); // put away: the player is kept for the next run
+            sp.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY); // put away: the player is kept for the next run
             cow.discard();
             l.setBlock(FLOOR.offset(2, 2, 0), Blocks.AIR.defaultBlockState(), 2);
             l.setBlock(FLOOR.offset(2, 1, 0), Blocks.AIR.defaultBlockState(), 2); // the gold block is in the way of the walk
             sentCow = cow(l, 1.45, 0.5, 90F); // flush against the blue portal (the wall's surface is at x 1)
-            var item = new net.minecraft.world.entity.item.ItemEntity(l, FLOOR.getX() + 1.125, FLOOR.getY() + 1, FLOOR.getZ() + 0.5, new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.DIAMOND, 3), 0, 0, 0);
+            var item = new net.minecraft.world.entity.item.ItemEntity(l, FLOOR.getX() + 1.125, FLOOR.getY() + 1, FLOOR.getZ() + 0.5, new ItemStack(net.minecraft.world.item.Items.DIAMOND, 3), 0, 0, 0);
             item.setPickUpDelay(32767);
             l.addFreshEntity(item);
             sentItem = item;
@@ -113,8 +117,8 @@ final class LegacyMpPortalGun {
         }
     }
 
-    private static net.minecraft.world.entity.Entity cow(net.minecraft.server.level.ServerLevel l, double x, double z, float yaw) {
-        var c = net.minecraft.world.entity.EntityTypes.COW.create(l, net.minecraft.world.entity.EntitySpawnReason.COMMAND);
+    private static Entity cow(net.minecraft.server.level.ServerLevel l, double x, double z, float yaw) {
+        var c = EntityTypes.COW.create(l, net.minecraft.world.entity.EntitySpawnReason.COMMAND);
         c.snapTo(FLOOR.getX() + x, FLOOR.getY() + 1, FLOOR.getZ() + z, yaw, 0F);
         c.setNoAi(true);
         l.addFreshEntity(c);
@@ -139,10 +143,10 @@ final class LegacyMpPortalGun {
             zoomDue = clientTicks + ZOOM_WAIT[zoomStep];
             var pick = mc.options.keyPickItem.getKey();
             switch (zoomStep++) {
-                case 0 -> net.minecraft.client.KeyMapping.set(pick, true);
-                case 3 -> { net.minecraft.client.KeyMapping.set(pick, true); LegacyMultiplayerTest.Client.RenderTickProbe.trace = new StringBuilder(); zoomUndrawn = LegacyMultiplayerTest.Client.RenderTickProbe.undrawn; }
-                case 1 -> net.minecraft.client.KeyMapping.set(pick, false);
-                case 4 -> net.minecraft.client.KeyMapping.set(pick, false);
+                case 0 -> KeyMapping.set(pick, true);
+                case 3 -> { KeyMapping.set(pick, true); LegacyMultiplayerTest.Client.RenderTickProbe.trace = new StringBuilder(); zoomUndrawn = LegacyMultiplayerTest.Client.RenderTickProbe.undrawn; }
+                case 1 -> KeyMapping.set(pick, false);
+                case 4 -> KeyMapping.set(pick, false);
                 case 2 -> out.put("pgZoomIn", LegacyHud.fovOverride + "/" + mc.options.fov().get());
                 default -> {}
             }
@@ -175,7 +179,7 @@ final class LegacyMpPortalGun {
             float yaw = net.minecraft.util.Mth.wrapDegrees(mc.player.getYRot());
             if (pressFrom < 0 && gun && (shots == 0 && Math.abs(yaw - 90) < 5 || shots == 1 && Math.abs(yaw + 90) < 5)) {
                 var key = shots == 0 ? o.keyAttack : o.keyUse;
-                net.minecraft.client.KeyMapping.set(key.getKey(), true);
+                KeyMapping.set(key.getKey(), true);
                 pressFrom = clientTicks;
                 out.put("pgPress" + shots, "t " + t + " " + key.getName() + " (" + key.getKey().getName() + ") mouse down " + legacybridge.v1122.org.lwjgl.input.Mouse.isButtonDown(shots));
             }
@@ -184,30 +188,31 @@ final class LegacyMpPortalGun {
                 out.put("pgViews", LegacyPortalView.drawnNow());
                 out.put("pgViewEntities", LegacyPortalView.entitiesNow() + " " + LegacyPortalView.blockEntitiesNow());
             }
-            if (once(t, 160)) { // where the client has what was sent through
+            // where the client has what was sent through: any tick of it, as the server, sometimes some ticks ahead, takes both away at 165
+            if (t >= 145 && (t < 160 || once(t, 160)) && !(String.valueOf(out.get("pgSentClient")).contains("cow 1") && String.valueOf(out.get("pgSentClient")).contains("item 1"))) {
                 var seen = new ArrayList<String>();
                 for (var e : mc.level.entitiesForRendering())
-                    if (e.getType() == net.minecraft.world.entity.EntityTypes.COW || e.getType() == net.minecraft.world.entity.EntityTypes.ITEM)
+                    if (e.getType() == EntityTypes.COW || e.getType() == EntityTypes.ITEM)
                         if (Math.abs(e.getZ() - FLOOR.getZ()) < 4 && Math.abs(e.getY() - FLOOR.getY() - 1) < 3 && e.getX() > FLOOR.getX() && e.getX() < FLOOR.getX() + GAP)
                             seen.add(String.format("%s %.1f", BuiltInRegistries.ENTITY_TYPE.getKey(e.getType()).getPath(), e.getX() - FLOOR.getX()));
                 out.put("pgSentClient", seen.toString());
             }
             if (once(t, 185)) { // walk into the blue portal
                 out.put("pgWalkFrom", String.format("%.1f", mc.player.getX() - FLOOR.getX()));
-                net.minecraft.client.KeyMapping.set(o.keyUp.getKey(), true);
+                KeyMapping.set(o.keyUp.getKey(), true);
             }
             if (t > 185 && t < 235 && !out.containsKey("pgWalk") && mc.player.getX() > FLOOR.getX() + GAP / 2.0) {
                 out.put("pgWalk", String.format("t %d x %.1f z %.1f yaw %.0f", t, mc.player.getX() - FLOOR.getX(), mc.player.getZ() - FLOOR.getZ(), net.minecraft.util.Mth.wrapDegrees(mc.player.getYRot())));
-                net.minecraft.client.KeyMapping.set(o.keyUp.getKey(), false);
+                KeyMapping.set(o.keyUp.getKey(), false);
             }
             if (once(t, 235)) {
-                net.minecraft.client.KeyMapping.set(o.keyUp.getKey(), false);
+                KeyMapping.set(o.keyUp.getKey(), false);
                 out.put("pgWalkEnd", String.format("x %.1f", mc.player.getX() - FLOOR.getX()));
                 out.put("pgSounds", LegacySounds.SEEN.stream().filter(x -> x.startsWith("portalgun:")).distinct().sorted().toList().toString());
             }
             zoom(mc, t, clientTicks, out);
             if (pressFrom >= 0 && clientTicks - pressFrom >= 4) {
-                net.minecraft.client.KeyMapping.set((shots == 0 ? o.keyAttack : o.keyUse).getKey(), false);
+                KeyMapping.set((shots == 0 ? o.keyAttack : o.keyUse).getKey(), false);
                 pressFrom = -1;
                 shots++;
             }

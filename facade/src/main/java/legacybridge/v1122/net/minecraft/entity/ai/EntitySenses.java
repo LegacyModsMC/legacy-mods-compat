@@ -1,7 +1,6 @@
 // Started as a GENERATED STUB (tools/stubgen); hand-implemented (D21: mob AI).
 package legacybridge.v1122.net.minecraft.entity.ai;
 
-@SuppressWarnings({"all", "unchecked", "rawtypes"})
 public class EntitySenses {
     private final legacybridge.v1122.net.minecraft.entity.EntityLiving entity;
     public EntitySenses(legacybridge.v1122.net.minecraft.entity.EntityLiving entity) { this.entity = entity; }

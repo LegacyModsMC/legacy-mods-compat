@@ -1,12 +1,11 @@
 package legacybridge.v1122.net.minecraft.world.storage;
 
 /** A dimension's view of another world info (1.12.2 gave every non-overworld one): all of it is the wrapped one's until a mod overrides a part. */
-@SuppressWarnings({"all", "unchecked", "rawtypes"})
-public class DerivedWorldInfo extends legacybridge.v1122.net.minecraft.world.storage.WorldInfo {
-    private final legacybridge.v1122.net.minecraft.world.storage.WorldInfo parent;
-    public DerivedWorldInfo(legacybridge.v1122.net.minecraft.world.storage.WorldInfo parent) { this.parent = parent; }
+public class DerivedWorldInfo extends WorldInfo {
+    private final WorldInfo parent;
+    public DerivedWorldInfo(WorldInfo parent) { this.parent = parent; }
     @Override public legacybridge.v1122.net.minecraft.nbt.NBTTagCompound getDimensionData(int id) { return parent.getDimensionData(id); }
-    @Override public java.lang.String func_76065_j() { return parent.func_76065_j(); }
+    @Override public String func_76065_j() { return parent.func_76065_j(); }
     public long func_76063_b() { return parent.func_76063_b(); }
     public int func_76079_c() { return parent.func_76079_c(); }
     public int func_76075_d() { return parent.func_76075_d(); }

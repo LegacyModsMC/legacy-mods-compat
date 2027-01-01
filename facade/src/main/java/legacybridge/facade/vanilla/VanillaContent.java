@@ -25,6 +25,7 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import legacybridge.v1122.net.minecraft.item.ItemStack;
 
 /**
  * Vanilla 1.12.2 blocks and items (DECISIONS D13), standing in for 1.12.2's Bootstrap.register().
@@ -87,15 +88,15 @@ public final class VanillaContent {
             if (!row[0].equals("smelt")) continue; // kind input inputMeta output outputMeta outputCount xp
             Item in = (Item) ForgeRegistries.ITEMS.getValue(new ResourceLocation(row[1])), out = (Item) ForgeRegistries.ITEMS.getValue(new ResourceLocation(row[3]));
             legacybridge.v1122.net.minecraft.item.crafting.FurnaceRecipes.func_77602_a().func_151394_a(
-                    new legacybridge.v1122.net.minecraft.item.ItemStack(in, 1, Integer.parseInt(row[2])),
-                    new legacybridge.v1122.net.minecraft.item.ItemStack(out, Integer.parseInt(row[5]), Integer.parseInt(row[4])), Float.parseFloat(row[6]));
+                    new ItemStack(in, 1, Integer.parseInt(row[2])),
+                    new ItemStack(out, Integer.parseInt(row[5]), Integer.parseInt(row[4])), Float.parseFloat(row[6]));
         }
         int ores = 0;
         for (String[] row : rows) { // kind name item meta: Forge's own vanilla ore dictionary entries (initVanillaEntries, K15)
             if (!row[0].equals("ore")) continue;
             Item item = (Item) ForgeRegistries.ITEMS.getValue(new ResourceLocation(row[2]));
             if (item == null) continue;
-            legacybridge.v1122.net.minecraftforge.oredict.OreDictionary.registerOre(row[1], new legacybridge.v1122.net.minecraft.item.ItemStack(item, 1, Integer.parseInt(row[3])));
+            legacybridge.v1122.net.minecraftforge.oredict.OreDictionary.registerOre(row[1], new ItemStack(item, 1, Integer.parseInt(row[3])));
             ores++;
         }
         // Modern vanilla materials 1.12.2 never had, as plain legacy items under their modern ids (toModern/toLegacy map them 1:1)
@@ -105,7 +106,7 @@ public final class VanillaContent {
             Item item = new Item();
             item.setRegistryName(m[0]);
             ForgeRegistries.ITEMS.register(item);
-            legacybridge.v1122.net.minecraftforge.oredict.OreDictionary.registerOre(m[1], new legacybridge.v1122.net.minecraft.item.ItemStack(item));
+            legacybridge.v1122.net.minecraftforge.oredict.OreDictionary.registerOre(m[1], new ItemStack(item));
             ores++;
         }
         LOG.info("Legacy Mods Compat: vanilla ore dictionary: {} entries", ores);
@@ -234,7 +235,7 @@ public final class VanillaContent {
     }
 
     private static Item armor(String material, String piece) {
-        int kind = java.util.List.of("leather", "chainmail", "iron", "diamond", "golden").indexOf(material); // renderIndex
+        int kind = List.of("leather", "chainmail", "iron", "diamond", "golden").indexOf(material); // renderIndex
         var m = legacybridge.v1122.net.minecraft.item.ItemArmor.ArmorMaterial.valueOf(new String[] {"LEATHER", "CHAIN", "IRON", "DIAMOND", "GOLD"}[kind]);
         return new legacybridge.v1122.net.minecraft.item.ItemArmor(m, kind, legacybridge.v1122.net.minecraft.inventory.EntityEquipmentSlot.valueOf(switch (piece) { case "helmet" -> "HEAD"; case "chestplate" -> "CHEST"; case "leggings" -> "LEGS"; default -> "FEET"; }));
     }

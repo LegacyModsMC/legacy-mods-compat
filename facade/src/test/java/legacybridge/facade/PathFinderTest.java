@@ -11,6 +11,7 @@ import legacybridge.v1122.net.minecraft.world.World;
 import org.junit.jupiter.api.Test;
 
 import static org.junit.jupiter.api.Assertions.*;
+import java.util.List;
 
 /** A path through the points a node processor offers: a fish in a tank, with a glass wall across it. */
 class PathFinderTest {
@@ -51,9 +52,9 @@ class PathFinderTest {
         return new World() {
             @Override public IBlockState func_180495_p(BlockPos p) { return legacybridge.v1122.net.minecraft.init.Blocks.field_150350_a.func_176223_P(); }
             @Override public int legacyBridgeDoor(int x, int y, int z) { return -1; }
-            @Override public java.util.List func_184144_a(legacybridge.v1122.net.minecraft.entity.Entity e, legacybridge.v1122.net.minecraft.util.math.AxisAlignedBB b) {
+            @Override public List func_184144_a(legacybridge.v1122.net.minecraft.entity.Entity e, legacybridge.v1122.net.minecraft.util.math.AxisAlignedBB b) {
                 asked[0]++;
-                return b.field_72338_b < 1 || wall && b.field_72336_d > 8 && b.field_72340_a < 9 ? java.util.List.of(b) : java.util.List.of();
+                return b.field_72338_b < 1 || wall && b.field_72336_d > 8 && b.field_72340_a < 9 ? List.of(b) : List.of();
             }
         };
     }

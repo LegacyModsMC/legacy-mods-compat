@@ -10,6 +10,9 @@ import net.minecraft.world.InteractionHand;
 
 import java.util.LinkedHashMap;
 import java.util.Map;
+import net.minecraft.core.Direction;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.world.level.block.Blocks;
 
 /**
  * Smoke: fluids through IC2's own code (D20 fluid bridge). A geothermal generator fed lava through its 1.12.2 fluid
@@ -29,17 +32,17 @@ final class LegacySmokeFluids {
         l.setChunkForced(base.getX() >> 4, base.getZ() >> 4, true);
         try {
             for (int dx = -1; dx <= 6; dx++) for (int dz = -1; dz <= 2; dz++) {
-                l.setBlock(base.offset(dx, -1, dz), net.minecraft.world.level.block.Blocks.STONE.defaultBlockState(), 3);
-                for (int dy = 0; dy < 4; dy++) l.setBlock(base.offset(dx, dy, dz), net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(), 3);
+                l.setBlock(base.offset(dx, -1, dz), Blocks.STONE.defaultBlockState(), 3);
+                for (int dy = 0; dy < 4; dy++) l.setBlock(base.offset(dx, dy, dz), Blocks.AIR.defaultBlockState(), 3);
             }
-            var te = (LegacyBridgeBlockItem) net.minecraft.core.registries.BuiltInRegistries.ITEM.getValue(net.minecraft.resources.Identifier.fromNamespaceAndPath("ic2", "te"));
+            var te = (LegacyBridgeBlockItem) BuiltInRegistries.ITEM.getValue(net.minecraft.resources.Identifier.fromNamespaceAndPath("ic2", "te"));
             var legacyItem = (legacybridge.v1122.net.minecraft.item.ItemBlock) te.legacy();
             // geothermal generator: lava in through its fluid capability (what pipes and other mods use)
             geo = LegacySmokeMachines.place(l, base, te, legacyItem, LegacySmokeMachines.variant(legacyItem, "ic2.te.geo_generator"));
             var handler = handler(geo);
             RESULT.put("geoLavaFilled", handler == null ? "no fluid capability" : String.valueOf(handler.fill(new FluidStack(FluidRegistry.LAVA, 2000), true)));
             // the modern side (other mods' pipes and tanks): IC2's tank through the modern fluid capability, rolled back then committed
-            var modernHandler = l.getCapability(net.neoforged.neoforge.capabilities.Capabilities.Fluid.BLOCK, base, net.minecraft.core.Direction.UP);
+            var modernHandler = l.getCapability(net.neoforged.neoforge.capabilities.Capabilities.Fluid.BLOCK, base, Direction.UP);
             if (modernHandler == null) RESULT.put("modernCapability", "none");
             else {
                 var lavaRes = net.neoforged.neoforge.transfer.fluid.FluidResource.of(net.minecraft.world.level.material.Fluids.LAVA);
@@ -55,34 +58,34 @@ final class LegacySmokeFluids {
             RESULT.put("modernFluids", LegacyFluids.all().size() + ": " + ids.toString().trim());
             // an empty cell right-clicked on a water source
             BlockPos water = base.offset(3, 0, 0);
-            l.setBlock(water, net.minecraft.world.level.block.Blocks.WATER.defaultBlockState(), 3);
+            l.setBlock(water, Blocks.WATER.defaultBlockState(), 3);
             var fake = net.neoforged.neoforge.common.util.FakePlayerFactory.getMinecraft(l);
             fake.snapTo(water.getX() + 0.5, water.getY() + 1.2, water.getZ() + 0.5, 0F, 90F);
             for (String id : new String[] {"cell", "fluid_cell"}) { // as a player clicks: the ray passes the water and hits the block under it
-                l.setBlock(water, net.minecraft.world.level.block.Blocks.WATER.defaultBlockState(), 3);
-                var cell = LegacyContent.stack(net.minecraft.core.registries.BuiltInRegistries.ITEM.getValue(net.minecraft.resources.Identifier.fromNamespaceAndPath("ic2", id)), 0);
+                l.setBlock(water, Blocks.WATER.defaultBlockState(), 3);
+                var cell = LegacyContent.stack(BuiltInRegistries.ITEM.getValue(net.minecraft.resources.Identifier.fromNamespaceAndPath("ic2", id)), 0);
                 fake.getInventory().clearContent();
                 fake.setItemInHand(InteractionHand.MAIN_HAND, cell);
-                var hit = new net.minecraft.world.phys.BlockHitResult(net.minecraft.world.phys.Vec3.atCenterOf(water.below()).add(0, 0.5, 0), net.minecraft.core.Direction.UP, water.below(), false);
+                var hit = new net.minecraft.world.phys.BlockHitResult(net.minecraft.world.phys.Vec3.atCenterOf(water.below()).add(0, 0.5, 0), Direction.UP, water.below(), false);
                 var used = fake.gameMode.useItemOn(fake, l, cell, InteractionHand.MAIN_HAND, hit);
                 var items = new StringBuilder();
                 for (var s : fake.getInventory().getNonEquipmentItems()) if (!s.isEmpty()) items.append(s).append(s.getComponentsPatch()).append(' ');
                 RESULT.put(id + "OnWater", used + " -> " + items + "; water now " + l.getBlockState(water).getBlock());
             }
-            // vanilla buckets on an IC2 tank: a water bucket empties into it, an empty bucket takes the water back
+            // vanilla buckets on an IC2 storage tank (the "tank" machine only opens its window): a water bucket empties into it, an empty bucket takes the water back
             BlockPos tankPos = base.offset(0, 0, 2);
-            var tank = LegacySmokeMachines.place(l, tankPos, te, legacyItem, LegacySmokeMachines.variant(legacyItem, "ic2.te.tank"));
+            var tank = LegacySmokeMachines.place(l, tankPos, te, legacyItem, LegacySmokeMachines.variant(legacyItem, "ic2.te.bronze_tank"));
             for (var bucket : new net.minecraft.world.item.Item[] {net.minecraft.world.item.Items.WATER_BUCKET, net.minecraft.world.item.Items.BUCKET}) {
                 fake.getInventory().clearContent();
                 fake.setGameMode(net.minecraft.world.level.GameType.SURVIVAL);
                 fake.setItemInHand(InteractionHand.MAIN_HAND, new net.minecraft.world.item.ItemStack(bucket));
-                var hit = new net.minecraft.world.phys.BlockHitResult(net.minecraft.world.phys.Vec3.atCenterOf(tankPos), net.minecraft.core.Direction.NORTH, tankPos, false);
+                var hit = new net.minecraft.world.phys.BlockHitResult(net.minecraft.world.phys.Vec3.atCenterOf(tankPos), Direction.NORTH, tankPos, false);
                 var r = fake.gameMode.useItemOn(fake, l, fake.getMainHandItem(), InteractionHand.MAIN_HAND, hit);
-                RESULT.put("tankWith_" + net.minecraft.core.registries.BuiltInRegistries.ITEM.getKey(bucket).getPath(), r.getClass().getSimpleName() + " -> hand " + fake.getMainHandItem() + ", tank " + (handler(tank) == null ? "no capability" : describe(handler(tank))));
+                RESULT.put("tankWith_" + BuiltInRegistries.ITEM.getKey(bucket).getPath(), r.getClass().getSimpleName() + " -> hand " + fake.getMainHandItem() + ", tank " + (handler(tank) == null ? "no capability" : describe(handler(tank))));
             }
             // a pump with water below, given energy directly
             BlockPos pumpPos = base.offset(5, 0, 0);
-            l.setBlock(pumpPos.below(), net.minecraft.world.level.block.Blocks.WATER.defaultBlockState(), 3);
+            l.setBlock(pumpPos.below(), Blocks.WATER.defaultBlockState(), 3);
             pump = LegacySmokeMachines.place(l, pumpPos, te, legacyItem, LegacySmokeMachines.variant(legacyItem, "ic2.te.pump"));
         } catch (Throwable t) {
             RESULT.put("error", t.toString());
@@ -97,15 +100,15 @@ final class LegacySmokeFluids {
     private static void placeFluidBlocks(ServerLevel l) {
         int n = 0;
         for (String ns : new String[] {"buildcraftenergy", "tconstruct"})
-            for (var b : net.minecraft.core.registries.BuiltInRegistries.BLOCK) {
-                if (!(b instanceof LegacyBridgeBlock lb) || !(lb.legacy() instanceof legacybridge.v1122.net.minecraftforge.fluids.IFluidBlock) || !net.minecraft.core.registries.BuiltInRegistries.BLOCK.getKey(b).getNamespace().equals(ns)) continue;
+            for (var b : BuiltInRegistries.BLOCK) {
+                if (!(b instanceof LegacyBridgeBlock lb) || !(lb.legacy() instanceof legacybridge.v1122.net.minecraftforge.fluids.IFluidBlock) || !BuiltInRegistries.BLOCK.getKey(b).getNamespace().equals(ns)) continue;
                 BlockPos at = base.offset(8, 0, 4 + 5 * n++);
                 for (int dx = -2; dx <= 2; dx++) for (int dz = -2; dz <= 2; dz++) {
-                    l.setBlock(at.offset(dx, -1, dz), net.minecraft.world.level.block.Blocks.STONE.defaultBlockState(), 3);
-                    for (int dy = 0; dy < 3; dy++) l.setBlock(at.offset(dx, dy, dz), net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(), 3);
+                    l.setBlock(at.offset(dx, -1, dz), Blocks.STONE.defaultBlockState(), 3);
+                    for (int dy = 0; dy < 3; dy++) l.setBlock(at.offset(dx, dy, dz), Blocks.AIR.defaultBlockState(), 3);
                 }
                 l.setBlock(at, b.defaultBlockState(), 3);
-                FLUID_AT.put(net.minecraft.core.registries.BuiltInRegistries.BLOCK.getKey(b).toString(), at);
+                FLUID_AT.put(BuiltInRegistries.BLOCK.getKey(b).toString(), at);
                 break;
             }
     }
@@ -121,7 +124,7 @@ final class LegacySmokeFluids {
             if (!state.getCollisionShape(level, pos).isEmpty()) return e.getKey() + " is solid";
             if (state.canOcclude()) return e.getKey() + " hides its neighbours' faces";
             int flowed = 0;
-            for (var d : net.minecraft.core.Direction.Plane.HORIZONTAL) if (level.getBlockState(pos.relative(d)).getBlock() == state.getBlock()) flowed++;
+            for (var d : Direction.Plane.HORIZONTAL) if (level.getBlockState(pos.relative(d)).getBlock() == state.getBlock()) flowed++;
             if (flowed == 0) return e.getKey() + " did not flow";
         }
         return null;

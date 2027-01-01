@@ -1,8 +1,7 @@
 package legacybridge.v1122.net.minecraft.client.particle;
 
 /** 1.12.2's portal particle: drifts out and back to where it began, rising. */
-@SuppressWarnings({"all", "unchecked", "rawtypes"})
-public class ParticlePortal extends legacybridge.v1122.net.minecraft.client.particle.Particle {
+public class ParticlePortal extends Particle {
     private double originX, originY, originZ;
     protected ParticlePortal(legacybridge.v1122.net.minecraft.world.World world, double x, double y, double z, double dx, double dy, double dz) {
         super(world, x, y, z, dx, dy, dz);

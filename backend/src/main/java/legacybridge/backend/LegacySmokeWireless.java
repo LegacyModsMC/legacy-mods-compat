@@ -17,6 +17,7 @@ import java.util.LinkedHashMap;
 import java.util.Map;
 
 import static legacybridge.backend.LegacySmokeTools.call;
+import net.minecraft.server.level.ServerPlayer;
 
 /**
  * Wireless Redstone CBE on Forge Multipart through their own items: a transmitter and a receiver put on stone by a player, on one
@@ -50,7 +51,7 @@ final class LegacySmokeWireless {
         fake.setGameMode(net.minecraft.world.level.GameType.SURVIVAL);
         return use(fake, stack, on, face);
     }
-    static Object use(net.minecraft.server.level.ServerPlayer fake, ItemStack stack, BlockPos on, Direction face) {
+    static Object use(ServerPlayer fake, ItemStack stack, BlockPos on, Direction face) {
         fake.setPos(on.getX() + 0.5, on.getY() + 1, on.getZ() + 3.5);
         fake.setItemInHand(InteractionHand.MAIN_HAND, stack);
         var at = Vec3.atCenterOf(on).add(face.getStepX() * 0.5, face.getStepY() * 0.5, face.getStepZ() * 0.5);
@@ -212,14 +213,14 @@ final class LegacySmokeWireless {
     private static BlockPos showAt;
 
     /** The scene's ground, a second before the scene: a part placed in the same tick as the last run's is cleared would join it on the client, as in 1.12.2. */
-    static void showcaseGround(net.minecraft.server.level.ServerPlayer sp) {
+    static void showcaseGround(ServerPlayer sp) {
         level = (ServerLevel) sp.level();
         showAt = sp.blockPosition().offset(-30, 40, -30); // in the open: light
         for (int dx = -9; dx <= 9; dx++) for (int dz = -7; dz <= 7; dz++) for (int dy = -1; dy <= 4; dy++)
             level.setBlock(showAt.offset(dx, dy, dz), (dy < 0 ? Blocks.STONE : Blocks.AIR).defaultBlockState(), 3);
     }
 
-    static void showcaseScene(net.minecraft.server.level.ServerPlayer sp) {
+    static void showcaseScene(ServerPlayer sp) {
         try {
             for (int i = 0; i < 3; i++) device(showAt.offset(i * 2 - 5, 0, 0), i); // transmitter, receiver, jammer
             level.setBlockAndUpdate(showAt.offset(-5, 0, -1), Blocks.REDSTONE_BLOCK.defaultBlockState());
@@ -240,7 +241,7 @@ final class LegacySmokeWireless {
     }
 
     /** Close-ups of the devices and the cut pieces, then the transmitter's own window. */
-    static void showcaseTurn(net.minecraft.server.level.ServerPlayer sp, int which) {
+    static void showcaseTurn(ServerPlayer sp, int which) {
         if (which == 0) { sp.connection.teleport(showAt.getX() - 2.5, showAt.getY() + 1.2, showAt.getZ() + 3, 180F, 35F); return; }
         if (which == 1) { sp.connection.teleport(showAt.getX() + 4.5, showAt.getY() + 2, showAt.getZ() + 4.5, 180F, 35F); return; }
         var p = showAt.offset(-5, 0, 0);

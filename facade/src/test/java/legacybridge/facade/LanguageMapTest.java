@@ -38,7 +38,7 @@ class LanguageMapTest {
         assertEquals("block.minecraft.ender_chest", LanguageMap.modernKey("tile.enderChest.name"));
         assertEquals("entity.minecraft.chicken", LanguageMap.modernKey("entity.Chicken.name"));
         assertEquals("entity.minecraft.mooshroom", LanguageMap.modernKey("entity.MushroomCow.name"));
-        assertEquals(1, java.util.Arrays.stream(LanguageMap.class.getDeclaredFields()).filter(f -> f.getType() == java.util.Map.class).count(), "IC2 finds the table by its type");
+        assertEquals(1, java.util.Arrays.stream(LanguageMap.class.getDeclaredFields()).filter(f -> f.getType() == Map.class).count(), "IC2 finds the table by its type");
         assertEquals("item.minecraft.diamond", LanguageMap.modernKey("item.diamond.name"));
         assertEquals("item.minecraft.iron_ingot", LanguageMap.modernKey("item.ingotIron.name"));
         assertEquals("item.minecraft.firework_star.light_blue", LanguageMap.modernKey("item.fireworksCharge.lightBlue"));

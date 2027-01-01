@@ -1,17 +1,17 @@
-// GENERATED STUB by tools/stubgen from the 1.12.2 API surface used by the target mods.
-// Edit freely: stubgen never overwrites an existing file. Unimplemented members call Stub.hit(...).
 package legacybridge.v1122.net.minecraft.world.gen.feature;
 
-@SuppressWarnings({"all", "unchecked", "rawtypes"})
-public class WorldGenMinable extends legacybridge.v1122.net.minecraft.world.gen.feature.WorldGenerator {
-    private legacybridge.v1122.net.minecraft.block.state.IBlockState oreBlock;
+import legacybridge.v1122.net.minecraft.block.state.IBlockState;
+import legacybridge.v1122.net.minecraft.util.math.BlockPos;
+
+public class WorldGenMinable extends WorldGenerator {
+    private IBlockState oreBlock;
     private int numberOfBlocks;
     /** what the vein may replace; null = stone, as 1.12.2's default */
     private com.google.common.base.Predicate predicate;
-    public WorldGenMinable(legacybridge.v1122.net.minecraft.block.state.IBlockState state, int blockCount) { oreBlock = state; numberOfBlocks = blockCount; }
+    public WorldGenMinable(IBlockState state, int blockCount) { oreBlock = state; numberOfBlocks = blockCount; }
 
     /** generate: 1.12.2's ore vein (a lumpy line of blobs, offset +8 into the chunk being populated), replacing stone. */
-    @Override public boolean func_180709_b(legacybridge.v1122.net.minecraft.world.World world, java.util.Random rand, legacybridge.v1122.net.minecraft.util.math.BlockPos pos) {
+    @Override public boolean func_180709_b(legacybridge.v1122.net.minecraft.world.World world, java.util.Random rand, BlockPos pos) {
         float f = rand.nextFloat() * (float) Math.PI;
         double d0 = pos.func_177958_n() + 8 + Math.sin(f) * numberOfBlocks / 8.0F, d1 = pos.func_177958_n() + 8 - Math.sin(f) * numberOfBlocks / 8.0F;
         double d2 = pos.func_177952_p() + 8 + Math.cos(f) * numberOfBlocks / 8.0F, d3 = pos.func_177952_p() + 8 - Math.cos(f) * numberOfBlocks / 8.0F;
@@ -32,7 +32,7 @@ public class WorldGenMinable extends legacybridge.v1122.net.minecraft.world.gen.
                     for (int j2 = l; j2 <= k1; ++j2) {
                         double d14 = (j2 + 0.5D - d8) / (d10 / 2.0D);
                         if (d12 * d12 + d13 * d13 + d14 * d14 >= 1.0D) continue;
-                        legacybridge.v1122.net.minecraft.util.math.BlockPos bp = new legacybridge.v1122.net.minecraft.util.math.BlockPos(l1, i2, j2);
+                        BlockPos bp = new BlockPos(l1, i2, j2);
                         if (predicate == null ? world.func_180495_p(bp).func_177230_c() == legacybridge.v1122.net.minecraft.init.Blocks.field_150348_b : predicate.apply(world.func_180495_p(bp))) world.func_180501_a(bp, oreBlock, 2);
                     }
                 }
@@ -41,6 +41,5 @@ public class WorldGenMinable extends legacybridge.v1122.net.minecraft.world.gen.
         return true;
     }
     protected WorldGenMinable() {}
-    // ---- added by tools/stubgen --merge
-    public WorldGenMinable(legacybridge.v1122.net.minecraft.block.state.IBlockState state, int blockCount, com.google.common.base.Predicate target) { this(state, blockCount); predicate = target; }
+    public WorldGenMinable(IBlockState state, int blockCount, com.google.common.base.Predicate target) { this(state, blockCount); predicate = target; }
 }

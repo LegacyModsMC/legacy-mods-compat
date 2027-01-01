@@ -26,5 +26,7 @@ tasks.named('test', Test) {
     useJUnitPlatform()
     // The real-jar integration test reads the user's mod jars from the project root (never copied).
     systemProperty 'legacybridge.modsDir', rootProject.projectDir.absolutePath
+    // ModNamesTest reads every module's source: run again when any of it changes
+    inputs.files(['core', 'facade', 'backend', 'backend-loader'].collect { rootProject.fileTree("$it/src/main") }).withPathSensitivity(PathSensitivity.RELATIVE)
     testLogging { events 'passed', 'skipped', 'failed'; showStandardStreams = true; exceptionFormat = 'full' }
 }

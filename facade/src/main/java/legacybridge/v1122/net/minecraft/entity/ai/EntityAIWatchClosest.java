@@ -1,16 +1,17 @@
 // Started as a GENERATED STUB (tools/stubgen); hand-implemented to 1.12.2 semantics (D21/K26: mob AI).
 package legacybridge.v1122.net.minecraft.entity.ai;
 
-@SuppressWarnings({"all", "unchecked", "rawtypes"})
+import legacybridge.v1122.net.minecraft.entity.EntityLiving;
+
 public class EntityAIWatchClosest extends EntityAIBase {
-    protected legacybridge.v1122.net.minecraft.entity.EntityLiving field_75332_b; // entity
+    protected EntityLiving field_75332_b; // entity
     protected legacybridge.v1122.net.minecraft.entity.Entity field_75334_a; // closestEntity
     protected float field_75333_c; // maxDistanceForPlayer
     private int lookTime;
     protected float field_75331_e = 0.02F; // chance
     protected Class field_75329_f; // watchedClass
-    public EntityAIWatchClosest(legacybridge.v1122.net.minecraft.entity.EntityLiving entity, Class watched, float maxDist) { field_75332_b = entity; field_75329_f = watched; field_75333_c = maxDist; func_75248_a(2); }
-    public EntityAIWatchClosest(legacybridge.v1122.net.minecraft.entity.EntityLiving entity, Class watched, float maxDist, float chance) { this(entity, watched, maxDist); field_75331_e = chance; }
+    public EntityAIWatchClosest(EntityLiving entity, Class watched, float maxDist) { field_75332_b = entity; field_75329_f = watched; field_75333_c = maxDist; func_75248_a(2); }
+    public EntityAIWatchClosest(EntityLiving entity, Class watched, float maxDist, float chance) { this(entity, watched, maxDist); field_75331_e = chance; }
     protected EntityAIWatchClosest() {}
     @Override public boolean func_75250_a() {
         if (field_75332_b.func_70681_au().nextFloat() >= field_75331_e) return false;

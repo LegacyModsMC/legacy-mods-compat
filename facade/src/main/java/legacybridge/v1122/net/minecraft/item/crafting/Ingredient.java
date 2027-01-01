@@ -5,7 +5,6 @@ import legacybridge.v1122.net.minecraft.item.Item;
 import legacybridge.v1122.net.minecraft.item.ItemStack;
 
 /** A recipe slot's test: any of its stacks (same item, same metadata unless the stack's is the wildcard 32767). */
-@SuppressWarnings({"all", "unchecked", "rawtypes"})
 public class Ingredient implements com.google.common.base.Predicate<ItemStack> {
     /** Forge: every ingredient, so invalidateAll can drop cached packed ids. */
     private static final java.util.Set<Ingredient> INSTANCES = java.util.Collections.newSetFromMap(new java.util.WeakHashMap<>());

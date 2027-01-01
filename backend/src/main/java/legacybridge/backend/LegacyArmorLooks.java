@@ -7,6 +7,13 @@ import net.minecraft.resources.Identifier;
 import net.minecraft.world.item.ItemStack;
 import net.neoforged.neoforge.client.extensions.common.IClientItemExtensions;
 import net.neoforged.neoforge.client.extensions.common.RegisterClientExtensionsEvent;
+import java.util.List;
+import java.util.Map;
+import java.util.concurrent.ConcurrentHashMap;
+import legacybridge.facade.client.LegacyWorldRender;
+import legacybridge.v1122.net.minecraft.client.entity.EntityOtherPlayerMP;
+import legacybridge.v1122.net.minecraft.client.model.ModelBiped;
+import net.minecraft.client.model.Model;
 
 /**
  * 1.12.2 armour drawn on the body (D20 armour looks, client only): every bridged armour piece shares one equipment
@@ -34,14 +41,14 @@ final class LegacyArmorLooks {
                     catch (RuntimeException | LinkageError ignored) {} // plain
                     return index == 0 ? -1 : 0;
                 }
-                @Override public net.minecraft.client.model.Model getHumanoidArmorModel(ItemStack stack, EquipmentClientInfo.LayerType type, net.minecraft.client.model.Model original) {
+                @Override public Model getHumanoidArmorModel(ItemStack stack, EquipmentClientInfo.LayerType type, Model original) {
                     return hasOwn(armor, stack) ? new Own(armor, LegacyStacks.toLegacy(stack)) : original;
                 }
             }, b.modern());
         }
     }
 
-    private static final java.util.Map<String, Identifier> PARSED = new java.util.concurrent.ConcurrentHashMap<>();
+    private static final Map<String, Identifier> PARSED = new ConcurrentHashMap<>();
 
     static Identifier texture(ItemArmor armor, ItemStack stack, String type) {
         EntityEquipmentSlot slot = armor.field_77881_a;
@@ -63,19 +70,19 @@ final class LegacyArmorLooks {
         return domain + ":textures/models/armor/" + name + "_layer_" + (legs ? 2 : 1) + (type == null ? "" : "_" + type) + ".png";
     }
 
-    private static final java.util.Map<ItemArmor, Boolean> OWN = new java.util.concurrent.ConcurrentHashMap<>();
-    private static final java.util.Set<String> FAILED = java.util.concurrent.ConcurrentHashMap.newKeySet();
+    private static final Map<ItemArmor, Boolean> OWN = new ConcurrentHashMap<>();
+    private static final java.util.Set<String> FAILED = ConcurrentHashMap.newKeySet();
     /** Pieces drawn with the mod's own model (the multiplayer test reads it): the item's name and its quads. */
-    static final java.util.Map<String, Integer> DRAWN = new java.util.concurrent.ConcurrentHashMap<>();
-    private static final legacybridge.v1122.net.minecraft.client.model.ModelBiped USUAL = new legacybridge.v1122.net.minecraft.client.model.ModelBiped(1F), USUAL_LEGS = new legacybridge.v1122.net.minecraft.client.model.ModelBiped(0.5F);
-    private static legacybridge.v1122.net.minecraft.client.entity.EntityOtherPlayerMP dummy;
+    static final Map<String, Integer> DRAWN = new ConcurrentHashMap<>();
+    private static final ModelBiped USUAL = new ModelBiped(1F), USUAL_LEGS = new ModelBiped(0.5F);
+    private static EntityOtherPlayerMP dummy;
 
-    private static legacybridge.v1122.net.minecraft.client.model.ModelBiped usual(ItemArmor armor) { return armor.field_77881_a == EntityEquipmentSlot.LEGS ? USUAL_LEGS : USUAL; }
+    private static ModelBiped usual(ItemArmor armor) { return armor.field_77881_a == EntityEquipmentSlot.LEGS ? USUAL_LEGS : USUAL; }
 
     /** Who wears it, to a mod's model, when it isn't a player: someone standing still. shortcut: a zombie's raised arms or an armour stand's pose aren't followed */
-    private static legacybridge.v1122.net.minecraft.client.entity.EntityOtherPlayerMP dummy() {
+    private static EntityOtherPlayerMP dummy() {
         var world = legacybridge.v1122.net.minecraft.client.Minecraft.func_71410_x().field_71441_e;
-        if (dummy == null) dummy = legacybridge.v1122.net.minecraft.client.entity.EntityOtherPlayerMP.legacyBridgeCreate(new com.mojang.authlib.GameProfile(new java.util.UUID(0, 0x1122), "wearer"), -1122);
+        if (dummy == null) dummy = EntityOtherPlayerMP.legacyBridgeCreate(new com.mojang.authlib.GameProfile(new java.util.UUID(0, 0x1122), "wearer"), -1122);
         dummy.field_70170_p = world;
         return dummy;
     }
@@ -93,13 +100,13 @@ final class LegacyArmorLooks {
     }
 
     /** One piece in the mod's own model. The game poses a model right before it draws it: the mod's code runs then, and its quads go out through the one part of this model. */
-    private static final class Own extends net.minecraft.client.model.Model<Object> {
+    private static final class Own extends Model<Object> {
         private final ItemArmor armor;
         private final legacybridge.v1122.net.minecraft.item.ItemStack stack;
         private final Quads quads;
 
         private static final class Quads extends net.minecraft.client.model.geom.ModelPart.Cube {
-            java.util.List<legacybridge.facade.client.LegacyWorldRender.Quad> list = java.util.List.of();
+            List<LegacyWorldRender.Quad> list = List.of();
             Quads() { super(0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, false, 64, 32, java.util.Set.of()); }
             @Override public void compile(com.mojang.blaze3d.vertex.PoseStack.Pose pose, com.mojang.blaze3d.vertex.VertexConsumer buffer, int light, int overlay, int color) {
                 for (var q : list)
@@ -111,7 +118,7 @@ final class LegacyArmorLooks {
 
         Own(ItemArmor armor, legacybridge.v1122.net.minecraft.item.ItemStack stack) { this(armor, stack, new Quads()); }
         private Own(ItemArmor armor, legacybridge.v1122.net.minecraft.item.ItemStack stack, Quads quads) {
-            super(new net.minecraft.client.model.geom.ModelPart(java.util.List.of(quads), java.util.Map.of()), net.minecraft.client.renderer.rendertype.RenderTypes::armorCutoutNoCull);
+            super(new net.minecraft.client.model.geom.ModelPart(List.of(quads), Map.of()), net.minecraft.client.renderer.rendertype.RenderTypes::armorCutoutNoCull);
             this.armor = armor;
             this.stack = stack;
             this.quads = quads;
@@ -127,7 +134,7 @@ final class LegacyArmorLooks {
             boolean dressed = legacybridge.v1122.net.minecraft.item.ItemStack.func_77989_b(kept, stack); // the local player's own copy has it on
             if (!dressed) wearer.func_184201_a(slot, stack); // others' haven't: a mod reads the piece off the wearer (the fortress helmet's mask)
             float age = player == null ? 0F : state.ageInTicks;
-            legacybridge.facade.client.LegacyWorldRender.begin();
+            LegacyWorldRender.begin();
             try {
                 var model = armor.getArmorModel(wearer, stack, slot, usual(armor));
                 if (model == null) return;
@@ -143,18 +150,18 @@ final class LegacyArmorLooks {
             } catch (RuntimeException | LinkageError e) {
                 if (FAILED.add(armor.getClass().getName())) LegacyBridgeMod.LOG.error("legacy armour model of {} failed to draw (logged once)", armor, e);
             } finally {
-                quads.list = legacybridge.facade.client.LegacyWorldRender.end();
+                quads.list = LegacyWorldRender.end();
                 if (!dressed) wearer.func_184201_a(slot, kept);
                 DRAWN.put(armor.func_77658_a(), quads.list.size());
             }
         }
 
-        private static legacybridge.v1122.net.minecraft.client.model.ModelBiped.ArmPose pose(net.minecraft.client.model.HumanoidModel.ArmPose p) {
+        private static ModelBiped.ArmPose pose(net.minecraft.client.model.HumanoidModel.ArmPose p) {
             return switch (p) {
-                case EMPTY -> legacybridge.v1122.net.minecraft.client.model.ModelBiped.ArmPose.EMPTY;
-                case BLOCK -> legacybridge.v1122.net.minecraft.client.model.ModelBiped.ArmPose.BLOCK;
-                case BOW_AND_ARROW -> legacybridge.v1122.net.minecraft.client.model.ModelBiped.ArmPose.BOW_AND_ARROW;
-                default -> legacybridge.v1122.net.minecraft.client.model.ModelBiped.ArmPose.ITEM;
+                case EMPTY -> ModelBiped.ArmPose.EMPTY;
+                case BLOCK -> ModelBiped.ArmPose.BLOCK;
+                case BOW_AND_ARROW -> ModelBiped.ArmPose.BOW_AND_ARROW;
+                default -> ModelBiped.ArmPose.ITEM;
             };
         }
     }

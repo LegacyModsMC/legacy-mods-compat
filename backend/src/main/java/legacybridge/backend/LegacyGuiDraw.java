@@ -6,6 +6,8 @@ import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
+import java.util.List;
+import java.util.Locale;
 
 /** Client only: a legacy window's draw calls (Backend.GuiDraw) onto 26.3's GUI renderer (D17). */
 final class LegacyGuiDraw implements Backend.GuiDraw {
@@ -41,7 +43,7 @@ final class LegacyGuiDraw implements Backend.GuiDraw {
     }
 
     /** The last strings legacy code drew with the font (multiplayer.sh reads them to prove a mod's HUD text reached the screen). */
-    static final java.util.List<String> RECENT_TEXT = java.util.Collections.synchronizedList(new java.util.ArrayList<>());
+    static final List<String> RECENT_TEXT = java.util.Collections.synchronizedList(new java.util.ArrayList<>());
 
     @Override public int text(String s, float x, float y, int argb, boolean shadow) {
         if (g != null) { g.text(mc.font, s, Math.round(x), Math.round(y), argb, shadow); if (RECENT_TEXT.size() >= 60) RECENT_TEXT.remove(0); RECENT_TEXT.add(s); }
@@ -59,7 +61,7 @@ final class LegacyGuiDraw implements Backend.GuiDraw {
         if (g != null) g.itemDecorations(mc.font, LegacyStacks.toModern(stack), x, y, countText);
     }
 
-    @Override public void tooltip(java.util.List<String> lines, int x, int y) {
+    @Override public void tooltip(List<String> lines, int x, int y) {
         if (g != null) g.setTooltipForNextFrame(mc.font, lines.stream().map(s -> Component.literal(s).getVisualOrderText()).toList(), x + originX, y + originY);
     }
 
@@ -96,7 +98,7 @@ final class LegacyGuiDraw implements Backend.GuiDraw {
         if (underneath != null) underneath.run();
         g.nextStratum();
     }
-    @Override public void view(int x, int y, int width, int height, java.util.List<legacybridge.facade.client.LegacyWorldRender.Quad> quads) {
+    @Override public void view(int x, int y, int width, int height, List<legacybridge.facade.client.LegacyWorldRender.Quad> quads) {
         if (g == null) return;
         double s = mc.getWindow().getGuiScale(), h = mc.getWindow().getHeight();
         g.submitPictureInPictureRenderState(new LegacyViewRender.State((int) Math.round(x / s), (int) Math.round((h - y - height) / s),
@@ -110,39 +112,22 @@ final class LegacyGuiDraw implements Backend.GuiDraw {
 
     static java.io.InputStream resource(String namespace, String path) {
         try {
-            var r = Minecraft.getInstance().getResourceManager().getResource(Identifier.fromNamespaceAndPath(namespace, path.toLowerCase(java.util.Locale.ROOT)));
+            var r = Minecraft.getInstance().getResourceManager().getResource(Identifier.fromNamespaceAndPath(namespace, path.toLowerCase(Locale.ROOT)));
             if (r.isPresent()) return r.get().open();
         } catch (java.io.IOException | RuntimeException e) {
             // not loaded yet (mods ask while the client is still adding its packs): read the mod jars instead
         }
         if (namespace.equals("minecraft")) try { // ...and vanilla's own files (IC2 Classic reads the item/block display models then)
-            var v = Minecraft.getInstance().getVanillaPackResources().fullResources().getResource(net.minecraft.server.packs.PackType.CLIENT_RESOURCES, Identifier.fromNamespaceAndPath(namespace, path.toLowerCase(java.util.Locale.ROOT)));
+            var v = Minecraft.getInstance().getVanillaPackResources().fullResources().getResource(net.minecraft.server.packs.PackType.CLIENT_RESOURCES, Identifier.fromNamespaceAndPath(namespace, path.toLowerCase(Locale.ROOT)));
             if (v != null) return v.get();
         } catch (java.io.IOException | RuntimeException e) {
             // not there either
         }
         if (namespace.equals("minecraft")) { // 1.12.2's texture names (textures/blocks/sponge.png) as today's (textures/block/sponge.png): Tinkers tints vanilla pngs by their old names
-            String today = LegacyModelFixes.vanillaTexturePath(path.toLowerCase(java.util.Locale.ROOT));
-            if (!today.equals(path.toLowerCase(java.util.Locale.ROOT))) return resource(namespace, today);
+            String today = LegacyModelFixes.vanillaTexturePath(path.toLowerCase(Locale.ROOT));
+            if (!today.equals(path.toLowerCase(Locale.ROOT))) return resource(namespace, today);
         }
-        return fromLegacyJars(namespace, path);
-    }
-
-    /** assets/<namespace>/<path> from the legacy mods' jars, the namespace's own mod first; exact case, then lower case. */
-    static java.io.InputStream fromLegacyJars(String namespace, String path) {
-        java.util.List<legacybridge.facade.lifecycle.LegacyModContainer> mods = new java.util.ArrayList<>();
-        for (Object o : legacybridge.v1122.net.minecraftforge.fml.common.Loader.instance().getModList())
-            if (o instanceof legacybridge.facade.lifecycle.LegacyModContainer c && c.getSource() != null)
-                if (c.getModId().equals(namespace)) mods.add(0, c); else mods.add(c);
-        for (var c : mods) {
-            try (var zip = new java.util.zip.ZipFile(c.getSource())) {
-                for (String p : new String[] {path, path.toLowerCase(java.util.Locale.ROOT)}) {
-                    var e = zip.getEntry("assets/" + namespace + "/" + p);
-                    if (e != null) return new java.io.ByteArrayInputStream(zip.getInputStream(e).readAllBytes());
-                }
-            } catch (java.io.IOException | RuntimeException ignored) { }
-        }
-        return null;
+        return legacybridge.facade.client.GameResourcePack.fromLegacyJars(namespace, path);
     }
 
     /** Pixels legacy code uploaded itself (raw GL) as modern dynamic textures. Client only, like this class. */
@@ -164,9 +149,9 @@ final class LegacyGuiDraw implements Backend.GuiDraw {
             LegacyNetwork.Client.runOnClient(() -> {
                 var image = new com.mojang.blaze3d.platform.NativeImage(width, height, false);
                 for (int y = 0; y < height; y++) for (int x = 0; x < width; x++) image.setPixel(x, y, argb[y * width + x]);
-                Minecraft.getInstance().getTextureManager().register(net.minecraft.resources.Identifier.parse(name), new net.minecraft.client.renderer.texture.DynamicTexture(() -> name, image));
+                Minecraft.getInstance().getTextureManager().register(Identifier.parse(name), new net.minecraft.client.renderer.texture.DynamicTexture(() -> name, image));
             });
         }
-        static void release(String name) { LegacyNetwork.Client.runOnClient(() -> Minecraft.getInstance().getTextureManager().release(net.minecraft.resources.Identifier.parse(name))); }
+        static void release(String name) { LegacyNetwork.Client.runOnClient(() -> Minecraft.getInstance().getTextureManager().release(Identifier.parse(name))); }
     }
 }

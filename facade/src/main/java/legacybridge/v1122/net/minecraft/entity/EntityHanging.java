@@ -3,9 +3,9 @@ package legacybridge.v1122.net.minecraft.entity;
 
 import legacybridge.v1122.net.minecraft.util.EnumFacing;
 import legacybridge.v1122.net.minecraft.util.math.BlockPos;
+import legacybridge.v1122.net.minecraft.util.DamageSource;
 
-@SuppressWarnings({"all", "unchecked", "rawtypes"})
-public abstract class EntityHanging extends legacybridge.v1122.net.minecraft.entity.Entity {
+public abstract class EntityHanging extends Entity {
     private int field_70520_f;                 // tickCounter1
     protected BlockPos field_174861_a;         // hangingPosition: the block it hangs in, before the wall
     public EnumFacing field_174860_b;          // facingDirection
@@ -17,7 +17,7 @@ public abstract class EntityHanging extends legacybridge.v1122.net.minecraft.ent
     /** getWidthPixels, getHeightPixels, onBroken, playPlaceSound */
     public abstract int func_82329_d();
     public abstract int func_82330_g();
-    public abstract void func_110128_b(legacybridge.v1122.net.minecraft.entity.Entity breaker);
+    public abstract void func_110128_b(Entity breaker);
     public abstract void func_184523_o();
 
     /** updateFacingWithBoundingBox */
@@ -27,6 +27,8 @@ public abstract class EntityHanging extends legacybridge.v1122.net.minecraft.ent
         field_70177_z = field_70126_B = facing.func_176736_b() * 90;
         func_174856_o();
     }
+    /** Where the game's own one hangs, for its stand-in. */
+    public void legacyBridgeHang(BlockPos at, EnumFacing facing) { field_174861_a = at; func_174859_a(facing); }
     /** updateBoundingBox: against the wall, as flat as it is */
     protected void func_174856_o() {
         if (field_174860_b == null) return;
@@ -67,22 +69,24 @@ public abstract class EntityHanging extends legacybridge.v1122.net.minecraft.ent
     /** canBeCollidedWith */
     @Override public boolean func_70067_L() { return true; }
     /** hitByEntity */
-    @Override public boolean func_85031_j(legacybridge.v1122.net.minecraft.entity.Entity e) {
-        return e instanceof legacybridge.v1122.net.minecraft.entity.player.EntityPlayer p && func_70097_a(legacybridge.v1122.net.minecraft.util.DamageSource.func_76365_a(p), 0.0F);
+    @Override public boolean func_85031_j(Entity e) {
+        return e instanceof legacybridge.v1122.net.minecraft.entity.player.EntityPlayer p && func_70097_a(DamageSource.func_76365_a(p), 0.0F);
     }
     /** getHorizontalFacing */
     @Override public EnumFacing func_174811_aO() { return field_174860_b; }
     /** attackEntityFrom: any hit takes it down */
-    @Override public boolean func_70097_a(legacybridge.v1122.net.minecraft.util.DamageSource source, float amount) {
+    @Override public boolean func_70097_a(DamageSource source, float amount) {
+        if (legacyBridgeVanilla) return super.func_70097_a(source, amount);
         if (func_180431_b(source)) return false;
         if (!field_70128_L && !field_70170_p.field_72995_K) { func_70106_y(); func_110128_b(source.func_76346_g()); }
         return true;
     }
     /** move, addVelocity: a push takes it down too */
-    @Override public void func_70091_d(legacybridge.v1122.net.minecraft.entity.MoverType type, double x, double y, double z) { pushed(x, y, z); }
+    @Override public void func_70091_d(MoverType type, double x, double y, double z) { pushed(x, y, z); }
     @Override public void func_70024_g(double x, double y, double z) { pushed(x, y, z); }
     private void pushed(double x, double y, double z) {
         if (field_70170_p.field_72995_K || field_70128_L || x * x + y * y + z * z <= 0.0D) return;
+        if (legacyBridgeVanilla) { func_70097_a(DamageSource.field_76377_j, 1.0F); return; }
         func_70106_y();
         func_110128_b(null);
     }

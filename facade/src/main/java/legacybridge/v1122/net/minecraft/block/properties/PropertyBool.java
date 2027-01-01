@@ -1,19 +1,20 @@
 // Started as a GENERATED STUB (tools/stubgen); hand-implemented to 1.12.2 semantics (pure data).
 package legacybridge.v1122.net.minecraft.block.properties;
 
-@SuppressWarnings({"all", "unchecked", "rawtypes"})
+import com.google.common.base.Optional;
+
 public class PropertyBool extends PropertyHelper<Boolean> {
     private final com.google.common.collect.ImmutableSet<Boolean> allowedValues = com.google.common.collect.ImmutableSet.of(true, false);
 
-    protected PropertyBool(java.lang.String p0) { super(p0, Boolean.class); }
+    protected PropertyBool(String p0) { super(p0, Boolean.class); }
 
     /** create */
-    public static PropertyBool func_177716_a(java.lang.String p0) { return new PropertyBool(p0); }
+    public static PropertyBool func_177716_a(String p0) { return new PropertyBool(p0); }
 
     public java.util.Collection<Boolean> func_177700_c() { return allowedValues; }
 
-    public com.google.common.base.Optional<Boolean> func_185929_b(String value) {
-        return "true".equals(value) || "false".equals(value) ? com.google.common.base.Optional.of(Boolean.valueOf(value)) : com.google.common.base.Optional.absent();
+    public Optional<Boolean> func_185929_b(String value) {
+        return "true".equals(value) || "false".equals(value) ? Optional.of(Boolean.valueOf(value)) : Optional.absent();
     }
 
     public String func_177702_a(Boolean value) { return value.toString(); }

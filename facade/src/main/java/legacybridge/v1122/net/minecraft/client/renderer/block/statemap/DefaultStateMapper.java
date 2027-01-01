@@ -1,7 +1,6 @@
 package legacybridge.v1122.net.minecraft.client.renderer.block.statemap;
 
 /** 1.12.2's default: the block's registry name, every property in the variant. */
-@SuppressWarnings({"all", "unchecked", "rawtypes"})
 public class DefaultStateMapper extends StateMapperBase {
     public DefaultStateMapper() {}
 

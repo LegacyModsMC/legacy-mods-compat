@@ -12,6 +12,25 @@ import java.util.Map;
 
 import static legacybridge.backend.LegacySmokeTools.call;
 import static legacybridge.backend.LegacySmokeTools.field;
+import com.mojang.authlib.GameProfile;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.UUID;
+import legacybridge.v1122.net.minecraft.entity.EntityLivingBase;
+import legacybridge.v1122.net.minecraft.entity.passive.EntityAnimal;
+import legacybridge.v1122.net.minecraft.init.Items;
+import legacybridge.v1122.net.minecraft.inventory.IInventory;
+import legacybridge.v1122.net.minecraft.item.Item;
+import legacybridge.v1122.net.minecraft.item.ItemBlock;
+import legacybridge.v1122.net.minecraft.item.ItemStack;
+import net.minecraft.core.Direction;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.util.ProblemReporter;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.phys.Vec3;
+import net.neoforged.neoforge.common.util.FakePlayerFactory;
 
 /**
  * Chickens 6.0.4 + Roost 2.0.10 through their own code: the chicken registry and items, real chicken entities by type
@@ -27,7 +46,7 @@ final class LegacySmokeChickens {
     private static ServerLevel level;
     private static ClassLoader cl;
     private static String failed;
-    private static final java.util.List<long[]> FORCED = new java.util.ArrayList<>();
+    private static final List<long[]> FORCED = new ArrayList<>();
 
     private interface Check { String run() throws Throwable; }
 
@@ -59,10 +78,10 @@ final class LegacySmokeChickens {
     private static BlockPos arena(int x, int z) {
         for (int cx = (x - 6) >> 4; cx <= (x + 8) >> 4; cx++) for (int cz = (z - 6) >> 4; cz <= (z + 6) >> 4; cz++) force(cx, cz);
         int y = level.getMaxY() - 40;
-        for (var e : level.getEntities((net.minecraft.world.entity.Entity) null, new AABB(x, y, z, x, y, z).inflate(10, 8, 10))) if (!(e instanceof net.minecraft.world.entity.player.Player)) e.discard();
+        for (var e : level.getEntities((Entity) null, new AABB(x, y, z, x, y, z).inflate(10, 8, 10))) if (!(e instanceof net.minecraft.world.entity.player.Player)) e.discard();
         for (int dx = -6; dx <= 8; dx++) for (int dz = -6; dz <= 6; dz++) for (int dy = -1; dy <= 3; dy++) {
             level.removeBlockEntity(new BlockPos(x + dx, y + dy, z + dz)); // the last run's henhouse would drop its 576 ingots
-            level.setBlockAndUpdate(new BlockPos(x + dx, y + dy, z + dz), (dy < 0 ? net.minecraft.world.level.block.Blocks.STONE : net.minecraft.world.level.block.Blocks.AIR).defaultBlockState());
+            level.setBlockAndUpdate(new BlockPos(x + dx, y + dy, z + dz), (dy < 0 ? Blocks.STONE : Blocks.AIR).defaultBlockState());
         }
         return new BlockPos(x, y, z);
     }
@@ -75,11 +94,11 @@ final class LegacySmokeChickens {
 
     private static String regName(Object type) throws Throwable { return String.valueOf(call(type, "getRegistryName")); }
 
-    private static legacybridge.v1122.net.minecraft.entity.EntityLivingBase spawn(String entityName, BlockPos p) throws Throwable {
+    private static EntityLivingBase spawn(String entityName, BlockPos p) throws Throwable {
         var type = chickenType(entityName);
         if (type == null) return null;
         var world = LegacyWorlds.get(level);
-        var e = (legacybridge.v1122.net.minecraft.entity.EntityLivingBase) cls("com.setycz.chickens.entity.EntityChickensChicken").getConstructor(legacybridge.v1122.net.minecraft.world.World.class).newInstance(world);
+        var e = (EntityLivingBase) cls("com.setycz.chickens.entity.EntityChickensChicken").getConstructor(legacybridge.v1122.net.minecraft.world.World.class).newInstance(world);
         call(e, "setChickenType", regName(type));
         e.func_70012_b(p.getX() + 0.5, p.getY(), p.getZ() + 0.5, 0F, 0F);
         return world.func_72838_d(e) ? e : null;
@@ -90,9 +109,9 @@ final class LegacySmokeChickens {
         return false;
     }
 
-    private static final String[] NAMES = {"WhiteChicken", "IronChicken", "BlackChicken", "RedstoneChicken", "DiamondChicken"};
-    private static final java.util.List<legacybridge.v1122.net.minecraft.entity.EntityLivingBase> chickens = new java.util.ArrayList<>();
-    private static legacybridge.v1122.net.minecraft.entity.EntityLivingBase layer;
+    private static final String[] NAMES = {"SandChicken", "IronChicken", "BlackChicken", "RedstoneChicken", "DiamondChicken"};
+    private static final List<EntityLivingBase> chickens = new ArrayList<>();
+    private static EntityLivingBase layer;
     private static Object layType;
     private static BlockPos layPos, roostPos, collectorPos, breederPos;
     private static Object roost, collector, breeder;
@@ -106,6 +125,7 @@ final class LegacySmokeChickens {
         step("registry", LegacySmokeChickens::registry);
         step("spawnSetup", () -> {
             BlockPos a = arena(2600, 2600);
+            for (int x = -6; x <= 8; x++) for (int z = -6; z <= 6; z++) level.setBlock(a.offset(x, 0, z), Blocks.LEAF_LITTER.defaultBlockState(), 2); // a forest's floor: once read as stone
             for (int i = 0; i < NAMES.length; i++) {
                 var c = spawn(NAMES[i], a.offset(i, 0, 0));
                 if (c == null) return NAMES[i] + " did not spawn";
@@ -117,7 +137,7 @@ final class LegacySmokeChickens {
             layType = chickenType("IronChicken");
             if (layer == null) return "the laying chicken did not spawn";
             setInt(layer, "field_70887_j", 5); // egg timer: lays 4 ticks later
-            var stack = (legacybridge.v1122.net.minecraft.item.ItemStack) call(layType, "createLayItem");
+            var stack = (ItemStack) call(layType, "createLayItem");
             layItem = LegacyStacks.toModern(stack).getItem();
             return null;
         });
@@ -135,18 +155,18 @@ final class LegacySmokeChickens {
     private static Object henhouse;
     private static BlockPos henPos, eggPos;
     private static final int EGGS = 8; // thrown per colour
-    private static final java.util.List<Object[]> eggs = new java.util.ArrayList<>(); // {name, expected type, entity count before}
+    private static final List<Object[]> eggs = new ArrayList<>(); // {name, expected type, entity count before}
 
-    private static legacybridge.v1122.net.minecraft.item.ItemStack legacyStack(String name, int count, int meta) {
-        return new legacybridge.v1122.net.minecraft.item.ItemStack(((LegacyBridgeItem) BuiltInRegistries.ITEM.getValue(id("chickens", name))).legacy(), count, meta);
+    private static ItemStack legacyStack(String name, int count, int meta) {
+        return new ItemStack(((LegacyBridgeItem) BuiltInRegistries.ITEM.getValue(id("chickens", name))).legacy(), count, meta);
     }
 
     private static String henSetup() throws Throwable {
         henPos = arena(2800, 2600);
         var item = (LegacyBridgeBlockItem) BuiltInRegistries.ITEM.getValue(id("chickens", "henhouse"));
-        henhouse = LegacySmokeMachines.place(level, henPos, item, (legacybridge.v1122.net.minecraft.item.ItemBlock) item.legacy(), 0);
+        henhouse = LegacySmokeMachines.place(level, henPos, item, (ItemBlock) item.legacy(), 0);
         if (henhouse == null) return "the henhouse has no tile entity";
-        call(field(henhouse, "slots"), "setStackInSlot", 0, new legacybridge.v1122.net.minecraft.item.ItemStack(legacybridge.v1122.net.minecraft.item.Item.func_150898_a(legacybridge.v1122.net.minecraft.init.Blocks.field_150407_cf), 8));
+        call(field(henhouse, "slots"), "setStackInSlot", 0, new ItemStack(Item.func_150898_a(legacybridge.v1122.net.minecraft.init.Blocks.field_150407_cf), 8));
         var hen = spawn("IronChicken", henPos.offset(3, 0, 3));
         if (hen == null) return "the henhouse's chicken did not spawn";
         setInt(hen, "field_70887_j", 5);
@@ -156,7 +176,7 @@ final class LegacySmokeChickens {
     /** Right-click each block as a player (onBlockActivated -> openGui -> IGuiHandler), then build the client screen and draw it into a recorder. */
     private static String windows() throws Throwable {
         if (roostCl == null) return "Roost not loaded";
-        var fake = net.neoforged.neoforge.common.util.FakePlayerFactory.getMinecraft(level);
+        var fake = FakePlayerFactory.getMinecraft(level);
         var lp = LegacyMenus.player(fake);
         Object[][] blocks = {{"roost", roostPos, "roost:textures/gui"}, {"breeder", breederPos, "roost:textures/gui"}, {"collector", collectorPos, "minecraft:textures/gui/container"}, {"henhouse", henPos, "chickens:textures/gui"}};
         StringBuilder sb = new StringBuilder();
@@ -166,7 +186,7 @@ final class LegacySmokeChickens {
             String name = (String) b[0], r;
             try {
                 lp.field_71070_bA = lp.field_71069_bz;
-                boolean used = LegacyMenus.open(fake, pos, net.minecraft.core.Direction.UP, net.minecraft.world.phys.Vec3.atCenterOf(pos));
+                boolean used = LegacyMenus.open(fake, pos, Direction.UP, Vec3.atCenterOf(pos));
                 var c = lp.field_71070_bA;
                 var w = LegacyMenus.lastWindow(fake.getUUID());
                 var te = LegacyWorlds.get(level).func_175625_s(new legacybridge.v1122.net.minecraft.util.math.BlockPos(pos.getX(), pos.getY(), pos.getZ()));
@@ -196,24 +216,24 @@ final class LegacySmokeChickens {
     // ---- Analyzer right-clicked on a chicken marks its stats analysed; the liquid egg (right-click on a block) places its fluid
     private static String analyzerAndLiquidEgg() throws Throwable {
         var pos = arena(2880, 2640);
-        var fake = net.neoforged.neoforge.common.util.FakePlayerFactory.get(level, new com.mojang.authlib.GameProfile(java.util.UUID.fromString("1e9ac4b0-0b0a-4b0a-9b0a-0b0a0b0a0f14"), "[LegacyBridgeAnalyzer]"));
+        var fake = FakePlayerFactory.get(level, new GameProfile(UUID.fromString("1e9ac4b0-0b0a-4b0a-9b0a-0b0a0b0a0f14"), "[LegacyBridgeAnalyzer]"));
         fake.setGameMode(net.minecraft.world.level.GameType.SURVIVAL);
         fake.setPos(pos.getX() + 0.5, pos.getY(), pos.getZ() + 0.5);
         var c = spawn("IronChicken", pos.offset(2, 0, 0));
-        if (c == null || !(c.legacyBridgeModern instanceof net.minecraft.world.entity.Entity target)) return "the chicken to analyse did not spawn or is not bridged";
+        if (c == null || !(c.legacyBridgeModern instanceof Entity target)) return "the chicken to analyse did not spawn or is not bridged";
         call(c, "setStatsAnalyzed", false);
-        fake.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, LegacyStacks.toModern(legacyStack("analyzer", 1, 0)));
-        var r = fake.interactOn(target, net.minecraft.world.InteractionHand.MAIN_HAND, target.position());
+        fake.setItemInHand(InteractionHand.MAIN_HAND, LegacyStacks.toModern(legacyStack("analyzer", 1, 0)));
+        var r = fake.interactOn(target, InteractionHand.MAIN_HAND, target.position());
         boolean analysed = (Boolean) call(c, "getStatsAnalyzed");
         // the liquid egg: looking straight down at the floor, one egg per liquid (the registry's ids 0 and 1: water and lava)
         fake.setXRot(90F);
-        var placed = new java.util.ArrayList<String>();
+        var placed = new ArrayList<String>();
         for (int meta = 0; meta < 2; meta++) {
             var at = pos.offset(-3 - meta * 2, 0, 0);
             fake.setPos(at.getX() + 0.5, at.getY(), at.getZ() + 0.5);
             var egg = LegacyStacks.toModern(legacyStack("liquid_egg", 1, meta));
-            fake.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, egg);
-            var res = egg.use(level, fake, net.minecraft.world.InteractionHand.MAIN_HAND);
+            fake.setItemInHand(InteractionHand.MAIN_HAND, egg);
+            var res = egg.use(level, fake, InteractionHand.MAIN_HAND);
             placed.add(meta + ": " + res + " -> " + BuiltInRegistries.BLOCK.getKey(level.getBlockState(at).getBlock()));
         }
         RESULT.put("analyzerLiquidEgg", "analyzer on an iron chicken: " + r + ", analysed " + analysed + "; liquid eggs " + placed);
@@ -225,8 +245,8 @@ final class LegacySmokeChickens {
     private static String eggSetup() throws Throwable {
         eggPos = arena(2800, 2640);
         for (int dx = -5; dx <= 5; dx++) for (int dz = -5; dz <= 5; dz++) if (Math.abs(dx) == 5 || Math.abs(dz) == 5) for (int dy = 0; dy <= 2; dy++)
-            level.setBlockAndUpdate(eggPos.offset(dx, dy, dz), net.minecraft.world.level.block.Blocks.STONE.defaultBlockState()); // a pen: the one redstone chicken could walk out of the counted box
-        var fake = net.neoforged.neoforge.common.util.FakePlayerFactory.get(level, new com.mojang.authlib.GameProfile(java.util.UUID.fromString("1e9ac4b0-0b0a-4b0a-9b0a-0b0a0b0a0c08"), "[LegacyBridgeEggs]"));
+            level.setBlockAndUpdate(eggPos.offset(dx, dy, dz), Blocks.STONE.defaultBlockState()); // a pen: the one redstone chicken could walk out of the counted box
+        var fake = FakePlayerFactory.get(level, new GameProfile(UUID.fromString("1e9ac4b0-0b0a-4b0a-9b0a-0b0a0b0a0c08"), "[LegacyBridgeEggs]"));
         fake.setGameMode(net.minecraft.world.level.GameType.SURVIVAL);
         fake.setPos(eggPos.getX() + 0.5, eggPos.getY(), eggPos.getZ() + 0.5);
         fake.setXRot(90F); // the egg is thrown at the floor and breaks at once
@@ -237,8 +257,8 @@ final class LegacySmokeChickens {
             var r = new StringBuilder();
             for (int i = 0; i < EGGS; i++) {
                 var st = LegacyStacks.toModern(legacyStack("colored_egg", 1, meta));
-                fake.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, st);
-                if (i == 0) r.append(st.use(level, fake, net.minecraft.world.InteractionHand.MAIN_HAND)); else st.use(level, fake, net.minecraft.world.InteractionHand.MAIN_HAND);
+                fake.setItemInHand(InteractionHand.MAIN_HAND, st);
+                if (i == 0) r.append(st.use(level, fake, InteractionHand.MAIN_HAND)); else st.use(level, fake, InteractionHand.MAIN_HAND);
                 var thrown = NeoForgeWorldAccess.LAST_SPAWNED; // the level doesn't list it yet
                 if (thrown == null || !thrown.legacy().getClass().getName().endsWith("EntityColoredEgg")) return "no egg was thrown: " + thrown;
                 thrown.legacy().field_70146_Z = hatch;
@@ -248,30 +268,31 @@ final class LegacySmokeChickens {
         var se = legacyStack("spawn_egg", 1, 0);
         call(cls("com.setycz.chickens.item.ItemSpawnEgg"), "applyEntityIdToItemStack", se, new legacybridge.v1122.net.minecraft.util.ResourceLocation(regName(chickenType("RedstoneChicken"))));
         var ms = LegacyStacks.toModern(se);
-        fake.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, ms);
-        var hit = new net.minecraft.world.phys.BlockHitResult(net.minecraft.world.phys.Vec3.atCenterOf(eggPos.below()).add(0, 0.5, 0), net.minecraft.core.Direction.UP, eggPos.below(), false);
-        var r = ms.useOn(new net.minecraft.world.item.context.UseOnContext(level, fake, net.minecraft.world.InteractionHand.MAIN_HAND, ms, hit));
+        fake.setItemInHand(InteractionHand.MAIN_HAND, ms);
+        var hit = new net.minecraft.world.phys.BlockHitResult(Vec3.atCenterOf(eggPos.below()).add(0, 0.5, 0), Direction.UP, eggPos.below(), false);
+        var r = ms.useOn(new net.minecraft.world.item.context.UseOnContext(level, fake, InteractionHand.MAIN_HAND, ms, hit));
         eggs.add(new Object[]{"spawn egg redstone " + r + " (stack " + ms.getCount() + " after)", regName(chickenType("RedstoneChicken"))});
         // dispensers (Chickens' DispenseColorEgg / DispenseLiquidEgg), away from the hatching area: a coloured egg is thrown, a water egg places water
         for (int i = 0; i < 2; i++) {
             BlockPos d = eggPos.offset(i * 3, 1, 12);
-            level.setBlock(d.west(), net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(), 3); // the world is kept between runs: power it afresh
-            level.setBlock(d.east(), net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(), 3);
-            level.setBlock(d, net.minecraft.world.level.block.Blocks.DISPENSER.defaultBlockState().setValue(net.minecraft.world.level.block.DispenserBlock.FACING, net.minecraft.core.Direction.EAST), 3);
+            level.setBlock(d.west(), Blocks.AIR.defaultBlockState(), 3); // the world is kept between runs: power it afresh
+            level.setBlock(d.east(), Blocks.AIR.defaultBlockState(), 3);
+            level.setBlock(d, Blocks.DISPENSER.defaultBlockState().setValue(net.minecraft.world.level.block.DispenserBlock.FACING, Direction.EAST), 3);
             if (level.getBlockEntity(d) instanceof net.minecraft.world.level.block.entity.DispenserBlockEntity db) db.setItem(0, LegacyStacks.toModern(i == 0 ? legacyStack("colored_egg", 1, 0) : legacyStack("liquid_egg", 1, 0)));
-            level.setBlock(d.west(), net.minecraft.world.level.block.Blocks.REDSTONE_BLOCK.defaultBlockState(), 3);
+            level.setBlock(d.west(), Blocks.REDSTONE_BLOCK.defaultBlockState(), 3);
         }
         return null;
     }
 
     // ---- 1.12.2 mob AI (EntityChicken's goals): wander (the five above), panic after a hit, breed in love mode
-    private static final java.util.List<double[]> starts = new java.util.ArrayList<>();
-    private static legacybridge.v1122.net.minecraft.entity.EntityLivingBase panicker;
+    private static final List<double[]> starts = new ArrayList<>();
+    private static EntityLivingBase panicker;
     private static double[] panicStart;
     private static String panicSeen;
     private static double panicMoved = -1;
     private static double panicWalked;
     private static BlockPos breedPos;
+    private static final EntityLivingBase[] breeders = new EntityLivingBase[2];
 
     private static String aiSetup() throws Throwable {
         BlockPos a = arena(2600, 2640);
@@ -289,32 +310,33 @@ final class LegacySmokeChickens {
         if (!nav.func_75500_f()) return "a walk to a spot straight above never ends";
         breedPos = arena(2640, 2640);
         for (int dx = -4; dx <= 5; dx++) for (int dz = -4; dz <= 4; dz++) for (int dy = 0; dy <= 1; dy++) // a pen: parents and chick used to wander off the edge before the count
-            if (dx == -4 || dx == 5 || Math.abs(dz) == 4) level.setBlockAndUpdate(breedPos.offset(dx, dy, dz), net.minecraft.world.level.block.Blocks.STONE.defaultBlockState());
+            if (dx == -4 || dx == 5 || Math.abs(dz) == 4) level.setBlockAndUpdate(breedPos.offset(dx, dy, dz), Blocks.STONE.defaultBlockState());
         for (int i = 0; i < 2; i++) {
             var c = spawn("WhiteChicken", breedPos.offset(i, 0, 0));
             if (c == null) return "a breeding chicken did not spawn";
-            ((legacybridge.v1122.net.minecraft.entity.passive.EntityAnimal) c).func_146082_f(null); // love mode, as when fed seeds
+            breeders[i] = c;
+            ((EntityAnimal) c).func_146082_f(null); // love mode, as when fed seeds
         }
         return null;
     }
 
     // ---- Roost's Chicken Catcher used on live chickens, the caught items stacking, and a chicken item placed on a block
-    private static final java.util.List<legacybridge.v1122.net.minecraft.entity.EntityLivingBase> caught = new java.util.ArrayList<>();
+    private static final List<EntityLivingBase> caught = new ArrayList<>();
     private static BlockPos catchPos, placePos;
-    private static net.minecraft.server.level.ServerPlayer catcher;
+    private static ServerPlayer catcher;
     private static final StringBuilder catcherLog = new StringBuilder();
     private static String placeResult;
-    private static net.minecraft.resources.Identifier chickenId;
+    private static Identifier chickenId;
 
     /** Spawns a chickens chicken of a type with stats, and catches it with the catcher. */
     private static void catchOne(String type, int gain, int growth, int strength) throws Throwable {
         var c = spawn(type, catchPos);
         if (c == null) throw new IllegalStateException(type + " to catch did not spawn");
         call(c, "setStatsAnalyzed", true); call(c, "setGain", gain); call(c, "setGrowth", growth); call(c, "setStrength", strength);
-        var target = c.legacyBridgeModern instanceof net.minecraft.world.entity.Entity m ? m : null; // set when the chicken joined; getAllEntities lags a tick
+        var target = c.legacyBridgeModern instanceof Entity m ? m : null; // set when the chicken joined; getAllEntities lags a tick
         if (target == null) throw new IllegalStateException(type + " to catch is not bridged");
         caught.add(c);
-        var r = catcher.interactOn(target, net.minecraft.world.InteractionHand.MAIN_HAND, target.position()); // the mob's own interact first, then the item's
+        var r = catcher.interactOn(target, InteractionHand.MAIN_HAND, target.position()); // the mob's own interact first, then the item's
         catcherLog.append(type).append(' ').append(r).append(", ");
     }
 
@@ -324,9 +346,9 @@ final class LegacySmokeChickens {
         chickenId = id("roost", "chicken");
         catchPos = arena(2760, 2600);
         placePos = catchPos.offset(5, 0, 0);
-        catcher = net.neoforged.neoforge.common.util.FakePlayerFactory.get(level, new com.mojang.authlib.GameProfile(java.util.UUID.fromString("1e9ac4b0-0b0a-4b0a-9b0a-0b0a0b0a0e13"), "[LegacyBridgeCatcher]"));
+        catcher = FakePlayerFactory.get(level, new GameProfile(UUID.fromString("1e9ac4b0-0b0a-4b0a-9b0a-0b0a0b0a0e13"), "[LegacyBridgeCatcher]"));
         catcher.setPos(catchPos.getX() + 1.5, catchPos.getY(), catchPos.getZ() + 0.5);
-        catcher.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, new net.minecraft.world.item.ItemStack(item.get()));
+        catcher.setItemInHand(InteractionHand.MAIN_HAND, new net.minecraft.world.item.ItemStack(item.get()));
         catchOne("IronChicken", 3, 4, 5);
         catchOne("GoldChicken", 2, 6, 7);
         catchOne("IronChicken", 3, 4, 5); // same type and stats as the first: stacks with it
@@ -350,9 +372,9 @@ final class LegacySmokeChickens {
         }
         if (held.isEmpty()) { placeResult = "no 2-stack of iron chicken items to place"; return; }
         int before = held.getCount();
-        catcher.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, held);
-        var hit = new net.minecraft.world.phys.BlockHitResult(net.minecraft.world.phys.Vec3.atCenterOf(placePos.below()).add(0, 0.5, 0), net.minecraft.core.Direction.UP, placePos.below(), false);
-        var r = held.useOn(new net.minecraft.world.item.context.UseOnContext(level, catcher, net.minecraft.world.InteractionHand.MAIN_HAND, held, hit));
+        catcher.setItemInHand(InteractionHand.MAIN_HAND, held);
+        var hit = new net.minecraft.world.phys.BlockHitResult(Vec3.atCenterOf(placePos.below()).add(0, 0.5, 0), Direction.UP, placePos.below(), false);
+        var r = held.useOn(new net.minecraft.world.item.context.UseOnContext(level, catcher, InteractionHand.MAIN_HAND, held, hit));
         placeResult = r + ", stack " + before + " -> " + catcher.getMainHandItem().getCount();
         var spawned = NeoForgeWorldAccess.LAST_SPAWNED; // the entity lookup lags a tick behind a spawn
         if (spawned != null && spawned.legacy().getClass().getName().endsWith("EntityChickensChicken")) { var l = spawned.legacy();
@@ -362,24 +384,24 @@ final class LegacySmokeChickens {
     private static double moved(legacybridge.v1122.net.minecraft.entity.Entity e, double[] start) { return Math.hypot(e.field_70165_t - start[0], e.field_70161_v - start[1]); }
 
     // ---- a real setup: a roost with a chicken -> pipe -> a ProjectEX EMC link owned by a player, which turns the drops into EMC.
-    private static final java.util.List<Object> dropTiles = new java.util.ArrayList<>();
-    private static final java.util.List<BlockPos> dropPos = new java.util.ArrayList<>();
-    private static net.minecraft.server.level.ServerPlayer hopperOwner, bcOwner;
+    private static final List<Object> dropTiles = new ArrayList<>();
+    private static final List<BlockPos> dropPos = new ArrayList<>();
+    private static ServerPlayer hopperOwner, bcOwner;
     private static Object hopperLink, bcLink;
     private static boolean bcPipes;
     private static ClassLoader exCl;
 
-    private static Object makeLink(BlockPos pos, net.minecraft.server.level.ServerPlayer owner) throws Throwable {
+    private static Object makeLink(BlockPos pos, ServerPlayer owner) throws Throwable {
         var lk = (LegacyBridgeBlockItem) BuiltInRegistries.ITEM.getValue(id("projectex", "personal_link"));
-        level.setBlock(pos, net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(), 2);
-        var te = LegacySmokeMachines.place(level, pos, lk, (legacybridge.v1122.net.minecraft.item.ItemBlock) lk.legacy(), 0, owner);
+        level.setBlock(pos, Blocks.AIR.defaultBlockState(), 2);
+        var te = LegacySmokeMachines.place(level, pos, lk, (ItemBlock) lk.legacy(), 0, owner);
         var cap = Class.forName("moze_intel.projecte.api.ProjectEAPI", true, exCl).getField("KNOWLEDGE_CAPABILITY").get(null);
         var kp = LegacyMenus.player(owner).getCapability((legacybridge.v1122.net.minecraftforge.common.capabilities.Capability) cap, null);
         call(kp, "setEmc", 0L);
         return te;
     }
 
-    private static long ownerEmc(net.minecraft.server.level.ServerPlayer owner) throws Throwable {
+    private static long ownerEmc(ServerPlayer owner) throws Throwable {
         var cap = Class.forName("moze_intel.projecte.api.ProjectEAPI", true, exCl).getField("KNOWLEDGE_CAPABILITY").get(null);
         return ((Number) call(LegacyMenus.player(owner).getCapability((legacybridge.v1122.net.minecraftforge.common.capabilities.Capability) cap, null), "getEmc")).longValue();
     }
@@ -396,13 +418,13 @@ final class LegacySmokeChickens {
         exCl = ((LegacyBridgeBlockItem) BuiltInRegistries.ITEM.getValue(id("projectex", "personal_link"))).legacy().getClass().getClassLoader();
         // A: vanilla hopper under the roost, EMC link under the hopper
         BlockPos a = arena(2680, 2600);
-        hopperOwner = net.neoforged.neoforge.common.util.FakePlayerFactory.get(level, new com.mojang.authlib.GameProfile(java.util.UUID.fromString("1e9ac4b0-0b0a-4b0a-9b0a-0b0a0b0a0e11"), "[LegacyBridgeChickenEMC1]"));
+        hopperOwner = FakePlayerFactory.get(level, new GameProfile(UUID.fromString("1e9ac4b0-0b0a-4b0a-9b0a-0b0a0b0a0e11"), "[LegacyBridgeChickenEMC1]"));
         hopperLink = makeLink(a, hopperOwner);
-        level.setBlock(a.above(), net.minecraft.world.level.block.Blocks.HOPPER.defaultBlockState(), 3);
+        level.setBlock(a.above(), Blocks.HOPPER.defaultBlockState(), 3);
         droppingRoost(a.above(2));
         // B: roost | wooden pipe + engine | stone pipes | link
         BlockPos b = arena(2720, 2600);
-        bcOwner = net.neoforged.neoforge.common.util.FakePlayerFactory.get(level, new com.mojang.authlib.GameProfile(java.util.UUID.fromString("1e9ac4b0-0b0a-4b0a-9b0a-0b0a0b0a0e12"), "[LegacyBridgeChickenEMC2]"));
+        bcOwner = FakePlayerFactory.get(level, new GameProfile(UUID.fromString("1e9ac4b0-0b0a-4b0a-9b0a-0b0a0b0a0e12"), "[LegacyBridgeChickenEMC2]"));
         // Roost only hands out its output through its bottom face (the other faces expose the seed slot too), so the pipe sits under the roost
         bcLink = makeLink(b.east(3), bcOwner);
         droppingRoost(b.above());
@@ -424,13 +446,13 @@ final class LegacySmokeChickens {
 
     private static Object place(String name, BlockPos pos) {
         var item = (LegacyBridgeBlockItem) BuiltInRegistries.ITEM.getValue(id("roost", name));
-        level.setBlock(pos, net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(), 2);
-        return LegacySmokeMachines.place(level, pos, item, (legacybridge.v1122.net.minecraft.item.ItemBlock) item.legacy(), 0);
+        level.setBlock(pos, Blocks.AIR.defaultBlockState(), 2);
+        return LegacySmokeMachines.place(level, pos, item, (ItemBlock) item.legacy(), 0);
     }
 
-    private static legacybridge.v1122.net.minecraft.item.ItemStack chickenItem(String entityName) throws Throwable {
+    private static ItemStack chickenItem(String entityName) throws Throwable {
         Object data = call(cls("com.timwoodcreates.roost.data.DataChicken"), "getDataFromName", regName(chickenType(entityName)));
-        return (legacybridge.v1122.net.minecraft.item.ItemStack) call(data, "buildChickenStack");
+        return (ItemStack) call(data, "buildChickenStack");
     }
 
     private static String roostSetup() throws Throwable {
@@ -441,10 +463,10 @@ final class LegacySmokeChickens {
         collector = place("collector", collectorPos);
         breeder = place("breeder", breederPos);
         if (roost == null || collector == null || breeder == null) return "a Roost tile entity is missing: roost " + (roost != null) + ", collector " + (collector != null) + ", breeder " + (breeder != null);
-        var seeds = new legacybridge.v1122.net.minecraft.item.ItemStack(legacybridge.v1122.net.minecraft.init.Items.field_151014_N, 64);
+        var seeds = new ItemStack(Items.field_151014_N, 64);
         boolean in = (boolean) call(roost, "putChickenIn", chickenItem("IronChicken"));
-        var inv = (legacybridge.v1122.net.minecraft.inventory.IInventory) roost;
-        var b = (legacybridge.v1122.net.minecraft.inventory.IInventory) breeder;
+        var inv = (IInventory) roost;
+        var b = (IInventory) breeder;
         b.func_70299_a(0, chickenItem("WhiteChicken"));
         b.func_70299_a(1, chickenItem("WhiteChicken"));
         b.func_70299_a(2, seeds.func_77946_l());
@@ -456,6 +478,7 @@ final class LegacySmokeChickens {
     static void tick(int n) {
         if (level == null || failed != null) return;
         try {
+            if (breeders[1] != null) inLine(breeders); // Hatchery looks for a mate only towards +x/+z, again each tick: a pair that drifts apart diagonally starts over (as in 1.12.2)
             // path walked, not distance from the start: panic re-picks random spots (up to 5 away), which can land near the start
             if (n <= 40 && panicker != null) { panicWalked += moved(panicker, panicStart); panicStart = new double[]{panicker.field_70165_t, panicker.field_70161_v}; }
             if (n == 40 && panicker != null) panicMoved = panicWalked;
@@ -467,7 +490,7 @@ final class LegacySmokeChickens {
         } catch (Throwable t) { RESULT.put("tickError", t.toString()); }
     }
 
-    private static int count(legacybridge.v1122.net.minecraft.inventory.IInventory inv, String path) {
+    private static int count(IInventory inv, String path) {
         int n = 0;
         for (int i = 0; i < inv.func_70302_i_(); i++) {
             var s = inv.func_70301_a(i);
@@ -479,7 +502,7 @@ final class LegacySmokeChickens {
 
     // ---- natural spawns (Chickens' own addSpawn list through LegacySpawner) and save/reload of type + stats
     private static net.minecraft.nbt.CompoundTag save(net.minecraft.world.level.block.entity.BlockEntity be) {
-        var out = net.minecraft.world.level.storage.TagValueOutput.createWithContext(net.minecraft.util.ProblemReporter.DISCARDING, level.registryAccess());
+        var out = net.minecraft.world.level.storage.TagValueOutput.createWithContext(ProblemReporter.DISCARDING, level.registryAccess());
         be.saveWithFullMetadata(out);
         return out.buildResult();
     }
@@ -514,11 +537,11 @@ final class LegacySmokeChickens {
         var c = spawn("GoldChicken", a);
         if (c == null) return "no chicken to save";
         call(c, "setStatsAnalyzed", true); call(c, "setGain", 4); call(c, "setGrowth", 7); call(c, "setStrength", 9);
-        var m = (net.minecraft.world.entity.Entity) c.legacyBridgeModern;
-        var out = net.minecraft.world.level.storage.TagValueOutput.createWithContext(net.minecraft.util.ProblemReporter.DISCARDING, level.registryAccess());
+        var m = (Entity) c.legacyBridgeModern;
+        var out = net.minecraft.world.level.storage.TagValueOutput.createWithContext(ProblemReporter.DISCARDING, level.registryAccess());
         m.saveWithoutId(out);
         var tag = out.buildResult();
-        var copy = net.minecraft.world.entity.EntityType.create(m.getType(), net.minecraft.world.level.storage.TagValueInput.create(net.minecraft.util.ProblemReporter.DISCARDING, level.registryAccess(), tag), level, net.minecraft.world.entity.EntitySpawnReason.LOAD).orElse(null);
+        var copy = net.minecraft.world.entity.EntityType.create(m.getType(), net.minecraft.world.level.storage.TagValueInput.create(ProblemReporter.DISCARDING, level.registryAccess(), tag), level, net.minecraft.world.entity.EntitySpawnReason.LOAD).orElse(null);
         if (!(copy instanceof LegacyBridgeEntity b) || b.legacy() == null) return "the chicken did not load back: " + tag;
         var l = b.legacy();
         String got = call(l, "getChickenTypeInternal") + " gain " + call(l, "getGain") + " growth " + call(l, "getGrowth") + " strength " + call(l, "getStrength") + " analysed " + call(l, "getStatsAnalyzed");
@@ -550,7 +573,7 @@ final class LegacySmokeChickens {
         if (((LegacyBridgeBlockEntity) fresh).legacy() == null) fresh.onLoad();
         var te = ((LegacyBridgeBlockEntity) fresh).legacy();
         if (te == null) return "the roost did not come back from its data";
-        var held = ((legacybridge.v1122.net.minecraft.inventory.IInventory) te).func_70301_a(0);
+        var held = ((IInventory) te).func_70301_a(0);
         String roostGot = held == null || held.func_190926_b() ? "empty" : held.func_77973_b().getRegistryName() + " " + held.func_77978_p();
         RESULT.put("roostSaveReload", "roost with an iron chicken 3/4/5, block entity saved to data and loaded as a new one: slot 0 " + roostGot);
         var ht = held == null ? null : held.func_77978_p();
@@ -564,7 +587,7 @@ final class LegacySmokeChickens {
             StringBuilder s = new StringBuilder();
             for (var c : chickens) {
                 if (bridged(c)) bridged++;
-                if (c.field_70173_aa > 5) ticked++; else RESULT.put("chickenNotTicking", c.getClass().getSimpleName() + " age " + c.field_70173_aa + " health " + ((legacybridge.v1122.net.minecraft.entity.EntityLivingBase) c).func_110143_aJ());
+                if (c.field_70173_aa > 5) ticked++; else RESULT.put("chickenNotTicking", c.getClass().getSimpleName() + " age " + c.field_70173_aa + " health " + ((EntityLivingBase) c).func_110143_aJ());
                 s.append(call(c, "getTier")).append(' ');
             }
             RESULT.put("chickens", chickens.size() + " chickens (" + String.join(",", NAMES) + "): bridged " + bridged + ", ticked " + ticked + ", tiers " + s);
@@ -583,7 +606,7 @@ final class LegacySmokeChickens {
         });
         step("breed", () -> {
             int adults = 0, babies = 0;
-            for (var e : level.getEntities((net.minecraft.world.entity.Entity) null, new AABB(breedPos).inflate(10, 6, 10)))
+            for (var e : level.getEntities((Entity) null, new AABB(breedPos).inflate(10, 6, 10)))
                 if (e instanceof LegacyBridgeEntity b && b.legacy() instanceof legacybridge.v1122.net.minecraft.entity.EntityAgeable ag) { if (ag.func_70631_g_()) babies++; else adults++; }
             RESULT.put("breed", "two white chickens in love mode: " + adults + " adults, " + babies + " babies nearby");
             if (BuiltInRegistries.ITEM.getOptional(id("hatchery", "hatcheryegg")).isPresent()) { // Hatchery makes every chicken drop its egg instead of a chick
@@ -597,7 +620,7 @@ final class LegacySmokeChickens {
             collectAndPlace();
             int gone = 0;
             for (var c : caught) if (!bridged(c)) gone++;
-            var inv = new java.util.ArrayList<String>();
+            var inv = new ArrayList<String>();
             int slots = 0, total = 0, ironA = 0;
             for (var st : catcher.getInventory()) if (BuiltInRegistries.ITEM.getKey(st.getItem()).equals(chickenId)) {
                 slots++; total += st.getCount();
@@ -622,13 +645,13 @@ final class LegacySmokeChickens {
         step("naturalSpawns", LegacySmokeChickens::naturalSpawns);
         step("henhouse", () -> {
             var slots = field(henhouse, "slots");
-            int hay = ((legacybridge.v1122.net.minecraft.item.ItemStack) call(slots, "getStackInSlot", 0)).func_190916_E(), items = 0, floor = 0;
-            for (int i = 2; i < (int) call(slots, "getSlots"); i++) { var st = (legacybridge.v1122.net.minecraft.item.ItemStack) call(slots, "getStackInSlot", i); if (!st.func_190926_b() && LegacyStacks.toModern(st).getItem() == layItem) items += st.func_190916_E(); }
+            int hay = ((ItemStack) call(slots, "getStackInSlot", 0)).func_190916_E(), items = 0, floor = 0;
+            for (int i = 2; i < (int) call(slots, "getSlots"); i++) { var st = (ItemStack) call(slots, "getStackInSlot", i); if (!st.func_190926_b() && LegacyStacks.toModern(st).getItem() == layItem) items += st.func_190916_E(); }
             var floorWhat = new StringBuilder();
             for (var e : level.getEntitiesOfClass(ItemEntity.class, new AABB(henPos).inflate(8, 4, 8))) { if (e.getItem().getItem() == layItem) floor += e.getItem().getCount(); floorWhat.append(e.getItem()).append(' '); }
             // the static lookup 1.12.2 chickens use: house found in range of a point, item taken, remainder returned
             var w = LegacyWorlds.get(level);
-            var rest = (legacybridge.v1122.net.minecraft.item.ItemStack) call(cls("com.setycz.chickens.block.TileEntityHenhouse"), "pushItemStack", new legacybridge.v1122.net.minecraft.item.ItemStack(legacybridge.v1122.net.minecraft.init.Items.field_151042_j, 3), w, new legacybridge.v1122.net.minecraft.util.math.Vec3d(henPos.getX() + 3.5, henPos.getY(), henPos.getZ() + 3.5));
+            var rest = (ItemStack) call(cls("com.setycz.chickens.block.TileEntityHenhouse"), "pushItemStack", new ItemStack(Items.field_151042_j, 3), w, new legacybridge.v1122.net.minecraft.util.math.Vec3d(henPos.getX() + 3.5, henPos.getY(), henPos.getZ() + 3.5));
             RESULT.put("henhouse", "iron chicken 3 blocks from a henhouse with 8 hay: " + items + " items inside, " + floor + " on the floor, hay " + hay + " (8 at start), floor: " + floorWhat + ", direct push of 3 ingots left " + (rest == null ? "null" : rest.func_190916_E()));
             if (rest == null || rest.func_190916_E() != 0) return "the henhouse did not take a pushed item (static lookup of houses in range)";
             if (items < 1) return "the chicken's egg did not go into the henhouse";
@@ -639,24 +662,24 @@ final class LegacySmokeChickens {
             var slots = field(henhouse, "slots");
             var w = LegacyWorlds.get(level);
             var at = new legacybridge.v1122.net.minecraft.util.math.Vec3d(henPos.getX() + 3.5, henPos.getY(), henPos.getZ() + 3.5);
-            var hayItem = legacybridge.v1122.net.minecraft.item.Item.func_150898_a(legacybridge.v1122.net.minecraft.init.Blocks.field_150407_cf);
+            var hayItem = Item.func_150898_a(legacybridge.v1122.net.minecraft.init.Blocks.field_150407_cf);
             int n = (int) call(slots, "getSlots");
             java.util.function.IntFunction<Integer> push = count -> {
-                try { return ((legacybridge.v1122.net.minecraft.item.ItemStack) call(cls("com.setycz.chickens.block.TileEntityHenhouse"), "pushItemStack", new legacybridge.v1122.net.minecraft.item.ItemStack(legacybridge.v1122.net.minecraft.init.Items.field_151042_j, count), w, at)).func_190916_E(); }
+                try { return ((ItemStack) call(cls("com.setycz.chickens.block.TileEntityHenhouse"), "pushItemStack", new ItemStack(Items.field_151042_j, count), w, at)).func_190916_E(); }
                 catch (Throwable t) { throw new RuntimeException(t); }
             };
             java.util.function.IntFunction<String> slot = i -> {
-                try { var st = (legacybridge.v1122.net.minecraft.item.ItemStack) call(slots, "getStackInSlot", i); return st.func_190926_b() ? "empty" : LegacyStacks.toModern(st).getItem() + "x" + st.func_190916_E(); }
+                try { var st = (ItemStack) call(slots, "getStackInSlot", i); return st.func_190926_b() ? "empty" : LegacyStacks.toModern(st).getItem() + "x" + st.func_190916_E(); }
                 catch (Throwable t) { throw new RuntimeException(t); }
             };
-            for (int i = 0; i < n; i++) call(slots, "setStackInSlot", i, legacybridge.v1122.net.minecraft.item.ItemStack.field_190927_a);
-            call(slots, "setStackInSlot", 0, new legacybridge.v1122.net.minecraft.item.ItemStack(hayItem, 1));
+            for (int i = 0; i < n; i++) call(slots, "setStackInSlot", i, ItemStack.field_190927_a);
+            call(slots, "setStackInSlot", 0, new ItemStack(hayItem, 1));
             setInt(henhouse, "energy", 0);
             int left100 = push.apply(64) + push.apply(36);
             String hay = slot.apply(0), dirt = slot.apply(1);
             int leftNoHay = push.apply(3);
-            call(slots, "setStackInSlot", 0, new legacybridge.v1122.net.minecraft.item.ItemStack(hayItem, 8));
-            for (int i = 2; i < n; i++) call(slots, "setStackInSlot", i, new legacybridge.v1122.net.minecraft.item.ItemStack(legacybridge.v1122.net.minecraft.init.Items.field_151042_j, 64));
+            call(slots, "setStackInSlot", 0, new ItemStack(hayItem, 8));
+            for (int i = 2; i < n; i++) call(slots, "setStackInSlot", i, new ItemStack(Items.field_151042_j, 64));
             int leftFull = push.apply(3);
             RESULT.put("henhouseHayDirt", "1 hay, 100 ingots pushed: left " + left100 + ", hay slot " + hay + ", dirt slot " + dirt + "; no hay, 3 pushed: left " + leftNoHay + "; full house, 3 pushed: left " + leftFull);
             if (left100 != 0) return "one hay bale did not take 100 items";
@@ -669,12 +692,12 @@ final class LegacySmokeChickens {
             var hen = net.minecraft.world.entity.EntityTypes.CHICKEN.create(level, net.minecraft.world.entity.EntitySpawnReason.COMMAND);
             hen.snapTo(at.getX() + 0.5, at.getY(), at.getZ() + 0.5, 0F, 0F);
             level.addFreshEntity(hen);
-            var fake = net.neoforged.neoforge.common.util.FakePlayerFactory.getMinecraft(level);
+            var fake = FakePlayerFactory.getMinecraft(level);
             fake.getInventory().clearContent();
             fake.snapTo(at.getX() + 0.5, at.getY(), at.getZ() + 2.5, 180F, 0F);
-            fake.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.BOOK));
+            fake.setItemInHand(InteractionHand.MAIN_HAND, new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.BOOK));
             NeoForgeWorldAccess.LAST_SPAWNED = null;
-            fake.interactOn(hen, net.minecraft.world.InteractionHand.MAIN_HAND, net.minecraft.world.phys.Vec3.ZERO);
+            fake.interactOn(hen, InteractionHand.MAIN_HAND, Vec3.ZERO);
             fake.getInventory().clearContent();
             LegacyMobView.commit(hen);
             var smart = NeoForgeWorldAccess.LAST_SPAWNED instanceof LegacyBridgeEntity b ? String.valueOf(call(b.legacy(), "getChickenTypeInternal")) : "nothing";
@@ -684,7 +707,7 @@ final class LegacySmokeChickens {
         step("windows", LegacySmokeChickens::windows);
         step("dataSync", () -> { // the client copy of a chicken gets its type from the server's snapshot (it drew every chicken as the default type before)
             var src = chickens.get(1); // an iron chicken
-            var copy = (legacybridge.v1122.net.minecraft.entity.EntityLivingBase) cls("com.setycz.chickens.entity.EntityChickensChicken").getConstructor(legacybridge.v1122.net.minecraft.world.World.class).newInstance(LegacyWorlds.get(level));
+            var copy = (EntityLivingBase) cls("com.setycz.chickens.entity.EntityChickensChicken").getConstructor(legacybridge.v1122.net.minecraft.world.World.class).newInstance(LegacyWorlds.get(level));
             String before = String.valueOf(call(copy, "getChickenTypeInternal"));
             copy.func_184212_Q().legacyBridgeApply(src.func_184212_Q().legacyBridgeSnapshot());
             String after = String.valueOf(call(copy, "getChickenTypeInternal")), want = String.valueOf(call(src, "getChickenTypeInternal"));
@@ -694,16 +717,16 @@ final class LegacySmokeChickens {
         step("eggs", () -> {
             StringBuilder sb = new StringBuilder();
             String bad = null;
-            var seen = new java.util.ArrayList<String>();
-            for (var e : level.getEntities((net.minecraft.world.entity.Entity) null, new AABB(eggPos).inflate(6, 4, 6)))
+            var seen = new ArrayList<String>();
+            for (var e : level.getEntities((Entity) null, new AABB(eggPos).inflate(6, 4, 6)))
                 if (e instanceof LegacyBridgeEntity b && b.legacy().getClass().getName().endsWith("EntityChickensChicken")) seen.add(String.valueOf(call(b.legacy(), "getChickenTypeInternal")));
-            var wanted = new java.util.ArrayList<String>();
+            var wanted = new ArrayList<String>();
             for (var e : eggs) { sb.append(e[0]).append(" -> wants ").append(e[1]).append("; "); wanted.add((String) e[1]); }
             for (var w : wanted) if (!seen.contains(w)) bad = (bad == null ? "" : bad + ", ") + w + " missing";
             for (var w : wanted.subList(0, 2)) { int n = java.util.Collections.frequency(seen, w); if (n > 0 && n != EGGS) bad = (bad == null ? "" : bad + ", ") + n + " of " + EGGS + " " + w; }
             for (var t : seen) if (!wanted.contains(t)) bad = (bad == null ? "" : bad + ", ") + t + " is the wrong type";
-            var all = new java.util.ArrayList<String>();
-            for (var e : level.getEntities((net.minecraft.world.entity.Entity) null, new AABB(eggPos).inflate(6, 4, 6))) if (!(e instanceof net.minecraft.world.entity.player.Player)) all.add(e.getClass().getSimpleName() + (e instanceof LegacyBridgeEntity b ? "/" + b.legacy().getClass().getSimpleName() : ""));
+            var all = new ArrayList<String>();
+            for (var e : level.getEntities((Entity) null, new AABB(eggPos).inflate(6, 4, 6))) if (!(e instanceof net.minecraft.world.entity.player.Player)) all.add(e.getClass().getSimpleName() + (e instanceof LegacyBridgeEntity b ? "/" + b.legacy().getClass().getSimpleName() : ""));
             RESULT.put("eggs", sb + "chickens hatched " + seen + "; entities in range " + all.size());
             if (LegacyBridgeEntity.FAILED.stream().anyMatch(f -> f.endsWith("EntityColoredEgg:tick"))) return "a thrown egg crashed (it hit an animal: DamageSource.causeThrownDamage was null)";
             return bad == null ? null : "an egg made no chicken of its type: " + bad;
@@ -713,7 +736,7 @@ final class LegacySmokeChickens {
             String disp = String.valueOf(LegacyDispense.DISPENSED);
             BlockPos d = eggPos.offset(3, 1, 12);
             var around = new StringBuilder();
-            for (var dir : net.minecraft.core.Direction.values()) { var st = level.getBlockState(d.relative(dir)); if (!st.isAir()) around.append(dir).append('=').append(BuiltInRegistries.BLOCK.getKey(st.getBlock())).append(' '); }
+            for (var dir : Direction.values()) { var st = level.getBlockState(d.relative(dir)); if (!st.isAir()) around.append(dir).append('=').append(BuiltInRegistries.BLOCK.getKey(st.getBlock())).append(' '); }
             for (var e : level.getEntitiesOfClass(ItemEntity.class, new AABB(d).inflate(4))) around.append("item ").append(e.getItem()).append(' ');
             var ls = LegacyWorlds.get(level).func_180495_p(new legacybridge.v1122.net.minecraft.util.math.BlockPos(d.getX(), d.getY(), d.getZ()));
             RESULT.put("eggDispensers", "dispensed " + disp + "; in front of the liquid egg's dispenser: " + front + "; around: " + around + "; legacy state " + ls + " props " + ls.func_177227_a());
@@ -732,14 +755,14 @@ final class LegacySmokeChickens {
             step("collectorDirect", () -> {
                 var rp = new legacybridge.v1122.net.minecraft.util.math.BlockPos(roostPos.getX(), roostPos.getY(), roostPos.getZ());
                 call(collector, "gatherItemAtPos", rp);
-                var col = (legacybridge.v1122.net.minecraft.inventory.IInventory) collector;
+                var col = (IInventory) collector;
                 int n = 0; for (int i = 0; i < col.func_70302_i_(); i++) { var st = col.func_70301_a(i); if (st != null && !st.func_190926_b()) n += st.func_190916_E(); }
                 RESULT.put("collectorDirect", "gatherItemAtPos on the roost: " + n + " items in the collector, slots of the roost for no side " + java.util.Arrays.toString((int[]) call(roost, "func_180463_a", (Object) null)));
                 return null;
             });
             step("roost", () -> {
-                var inv = (legacybridge.v1122.net.minecraft.inventory.IInventory) roost;
-                var col = (legacybridge.v1122.net.minecraft.inventory.IInventory) collector;
+                var inv = (IInventory) roost;
+                var col = (IInventory) collector;
                 int inRoost = 0, inCollector = 0;
                 for (int i = 0; i < inv.func_70302_i_(); i++) { var st = inv.func_70301_a(i); if (st != null && !st.func_190926_b() && LegacyStacks.toModern(st).getItem() == layItem) inRoost += st.func_190916_E(); }
                 for (int i = 0; i < col.func_70302_i_(); i++) { var st = col.func_70301_a(i); if (st != null && !st.func_190926_b() && LegacyStacks.toModern(st).getItem() == layItem) inCollector += st.func_190916_E(); }
@@ -751,7 +774,7 @@ final class LegacySmokeChickens {
             });
             step("collector", () -> !RESULT.getOrDefault("collectorContents", "").contains("iron_ingot") ? "the collector pulled no iron ingot out of the roost" : null);
             step("breeder", () -> {
-                var b = (legacybridge.v1122.net.minecraft.inventory.IInventory) breeder;
+                var b = (IInventory) breeder;
                 int kids = count(b, "roost:chicken");
                 RESULT.put("breeder", "two white chickens + seeds: " + kids + " roost:chicken items in the breeder (2 are the parents)");
                 return kids > 2 ? null : "the breeder made no chicken";
@@ -776,9 +799,9 @@ final class LegacySmokeChickens {
 
     // ---- multiplayer test (LegacyMultiplayerTest): a real client right-clicks a chicken with the catcher and the analyzer, and works a Roost window
     private static Object mpRoost;
-    private static legacybridge.v1122.net.minecraft.entity.EntityLivingBase mpChicken;
+    private static EntityLivingBase mpChicken;
 
-    static void mpScene(net.minecraft.server.level.ServerPlayer sp, BlockPos roostAt) throws Throwable {
+    static void mpScene(ServerPlayer sp, BlockPos roostAt) throws Throwable {
         level = sp.level();
         cl = ((LegacyBridgeItem) BuiltInRegistries.ITEM.getValue(id("chickens", "spawn_egg"))).legacy().getClass().getClassLoader();
         roostCl = ((LegacyBridgeBlockItem) BuiltInRegistries.ITEM.getValue(id("roost", "roost"))).legacy().getClass().getClassLoader();
@@ -786,11 +809,11 @@ final class LegacySmokeChickens {
     }
 
     /** A fresh iron chicken (stats not analysed) with the item in the player's hand; null if it did not spawn. */
-    static String mpChicken(net.minecraft.server.level.ServerPlayer sp, BlockPos at, String item) throws Throwable {
+    static String mpChicken(ServerPlayer sp, BlockPos at, String item) throws Throwable {
         mpChicken = spawn("IronChicken", at);
         if (mpChicken == null) return "no chicken";
         call(mpChicken, "setStatsAnalyzed", false);
-        sp.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, item.equals("catcher") ? new net.minecraft.world.item.ItemStack(BuiltInRegistries.ITEM.getValue(id("roost", "catcher"))) : LegacyStacks.toModern(legacyStack(item, 1, 0)));
+        sp.setItemInHand(InteractionHand.MAIN_HAND, item.equals("catcher") ? new net.minecraft.world.item.ItemStack(BuiltInRegistries.ITEM.getValue(id("roost", "catcher"))) : LegacyStacks.toModern(legacyStack(item, 1, 0)));
         return null;
     }
 
@@ -798,50 +821,58 @@ final class LegacySmokeChickens {
     static boolean mpChickenAnalysed() throws Throwable { return (Boolean) call(mpChicken, "getStatsAnalyzed"); }
 
     /** The catcher drops the chicken item on the ground by the chicken (1.12 entityDropItem): the player walks over it, so it is picked up the vanilla way. */
-    static void mpPickUp(net.minecraft.server.level.ServerPlayer sp, BlockPos at) {
-        for (var it : level.getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class, new AABB(at).inflate(4))) { it.setNoPickUpDelay(); it.playerTouch(sp); }
+    static void mpPickUp(ServerPlayer sp, BlockPos at) {
+        for (var it : level.getEntitiesOfClass(ItemEntity.class, new AABB(at).inflate(4))) { it.setNoPickUpDelay(); it.playerTouch(sp); }
     }
 
-    static int mpCount(net.minecraft.server.level.ServerPlayer sp, String ns, String path) {
+    static int mpCount(ServerPlayer sp, String ns, String path) {
         int n = 0;
         for (var st : sp.getInventory()) if (BuiltInRegistries.ITEM.getKey(st.getItem()).equals(id(ns, path))) n += st.getCount();
         return n;
     }
 
     /** Seeds for the player to put in the window; the roost's drop made due (as the smoke does) once the chicken is in. */
-    static void mpSeeds(net.minecraft.server.level.ServerPlayer sp) {
-        sp.getInventory().add(LegacyStacks.toModern(new legacybridge.v1122.net.minecraft.item.ItemStack(legacybridge.v1122.net.minecraft.init.Items.field_151014_N, 16)));
+    static void mpSeeds(ServerPlayer sp) {
+        sp.getInventory().add(LegacyStacks.toModern(new ItemStack(Items.field_151014_N, 16)));
     }
-    private static final legacybridge.v1122.net.minecraft.entity.EntityLivingBase[] mpParents = new legacybridge.v1122.net.minecraft.entity.EntityLivingBase[2];
+    private static final EntityLivingBase[] mpParents = new EntityLivingBase[2];
     private static BlockPos mpBreedAt;
 
     /** Two adult white chickens at a and b, and 2 wheat seeds alone in the player's hand (breeding by hand). */
-    static String mpBreedSpawn(net.minecraft.server.level.ServerPlayer sp, BlockPos a, BlockPos b) throws Throwable {
+    static String mpBreedSpawn(ServerPlayer sp, BlockPos a, BlockPos b) throws Throwable {
+        if (mpChicken != null) mpChicken.func_70106_y(); // the analysed chicken may have wandered here and would be fed instead
         mpParents[0] = spawn("WhiteChicken", a); mpParents[1] = spawn("WhiteChicken", b);
         if (mpParents[0] == null || mpParents[1] == null) return "a parent did not spawn";
-        sp.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, LegacyStacks.toModern(new legacybridge.v1122.net.minecraft.item.ItemStack(legacybridge.v1122.net.minecraft.init.Items.field_151014_N, 2)));
+        sp.setItemInHand(InteractionHand.MAIN_HAND, LegacyStacks.toModern(new ItemStack(Items.field_151014_N, 2)));
         mpBreedAt = a;
         return null;
     }
+    /** Keeps the parents side by side: Hatchery looks for a mate only towards +x and +z (its expand should be grow), so a pair standing diagonally never sees each other. */
+    static void mpBreedInLine() { inLine(mpParents); }
+    private static void inLine(EntityLivingBase[] pair) { pair[1].func_70107_b(pair[1].field_70165_t, pair[1].field_70163_u, pair[0].field_70161_v); }
     /** Why a mob may be out of the state a check wants. */
-    static String state(legacybridge.v1122.net.minecraft.entity.EntityLivingBase e) {
+    static String state(EntityLivingBase e) {
         return "health " + e.func_110143_aJ() + ", at " + e.field_70165_t + " " + e.field_70163_u + " " + e.field_70161_v;
     }
-    static String mpBreedInLove(net.minecraft.server.level.ServerPlayer sp) {
-        return "seeds used " + (2 - sp.getMainHandItem().getCount()) + ", in love " + ((legacybridge.v1122.net.minecraft.entity.passive.EntityAnimal) mpParents[0]).func_70880_s() + "/" + ((legacybridge.v1122.net.minecraft.entity.passive.EntityAnimal) mpParents[1]).func_70880_s();
+    static String mpBreedInLove(ServerPlayer sp) {
+        return "seeds used " + (2 - sp.getMainHandItem().getCount()) + ", in love " + ((EntityAnimal) mpParents[0]).func_70880_s() + "/" + ((EntityAnimal) mpParents[1]).func_70880_s();
+    }
+    static void mpWalk() {
+        var c = (EntityAnimal) mpParents[1];
+        c.func_70661_as().func_75492_a(mpBreedAt.getX() + 0.5, mpBreedAt.getY(), mpBreedAt.getZ() + 6.5, 1.0);
     }
     /** Hits a parent: its client copy must show it (entity state 2). */
     static String mpHurtParent() { return "hurt " + mpParents[0].func_70097_a(legacybridge.v1122.net.minecraft.util.DamageSource.field_76377_j, 0.5F); }
     /** "type gain/growth/strength" of a baby chicken near the parents, or "none". Hatchery makes a pair lay an egg with the baby inside instead (its "Breeding gives Eggs"): "egg " and that baby. */
-    static String mpBreedBaby(net.minecraft.server.level.ServerPlayer sp) throws Throwable {
-        var egg = net.minecraft.core.registries.BuiltInRegistries.ITEM.getOptional(net.minecraft.resources.Identifier.fromNamespaceAndPath("hatchery", "hatcheryegg"));
+    static String mpBreedBaby(ServerPlayer sp) throws Throwable {
+        var egg = BuiltInRegistries.ITEM.getOptional(Identifier.fromNamespaceAndPath("hatchery", "hatcheryegg"));
         if (egg.isPresent()) {
-            var found = new java.util.ArrayList<net.minecraft.world.item.ItemStack>(sp.getInventory().getNonEquipmentItems()); // the player may have picked it up
+            var found = new ArrayList<net.minecraft.world.item.ItemStack>(sp.getInventory().getNonEquipmentItems()); // the player may have picked it up
             for (var e : level.getEntitiesOfClass(ItemEntity.class, new AABB(mpBreedAt).inflate(12, 6, 12))) found.add(e.getItem());
             for (var st : found) if (st.is(egg.get())) return "egg " + LegacyStacks.toLegacy(st).func_77978_p().func_74775_l("storedEntity");
             return "none; " + parents();
         }
-        for (var e : level.getEntities((net.minecraft.world.entity.Entity) null, new AABB(mpBreedAt).inflate(12, 6, 12)))
+        for (var e : level.getEntities((Entity) null, new AABB(mpBreedAt).inflate(12, 6, 12)))
             if (e instanceof LegacyBridgeEntity b && b.legacy() instanceof legacybridge.v1122.net.minecraft.entity.EntityAgeable ag && ag.func_70631_g_() && ag != mpParents[0] && ag != mpParents[1])
                 return call(ag, "getChickenTypeInternal") + " " + call(ag, "getGain") + "/" + call(ag, "getGrowth") + "/" + call(ag, "getStrength");
         return "none; " + parents();
@@ -849,7 +880,7 @@ final class LegacySmokeChickens {
     /** An age above 0: they had their baby (and it went somewhere); no age and no love: something hit them. */
     private static String parents() {
         var out = new StringBuilder();
-        for (var p : mpParents) { var a = (legacybridge.v1122.net.minecraft.entity.passive.EntityAnimal) p; out.append("age ").append(a.func_70874_b()).append(", in love ").append(a.func_70880_s()).append(", ").append(state(a)).append("; "); }
+        for (var p : mpParents) { var a = (EntityAnimal) p; out.append("age ").append(a.func_70874_b()).append(", in love ").append(a.func_70880_s()).append(", ").append(state(a)).append("; "); }
         return out.toString();
     }
     /** The roost's timer set halfway (server progress 500 of 1000), so the client's progress bar has a value to receive before the drop. */
@@ -860,7 +891,7 @@ final class LegacySmokeChickens {
     }
     static String mpRoostState(boolean makeDue) throws Throwable {
         if (makeDue) { setInt(mpRoost, "timeUntilNextDrop", 5); setInt(mpRoost, "timeElapsed", 0); }
-        var inv = (legacybridge.v1122.net.minecraft.inventory.IInventory) mpRoost;
+        var inv = (IInventory) mpRoost;
         var sb = new StringBuilder();
         for (int i = 0; i < inv.func_70302_i_(); i++) { var st = inv.func_70301_a(i); if (st != null && !st.func_190926_b()) sb.append(i).append('=').append(st.func_77973_b().getRegistryName()).append('x').append(st.func_190916_E()).append(' '); }
         return sb.toString();
@@ -870,14 +901,14 @@ final class LegacySmokeChickens {
     private static BlockPos showAt;
     private static final BlockPos[] SHOW = new BlockPos[4]; // roost, breeder, collector, henhouse
 
-    static void showcaseScene(net.minecraft.server.level.ServerPlayer sp) {
+    static void showcaseScene(ServerPlayer sp) {
         try {
             level = sp.level() instanceof ServerLevel l ? l : null;
             cl = ((LegacyBridgeItem) BuiltInRegistries.ITEM.getValue(id("chickens", "spawn_egg"))).legacy().getClass().getClassLoader();
             roostCl = ((LegacyBridgeBlockItem) BuiltInRegistries.ITEM.getValue(id("roost", "roost"))).legacy().getClass().getClassLoader();
             showAt = (LegacyShowcase.center() != null ? LegacyShowcase.center() : sp.blockPosition()).offset(-30, 0, -30).atY(200); // in the open: beside the ring it can be inside a hill
             for (var old : level.getEntitiesOfClass(LegacyBridgeEntity.class, new AABB(showAt).inflate(16))) old.discard();
-            for (int dx = -8; dx <= 8; dx++) for (int dz = -8; dz <= 4; dz++) level.setBlock(showAt.offset(dx, -1, dz), net.minecraft.world.level.block.Blocks.STONE.defaultBlockState(), 3);
+            for (int dx = -8; dx <= 8; dx++) for (int dz = -8; dz <= 4; dz++) level.setBlock(showAt.offset(dx, -1, dz), Blocks.STONE.defaultBlockState(), 3);
             String[] names = {"WhiteChicken", "BlackChicken", "IronChicken", "GoldChicken", "RedstoneChicken", "DiamondChicken", "LapisChicken", "CoalChicken", "LavaChicken"};
             for (int i = 0; i < names.length; i++) {
                 var c = spawn(names[i], showAt.offset(i - 4, 0, 0));
@@ -885,36 +916,36 @@ final class LegacySmokeChickens {
             }
             String[] blocks = {"roost", "breeder", "collector"};
             for (int i = 0; i < 3; i++) SHOW[i] = showAt.offset(-4 + i * 2, 0, -5);
-            var seeds = new legacybridge.v1122.net.minecraft.item.ItemStack(legacybridge.v1122.net.minecraft.init.Items.field_151014_N, 32);
+            var seeds = new ItemStack(Items.field_151014_N, 32);
             roostPos = SHOW[0];
             Object r = place("roost", SHOW[0]), b = place("breeder", SHOW[1]);
             LegacyBridgeMod.LOG.info("showcase: roost tile {} breeder tile {} at {} state {}", r, b, SHOW[0], level.getBlockState(SHOW[0]));
             place("collector", SHOW[2]);
             call(r, "putChickenIn", chickenItem("IronChicken"));
-            var bi = (legacybridge.v1122.net.minecraft.inventory.IInventory) b;
+            var bi = (IInventory) b;
             bi.func_70299_a(0, chickenItem("WhiteChicken")); bi.func_70299_a(1, chickenItem("BlackChicken")); bi.func_70299_a(2, seeds);
             SHOW[3] = showAt.offset(2, 0, -5);
             var item = (LegacyBridgeBlockItem) BuiltInRegistries.ITEM.getValue(id("chickens", "henhouse"));
-            var hen = LegacySmokeMachines.place(level, SHOW[3], item, (legacybridge.v1122.net.minecraft.item.ItemBlock) item.legacy(), 0);
+            var hen = LegacySmokeMachines.place(level, SHOW[3], item, (ItemBlock) item.legacy(), 0);
             var slots = field(hen, "slots");
-            call(slots, "setStackInSlot", 0, new legacybridge.v1122.net.minecraft.item.ItemStack(legacybridge.v1122.net.minecraft.item.Item.func_150898_a(legacybridge.v1122.net.minecraft.init.Blocks.field_150407_cf), 20));
-            call(slots, "setStackInSlot", 2, new legacybridge.v1122.net.minecraft.item.ItemStack(legacybridge.v1122.net.minecraft.init.Items.field_151042_j, 12));
+            call(slots, "setStackInSlot", 0, new ItemStack(Item.func_150898_a(legacybridge.v1122.net.minecraft.init.Blocks.field_150407_cf), 20));
+            call(slots, "setStackInSlot", 2, new ItemStack(Items.field_151042_j, 12));
             sp.getAbilities().flying = true;
             sp.onUpdateAbilities();
             sp.connection.teleport(showAt.getX() + 0.5, showAt.getY() + 0.5, showAt.getZ() + 6.5, 180F, 12F);
         } catch (Throwable t) { LegacyBridgeMod.LOG.error("showcase: chickens scene failed", t); }
     }
 
-    static void showcaseTurn(net.minecraft.server.level.ServerPlayer sp) { // close to the roost's front, looking slightly down at the chicken inside
+    static void showcaseTurn(ServerPlayer sp) { // close to the roost's front, looking slightly down at the chicken inside
         sp.connection.teleport(SHOW[0].getX() + 0.5, SHOW[0].getY() + 0.1, SHOW[0].getZ() + 2.2, 180F, 25F);
     }
 
-    static void showcaseWindow(net.minecraft.server.level.ServerPlayer sp, int which) {
+    static void showcaseWindow(ServerPlayer sp, int which) {
         try {
             LegacyMenus.closeLast(sp.getUUID());
             sp.closeContainer();
             sp.connection.teleport(SHOW[which].getX() + 0.5, SHOW[which].getY() + 2.2, SHOW[which].getZ() + 2.5, 180F, 35F);
-            LegacyBridgeMod.LOG.info("showcase: window {} opened: {}", which, LegacyMenus.open(sp, SHOW[which], net.minecraft.core.Direction.UP, net.minecraft.world.phys.Vec3.atCenterOf(SHOW[which])));
+            LegacyBridgeMod.LOG.info("showcase: window {} opened: {}", which, LegacyMenus.open(sp, SHOW[which], Direction.UP, Vec3.atCenterOf(SHOW[which])));
         } catch (Throwable t) { LegacyBridgeMod.LOG.error("showcase: chickens window failed", t); }
     }
 }

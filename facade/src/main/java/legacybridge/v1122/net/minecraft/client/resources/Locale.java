@@ -1,7 +1,6 @@
 package legacybridge.v1122.net.minecraft.client.resources;
 
 /** 1.12.2's loaded translations (D20): key=value lines from every domain's lang/<language>.lang. IC2 adds its own strings to the map by reflection. */
-@SuppressWarnings({"all", "unchecked", "rawtypes"})
 public class Locale {
     java.util.Map<String, String> field_135032_a = new java.util.HashMap<>(); // properties
     private boolean field_135029_b; // unicode

@@ -4,7 +4,6 @@ package legacybridge.v1122.net.minecraft.world;
  * 1.12.2's dimension type. An enum there, which Forge's {@code register} grew at run time; here a class with the three vanilla
  * constants and the enum methods legacy bytecode may call, so mods can add types (D22).
  */
-@SuppressWarnings({"all", "unchecked", "rawtypes"})
 public final class DimensionType {
     private static final java.util.List<DimensionType> ALL = new java.util.concurrent.CopyOnWriteArrayList<>();
     public static final DimensionType OVERWORLD = new DimensionType("OVERWORLD", 0, "overworld", "", null, true);
@@ -28,15 +27,15 @@ public final class DimensionType {
     /** getId: the 1.12.2 dimension id. */
     public int func_186068_a() { return id; }
     /** getName */
-    public java.lang.String func_186065_b() { return name; }
+    public String func_186065_b() { return name; }
     /** getSuffix */
-    public java.lang.String func_186067_c() { return suffix; }
+    public String func_186067_c() { return suffix; }
     /** The mod's WorldProvider class; null for the vanilla three (the bridge's own provider serves them). */
     public Class legacyBridgeProviderClass() { return providerClass; }
     public boolean shouldLoadSpawn() { return keepLoaded; }
 
     /** Forge's DimensionType.register(name, suffix, id, provider, keepLoaded). */
-    public static DimensionType register(java.lang.String name, java.lang.String suffix, int id, java.lang.Class provider, boolean keepLoaded) {
+    public static DimensionType register(String name, String suffix, int id, Class provider, boolean keepLoaded) {
         for (DimensionType t : ALL) if (t.id == id && t.providerClass == provider && t.name.equals(name)) return t; // a mod initialised twice
         return new DimensionType(name.toUpperCase(java.util.Locale.ROOT), id, name, suffix, provider, keepLoaded);
     }

@@ -1,9 +1,6 @@
-// GENERATED STUB by tools/stubgen from the 1.12.2 API surface used by the target mods.
-// Edit freely: stubgen never overwrites an existing file. Unimplemented members call Stub.hit(...).
 package legacybridge.v1122.net.minecraft.entity.ai;
 
-@SuppressWarnings({"all", "unchecked", "rawtypes"})
-public class EntityAIRestrictOpenDoor extends legacybridge.v1122.net.minecraft.entity.ai.EntityAIBase {
+public class EntityAIRestrictOpenDoor extends EntityAIBase {
     public EntityAIRestrictOpenDoor(legacybridge.v1122.net.minecraft.entity.EntityCreature p0) {
         // shortcut: inert, never starts (needs villages and door pathing)
     }

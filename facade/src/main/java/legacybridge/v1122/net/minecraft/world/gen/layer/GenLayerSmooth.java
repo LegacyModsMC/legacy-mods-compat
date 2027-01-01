@@ -1,9 +1,8 @@
 package legacybridge.v1122.net.minecraft.world.gen.layer;
 
 /** Removes one-cell spikes: a cell whose opposite neighbours agree takes their value. */
-@SuppressWarnings({"all", "unchecked", "rawtypes"})
-public class GenLayerSmooth extends legacybridge.v1122.net.minecraft.world.gen.layer.GenLayer {
-    public GenLayerSmooth(long salt, legacybridge.v1122.net.minecraft.world.gen.layer.GenLayer parent) { super(salt); field_75909_a = parent; }
+public class GenLayerSmooth extends GenLayer {
+    public GenLayerSmooth(long salt, GenLayer parent) { super(salt); field_75909_a = parent; }
     public int[] func_75904_a(int x, int z, int w, int h) {
         int pw = w + 2;
         int[] in = field_75909_a.func_75904_a(x - 1, z - 1, pw, h + 2);

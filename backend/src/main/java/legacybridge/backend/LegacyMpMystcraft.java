@@ -15,17 +15,18 @@ import net.minecraft.world.level.block.Blocks;
 
 import static legacybridge.backend.LegacySmokeTools.call;
 import static legacybridge.backend.LegacySmokeTools.field;
+import net.minecraft.client.Minecraft;
 
 /**
  * Mystcraft by a real client: it opens the book binder, clicks leather, a link panel and a void-terrain page into it, types a title,
  * takes the descriptive book, uses it and clicks its link panel, arrives alive in the new void Age on the cobblestone platform the mod's world generator lays at its spawn, and
- * links home with a linking book written where it stood. The client acts when what it waits for is there, not at fixed ticks.
+ * stays until the Age has been measured and its instability (raised to what a careless book has) works on it, then links home with a linking book written where it stood. The client acts when what it waits for is there, not at fixed ticks.
  */
 final class LegacyMpMystcraft {
     private LegacyMpMystcraft() {}
 
     static final BlockPos FLOOR = LegacyMultiplayerTest.BASE.offset(-60, 0, -40), BINDER = FLOOR.offset(0, 1, -2);
-    static final int LENGTH = 1600;
+    static final int LENGTH = 2400;
 
     static boolean loaded() { return legacybridge.v1122.net.minecraftforge.fml.common.Loader.isModLoaded("mystcraft"); }
 
@@ -91,6 +92,23 @@ final class LegacyMpMystcraft {
             var data = Class.forName("com.xcompwiz.mystcraft.world.agedata.AgeData", true, cl).getMethod("getAge", int.class, boolean.class).invoke(null, reader.field_71093_bK, false);
             out.put("mystTerrain", ((List<?>) field(data, "symbols")).stream().map(String::valueOf).filter(n -> n.startsWith("mystcraft:terrain")).toList().toString());
         }
+        if (inAge && out.containsKey("mystArrived") && !out.containsKey("mystUnstable")) {
+            var provider = LegacyWorlds.get(sp.level()).field_73011_w;
+            if (t % 20 == 0 && LegacyChunkEffects.counted(provider) > 400) { // again and again: the mod counts the blocks anew as more chunks come, and the score moves
+                // most mild effects only reach who stands under the open sky: this Age may have grown a huge tree over the platform
+                for (var p : BlockPos.betweenClosed(at.above(2), at.atY(sp.level().getMaxY()))) if (!sp.level().getBlockState(p).isAir()) sp.level().setBlock(p, Blocks.AIR.defaultBlockState(), 2);
+                var controller = call(provider, "getAgeController");
+                var debug = controller.getClass().getDeclaredField("debuginstability"); // the mod's own knob for testing
+                debug.setAccessible(true);
+                debug.setInt(controller, 0);
+                int own = (Integer) call(controller, "getInstabilityScore");
+                // each Age deals its effects from its own shuffled decks: about one in 40 gets only the two that help monsters at this score (1000 each; the player's cost 500)
+                for (var deck : (java.util.Collection<?>) field(call(controller, "getInstabilityController"), "decks")) ((List<String>) field(deck, "cards")).sort(java.util.Comparator.comparing(c -> c.startsWith("enemy")));
+                debug.setInt(controller, 2400 - own); // the mildest effects only: the next kind starts at 2500
+                out.put("mystScore", "own " + own + ", held at " + call(controller, "getInstabilityScore") + " at tick " + t);
+            }
+            if (out.containsKey("mystScore") && !sp.getActiveEffects().isEmpty()) out.put("mystUnstable", sp.getActiveEffects().stream().map(e -> e.getEffect().getRegisteredName()).toList() + " at tick " + t);
+        }
         if (!inAge && out.containsKey("mystArrived") && sp.onGround() && !out.containsKey("mystBack"))
             out.put("mystBack", sp.level().dimension().identifier() + (at.closerThan(FLOOR.above(), 3) ? " home" : " at " + at.toShortString()));
     }
@@ -111,7 +129,7 @@ final class LegacyMpMystcraft {
 
         private record Step(BooleanSupplier when, Runnable act) {}
 
-        static void client(net.minecraft.client.Minecraft mc, int t, Map<String, Object> out) {
+        static void client(Minecraft mc, int t, Map<String, Object> out) {
             if (t == 0) { build(mc, out); step = 0; next = 40; }
             if (step < STEPS.size() && t >= next && STEPS.get(step).when().getAsBoolean()) {
                 LegacyBridgeMod.LOG.info("MP mystcraft: step {}: {}", step, state(mc));
@@ -126,7 +144,7 @@ final class LegacyMpMystcraft {
         }
 
         /** What is open, carried and in which slot: enough to see which click did nothing. */
-        private static String state(net.minecraft.client.Minecraft mc) {
+        private static String state(Minecraft mc) {
             var m = mc.player.containerMenu;
             var b = new StringBuilder("screen " + (mc.gui.screen() instanceof LegacyScreen l ? l.legacyGuiName() + " " + l.width + "x" + l.height + " win " + l.getImageWidth() + "x" + l.getImageHeight() : String.valueOf(mc.gui.screen())) + " carried " + m.getCarried());
             for (var sl : m.slots) if (!sl.getItem().isEmpty()) b.append(" [").append(sl.index).append('@').append(sl.x).append(',').append(sl.y).append(' ').append(sl.getItem().getItem()).append(']');
@@ -135,7 +153,7 @@ final class LegacyMpMystcraft {
 
         private static void add(BooleanSupplier when, Runnable act) { STEPS.add(new Step(when, act)); }
 
-        private static void build(net.minecraft.client.Minecraft mc, Map<String, Object> out) {
+        private static void build(Minecraft mc, Map<String, Object> out) {
             STEPS.clear();
             BooleanSupplier any = () -> true, noScreen = () -> mc.gui.screen() == null;
             add(noScreen, () -> {
@@ -177,25 +195,26 @@ final class LegacyMpMystcraft {
             add(() -> inAge(mc) && mc.gui.screen() == null && mc.player.onGround(), () -> out.put("mystClientArrived",
                     "on " + BuiltInRegistries.BLOCK.getKey(mc.level.getBlockState(mc.player.blockPosition().below()).getBlock()) + ", alive " + mc.player.isAlive()));
             add(any, () -> LegacyMultiplayerTest.Client.shot(mc));
+            add(() -> !mc.player.getActiveEffects().isEmpty(), () -> out.put("mystClientUnstable", mc.player.getActiveEffects().stream().map(e -> e.getEffect().getRegisteredName()).toList().toString()));
             add(noScreen, () -> use(mc, 3));
             add(() -> window(mc, "GuiBook"), () -> linkPanel(mc));
             add(() -> !inAge(mc) && mc.gui.screen() == null && mc.player.onGround(), () -> out.put("mystClientBack", String.valueOf(mc.level.dimension().identifier())));
         }
 
-        private static boolean inAge(net.minecraft.client.Minecraft mc) { return mc.level.dimension().identifier().getPath().startsWith("mystcraft"); }
+        private static boolean inAge(Minecraft mc) { return mc.level.dimension().identifier().getPath().startsWith("mystcraft"); }
 
-        private static boolean window(net.minecraft.client.Minecraft mc, String gui) {
+        private static boolean window(Minecraft mc, String gui) {
             return mc.gui.screen() instanceof LegacyScreen s && s.legacyGuiName() != null && s.legacyGuiName().endsWith("." + gui);
         }
 
-        private static void use(net.minecraft.client.Minecraft mc, int slot) {
+        private static void use(Minecraft mc, int slot) {
             mc.player.getInventory().setSelectedSlot(slot);
             var r = mc.gameMode.useItem(mc.player, InteractionHand.MAIN_HAND);
             LegacyBridgeMod.LOG.info("MP mystcraft: used slot {} ({}): {}", slot, mc.player.getMainHandItem(), r);
         }
 
         /** A left click at this place in the open window. */
-        private static void click(net.minecraft.client.Minecraft mc, double gx, double gy) {
+        private static void click(Minecraft mc, double gx, double gy) {
             var s = (LegacyScreen) mc.gui.screen();
             var e = new net.minecraft.client.input.MouseButtonEvent((s.width - s.getImageWidth()) / 2 + gx, (s.height - s.getImageHeight()) / 2 + gy,
                     new net.minecraft.client.input.MouseButtonInfo(com.mojang.blaze3d.platform.InputConstants.MOUSE_BUTTON_LEFT, 0));
@@ -204,7 +223,7 @@ final class LegacyMpMystcraft {
         }
 
         /** The open book's link panel, on the right-hand page. */
-        private static void linkPanel(net.minecraft.client.Minecraft mc) {
+        private static void linkPanel(Minecraft mc) {
             var s = (LegacyScreen) mc.gui.screen();
             click(mc, s.getImageWidth() * 239 / 327.0, 61);
         }

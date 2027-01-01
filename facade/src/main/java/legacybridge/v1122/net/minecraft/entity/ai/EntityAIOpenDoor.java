@@ -2,8 +2,7 @@
 package legacybridge.v1122.net.minecraft.entity.ai;
 
 /** Opens the door in the way and, for those that close it, shuts it a second later. */
-@SuppressWarnings({"all", "unchecked", "rawtypes"})
-public class EntityAIOpenDoor extends legacybridge.v1122.net.minecraft.entity.ai.EntityAIDoorInteract {
+public class EntityAIOpenDoor extends EntityAIDoorInteract {
     private boolean closes;
     private int wait;
     public EntityAIOpenDoor(legacybridge.v1122.net.minecraft.entity.EntityLiving entity, boolean closes) { super(entity); this.closes = closes; }

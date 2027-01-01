@@ -19,7 +19,6 @@ import legacybridge.v1122.net.minecraft.util.SoundEvent;
 import legacybridge.v1122.net.minecraft.world.storage.loot.LootTableList;
 
 /** shortcut: no skeleton riders */
-@SuppressWarnings({"all", "unchecked", "rawtypes"})
 public class EntitySpider extends EntityMob {
     private static final DataParameter field_184729_a = EntityDataManager.func_187226_a(EntitySpider.class, DataSerializers.field_187191_a); // CLIMBING
     protected EntitySpider() {}

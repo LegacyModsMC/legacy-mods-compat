@@ -8,6 +8,8 @@ import net.minecraft.world.level.block.Blocks;
 
 import java.util.LinkedHashMap;
 import java.util.Map;
+import legacybridge.v1122.net.minecraft.item.ItemBlock;
+import legacybridge.v1122.net.minecraft.item.ItemStack;
 
 /**
  * Smoke test for BuildCraft's quarry powered by IC2 EU through Energy Converters, all by the mods' own code (D20 note
@@ -31,7 +33,7 @@ final class LegacySmokeBuildCraft {
 
     private static Object place(BlockPos pos, String ns, String path, int meta) {
         var item = (LegacyBridgeBlockItem) BuiltInRegistries.ITEM.getValue(Identifier.fromNamespaceAndPath(ns, path));
-        return LegacySmokeMachines.place(level, pos, item, (legacybridge.v1122.net.minecraft.item.ItemBlock) item.legacy(), meta);
+        return LegacySmokeMachines.place(level, pos, item, (ItemBlock) item.legacy(), meta);
     }
 
     static void start(ServerLevel l) {
@@ -65,12 +67,12 @@ final class LegacySmokeBuildCraft {
             breakEffectsStart = NeoForgeWorldAccess.BREAK_EFFECTS.get();
             var ic2te = (LegacyBridgeBlockItem) BuiltInRegistries.ITEM.getValue(Identifier.fromNamespaceAndPath("ic2", "te"));
             // four generators around the consumer (its other faces) so the quarry gets through its frame within the smoke's time
-            var ib = (legacybridge.v1122.net.minecraft.item.ItemBlock) ic2te.legacy();
+            var ib = (ItemBlock) ic2te.legacy();
             int genMeta = LegacySmokeMachines.variant(ib, "ic2.te.generator");
             for (BlockPos gp : new BlockPos[] {gen, gen.east().north(), gen.east().south(), gen.east().above()}) {
                 var generator = LegacySmokeMachines.place(l, gp, ic2te, ib, genMeta);
-                LegacySmokeMachines.slot(generator, "fuelSlot").getClass().getMethod("put", legacybridge.v1122.net.minecraft.item.ItemStack.class)
-                        .invoke(LegacySmokeMachines.slot(generator, "fuelSlot"), new legacybridge.v1122.net.minecraft.item.ItemStack(legacybridge.v1122.net.minecraft.init.Items.field_151044_h, 64));
+                LegacySmokeMachines.slot(generator, "fuelSlot").getClass().getMethod("put", ItemStack.class)
+                        .invoke(LegacySmokeMachines.slot(generator, "fuelSlot"), new ItemStack(legacybridge.v1122.net.minecraft.init.Items.field_151044_h, 64));
             }
             consumer = place(gen.east(), "energyconverters", "energy_consumer_eu", 0);
             bridge = place(gen.east(2), "energyconverters", "energy_bridge", 0);
@@ -79,9 +81,9 @@ final class LegacySmokeBuildCraft {
             var player = net.neoforged.neoforge.common.util.FakePlayerFactory.get(l, new com.mojang.authlib.GameProfile(java.util.UUID.fromString("1e9ac4b0-0b0a-4b0a-9b0a-0b0a0b0a0b0b"), "[LegacyBridgeQuarry]"));
             player.snapTo(quarryPos.getX() - 3.5, quarryPos.getY(), quarryPos.getZ() + 0.5, -90F, 0F);
             var qitem = (LegacyBridgeBlockItem) BuiltInRegistries.ITEM.getValue(Identifier.fromNamespaceAndPath("buildcraftbuilders", "quarry"));
-            var qlegacy = (legacybridge.v1122.net.minecraft.item.ItemBlock) qitem.legacy();
+            var qlegacy = (ItemBlock) qitem.legacy();
             l.setBlock(quarryPos, ((LegacyBridgeBlock) qitem.getBlock()).defaultBlockState(), 3);
-            LegacyMachines.placeLegacy(l, quarryPos, net.minecraft.core.Direction.UP, qlegacy, new legacybridge.v1122.net.minecraft.item.ItemStack(qlegacy, 1, 0), player);
+            LegacyMachines.placeLegacy(l, quarryPos, net.minecraft.core.Direction.UP, qlegacy, new ItemStack(qlegacy, 1, 0), player);
             l.setBlock(quarryPos.above(), Blocks.CHEST.defaultBlockState(), 3); // a vanilla chest on top: the quarry puts what it mines there (modern inventory, LegacyModernInventory)
             quarry = LegacyWorlds.get(l).func_175625_s(new legacybridge.v1122.net.minecraft.util.math.BlockPos(quarryPos.getX(), quarryPos.getY(), quarryPos.getZ()));
             var fb = LegacySmokeMachines.slot(quarry, "frameBox");

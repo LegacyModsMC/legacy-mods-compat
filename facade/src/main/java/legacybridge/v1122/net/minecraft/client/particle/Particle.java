@@ -1,7 +1,8 @@
 package legacybridge.v1122.net.minecraft.client.particle;
 
+import legacybridge.v1122.net.minecraft.world.World;
+
 /** 1.12.2's particle: its motion runs here, the game draws it (backend LegacyParticles). */
-@SuppressWarnings({"all", "unchecked", "rawtypes"})
 public class Particle {
     public double field_187123_c;
     public double field_187124_d;
@@ -18,7 +19,7 @@ public class Particle {
     public float field_70553_i = 1F;
     public float field_70551_j = 1F;
     public float field_82339_as = 1F;
-    public Particle(legacybridge.v1122.net.minecraft.world.World world, double x, double y, double z) {
+    public Particle(World world, double x, double y, double z) {
         field_187122_b = world;
         field_70548_b = field_187136_p.nextFloat() * 3F; // which quarter of a block's or item's texture a crumb shows
         field_70549_c = field_187136_p.nextFloat() * 3F;
@@ -28,7 +29,7 @@ public class Particle {
         field_70544_f = (field_187136_p.nextFloat() * 0.5F + 0.5F) * 2F;
         field_70547_e = (int) (4F / (field_187136_p.nextFloat() * 0.9F + 0.1F));
     }
-    public Particle(legacybridge.v1122.net.minecraft.world.World world, double x, double y, double z, double dx, double dy, double dz) {
+    public Particle(World world, double x, double y, double z, double dx, double dy, double dz) {
         this(world, x, y, z);
         double mx = dx + (Math.random() * 2 - 1) * 0.4, my = dy + (Math.random() * 2 - 1) * 0.4, mz = dz + (Math.random() * 2 - 1) * 0.4;
         double f = (Math.random() + Math.random() + 1) * 0.15, len = Math.sqrt(mx * mx + my * my + mz * mz);
@@ -36,13 +37,13 @@ public class Particle {
         field_187130_j = my / len * f * 0.4 + 0.1;
         field_187131_k = mz / len * f * 0.4;
     }
-    public legacybridge.v1122.net.minecraft.client.particle.Particle func_70543_e(float by) {
+    public Particle func_70543_e(float by) {
         field_187129_i *= by;
         field_187130_j = (field_187130_j - 0.1) * by + 0.1;
         field_187131_k *= by;
         return this;
     }
-    public legacybridge.v1122.net.minecraft.client.particle.Particle func_70541_f(float by) {
+    public Particle func_70541_f(float by) {
         field_70544_f *= by;
         return this;
     }
@@ -67,7 +68,6 @@ public class Particle {
     /** move. shortcut: through blocks */
     public void func_187110_a(double x, double y, double z) { field_187126_f += x; field_187127_g += y; field_187128_h += z; }
     protected Particle() {}
-    // ---- added by tools/stubgen --merge
     public double field_187129_i;
     public double field_187130_j;
     public double field_187131_k;
@@ -95,8 +95,7 @@ public class Particle {
         legacybridge.facade.Stub.hit("Particle.func_189214_a(F)I");
         return 0;
     }
-    // ---- added by tools/stubgen --merge
-    public legacybridge.v1122.net.minecraft.world.World field_187122_b;
+    public World field_187122_b;
     public boolean field_187132_l;
     public boolean field_190017_n;
     public boolean field_187133_m;
@@ -118,6 +117,4 @@ public class Particle {
         double x = field_187126_f, y = field_187127_g, z = field_187128_h; // getBoundingBox: 1.12.2's 0.2 cube standing on the position
         return new legacybridge.v1122.net.minecraft.util.math.AxisAlignedBB(x - 0.1, y, z - 0.1, x + 0.1, y + 0.2, z + 0.1);
     }
-    // ---- added by tools/stubgen --merge
-    // ---- added by tools/stubgen --merge
 }

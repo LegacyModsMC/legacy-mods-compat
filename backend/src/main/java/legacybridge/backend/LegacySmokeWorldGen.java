@@ -8,6 +8,10 @@ import net.minecraft.world.level.block.Blocks;
 import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.TreeMap;
+import legacybridge.v1122.net.minecraft.nbt.NBTTagCompound;
+import net.minecraft.resources.Identifier;
+import net.minecraft.tags.BlockTags;
+import net.minecraft.world.InteractionHand;
 
 /**
  * Smoke test of legacy world generation (D18): generates 2x2 never-seen chunks far away (a new spot each run,
@@ -44,7 +48,7 @@ final class LegacySmokeWorldGen {
             level.setBlock(base.offset(x, -1, z), Blocks.GRASS_BLOCK.defaultBlockState(), 3);
             for (int y = 0; y < 12; y++) level.setBlock(base.offset(x, y, z), Blocks.AIR.defaultBlockState(), 3);
         }
-        ClassLoader ic2 = ((LegacyBridgeBlockItem) BuiltInRegistries.ITEM.getValue(net.minecraft.resources.Identifier.fromNamespaceAndPath("ic2", "te"))).legacy().getClass().getClassLoader();
+        ClassLoader ic2 = ((LegacyBridgeBlockItem) BuiltInRegistries.ITEM.getValue(Identifier.fromNamespaceAndPath("ic2", "te"))).legacy().getClass().getClassLoader();
         Class<?> gen = Class.forName("ic2.core.block.WorldGenRubTree", true, ic2);
         Object g = gen.getConstructor(boolean.class).newInstance(false);
         // grow() at the patch (generate() itself looks 8 blocks further and scans down from the world top)
@@ -58,15 +62,15 @@ final class LegacySmokeWorldGen {
     /** A fake player right-clicks every side of each resin-spotted rubber wood with an IC2 treetap: sticky resin should drop. */
     private static void treetap(BlockPos from, BlockPos to) {
         var fake = net.neoforged.neoforge.common.util.FakePlayerFactory.getMinecraft(level);
-        var tap = new net.minecraft.world.item.ItemStack(BuiltInRegistries.ITEM.getValue(net.minecraft.resources.Identifier.fromNamespaceAndPath("ic2", "treetap")));
+        var tap = new net.minecraft.world.item.ItemStack(BuiltInRegistries.ITEM.getValue(Identifier.fromNamespaceAndPath("ic2", "treetap")));
         int clicks = 0, used = 0;
         for (BlockPos p : BlockPos.betweenClosed(from, to)) {
             var st = level.getBlockState(p);
             if (!(st.getBlock() instanceof LegacyBridgeBlock b) || !BuiltInRegistries.BLOCK.getKey(b).getPath().equals("rubber_wood") || st.getValue(b.meta()) == 0) continue;
             for (var face : net.minecraft.core.Direction.Plane.HORIZONTAL) {
-                fake.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, tap.copy());
+                fake.setItemInHand(InteractionHand.MAIN_HAND, tap.copy());
                 var hit = new net.minecraft.world.phys.BlockHitResult(net.minecraft.world.phys.Vec3.atCenterOf(p).relative(face, 0.5), face, p.immutable(), false);
-                var r = tap.copy().useOn(new net.minecraft.world.item.context.UseOnContext(fake, net.minecraft.world.InteractionHand.MAIN_HAND, hit));
+                var r = tap.copy().useOn(new net.minecraft.world.item.context.UseOnContext(fake, InteractionHand.MAIN_HAND, hit));
                 clicks++;
                 if (r.consumesAction()) used++;
             }
@@ -102,7 +106,7 @@ final class LegacySmokeWorldGen {
         }
         level.getServer().getCommands().performPrefixedCommand(level.getServer().createCommandSourceStack(), "time set noon"); // saplings need light 9+; the smoke server may be at night
         level.updateSkyBrightness();
-        level.setBlock(sp, BuiltInRegistries.BLOCK.getValue(net.minecraft.resources.Identifier.fromNamespaceAndPath("ic2", "sapling")).defaultBlockState(), 3);
+        level.setBlock(sp, BuiltInRegistries.BLOCK.getValue(Identifier.fromNamespaceAndPath("ic2", "sapling")).defaultBlockState(), 3);
         int grow = 0;
         while (grow < 3000 && BuiltInRegistries.BLOCK.getKey(level.getBlockState(sp).getBlock()).getPath().equals("sapling")) { level.getBlockState(sp).randomTick(level, sp, rand); grow++; }
         RESULT.put("saplingGrows", level.getBlockState(sp).getBlock() + " after " + grow + " random ticks");
@@ -117,20 +121,20 @@ final class LegacySmokeWorldGen {
         // mining speed tags
         var tags = new StringBuilder();
         for (String id : new String[]{"ic2:resource", "ic2:rubber_wood", "ic2:te", "ic2:leaves"}) {
-            var st = BuiltInRegistries.BLOCK.getValue(net.minecraft.resources.Identifier.parse(id)).defaultBlockState();
-            tags.append(id).append(st.is(net.minecraft.tags.BlockTags.MINEABLE_WITH_PICKAXE) ? " pickaxe" : "").append(st.is(net.minecraft.tags.BlockTags.MINEABLE_WITH_AXE) ? " axe" : "").append("; ");
+            var st = BuiltInRegistries.BLOCK.getValue(Identifier.parse(id)).defaultBlockState();
+            tags.append(id).append(st.is(BlockTags.MINEABLE_WITH_PICKAXE) ? " pickaxe" : "").append(st.is(BlockTags.MINEABLE_WITH_AXE) ? " axe" : "").append("; ");
         }
         RESULT.put("miningTags", tags.toString());
         // mining copper ore with a stone pickaxe takes a second or so, not an instant
         var fake = net.neoforged.neoforge.common.util.FakePlayerFactory.getMinecraft(level);
-        fake.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.STONE_PICKAXE));
+        fake.setItemInHand(InteractionHand.MAIN_HAND, new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.STONE_PICKAXE));
         fake.setOnGround(true); // mining in mid-air is 5x slower
-        var res = (LegacyBridgeBlock) BuiltInRegistries.BLOCK.getValue(net.minecraft.resources.Identifier.fromNamespaceAndPath("ic2", "resource"));
+        var res = (LegacyBridgeBlock) BuiltInRegistries.BLOCK.getValue(Identifier.fromNamespaceAndPath("ic2", "resource"));
         BlockPos orePos = sp.above(20);
         level.setBlock(orePos, res.defaultBlockState().setValue(res.meta(), 1), 3); // copper ore
         float progress = level.getBlockState(orePos).getDestroyProgress(fake, level, orePos);
         RESULT.put("miningInputs", "speed " + fake.getDestroySpeed(level.getBlockState(orePos)) + " hardness " + res.legacy().func_176195_g(res.legacyState(level.getBlockState(orePos)), null, null)
-                + " pickaxeTag " + level.getBlockState(orePos).is(net.minecraft.tags.BlockTags.MINEABLE_WITH_PICKAXE) + " held " + fake.getMainHandItem());
+                + " pickaxeTag " + level.getBlockState(orePos).is(BlockTags.MINEABLE_WITH_PICKAXE) + " held " + fake.getMainHandItem());
         RESULT.put("copperOreMining", String.format("%.3f per tick = %.1f s with a stone pickaxe", progress, progress > 0 ? 1 / progress / 20 : -1));
         // fell the grown tree: its leaves decay
         int wood = 0;
@@ -145,7 +149,7 @@ final class LegacySmokeWorldGen {
             if (level.getBlockState(q).isAir()) decayed++;
         }
         RESULT.put("leavesDecay", decayed + " of " + leaves + " leaves decayed after removing " + wood + " wood");
-        var resin = LegacyContent.variants(((LegacyBridgeItem) BuiltInRegistries.ITEM.getValue(net.minecraft.resources.Identifier.fromNamespaceAndPath("ic2", "misc_resource"))).legacy(), "ic2", "misc_resource");
+        var resin = LegacyContent.variants(((LegacyBridgeItem) BuiltInRegistries.ITEM.getValue(Identifier.fromNamespaceAndPath("ic2", "misc_resource"))).legacy(), "ic2", "misc_resource");
         RESULT.put("resinModel", String.valueOf(resin.stream().filter(v -> v.meta() == 4).findFirst().map(LegacyContent.Variant::model).orElse(null)));
     }
 
@@ -153,8 +157,8 @@ final class LegacySmokeWorldGen {
     public static final class SmokeData extends legacybridge.v1122.net.minecraft.world.storage.WorldSavedData {
         int n;
         public SmokeData(String name) { super(name); }
-        @Override public void func_76184_a(legacybridge.v1122.net.minecraft.nbt.NBTTagCompound nbt) { n = nbt.func_74762_e("n"); }
-        @Override public legacybridge.v1122.net.minecraft.nbt.NBTTagCompound func_189551_b(legacybridge.v1122.net.minecraft.nbt.NBTTagCompound nbt) { nbt.func_74768_a("n", n); return nbt; }
+        @Override public void func_76184_a(NBTTagCompound nbt) { n = nbt.func_74762_e("n"); }
+        @Override public NBTTagCompound func_189551_b(NBTTagCompound nbt) { nbt.func_74768_a("n", n); return nbt; }
     }
 
     /** Saved data goes to the world folder when the world saves, and a fresh store reads it back. */

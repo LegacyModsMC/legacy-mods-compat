@@ -4,8 +4,7 @@ package legacybridge.v1122.net.minecraft.util;
 import java.util.Locale;
 
 /** 1.12.2 "namespace:path" id. Both parts are lower-cased; a missing namespace means "minecraft". */
-@SuppressWarnings({"all", "unchecked", "rawtypes"})
-public class ResourceLocation implements java.lang.Comparable<legacybridge.v1122.net.minecraft.util.ResourceLocation> {
+public class ResourceLocation implements Comparable<ResourceLocation> {
     public final String field_110626_a; // namespace
     public final String field_110625_b; // path
 
@@ -14,9 +13,9 @@ public class ResourceLocation implements java.lang.Comparable<legacybridge.v1122
         this.field_110625_b = parts[1].toLowerCase(Locale.ROOT);
     }
 
-    public ResourceLocation(java.lang.String p0) { this(0, func_177516_a(p0)); }
+    public ResourceLocation(String p0) { this(0, func_177516_a(p0)); }
 
-    public ResourceLocation(java.lang.String p0, java.lang.String p1) { this(0, p0, p1); }
+    public ResourceLocation(String p0, String p1) { this(0, p0, p1); }
 
     protected ResourceLocation() { this("minecraft", ""); }
 
@@ -35,13 +34,13 @@ public class ResourceLocation implements java.lang.Comparable<legacybridge.v1122
     }
 
     /** getPath */
-    public java.lang.String func_110623_a() { return field_110625_b; }
+    public String func_110623_a() { return field_110625_b; }
     /** getNamespace */
-    public java.lang.String func_110624_b() { return field_110626_a; }
+    public String func_110624_b() { return field_110626_a; }
 
-    public java.lang.String toString() { return field_110626_a + ':' + field_110625_b; }
+    public String toString() { return field_110626_a + ':' + field_110625_b; }
 
-    public boolean equals(java.lang.Object p0) {
+    public boolean equals(Object p0) {
         return this == p0 || p0 instanceof ResourceLocation r && field_110626_a.equals(r.field_110626_a) && field_110625_b.equals(r.field_110625_b);
     }
 

@@ -20,6 +20,21 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.*;
 import java.util.function.Consumer;
+import com.google.gson.JsonParser;
+import java.awt.image.BufferedImage;
+import java.util.regex.Pattern;
+import javax.imageio.ImageIO;
+import legacybridge.v1122.net.minecraft.client.Minecraft;
+import legacybridge.v1122.net.minecraft.client.renderer.block.model.ModelManager;
+import legacybridge.v1122.net.minecraft.client.renderer.block.model.ModelResourceLocation;
+import legacybridge.v1122.net.minecraft.item.Item;
+import legacybridge.v1122.net.minecraft.item.ItemStack;
+import legacybridge.v1122.net.minecraft.util.ResourceLocation;
+import legacybridge.v1122.net.minecraftforge.client.event.TextureStitchEvent;
+import legacybridge.v1122.net.minecraftforge.client.model.ModelLoader;
+import legacybridge.v1122.net.minecraftforge.client.model.ModelLoaderRegistry;
+import legacybridge.v1122.net.minecraftforge.common.ForgeHooks;
+import net.minecraft.resources.Identifier;
 
 /**
  * Client resources for bridged legacy content (DECISIONS D15). NeoForge already serves each legacy
@@ -67,7 +82,7 @@ final class LegacyClientAssets {
         int items = 0, missing = 0;
         registeredUsed = 0;
         WRITTEN_LOOKS.clear();
-        Set<net.minecraft.resources.Identifier> blockstatesWritten = new HashSet<>();
+        Set<Identifier> blockstatesWritten = new HashSet<>();
         StringBuilder report = new StringBuilder("id\tmeta\tunlocalized\tname\tmodel\n");
         for (LegacyRegistration.Bridged b : LegacyRegistration.bridgedItems()) {
             String ns = b.id().getNamespace(), path = b.id().getPath();
@@ -114,11 +129,11 @@ final class LegacyClientAssets {
         write(dir.resolve("assets/minecraft/atlases/blocks.json"), blocksAtlas);
         writeSprites(dir);
         // the block model behind a mod's code-made model: a cube with no texture (the missing texture shows only if the mod's own quads fail)
-        write(dir.resolve("assets/legacybridge/models/block/code_model.json"), com.google.gson.JsonParser.parseString(
+        write(dir.resolve("assets/legacybridge/models/block/code_model.json"), JsonParser.parseString(
                 "{\"parent\":\"minecraft:block/cube_all\",\"textures\":{\"all\":\"legacybridge:block/code_model\"}}").getAsJsonObject());
         write(dir.resolve("assets/minecraft/atlases/items.json"), atlasSource("items"));
         // the one equipment asset all 1.12.2 armour shares; its texture is chosen per item (LegacyArmorLooks)
-        write(dir.resolve("assets/legacybridge/equipment/legacy_armor.json"), com.google.gson.JsonParser.parseString(
+        write(dir.resolve("assets/legacybridge/equipment/legacy_armor.json"), JsonParser.parseString(
                 "{\"layers\":{\"humanoid\":[{\"texture\":\"legacybridge:legacy_armor\"},{\"texture\":\"legacybridge:legacy_armor_overlay\"}],\"humanoid_leggings\":[{\"texture\":\"legacybridge:legacy_armor\"},{\"texture\":\"legacybridge:legacy_armor_overlay\"}]}}").getAsJsonObject());
         pigSaddle(dir);
         endPortal(dir);
@@ -157,9 +172,9 @@ final class LegacyClientAssets {
         // Hide the mods' own 1.12.2 blockstate files: they name properties bridge blocks don't have, and one
         // bad file makes the game drop a block's whole definition, ours included.
         JsonArray hidden = new JsonArray();
-        for (String ns : new TreeSet<>(blockstatesWritten.stream().map(net.minecraft.resources.Identifier::getNamespace).toList())) {
+        for (String ns : new TreeSet<>(blockstatesWritten.stream().map(Identifier::getNamespace).toList())) {
             JsonObject pattern = new JsonObject();
-            pattern.addProperty("namespace", java.util.regex.Pattern.quote(ns));
+            pattern.addProperty("namespace", Pattern.quote(ns));
             pattern.addProperty("path", "blockstates/.*");
             hidden.add(pattern);
         }
@@ -193,13 +208,13 @@ final class LegacyClientAssets {
 
 
     /** The models of an item's mesh definition that its mod listed with registerItemVariants, by 1.12.2 location, that we have. */
-    static java.util.Map<String, String> registeredMeshModels(legacybridge.v1122.net.minecraft.item.Item item) {
+    static java.util.Map<String, String> registeredMeshModels(Item item) {
         var out = new java.util.TreeMap<String, String>();
-        if (!legacybridge.v1122.net.minecraftforge.client.model.ModelLoader.legacyBridgeMeshes().containsKey(item)) return out;
+        if (!ModelLoader.legacyBridgeMeshes().containsKey(item)) return out;
         var set = legacybridge.v1122.net.minecraft.client.renderer.block.model.ModelBakery.legacyBridgeItemVariants().get(item);
         if (set == null) return out;
         for (var rl : set) {
-            if (!(rl instanceof legacybridge.v1122.net.minecraft.client.renderer.block.model.ModelResourceLocation mrl)) continue;
+            if (!(rl instanceof ModelResourceLocation mrl)) continue;
             String model = modelOf(mrl);
             if (model != null) out.put(mrl.toString(), model);
         }
@@ -212,13 +227,13 @@ final class LegacyClientAssets {
      * that asks the mesh for the stack drawn (LegacyItemModel.Mesh). Null if it names none.
      * shortcut: models that depend on NBT rather than metadata aren't found; probe NBT variants when a mod needs that.
      */
-    private static JsonObject meshDefinition(legacybridge.v1122.net.minecraft.item.Item item) {
-        var mesh = legacybridge.v1122.net.minecraftforge.client.model.ModelLoader.legacyBridgeMeshes().get(item);
+    private static JsonObject meshDefinition(Item item) {
+        var mesh = ModelLoader.legacyBridgeMeshes().get(item);
         if (mesh == null) return null;
         JsonObject models = new JsonObject();
         for (int meta = 0; meta < 32768; meta++) {
-            legacybridge.v1122.net.minecraft.client.renderer.block.model.ModelResourceLocation mrl;
-            try { mrl = mesh.func_178113_a(new legacybridge.v1122.net.minecraft.item.ItemStack(item, 1, meta)); } catch (RuntimeException e) { continue; }
+            ModelResourceLocation mrl;
+            try { mrl = mesh.func_178113_a(new ItemStack(item, 1, meta)); } catch (RuntimeException e) { continue; }
             if (mrl == null || models.has(mrl.toString())) continue;
             String model = modelOf(mrl);
             if (model != null) models.add(mrl.toString(), plain(model));
@@ -247,12 +262,12 @@ final class LegacyClientAssets {
     private static void effectIcons(Path dir) throws IOException {
         var reg = (legacybridge.facade.registry.LegacyRegistry<legacybridge.v1122.net.minecraft.potion.Potion>) legacybridge.v1122.net.minecraftforge.fml.common.registry.ForgeRegistries.POTIONS;
         for (Object k : reg.getKeys()) {
-            var key = (legacybridge.v1122.net.minecraft.util.ResourceLocation) k;
+            var key = (ResourceLocation) k;
             if (key.func_110624_b().equals("minecraft")) continue;
             int index = ((legacybridge.v1122.net.minecraft.potion.Potion) reg.getValue(key)).func_76392_e();
             if (index < 0 || index >= ICONS.length) continue;
-            var icon = net.minecraft.client.Minecraft.getInstance().getVanillaPackResources().fullResources().getResource(net.minecraft.server.packs.PackType.CLIENT_RESOURCES,
-                    net.minecraft.resources.Identifier.withDefaultNamespace("textures/mob_effect/" + ICONS[index] + ".png"));
+            var icon = net.minecraft.client.Minecraft.getInstance().getVanillaPackResources().fullResources().getResource(PackType.CLIENT_RESOURCES,
+                    Identifier.withDefaultNamespace("textures/mob_effect/" + ICONS[index] + ".png"));
             if (icon == null) { LegacyBridgeMod.LOG.warn("no vanilla effect icon {} for {}", ICONS[index], key); continue; }
             try (var in = icon.get()) {
                 var id = LegacyRegistration.modernId(key);
@@ -271,14 +286,14 @@ final class LegacyClientAssets {
      * from 176,0. shortcut: only these parts; add icons.png when a mod draws from it.
      */
     private static void legacyWidgets(Path dir) throws IOException {
-        var sheet = new java.awt.image.BufferedImage(256, 256, java.awt.image.BufferedImage.TYPE_INT_ARGB);
+        var sheet = new BufferedImage(256, 256, BufferedImage.TYPE_INT_ARGB);
         var g = sheet.createGraphics();
         String[][] parts = {{"hud/hotbar", "0", "0"}, {"hud/hotbar_selection", "0", "22"}, {"widget/button_disabled", "0", "46"}, {"widget/button", "0", "66"}, {"widget/button_highlighted", "0", "86"}};
         for (String[] part : parts) g.drawImage(vanillaSprite(part[0]), Integer.parseInt(part[1]), Integer.parseInt(part[2]), null);
         g.dispose();
         writePng(dir.resolve("assets/minecraft/textures/gui/widgets.png"), sheet);
 
-        var toasts = new java.awt.image.BufferedImage(256, 256, java.awt.image.BufferedImage.TYPE_INT_ARGB);
+        var toasts = new BufferedImage(256, 256, BufferedImage.TYPE_INT_ARGB);
         g = toasts.createGraphics();
         String[][] pops = {{"advancement", "0", "0"}, {"system", "0", "64"}, {"recipe", "0", "32"}, {"tutorial", "0", "96"}, {"movement_keys", "176", "0"}, {"mouse", "196", "0"}, {"tree", "216", "0"}, {"recipe_book", "176", "20"}, {"wooden_planks", "196", "20"}};
         for (String[] part : pops) {
@@ -293,7 +308,7 @@ final class LegacyClientAssets {
         g.dispose();
         writePng(dir.resolve("assets/minecraft/textures/gui/toasts.png"), toasts);
 
-        var stats = new java.awt.image.BufferedImage(128, 128, java.awt.image.BufferedImage.TYPE_INT_ARGB);
+        var stats = new BufferedImage(128, 128, BufferedImage.TYPE_INT_ARGB);
         g = stats.createGraphics();
         g.drawImage(vanillaSprite("container/slot"), 0, 0, null);
         var button = vanillaSprite("widget/button"); // its two ends, so the frame stays one pixel wide
@@ -308,11 +323,11 @@ final class LegacyClientAssets {
         var sun = vanillaPng("environment/celestial/sun");
         if (sun != null) writePng(dir.resolve("assets/minecraft/textures/environment/sun.png"), sun);
         String[] phases = {"full_moon", "waning_gibbous", "third_quarter", "waning_crescent", "new_moon", "waxing_crescent", "first_quarter", "waxing_gibbous"};
-        java.awt.image.BufferedImage moons = null;
+        BufferedImage moons = null;
         for (int i = 0; i < phases.length; i++) {
             var moon = vanillaPng("environment/celestial/moon/" + phases[i]);
             if (moon == null) continue;
-            if (moons == null) moons = new java.awt.image.BufferedImage(moon.getWidth() * 4, moon.getHeight() * 2, java.awt.image.BufferedImage.TYPE_INT_ARGB);
+            if (moons == null) moons = new BufferedImage(moon.getWidth() * 4, moon.getHeight() * 2, BufferedImage.TYPE_INT_ARGB);
             var pen = moons.createGraphics();
             pen.drawImage(moon, i % 4 * moon.getWidth(), i / 4 * moon.getHeight(), null);
             pen.dispose();
@@ -321,21 +336,21 @@ final class LegacyClientAssets {
     }
 
     /** A GUI sprite of today's game; null (nothing drawn) if it is gone. */
-    private static java.awt.image.BufferedImage vanillaSprite(String path) throws IOException {
+    private static BufferedImage vanillaSprite(String path) throws IOException {
         return vanillaPng("gui/sprites/" + path);
     }
 
     /** A texture of today's game, "environment/celestial/sun"; null if it is gone. */
-    private static java.awt.image.BufferedImage vanillaPng(String path) throws IOException {
+    private static BufferedImage vanillaPng(String path) throws IOException {
         var png = net.minecraft.client.Minecraft.getInstance().getVanillaPackResources().fullResources()
-                .getResource(net.minecraft.server.packs.PackType.CLIENT_RESOURCES, net.minecraft.resources.Identifier.withDefaultNamespace("textures/" + path + ".png"));
+                .getResource(PackType.CLIENT_RESOURCES, Identifier.withDefaultNamespace("textures/" + path + ".png"));
         if (png == null) { LegacyBridgeMod.LOG.warn("no vanilla texture {} for a legacy texture sheet", path); return null; }
-        try (var in = png.get()) { return javax.imageio.ImageIO.read(in); }
+        try (var in = png.get()) { return ImageIO.read(in); }
     }
 
-    private static void writePng(Path out, java.awt.image.BufferedImage image) throws IOException {
+    private static void writePng(Path out, BufferedImage image) throws IOException {
         Files.createDirectories(out.getParent());
-        javax.imageio.ImageIO.write(image, "png", out.toFile());
+        ImageIO.write(image, "png", out.toFile());
     }
 
     /** 1.12.2 loaded .jpg textures (Thaumcraft's research backgrounds); today only png is read, whatever the name: the same file as png content. */
@@ -345,11 +360,11 @@ final class LegacyClientAssets {
             if (names.isEmpty()) continue;
             try (var zip = new java.util.zip.ZipFile(jar.getKey())) {
                 for (String n : names) {
-                    var image = javax.imageio.ImageIO.read(zip.getInputStream(zip.getEntry(n)));
+                    var image = ImageIO.read(zip.getInputStream(zip.getEntry(n)));
                     if (image == null) continue;
                     Path out = dir.resolve(n);
                     Files.createDirectories(out.getParent());
-                    javax.imageio.ImageIO.write(image, "png", out.toFile());
+                    ImageIO.write(image, "png", out.toFile());
                 }
             }
         }
@@ -360,10 +375,10 @@ final class LegacyClientAssets {
         JsonObject def = new JsonObject();
         def.add("model", plain("legacybridge:item/spawn_egg"));
         write(dir.resolve("assets/legacybridge/items/spawn_egg.json"), def);
-        write(dir.resolve("assets/legacybridge/models/item/spawn_egg.json"), com.google.gson.JsonParser.parseString(
+        write(dir.resolve("assets/legacybridge/models/item/spawn_egg.json"), JsonParser.parseString(
                 "{\"parent\":\"minecraft:item/generated\",\"textures\":{\"layer0\":\"legacybridge:items/spawn_egg\",\"layer1\":\"legacybridge:items/spawn_egg_spots\"}}").getAsJsonObject());
-        var shell = new java.awt.image.BufferedImage(16, 16, java.awt.image.BufferedImage.TYPE_INT_ARGB);
-        var spots = new java.awt.image.BufferedImage(16, 16, java.awt.image.BufferedImage.TYPE_INT_ARGB);
+        var shell = new BufferedImage(16, 16, BufferedImage.TYPE_INT_ARGB);
+        var spots = new BufferedImage(16, 16, BufferedImage.TYPE_INT_ARGB);
         int[][] at = {{6, 4}, {9, 6}, {5, 8}, {8, 10}, {11, 10}, {6, 12}, {10, 13}}; // each spot's corner, 2x2
         for (int y = 1; y < 15; y++) for (int x = 2; x < 14; x++) {
             double dx = (x - 7.5) / 5.5, dy = y < 9 ? (y - 9) / 8.0 : (y - 9) / 5.8; // an egg: tall above its middle, round below
@@ -376,8 +391,8 @@ final class LegacyClientAssets {
         }
         Path textures = dir.resolve("assets/legacybridge/textures/items");
         Files.createDirectories(textures);
-        javax.imageio.ImageIO.write(shell, "png", textures.resolve("spawn_egg.png").toFile());
-        javax.imageio.ImageIO.write(spots, "png", textures.resolve("spawn_egg_spots.png").toFile());
+        ImageIO.write(shell, "png", textures.resolve("spawn_egg.png").toFile());
+        ImageIO.write(spots, "png", textures.resolve("spawn_egg_spots.png").toFile());
     }
 
     /** 1.12.2's water sprite was blue; today's is grey (tinted per biome). Mods that draw the water block's own sprite (Thaumcraft's crucible) get this copy in vanilla's default water colour. */
@@ -388,14 +403,14 @@ final class LegacyClientAssets {
         Path out = dir.resolve("assets/legacybridge/textures/blocks/water_still.png");
         Files.createDirectories(out.getParent());
         for (String ext : new String[] {"", ".mcmeta"}) {
-            var in = res.getResource(net.minecraft.server.packs.PackType.CLIENT_RESOURCES, net.minecraft.resources.Identifier.withDefaultNamespace("textures/block/water_still.png" + ext));
+            var in = res.getResource(PackType.CLIENT_RESOURCES, Identifier.withDefaultNamespace("textures/block/water_still.png" + ext));
             if (in == null) { LegacyBridgeMod.LOG.warn("no vanilla water texture{}", ext); return; }
             try (var s = in.get()) {
                 if (!ext.isEmpty()) { Files.write(out.resolveSibling("water_still.png.mcmeta"), s.readAllBytes()); continue; }
-                var grey = javax.imageio.ImageIO.read(s);
-                var blue = new java.awt.image.BufferedImage(grey.getWidth(), grey.getHeight(), java.awt.image.BufferedImage.TYPE_INT_ARGB);
+                var grey = ImageIO.read(s);
+                var blue = new BufferedImage(grey.getWidth(), grey.getHeight(), BufferedImage.TYPE_INT_ARGB);
                 for (int x = 0; x < grey.getWidth(); x++) for (int y = 0; y < grey.getHeight(); y++) blue.setRGB(x, y, tint(grey.getRGB(x, y), 0x3F76E4));
-                javax.imageio.ImageIO.write(blue, "png", out.toFile());
+                ImageIO.write(blue, "png", out.toFile());
             }
         }
     }
@@ -406,7 +421,7 @@ final class LegacyClientAssets {
         for (Object o : legacybridge.v1122.net.minecraftforge.fml.common.registry.ForgeRegistries.BIOMES.getValuesCollection()) {
             if (!(o instanceof legacybridge.v1122.net.minecraft.world.biome.Biome b) || b instanceof legacybridge.v1122.net.minecraft.world.biome.BridgedBiome) continue;
             var id = b.getRegistryName();
-            if (id != null && b.func_185359_l() != null) out.addProperty(net.minecraft.resources.Identifier.parse(id.toString()).toLanguageKey("biome"), b.func_185359_l());
+            if (id != null && b.func_185359_l() != null) out.addProperty(Identifier.parse(id.toString()).toLanguageKey("biome"), b.func_185359_l());
         }
         return out;
     }
@@ -444,7 +459,7 @@ final class LegacyClientAssets {
      * The model JSON's "overrides" (1.12.2 item properties: ProjectE's Gem of Eternal Density shows another model while Active):
      * a legacybridge:legacy_overrides definition that asks the item's property getters for the stack drawn (LegacyItemModel.Overrides).
      */
-    private static JsonObject withOverrides(legacybridge.v1122.net.minecraft.item.Item item, String model, JsonObject def) {
+    private static JsonObject withOverrides(Item item, String model, JsonObject def) {
         if (model == null || model.indexOf(':') < 0 || model.startsWith("minecraft:")) return def;
         String text = LegacyContent.jarText("assets/" + model.substring(0, model.indexOf(':')) + "/models/" + model.substring(model.indexOf(':') + 1) + ".json");
         if (text == null) return def;
@@ -470,7 +485,7 @@ final class LegacyClientAssets {
     }
 
     /** NBT variants (IC2 cable kinds): select on custom model data string 2, the variant's key; else the metadata definition. */
-    private static JsonObject keyDefinition(legacybridge.v1122.net.minecraft.item.Item legacy, String ns, String path, JsonObject metaDefinition) {
+    private static JsonObject keyDefinition(Item legacy, String ns, String path, JsonObject metaDefinition) {
         JsonArray cases = new JsonArray();
         Set<String> seen = new HashSet<>();
         for (var sub : LegacyContent.subItems(legacy)) {
@@ -588,14 +603,14 @@ final class LegacyClientAssets {
     private static void forgeStates(LegacyBridgeBlock lb, String ns, String path, JsonObject variants) {
         if (lb instanceof LegacyBridgeEntityBlock && !metaIsState(lb)) return; // a machine's metadata is its item variant (IC2), not a legacy state
         // the mod's own state mapper, else 1.12.2's default (registry name, every property): state -> blockstate file and variant (D20)
-        var mapper = legacybridge.v1122.net.minecraftforge.client.model.ModelLoader.legacyBridgeStateMappers()
+        var mapper = ModelLoader.legacyBridgeStateMappers()
                 .getOrDefault(lb.legacy(), new legacybridge.v1122.net.minecraft.client.renderer.block.statemap.DefaultStateMapper());
         java.util.Map<?, ?> locations;
         try { locations = mapper.func_178130_a(lb.legacy()); } catch (RuntimeException e) { LegacyBridgeMod.LOG.debug("state mapper of {}:{} failed", ns, path, e); return; }
         int applied = 0;
         for (int meta = 0; meta <= Math.min(lb.maxMeta(), 15); meta++) {
             try {
-                if (!(locations.get(lb.legacy().func_176203_a(meta)) instanceof legacybridge.v1122.net.minecraft.client.renderer.block.model.ModelResourceLocation mrl)) continue;
+                if (!(locations.get(lb.legacy().func_176203_a(meta)) instanceof ModelResourceLocation mrl)) continue;
                 String text = LegacyContent.jarText("assets/" + mrl.func_110624_b() + "/blockstates/" + mrl.func_110623_a() + ".json");
                 JsonObject variant = text == null ? null : LegacyModelFixes.variantEntry(text, mrl.func_177518_c());
                 if (variant == null) continue;
@@ -666,10 +681,10 @@ final class LegacyClientAssets {
     static void restitch() {
         if (!modelRegistryPosted) return;
         try {
-            var map = legacybridge.v1122.net.minecraft.client.Minecraft.func_71410_x().func_147117_R();
+            var map = Minecraft.func_71410_x().func_147117_R();
             var old = map.legacyBridgeTakeSprites(); // an empty map as at a 1.12.2 stitch: BuildCraft's FluidRenderer threw "Failed to set the frozen variant" when its sprites were still there
             loadMeshModels();
-            legacybridge.v1122.net.minecraftforge.common.ForgeHooks.legacyBridgePost(new legacybridge.v1122.net.minecraftforge.client.event.TextureStitchEvent.Pre(map));
+            ForgeHooks.legacyBridgePost(new TextureStitchEvent.Pre(map));
             map.legacyBridgeRestoreSprites(old);
         } catch (RuntimeException e) {
             LegacyBridgeMod.LOG.error("legacy texture restitch failed", e);
@@ -682,12 +697,12 @@ final class LegacyClientAssets {
      * shortcut: only the model a mesh definition gives for a default stack (Tinkers' name one model per item).
      */
     private static void loadMeshModels() {
-        for (var e : legacybridge.v1122.net.minecraftforge.client.model.ModelLoader.legacyBridgeMeshes().entrySet()) {
+        for (var e : ModelLoader.legacyBridgeMeshes().entrySet()) {
             try {
-                var mrl = e.getValue().func_178113_a(new legacybridge.v1122.net.minecraft.item.ItemStack(e.getKey(), 1, 0));
+                var mrl = e.getValue().func_178113_a(new ItemStack(e.getKey(), 1, 0));
                 if (mrl == null) continue;
-                var custom = new legacybridge.v1122.net.minecraft.util.ResourceLocation(mrl.func_110624_b(), "models/item/" + mrl.func_110623_a());
-                var loader = legacybridge.v1122.net.minecraftforge.client.model.ModelLoaderRegistry.legacyBridgeLoaderFor(custom);
+                var custom = new ResourceLocation(mrl.func_110624_b(), "models/item/" + mrl.func_110623_a());
+                var loader = ModelLoaderRegistry.legacyBridgeLoaderFor(custom);
                 if (loader != null) loader.loadModel(custom);
             } catch (Exception | LinkageError ex) {
                 LegacyBridgeMod.LOG.warn("legacy model of {} not loaded before the stitch: {}", e.getKey().getRegistryName(), ex.toString());
@@ -700,24 +715,24 @@ final class LegacyClientAssets {
         if (modelRegistryPosted) return;
         modelRegistryPosted = true;
         try {
-            var atlas = legacybridge.v1122.net.minecraft.client.Minecraft.func_71410_x().func_147117_R();
-            legacybridge.v1122.net.minecraft.client.Minecraft.func_71410_x().func_184125_al().legacyBridgeVanilla();
-            legacybridge.v1122.net.minecraftforge.common.ForgeHooks.legacyBridgePost(new legacybridge.v1122.net.minecraftforge.client.event.ModelRegistryEvent());
-            legacybridge.v1122.net.minecraftforge.common.ForgeHooks.legacyBridgePost(new legacybridge.v1122.net.minecraftforge.client.event.ColorHandlerEvent.Block());
-            legacybridge.v1122.net.minecraftforge.common.ForgeHooks.legacyBridgePost(new legacybridge.v1122.net.minecraftforge.client.event.ColorHandlerEvent.Item());
+            var atlas = Minecraft.func_71410_x().func_147117_R();
+            Minecraft.func_71410_x().func_184125_al().legacyBridgeVanilla();
+            ForgeHooks.legacyBridgePost(new legacybridge.v1122.net.minecraftforge.client.event.ModelRegistryEvent());
+            ForgeHooks.legacyBridgePost(new legacybridge.v1122.net.minecraftforge.client.event.ColorHandlerEvent.Block());
+            ForgeHooks.legacyBridgePost(new legacybridge.v1122.net.minecraftforge.client.event.ColorHandlerEvent.Item());
             loadMeshModels();
-            legacybridge.v1122.net.minecraftforge.common.ForgeHooks.legacyBridgePost(new legacybridge.v1122.net.minecraftforge.client.event.TextureStitchEvent.Pre(atlas)); // mods register their sprites by name
+            ForgeHooks.legacyBridgePost(new TextureStitchEvent.Pre(atlas)); // mods register their sprites by name
             customSprites(atlas);
-            legacybridge.v1122.net.minecraftforge.common.ForgeHooks.legacyBridgePost(new legacybridge.v1122.net.minecraftforge.client.event.TextureStitchEvent.Post(atlas));
+            ForgeHooks.legacyBridgePost(new TextureStitchEvent.Post(atlas));
         } catch (RuntimeException e) {
             LegacyBridgeMod.LOG.error("legacy ModelRegistryEvent failed", e);
         }
         bake();
         LegacyBridgeMod.LOG.info("legacy model registrations: {} items by metadata, {} mesh definitions, {} state mappers; {} sprites registered, {} made by their mod's code; {} baked models",
-                legacybridge.v1122.net.minecraftforge.client.model.ModelLoader.legacyBridgeItemModels().size(),
-                legacybridge.v1122.net.minecraftforge.client.model.ModelLoader.legacyBridgeMeshes().size(),
-                legacybridge.v1122.net.minecraftforge.client.model.ModelLoader.legacyBridgeStateMappers().size(),
-                legacybridge.v1122.net.minecraft.client.Minecraft.func_71410_x().func_147117_R().legacyBridgeSpriteCount(), SPRITES.size(), legacybridge.v1122.net.minecraft.client.renderer.block.model.ModelManager.LEGACY_BRIDGE.legacyBridgeBaked().size());
+                ModelLoader.legacyBridgeItemModels().size(),
+                ModelLoader.legacyBridgeMeshes().size(),
+                ModelLoader.legacyBridgeStateMappers().size(),
+                Minecraft.func_71410_x().func_147117_R().legacyBridgeSpriteCount(), SPRITES.size(), ModelManager.LEGACY_BRIDGE.legacyBridgeBaked().size());
     }
 
     /**
@@ -731,15 +746,15 @@ final class LegacyClientAssets {
         var registry = new legacybridge.v1122.net.minecraft.util.registry.RegistrySimple<Object, Object>() {
             @Override public Object func_82594_a(Object k) {
                 var made = super.func_82594_a(k);
-                return made == null && k instanceof legacybridge.v1122.net.minecraft.client.renderer.block.model.ModelResourceLocation at ? legacybridge.facade.client.LegacyJsonModel.keptVariant(at) : made;
+                return made == null && k instanceof ModelResourceLocation at ? legacybridge.facade.client.LegacyJsonModel.keptVariant(at) : made;
             }
         };
         try {
-            legacybridge.v1122.net.minecraftforge.common.ForgeHooks.legacyBridgePost(new legacybridge.v1122.net.minecraftforge.client.event.ModelBakeEvent(registry));
+            ForgeHooks.legacyBridgePost(new legacybridge.v1122.net.minecraftforge.client.event.ModelBakeEvent(registry));
         } catch (RuntimeException | LinkageError e) {
             LegacyBridgeMod.LOG.error("legacy ModelBakeEvent failed", e);
         }
-        for (Object k : registry.func_148742_b()) legacybridge.v1122.net.minecraft.client.renderer.block.model.ModelManager.LEGACY_BRIDGE.legacyBridgeBaked().put(k.toString(), (legacybridge.v1122.net.minecraft.client.renderer.block.model.IBakedModel) registry.func_82594_a(k));
+        for (Object k : registry.func_148742_b()) ModelManager.LEGACY_BRIDGE.legacyBridgeBaked().put(k.toString(), (legacybridge.v1122.net.minecraft.client.renderer.block.model.IBakedModel) registry.func_82594_a(k));
     }
 
     /** A resource reload: the models again (once the first registrations ran). */
@@ -753,30 +768,62 @@ final class LegacyClientAssets {
     static final String SPRITE_FOLDER = "legacybridge/sprites";
 
     private static void customSprites(legacybridge.v1122.net.minecraft.client.renderer.texture.TextureMap atlas) {
-        var manager = legacybridge.v1122.net.minecraft.client.Minecraft.func_71410_x().func_110442_L();
+        var manager = Minecraft.func_71410_x().func_110442_L();
         java.util.function.Function<Object, Object> getter = rl -> atlas.func_110572_b(rl.toString());
         int failed = 0;
         for (var sprite : atlas.legacyBridgeSprites()) {
             String name = sprite.func_94215_i();
             if (name == null || name.indexOf(':') < 0) continue;
-            var location = new legacybridge.v1122.net.minecraft.util.ResourceLocation(name.substring(0, name.indexOf(':')), "textures/" + name.substring(name.indexOf(':') + 1) + ".png");
+            var location = new ResourceLocation(name.substring(0, name.indexOf(':')), "textures/" + name.substring(name.indexOf(':') + 1) + ".png");
             try {
                 if (!sprite.hasCustomLoader(manager, location)) { addPlainFile(name); continue; }
                 // a loader that only reads that same png into another sprite (BuildCraft's swappable lasers and pipes: the pixels never sit in this one): the file joins the atlas by its folder
                 if (!sprite.load(manager, location, getter) && sprite.field_110976_a.isEmpty() && addPlainFile(name)) continue;
-                if (sprite.field_110976_a.isEmpty()) sprite.func_147963_d(atlas.getMipmapLevels()); // some make their pixels here (OpenBlocks' canvases)
+                sprite.func_147963_d(atlas.getMipmapLevels()); // some make their pixels here (OpenBlocks' canvases), some only learn how many levels they paint (CodeChickenLib)
                 int[] pixels = firstFrame(sprite);
                 int w = sprite.field_130223_c, h = sprite.field_130224_d;
                 if (w <= 0 || h <= 0 || pixels == null || pixels.length < w * h) continue;
-                var image = new java.awt.image.BufferedImage(w, h, java.awt.image.BufferedImage.TYPE_INT_ARGB);
+                var image = new BufferedImage(w, h, BufferedImage.TYPE_INT_ARGB);
                 image.setRGB(0, 0, w, h, pixels, 0, w);
                 var out = new java.io.ByteArrayOutputStream();
-                javax.imageio.ImageIO.write(image, "png", out);
+                ImageIO.write(image, "png", out);
                 SPRITES.put(name.toLowerCase(java.util.Locale.ROOT), out.toByteArray());
             } catch (Exception | LinkageError e) {
                 if (failed++ < 5) LegacyBridgeMod.LOG.warn("legacy sprite {} from its mod's loader failed", name, e);
             }
         }
+    }
+
+    /** Sprites that paint themselves into the block atlas as the game runs, by today's name. */
+    private static final Map<String, legacybridge.v1122.net.minecraft.client.renderer.texture.TextureAtlasSprite> PAINTERS = new java.util.HashMap<>();
+    private static int paintersPlaced = -1;
+    static boolean paintsItself(String sprite) { return PAINTERS.containsKey(sprite); }
+
+    /** 1.12.2's TextureMap.updateAnimations, each client tick: the sprites that paint themselves do (the Wireless Triangulator's needle). */
+    static void paintSprites() {
+        var atlas = Minecraft.func_71410_x().func_147117_R();
+        int generation = legacybridge.v1122.net.minecraft.client.renderer.texture.TextureAtlasSprite.legacyBridgeAtlasGeneration;
+        if (paintersPlaced != generation) { // the atlas was made again: tell each where it is now
+            float[] none = LegacyLooks.spriteUv("missingno");
+            if (generation == 0 || none == null) return;
+            paintersPlaced = generation;
+            PAINTERS.clear();
+            for (var sprite : atlas.legacyBridgeSprites()) {
+                if (!sprite.func_130098_m()) continue;
+                float[] uv = LegacyLooks.spriteUv(sprite.func_94215_i());
+                if (uv == null || uv[0] == none[0] && uv[2] == none[2] || uv[4] != sprite.field_130223_c || uv[5] != sprite.field_130224_d) continue; // no place of its size: it would paint over others
+                sprite.func_110971_a(Math.round(uv[4] / (uv[1] - uv[0])), Math.round(uv[5] / (uv[3] - uv[2])), sprite.func_130010_a(), sprite.func_110967_i(), false);
+                PAINTERS.put(sprite.func_94215_i().toLowerCase(java.util.Locale.ROOT), sprite);
+            }
+        }
+        String bound = legacybridge.facade.client.LegacyRender.texture;
+        legacybridge.facade.client.LegacyRender.bind(legacybridge.v1122.net.minecraft.client.renderer.texture.TextureMap.field_110575_b);
+        try {
+            PAINTERS.values().removeIf(sprite -> {
+                try { sprite.func_94219_l(); return false; }
+                catch (RuntimeException | LinkageError e) { LegacyBridgeMod.LOG.error("legacy sprite {} failed to paint itself; it stays as it is", sprite.func_94215_i(), e); return true; }
+            });
+        } finally { legacybridge.facade.client.LegacyRender.texture = bound; }
     }
 
     /**
@@ -813,16 +860,16 @@ final class LegacyClientAssets {
     static int registeredUsed; // variants whose model came from the mod's own registration (report)
 
     /** @param only the item comes as nothing else. The variant with the model its mod registered for it (ModelLoader location or mesh definition), if that names a model we have. */
-    static LegacyContent.Variant registered(legacybridge.v1122.net.minecraft.item.Item item, LegacyContent.Variant v, boolean only) {
-        var byMeta = legacybridge.v1122.net.minecraftforge.client.model.ModelLoader.legacyBridgeItemModels().get(item);
-        legacybridge.v1122.net.minecraft.client.renderer.block.model.ModelResourceLocation mrl = byMeta == null ? null : byMeta.get(v.meta());
-        var mesh = legacybridge.v1122.net.minecraftforge.client.model.ModelLoader.legacyBridgeMeshes().get(item);
+    static LegacyContent.Variant registered(Item item, LegacyContent.Variant v, boolean only) {
+        var byMeta = ModelLoader.legacyBridgeItemModels().get(item);
+        ModelResourceLocation mrl = byMeta == null ? null : byMeta.get(v.meta());
+        var mesh = ModelLoader.legacyBridgeMeshes().get(item);
         if (mrl == null && mesh != null) {
-            try { mrl = mesh.func_178113_a(new legacybridge.v1122.net.minecraft.item.ItemStack(item, 1, v.meta())); } catch (RuntimeException e) { LegacyBridgeMod.LOG.warn("mesh definition of {}@{} failed: {}", item.getRegistryName(), v.meta(), e.toString()); }
+            try { mrl = mesh.func_178113_a(new ItemStack(item, 1, v.meta())); } catch (RuntimeException e) { LegacyBridgeMod.LOG.warn("mesh definition of {}@{} failed: {}", item.getRegistryName(), v.meta(), e.toString()); }
         }
         boolean named = mrl != null;
         // named later, in init (OpenModsLib): 1.12.2 had loaded every item's own "#inventory" look by then, so that is the one it means
-        if (mrl == null && item.getRegistryName() != null && (v.model() == null || only)) mrl = new legacybridge.v1122.net.minecraft.client.renderer.block.model.ModelResourceLocation(item.getRegistryName(), "inventory");
+        if (mrl == null && item.getRegistryName() != null && (v.model() == null || only)) mrl = new ModelResourceLocation(item.getRegistryName(), "inventory");
         String model = mrl == null ? null : modelOf(mrl);
         if (model == null && named && UNRESOLVED.add(mrl.toString()) && UNRESOLVED.size() <= 60) LegacyBridgeMod.LOG.info("registered model {} for {}@{} not found", mrl, item.getRegistryName(), v.meta());
         if (model == null) return v;
@@ -831,13 +878,13 @@ final class LegacyClientAssets {
     }
 
     /** 1.12.2's lookup: "#inventory" is the item model; any other variant comes from the blockstate file. Null unless the model file exists. */
-    static String modelOf(legacybridge.v1122.net.minecraft.client.renderer.block.model.ModelResourceLocation mrl) {
+    static String modelOf(ModelResourceLocation mrl) {
         String ns = mrl.func_110624_b(), path = mrl.func_110623_a(), variant = mrl.func_177518_c();
         String model = null;
         // 1.12.2 asked the mods' model loaders first (IC2's fluid cell and obscurator): drawn by LegacyItemModel
-        if (legacybridge.v1122.net.minecraft.client.renderer.block.model.ModelManager.LEGACY_BRIDGE.legacyBridgeBaked().containsKey(mrl.toString())) return LegacyLooks.CUSTOM + mrl; // a model its mod baked in code (ModelBakeEvent)
-        var custom = new legacybridge.v1122.net.minecraft.util.ResourceLocation(ns, "models/item/" + path);
-        if (legacybridge.v1122.net.minecraftforge.client.model.ModelLoaderRegistry.legacyBridgeLoaderFor(custom) != null) return LegacyLooks.CUSTOM + custom;
+        if (ModelManager.LEGACY_BRIDGE.legacyBridgeBaked().containsKey(mrl.toString())) return LegacyLooks.CUSTOM + mrl; // a model its mod baked in code (ModelBakeEvent)
+        var custom = new ResourceLocation(ns, "models/item/" + path);
+        if (ModelLoaderRegistry.legacyBridgeLoaderFor(custom) != null) return LegacyLooks.CUSTOM + custom;
         if (variant.equals("inventory") && LegacyContent.hasEntry("assets/" + ns + "/models/item/" + path + ".json")) model = ns + ":item/" + path;
         // a vanilla item model a mod (or Forge) named for its item: the game's own (Forge's universal bucket draws as the bucket).
         // shortcut: 1.12.2 names the flattening renamed (e.g. "fish") aren't mapped; map them through LegacyFlattening when a mod names one
@@ -854,7 +901,7 @@ final class LegacyClientAssets {
         // Forge 1.12.2: an item variant with no blockstate file falls back to the item model of that path (IC2's fuel rods, "#normal")
         if (model == null && LegacyContent.hasEntry("assets/" + ns + "/models/item/" + path + ".json")) model = ns + ":item/" + path;
         // no JSON model: 1.12.2 then asked the loaders for the ModelResourceLocation itself
-        if ((model == null || !LegacyModelFixes.modelExists(model)) && legacybridge.v1122.net.minecraftforge.client.model.ModelLoaderRegistry.legacyBridgeLoaderFor(mrl) != null) return LegacyLooks.CUSTOM + mrl;
+        if ((model == null || !LegacyModelFixes.modelExists(model)) && ModelLoaderRegistry.legacyBridgeLoaderFor(mrl) != null) return LegacyLooks.CUSTOM + mrl;
         if (model == null) return null;
         return LegacyModelFixes.modelExists(model) ? model : null; // includes models made from a Forge blockstate's textures (Thaumcraft ores, ProjectE relays)
     }
@@ -863,10 +910,10 @@ final class LegacyClientAssets {
     private static void pigSaddle(Path dir) throws IOException {
         try (var in = net.minecraft.world.level.Level.class.getResourceAsStream("/assets/minecraft/textures/entity/equipment/pig_saddle/saddle.png")) {
             if (in == null) return;
-            var today = javax.imageio.ImageIO.read(in);
+            var today = ImageIO.read(in);
             Path out = dir.resolve("assets/minecraft/textures/entity/pig/pig_saddle.png");
-            java.nio.file.Files.createDirectories(out.getParent());
-            javax.imageio.ImageIO.write(today.getSubimage(0, 0, today.getWidth(), today.getWidth() / 2), "png", out.toFile());
+            Files.createDirectories(out.getParent());
+            ImageIO.write(today.getSubimage(0, 0, today.getWidth(), today.getWidth() / 2), "png", out.toFile());
         }
     }
 
@@ -875,12 +922,12 @@ final class LegacyClientAssets {
         try (var in = net.minecraft.world.level.Level.class.getResourceAsStream("/assets/minecraft/textures/entity/end_portal/end_portal.png")) {
             if (in == null) return;
             Path out = dir.resolve("assets/minecraft/textures/entity/end_portal.png");
-            java.nio.file.Files.createDirectories(out.getParent());
-            java.nio.file.Files.write(out, in.readAllBytes());
+            Files.createDirectories(out.getParent());
+            Files.write(out, in.readAllBytes());
         }
     }
 
-    private static final java.util.regex.Pattern CUSTOM_LOOK = java.util.regex.Pattern.compile("\"model\":\"(" + java.util.regex.Pattern.quote(LegacyLooks.CUSTOM) + "[^\"]*)\"");
+    private static final Pattern CUSTOM_LOOK = Pattern.compile("\"model\":\"(" + Pattern.quote(LegacyLooks.CUSTOM) + "[^\"]*)\"");
     static final Set<String> WRITTEN_LOOKS = new java.util.TreeSet<>();
 
     /**
@@ -891,8 +938,8 @@ final class LegacyClientAssets {
         for (String look : WRITTEN_LOOKS) {
             var name = LegacyLooks.location(look);
             try {
-                var location = name.contains("#") ? new legacybridge.v1122.net.minecraft.client.renderer.block.model.ModelResourceLocation(name) : new legacybridge.v1122.net.minecraft.util.ResourceLocation(name);
-                var loader = legacybridge.v1122.net.minecraftforge.client.model.ModelLoaderRegistry.legacyBridgeLoaderFor(location);
+                var location = name.contains("#") ? new ModelResourceLocation(name) : new ResourceLocation(name);
+                var loader = ModelLoaderRegistry.legacyBridgeLoaderFor(location);
                 if (loader != null) for (Object texture : loader.loadModel(location).getTextures()) addPlainFile(texture.toString());
             } catch (Exception | LinkageError e) {
                 LegacyBridgeMod.LOG.warn("legacy textures of model {} unknown: {}", name, e.toString());
@@ -905,7 +952,7 @@ final class LegacyClientAssets {
         String text = json.toString();
         for (var m = CUSTOM_LOOK.matcher(text); m.find(); ) WRITTEN_LOOKS.add(m.group(1));
         // a blockstate can't name a mod's code-made model (LookModel draws it over the block's model): a stand-in model name keeps the state's entry
-        if (file.toString().contains("/blockstates/")) text = text.replaceAll("\"model\":\"" + java.util.regex.Pattern.quote(LegacyLooks.CUSTOM) + "[^\"]*\"", "\"model\":\"legacybridge:block/code_model\"");
+        if (file.toString().replace('\\', '/').contains("/blockstates/")) text = text.replaceAll("\"model\":\"" + Pattern.quote(LegacyLooks.CUSTOM) + "[^\"]*\"", "\"model\":\"legacybridge:block/code_model\"");
         Files.writeString(file, text, StandardCharsets.UTF_8);
     }
 }

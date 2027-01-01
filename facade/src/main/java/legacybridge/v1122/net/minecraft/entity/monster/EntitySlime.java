@@ -3,8 +3,10 @@
 package legacybridge.v1122.net.minecraft.entity.monster;
 
 import legacybridge.v1122.net.minecraft.entity.SharedMonsterAttributes;
+import legacybridge.v1122.net.minecraft.entity.ai.EntityAIBase;
+import legacybridge.v1122.net.minecraft.init.SoundEvents;
+import legacybridge.v1122.net.minecraft.util.SoundEvent;
 
-@SuppressWarnings({"all", "unchecked", "rawtypes"})
 public class EntitySlime extends legacybridge.v1122.net.minecraft.entity.EntityLiving implements IMob {
     public float field_70813_a;    // squishAmount
     public float field_70811_b;    // squishFactor
@@ -54,7 +56,7 @@ public class EntitySlime extends legacybridge.v1122.net.minecraft.entity.EntityL
             } else { e.field_70702_br = 0.0F; e.field_191988_bg = 0.0F; e.func_70659_e(0.0F); }
         }
     }
-    static class AISlimeFloat extends legacybridge.v1122.net.minecraft.entity.ai.EntityAIBase {
+    static class AISlimeFloat extends EntityAIBase {
         private final EntitySlime slime;
         public AISlimeFloat(EntitySlime s) { slime = s; func_75248_a(5); }
         @Override public boolean func_75250_a() { return slime.func_70090_H() || slime.func_180799_ab(); }
@@ -64,7 +66,7 @@ public class EntitySlime extends legacybridge.v1122.net.minecraft.entity.EntityL
         }
     }
     /** Turns to the target and hops at it, for up to 300 ticks */
-    static class AISlimeAttack extends legacybridge.v1122.net.minecraft.entity.ai.EntityAIBase {
+    static class AISlimeAttack extends EntityAIBase {
         private final EntitySlime slime;
         private int growTieredTimer;
         public AISlimeAttack(EntitySlime s) { slime = s; func_75248_a(2); }
@@ -79,7 +81,7 @@ public class EntitySlime extends legacybridge.v1122.net.minecraft.entity.EntityL
             ((SlimeMoveHelper) slime.field_70765_h).func_179920_a(slime.field_70177_z, slime.func_70800_m());
         }
     }
-    static class AISlimeFaceRandom extends legacybridge.v1122.net.minecraft.entity.ai.EntityAIBase {
+    static class AISlimeFaceRandom extends EntityAIBase {
         private final EntitySlime slime;
         private float chosenDegrees;
         private int nextRandomizeTime;
@@ -90,7 +92,7 @@ public class EntitySlime extends legacybridge.v1122.net.minecraft.entity.EntityL
             ((SlimeMoveHelper) slime.field_70765_h).func_179920_a(chosenDegrees, false);
         }
     }
-    static class AISlimeHop extends legacybridge.v1122.net.minecraft.entity.ai.EntityAIBase {
+    static class AISlimeHop extends EntityAIBase {
         private final EntitySlime slime;
         public AISlimeHop(EntitySlime s) { slime = s; func_75248_a(5); }
         @Override public boolean func_75250_a() { return true; }
@@ -184,7 +186,7 @@ public class EntitySlime extends legacybridge.v1122.net.minecraft.entity.EntityL
     protected void func_175451_e(legacybridge.v1122.net.minecraft.entity.EntityLivingBase target) {
         double reach = 0.6D * func_70809_q();
         if (func_70685_l(target) && func_70068_e(target) < reach * reach && target.func_70097_a(legacybridge.v1122.net.minecraft.util.DamageSource.func_76358_a(this), func_70805_n())) {
-            func_184185_a(legacybridge.v1122.net.minecraft.init.SoundEvents.field_187870_fk, 1.0F, legacyBridgePitch());
+            func_184185_a(SoundEvents.field_187870_fk, 1.0F, legacyBridgePitch());
             func_174815_a(this, target);
         }
     }
@@ -206,10 +208,10 @@ public class EntitySlime extends legacybridge.v1122.net.minecraft.entity.EntityL
     private float legacyBridgePitch() { return (field_70146_Z.nextFloat() - field_70146_Z.nextFloat()) * 0.2F + 1.0F; }
     /** makesSoundOnJump */
     protected boolean func_70807_r() { return func_70809_q() > 0; }
-    @Override protected legacybridge.v1122.net.minecraft.util.SoundEvent func_184601_bQ(legacybridge.v1122.net.minecraft.util.DamageSource source) { return func_189101_db() ? legacybridge.v1122.net.minecraft.init.SoundEvents.field_187898_fy : legacybridge.v1122.net.minecraft.init.SoundEvents.field_187880_fp; }
-    @Override protected legacybridge.v1122.net.minecraft.util.SoundEvent func_184615_bR() { return func_189101_db() ? legacybridge.v1122.net.minecraft.init.SoundEvents.field_187896_fx : legacybridge.v1122.net.minecraft.init.SoundEvents.field_187874_fm; }
+    @Override protected SoundEvent func_184601_bQ(legacybridge.v1122.net.minecraft.util.DamageSource source) { return func_189101_db() ? SoundEvents.field_187898_fy : SoundEvents.field_187880_fp; }
+    @Override protected SoundEvent func_184615_bR() { return func_189101_db() ? SoundEvents.field_187896_fx : SoundEvents.field_187874_fm; }
     /** getSquishSound */
-    protected legacybridge.v1122.net.minecraft.util.SoundEvent func_184709_cY() { return func_189101_db() ? legacybridge.v1122.net.minecraft.init.SoundEvents.field_187900_fz : legacybridge.v1122.net.minecraft.init.SoundEvents.field_187886_fs; }
+    protected SoundEvent func_184709_cY() { return func_189101_db() ? SoundEvents.field_187900_fz : SoundEvents.field_187886_fs; }
     /** getJumpSound */
-    protected legacybridge.v1122.net.minecraft.util.SoundEvent func_184710_cZ() { return func_189101_db() ? legacybridge.v1122.net.minecraft.init.SoundEvents.field_189110_fE : legacybridge.v1122.net.minecraft.init.SoundEvents.field_187882_fq; }
+    protected SoundEvent func_184710_cZ() { return func_189101_db() ? SoundEvents.field_189110_fE : SoundEvents.field_187882_fq; }
 }

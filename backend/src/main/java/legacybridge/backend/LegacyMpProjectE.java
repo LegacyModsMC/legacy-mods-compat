@@ -9,6 +9,14 @@ import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.level.block.Blocks;
 
 import java.util.Map;
+import java.util.List;
+import legacybridge.v1122.net.minecraft.nbt.NBTTagCompound;
+import net.minecraft.client.KeyMapping;
+import net.minecraft.client.Screenshot;
+import net.minecraft.client.input.KeyEvent;
+import net.minecraft.core.Direction;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.phys.Vec3;
 
 /**
  * Multiplayer, ProjectE by a real client (play test of 12 Dec): the Gem of Eternal Density does its 1.12.2 right-click (sneak toggles
@@ -24,12 +32,12 @@ final class LegacyMpProjectE {
 
     static boolean loaded() { return BuiltInRegistries.ITEM.containsKey(Identifier.fromNamespaceAndPath("projecte", "item.pe_gem_density")); }
 
-    private static net.minecraft.world.item.ItemStack stack(String ns, String path) { return new net.minecraft.world.item.ItemStack(BuiltInRegistries.ITEM.getValue(Identifier.fromNamespaceAndPath(ns, path))); }
+    private static ItemStack stack(String ns, String path) { return new ItemStack(BuiltInRegistries.ITEM.getValue(Identifier.fromNamespaceAndPath(ns, path))); }
 
     private static void tpTo(ServerPlayer sp, double up) { sp.connection.teleport(SPOT.getX() + 0.5, SPOT.getY() + up, SPOT.getZ() + 0.5, 0F, 0F); }
 
-    private static void dress(ServerPlayer sp, net.minecraft.world.item.ItemStack... worn) {
-        for (int i = 0; i < 4; i++) sp.setItemSlot(WORN[i], i < worn.length ? worn[i] : net.minecraft.world.item.ItemStack.EMPTY);
+    private static void dress(ServerPlayer sp, ItemStack... worn) {
+        for (int i = 0; i < 4; i++) sp.setItemSlot(WORN[i], i < worn.length ? worn[i] : ItemStack.EMPTY);
         sp.setHealth(20F);
     }
 
@@ -53,7 +61,7 @@ final class LegacyMpProjectE {
         if (t == 20) out.put("densityAfterSneak", String.valueOf(LegacyStacks.toLegacy(sp.getMainHandItem()).func_77978_p()));
         if (t == 50) {
             out.put("densityAfterOpen", String.valueOf(LegacyStacks.toLegacy(sp.getMainHandItem()).func_77978_p()));
-            sp.setItemInHand(InteractionHand.MAIN_HAND, net.minecraft.world.item.ItemStack.EMPTY);
+            sp.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
         }
         // falls, one after the other (the software-rendered client falls slowly, so each waits for the landing): the full gem set, gem boots alone,
         // charged quantum boots, no armour (the control: it must hurt; last, so its sounds can't reach the quantum window through the client's lag)
@@ -64,7 +72,7 @@ final class LegacyMpProjectE {
         // Thaumcraft's Boots of the Traveller (charged), walked forward (key held by the client, 145-180; the step height is read on the client while walking, 160-177): they only act while the player moves forward (Entity moveForward)
         if (t == 140 && BuiltInRegistries.ITEM.containsKey(Identifier.fromNamespaceAndPath("thaumcraft", "traveller_boots"))) {
             var lb = LegacyStacks.toLegacy(stack("thaumcraft", "traveller_boots"));
-            var nbt = new legacybridge.v1122.net.minecraft.nbt.NBTTagCompound();
+            var nbt = new NBTTagCompound();
             nbt.func_74768_a("tc.charge", 100);
             lb.func_77982_d(nbt);
             dress(sp, LegacyStacks.toModern(lb));
@@ -73,7 +81,7 @@ final class LegacyMpProjectE {
         if (t == 150 && BuiltInRegistries.ITEM.getValue(Identifier.fromNamespaceAndPath("thaumcraft", "hungry_chest")) instanceof LegacyBridgeBlockItem bi) { // the hungry chest opens (vanilla's chest window)
             var pos = STAGE.offset(3, 0, -2);
             LegacySmokeMachines.place((net.minecraft.server.level.ServerLevel) l, pos, bi, (legacybridge.v1122.net.minecraft.item.ItemBlock) bi.legacy(), 0);
-            boolean used = LegacyMenus.open(sp, pos, net.minecraft.core.Direction.UP, net.minecraft.world.phys.Vec3.atCenterOf(pos));
+            boolean used = LegacyMenus.open(sp, pos, Direction.UP, Vec3.atCenterOf(pos));
             out.put("hungryChest", used + " " + sp.containerMenu.getClass().getSimpleName() + " slots " + sp.containerMenu.slots.size());
             sp.closeContainer();
         }
@@ -87,7 +95,7 @@ final class LegacyMpProjectE {
                 case 3 -> dress(sp);
                 default -> {
                     var lb = LegacyStacks.toLegacy(stack("ic2", "quantum_boots"));
-                    var nbt = new legacybridge.v1122.net.minecraft.nbt.NBTTagCompound();
+                    var nbt = new NBTTagCompound();
                     nbt.func_74780_a("charge", 1.0e7);
                     lb.func_77982_d(nbt);
                     dress(sp, LegacyStacks.toModern(lb));
@@ -130,14 +138,14 @@ final class LegacyMpProjectE {
         }
         for (int dy = 0; dy <= 1; dy++) l.setBlockAndUpdate(STAGE.offset(0, dy, 2), Blocks.STONE.defaultBlockState());
         sp.setItemInHand(InteractionHand.MAIN_HAND, stack("projecte", "interdiction_torch"));
-        var up = sp.gameMode.useItemOn(sp, l, sp.getMainHandItem(), InteractionHand.MAIN_HAND, new net.minecraft.world.phys.BlockHitResult(net.minecraft.world.phys.Vec3.atCenterOf(STAGE.offset(-1, -1, 0)).add(0, 0.5, 0), net.minecraft.core.Direction.UP, STAGE.offset(-1, -1, 0), false));
+        var up = sp.gameMode.useItemOn(sp, l, sp.getMainHandItem(), InteractionHand.MAIN_HAND, new net.minecraft.world.phys.BlockHitResult(Vec3.atCenterOf(STAGE.offset(-1, -1, 0)).add(0, 0.5, 0), Direction.UP, STAGE.offset(-1, -1, 0), false));
         sp.setItemInHand(InteractionHand.MAIN_HAND, stack("projecte", "interdiction_torch"));
-        var wall = sp.gameMode.useItemOn(sp, l, sp.getMainHandItem(), InteractionHand.MAIN_HAND, new net.minecraft.world.phys.BlockHitResult(net.minecraft.world.phys.Vec3.atCenterOf(STAGE.offset(0, 0, 2)).add(0, 0, -0.5), net.minecraft.core.Direction.NORTH, STAGE.offset(0, 0, 2), false));
-        sp.setItemInHand(InteractionHand.MAIN_HAND, net.minecraft.world.item.ItemStack.EMPTY);
+        var wall = sp.gameMode.useItemOn(sp, l, sp.getMainHandItem(), InteractionHand.MAIN_HAND, new net.minecraft.world.phys.BlockHitResult(Vec3.atCenterOf(STAGE.offset(0, 0, 2)).add(0, 0, -0.5), Direction.NORTH, STAGE.offset(0, 0, 2), false));
+        sp.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
         var world = LegacyWorlds.get(l);
         out.put("torchStanding", up + " meta " + meta(world, STAGE.getX() - 1, STAGE.getY(), STAGE.getZ()));
         out.put("torchWall", wall + " meta " + meta(world, STAGE.getX(), STAGE.getY(), STAGE.getZ() + 1));
-        sp.setItemSlot(EquipmentSlot.FEET, net.minecraft.world.item.ItemStack.EMPTY);
+        sp.setItemSlot(EquipmentSlot.FEET, ItemStack.EMPTY);
         sp.connection.teleport(STAGE.getX() + 0.5, STAGE.getY() + 0.1, STAGE.getZ() - 2.5, 0F, 22F); // south: the standing torch on the left, the wall torch on the column ahead
     }
 
@@ -151,19 +159,19 @@ final class LegacyMpProjectE {
     static final String[] FALLS = {"gemFull", "gemBoots", "quantum", "bare"};
     static final int[] HEIGHT = {60, 40, 15, 15};
 
-    private static net.minecraft.world.item.ItemStack gem(int slot) { return stack("projecte", "item.pe_gem_armor_" + slot); }
+    private static ItemStack gem(int slot) { return stack("projecte", "item.pe_gem_armor_" + slot); }
 
     /** Separate class: the client's classes exist only in the client. */
     static final class Client {
     static void client(net.minecraft.client.Minecraft mc, int t, Map<String, Object> out) throws Throwable {
         var shift = mc.options.keyShift.getKey();
         boolean holdsDensity = BuiltInRegistries.ITEM.getKey(mc.player.getMainHandItem().getItem()).getPath().equals("item.pe_gem_density");
-        if (t == 3) net.minecraft.client.Screenshot.grab(mc, false); // the gem inactive
-        if (t == 5) net.minecraft.client.KeyMapping.set(shift, true);
+        if (t == 3) Screenshot.grab(mc, false); // the gem inactive
+        if (t == 5) KeyMapping.set(shift, true);
         if (t >= 10 && t < 14 && holdsDensity && !out.containsKey("densitySneakClick")) out.put("densitySneakClick", String.valueOf(mc.gameMode.useItem(mc.player, InteractionHand.MAIN_HAND)));
-        if (t == 14) net.minecraft.client.KeyMapping.set(shift, false);
+        if (t == 14) KeyMapping.set(shift, false);
         if (t >= 25 && t < 30 && holdsDensity && !out.containsKey("densityClick")) out.put("densityClick", String.valueOf(mc.gameMode.useItem(mc.player, InteractionHand.MAIN_HAND)));
-        if (t == 22) net.minecraft.client.Screenshot.grab(mc, false); // the gem Active: its other model
+        if (t == 22) Screenshot.grab(mc, false); // the gem Active: its other model
         if (t == 45) {
             var s = mc.gui.screen();
             out.put("densityWindow", s instanceof LegacyScreen ls ? ls.legacyGuiName() : String.valueOf(s));
@@ -181,19 +189,22 @@ final class LegacyMpProjectE {
             out.merge("gemFovMax", fov, (a, b) -> Math.max((Float) a, (Float) b));
         }
         if ((t == 62 || t == 85) && out.putIfAbsent("armourPressedAt" + t, true) == null) pressArmourKey(mc, out); // once: the client clock can repeat a tick
-        if (t >= 145 && t < 180) net.minecraft.client.KeyMapping.set(mc.options.keyUp.getKey(), true); // every tick: the hungry chest window (server tick 150) lets go of all keys
+        if (t >= 145 && t < 180) KeyMapping.set(mc.options.keyUp.getKey(), true); // every tick: the hungry chest window (server tick 150) lets go of all keys
         if (t == 150) { // Thaumcraft's bellows and hungry chest are INVISIBLE blocks drawn by their tile-entity renderer: no block model under it
             var shape = new StringBuilder();
             for (String b : new String[]{"bellows", "hungry_chest"}) {
                 var blk = BuiltInRegistries.BLOCK.getValue(Identifier.fromNamespaceAndPath("thaumcraft", b));
-                if (blk != net.minecraft.world.level.block.Blocks.AIR) shape.append(b).append(' ').append(blk.defaultBlockState().getRenderShape()).append("; ");
+                if (blk != Blocks.AIR) shape.append(b).append(' ').append(blk.defaultBlockState().getRenderShape()).append("; ");
             }
             out.put("tcRenderShapes", shape.toString());
         }
         if (t >= 160 && t < 178 && mc.player.zza > 0) out.put("travellerStep", mc.player.getAttributeValue(net.minecraft.world.entity.ai.attributes.Attributes.STEP_HEIGHT));
         if (t >= 160 && t < 178) out.merge("travellerWalked", mc.player.zza > 0 ? 1 : 0, (a, b) -> (Integer) a + (Integer) b); // ticks walked: 0 = the test failed, not the boots
-        if (t >= 180 && t < 190) net.minecraft.client.KeyMapping.set(mc.options.keyUp.getKey(), false);
-        if (t == 120 || t == 130) net.minecraft.client.Screenshot.grab(mc, false); // the torches, standing and on the wall
+        if (t >= 180 && t < 190) KeyMapping.set(mc.options.keyUp.getKey(), false);
+        if (t == 120 || t == 130) Screenshot.grab(mc, false); // the torches, standing and on the wall
+        var feet = BuiltInRegistries.ITEM.getKey(mc.player.getItemBySlot(EquipmentSlot.FEET).getItem()).getPath();
+        out.merge("armourBar_" + feet, LegacyHud.armourShown, (a, b) -> feet.equals("air") ? b : Math.max((Integer) a, (Integer) b)); // the points on the armour bar, by the boots worn; bare feet: at the end, as the bar is a frame behind
+        if (feet.equals("quantum_boots") && LegacyHud.armourShown > 0 && out.putIfAbsent("armourBarShot", true) == null) Screenshot.grab(mc, false);
         if (t == 49) LegacySounds.SEEN.clear();
         if (t == 50) LegacySounds.SEEN.clear();
         if (BuiltInRegistries.ITEM.getKey(mc.player.getItemBySlot(EquipmentSlot.FEET).getItem()).getPath().equals("quantum_boots")) { // the quantum fall: every fall/hurt sound heard while they are worn
@@ -206,15 +217,15 @@ final class LegacyMpProjectE {
     private static void pressArmourKey(net.minecraft.client.Minecraft mc, Map<String, Object> out) {
         for (var km : mc.options.keyMappings) if (km.getName().equals("pe.key.armor_toggle")) {
             int key = km.getKey().getValue();
-            mc.keyboardHandler.keyPress(mc.getWindow().handle(), 1, new net.minecraft.client.input.KeyEvent(key, 0, 0));
-            mc.keyboardHandler.keyPress(mc.getWindow().handle(), 0, new net.minecraft.client.input.KeyEvent(key, 0, 0));
+            mc.keyboardHandler.keyPress(mc.getWindow().handle(), 1, new KeyEvent(key, 0, 0));
+            mc.keyboardHandler.keyPress(mc.getWindow().handle(), 0, new KeyEvent(key, 0, 0));
             out.merge("armourPresses", 1, (a, b) -> (Integer) a + 1);
             return;
         }
         out.put("armourPresses", "no key mapping");
     }
 
-    private static java.util.List<String> fallSounds() { return LegacySounds.SEEN.stream().filter(x -> x.contains("fall") || x.contains("hurt") || x.contains("damage")).toList(); }
+    private static List<String> fallSounds() { return LegacySounds.SEEN.stream().filter(x -> x.contains("fall") || x.contains("hurt") || x.contains("damage")).toList(); }
     }
 
     /**
@@ -225,23 +236,23 @@ final class LegacyMpProjectE {
         try {
             var gui = screen.legacyGui();
             var inv = LegacySmokeMachines.slot(gui, "inv");
-            var known = (java.util.List<?>) LegacySmokeMachines.slot(inv, "knowledge");
+            var known = (List<?>) LegacySmokeMachines.slot(inv, "knowledge");
             boolean diamond = known.stream().anyMatch(o -> o.toString().contains("diamond"));
             var out = new StringBuilder("knowledge " + known.size() + (diamond ? " with diamond" : " WITHOUT diamond"));
             var provider = LegacySmokeMachines.slot(inv, "provider"); // the client's synced ProjectE data: empty here means the sync never arrived
             var api = Class.forName("moze_intel.projecte.api.capabilities.IKnowledgeProvider", true, provider.getClass().getClassLoader()); // the impl class is private
-            out.append(" (client data: ").append(((java.util.List<?>) api.getMethod("getKnowledge").invoke(provider)).size()).append(" known, emc ").append(api.getMethod("getEmc").invoke(provider));
-            var dia = LegacyStacks.toLegacy(new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.DIAMOND));
+            out.append(" (client data: ").append(((List<?>) api.getMethod("getKnowledge").invoke(provider)).size()).append(" known, emc ").append(api.getMethod("getEmc").invoke(provider));
+            var dia = LegacyStacks.toLegacy(new ItemStack(net.minecraft.world.item.Items.DIAMOND));
             var emcHelper = Class.forName("moze_intel.projecte.utils.EMCHelper", true, api.getClassLoader());
             out.append(", client diamond emc ").append(emcHelper.getMethod("getEmcValue", legacybridge.v1122.net.minecraft.item.ItemStack.class).invoke(null, dia));
-            out.append(", client emc map ").append(((java.util.Map<?, ?>) Class.forName("moze_intel.projecte.emc.EMCMapper", true, api.getClassLoader()).getField("emc").get(null)).size())
+            out.append(", client emc map ").append(((Map<?, ?>) Class.forName("moze_intel.projecte.emc.EMCMapper", true, api.getClassLoader()).getField("emc").get(null)).size())
                .append(", client diamond id ").append(legacybridge.v1122.net.minecraft.item.Item.func_150891_b(dia.func_77973_b()));
-            var tag = dia.func_77955_b(new legacybridge.v1122.net.minecraft.nbt.NBTTagCompound());
+            var tag = dia.func_77955_b(new NBTTagCompound());
             out.append(", nbt ").append(tag).append(" -> ").append(new legacybridge.v1122.net.minecraft.item.ItemStack(tag)).append(")");
             int page0 = (Integer) LegacySmokeMachines.slot(inv, "searchpage");
             int after = page0;
             for (String label : new String[] {">", "<"}) {
-                for (Object o : ((java.util.List<?>) gui.field_146292_n)) {
+                for (Object o : ((List<?>) gui.field_146292_n)) {
                     var b = (legacybridge.v1122.net.minecraft.client.gui.GuiButton) o;
                     if (!label.equals(b.field_146126_j)) continue;
                     screen.mouseClicked(new net.minecraft.client.input.MouseButtonEvent(b.field_146128_h + b.field_146120_f / 2.0, b.field_146129_i + b.field_146121_g / 2.0, new net.minecraft.client.input.MouseButtonInfo(com.mojang.blaze3d.platform.InputConstants.MOUSE_BUTTON_LEFT, 0)), false);
@@ -253,5 +264,28 @@ final class LegacyMpProjectE {
             boolean paged = out.indexOf("> page " + page0 + "->" + (page0 + 1)) >= 0 && after == page0;
             return (diamond && paged ? "ok " : "FAIL ") + out;
         } catch (ReflectiveOperationException | RuntimeException ex) { return "FAIL " + ex; }
+    }
+
+    /** The table's search box ends on "diamond" as typed; then only such items are offered, one is taken with a click and burned again. */
+    static void searchFor(LegacyScreen screen, String text) throws ReflectiveOperationException {
+        var box = (legacybridge.v1122.net.minecraft.client.gui.GuiTextField) LegacySmokeMachines.slot(screen.legacyGui(), "textBoxFilter");
+        box.func_146195_b(true);
+        box.func_146180_a(text.substring(0, text.length() - 1));
+        char last = text.charAt(text.length() - 1);
+        screen.keyPressed(new KeyEvent(4 + last - 'a', 0, 0)); // USB HID number of a letter
+        screen.charTyped(new net.minecraft.client.input.CharacterEvent(last));
+    }
+
+    static int tableSlot(LegacyMenu menu, legacybridge.v1122.net.minecraft.inventory.Container c, String kind, net.minecraft.world.item.Item item) {
+        for (int i = 0; i < menu.machineSlots; i++)
+            if (c.func_75139_a(menu.legacySlots[i]).getClass().getSimpleName().equals(kind) && (item == null || menu.slots.get(i).getItem().is(item))) return i;
+        return -1;
+    }
+
+    static String offered(LegacyMenu menu, legacybridge.v1122.net.minecraft.inventory.Container c) {
+        var out = new java.util.TreeSet<String>();
+        for (int i = 0; i < menu.machineSlots; i++)
+            if (c.func_75139_a(menu.legacySlots[i]).getClass().getSimpleName().equals("SlotOutput") && menu.slots.get(i).hasItem()) out.add(BuiltInRegistries.ITEM.getKey(menu.slots.get(i).getItem().getItem()).getPath());
+        return out.toString();
     }
 }

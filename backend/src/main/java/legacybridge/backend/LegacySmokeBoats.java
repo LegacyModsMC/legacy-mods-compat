@@ -6,6 +6,9 @@ import net.minecraft.world.InteractionHand;
 
 import java.util.LinkedHashMap;
 import java.util.Map;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.block.Blocks;
 
 /**
  * Smoke test for boats and riding (D20 note "boats and riding"), through IC2's own code. Required: a player uses IC2's
@@ -36,14 +39,14 @@ final class LegacySmokeBoats {
         pool = new BlockPos(200, y, 96);
         for (int cx = pool.getX() >> 4; cx <= (pool.getX() + W + 1) >> 4; cx++) for (int cz = pool.getZ() >> 4; cz <= (pool.getZ() + L + 1) >> 4; cz++) l.setChunkForced(cx, cz, true);
         var area = new net.minecraft.world.phys.AABB(pool.getX() - 2, y - 2, pool.getZ() - 2, pool.getX() + W + 3, y + 8, pool.getZ() + L + 3);
-        for (var e : l.getEntitiesOfClass(net.minecraft.world.entity.Entity.class, area, e -> !(e instanceof net.minecraft.world.entity.player.Player))) e.discard(); // the world is kept between runs
-        var stone = net.minecraft.world.level.block.Blocks.STONE.defaultBlockState();
-        var water = net.minecraft.world.level.block.Blocks.WATER.defaultBlockState();
+        for (var e : l.getEntitiesOfClass(Entity.class, area, e -> !(e instanceof net.minecraft.world.entity.player.Player))) e.discard(); // the world is kept between runs
+        var stone = Blocks.STONE.defaultBlockState();
+        var water = Blocks.WATER.defaultBlockState();
         for (int dx = -1; dx <= W; dx++) for (int dz = -1; dz <= L; dz++) {
             boolean wall = dx < 0 || dx == W || dz < 0 || dz == L;
             l.setBlock(pool.offset(dx, 0, dz), stone, 3);
             l.setBlock(pool.offset(dx, 1, dz), wall ? stone : water, 3);
-            for (int dy = 2; dy < 6; dy++) l.setBlock(pool.offset(dx, dy, dz), net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(), 3);
+            for (int dy = 2; dy < 6; dy++) l.setBlock(pool.offset(dx, dy, dz), Blocks.AIR.defaultBlockState(), 3);
         }
         fake = new Rider(l, new com.mojang.authlib.GameProfile(java.util.UUID.fromString("1e9ac4b0-0b0a-4b0a-9b0a-0b0a0b0a0b0a"), "[LegacyBridgeBoat]"));
         try {
@@ -80,7 +83,7 @@ final class LegacySmokeBoats {
             fail = "setup failed: " + t;
             LegacyBridgeMod.LOG.error("SMOKE boats: setup failed", t);
         } finally {
-            fake.setItemInHand(InteractionHand.MAIN_HAND, net.minecraft.world.item.ItemStack.EMPTY);
+            fake.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
         }
     }
 
@@ -136,7 +139,7 @@ final class LegacySmokeBoats {
             if (ticks == 26) {
                 var items = level.getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class, boat.getBoundingBox().inflate(3), it -> !itemsBefore.contains(it.getId()));
                 var expected = boatStack(1);
-                for (var it : items) if (net.minecraft.world.item.ItemStack.isSameItemSameComponents(it.getItem(), expected)) dropped = true;
+                for (var it : items) if (ItemStack.isSameItemSameComponents(it.getItem(), expected)) dropped = true;
                 RESULT.put("drop", "boat removed " + boat.isRemoved() + ", items " + items.stream().map(i -> i.getItem().toString() + " " + LegacyStacks.toLegacy(i.getItem())).toList().toString());
             }
         } catch (Throwable t) {
@@ -159,9 +162,9 @@ final class LegacySmokeBoats {
     /** A fake player that can ride: NeoForge's FakePlayer refuses startRiding, so this calls Entity's own (all its checks; no packets to send). */
     private static final class Rider extends net.neoforged.neoforge.common.util.FakePlayer {
         Rider(ServerLevel level, com.mojang.authlib.GameProfile profile) { super(level, profile); }
-        @Override public boolean startRiding(net.minecraft.world.entity.Entity vehicle, boolean force, boolean sendEventAndTriggers) {
+        @Override public boolean startRiding(Entity vehicle, boolean force, boolean sendEventAndTriggers) {
             try {
-                var entity = net.minecraft.world.entity.Entity.class;
+                var entity = Entity.class;
                 return (boolean) java.lang.invoke.MethodHandles.privateLookupIn(entity, java.lang.invoke.MethodHandles.lookup()).findSpecial(entity, "startRiding",
                         java.lang.invoke.MethodType.methodType(boolean.class, entity, boolean.class, boolean.class), entity)
                         .invoke(this, vehicle, force, sendEventAndTriggers);
@@ -169,9 +172,9 @@ final class LegacySmokeBoats {
         }
     }
 
-    private static net.minecraft.world.item.ItemStack boatStack(int meta) {
+    private static ItemStack boatStack(int meta) {
         var item = net.minecraft.core.registries.BuiltInRegistries.ITEM.getValue(net.minecraft.resources.Identifier.fromNamespaceAndPath("ic2", "boat"));
-        var l = LegacyStacks.toLegacy(new net.minecraft.world.item.ItemStack(item));
+        var l = LegacyStacks.toLegacy(new ItemStack(item));
         l.func_77964_b(meta);
         return LegacyStacks.toModern(l);
     }

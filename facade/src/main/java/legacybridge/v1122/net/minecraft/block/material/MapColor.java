@@ -3,7 +3,6 @@
 package legacybridge.v1122.net.minecraft.block.material;
 
 /** 1.12.2 map colours. Index and colour value are save-format data (maps store the index). */
-@SuppressWarnings({"all", "unchecked", "rawtypes"})
 public class MapColor {
     /** COLORS, by index (64 slots, unused ones null). Declared first: the constructors fill it. */
     public static final MapColor[] field_76281_a = new MapColor[64];
@@ -126,7 +125,7 @@ public class MapColor {
 
     protected MapColor() { field_76290_q = 0; field_76291_p = 0; }
     /** getBlockColor: a dye's colour on maps, in the dyes' order */
-    public static legacybridge.v1122.net.minecraft.block.material.MapColor func_193558_a(legacybridge.v1122.net.minecraft.item.EnumDyeColor p0) {
+    public static MapColor func_193558_a(legacybridge.v1122.net.minecraft.item.EnumDyeColor p0) {
         return new MapColor[] {field_151666_j, field_151676_q, field_151675_r, field_151674_s, field_151673_t, field_151672_u, field_151671_v, field_151670_w,
                 field_151680_x, field_151679_y, field_151678_z, field_151649_A, field_151650_B, field_151651_C, field_151645_D, field_151646_E}[p0.ordinal()];
     }

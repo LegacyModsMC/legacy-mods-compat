@@ -1,10 +1,11 @@
 package legacybridge.v1122.net.minecraft.world.gen.feature;
 
+import legacybridge.v1122.net.minecraft.block.state.IBlockState;
+
 /** The jungle floor's bush: one log on earth inside a small dome of leaves. */
-@SuppressWarnings({"all", "unchecked", "rawtypes"})
-public class WorldGenShrub extends legacybridge.v1122.net.minecraft.world.gen.feature.WorldGenTrees {
-    private final legacybridge.v1122.net.minecraft.block.state.IBlockState wood, leaves;
-    public WorldGenShrub(legacybridge.v1122.net.minecraft.block.state.IBlockState wood, legacybridge.v1122.net.minecraft.block.state.IBlockState leaves) { super(false); this.wood = wood; this.leaves = leaves; }
+public class WorldGenShrub extends WorldGenTrees {
+    private final IBlockState wood, leaves;
+    public WorldGenShrub(IBlockState wood, IBlockState leaves) { super(false); this.wood = wood; this.leaves = leaves; }
     @Override public boolean func_180709_b(legacybridge.v1122.net.minecraft.world.World world, java.util.Random r, legacybridge.v1122.net.minecraft.util.math.BlockPos pos) {
         while (pos.func_177956_o() > 0 && (world.func_175623_d(pos) || world.func_180495_p(pos).func_177230_c().isLeaves(world.func_180495_p(pos), world, pos))) pos = pos.func_177977_b();
         var ground = world.func_180495_p(pos).func_177230_c();

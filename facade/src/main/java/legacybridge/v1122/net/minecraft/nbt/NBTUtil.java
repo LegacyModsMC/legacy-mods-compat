@@ -1,39 +1,40 @@
-// GENERATED STUB by tools/stubgen from the 1.12.2 API surface used by the target mods.
-// Edit freely: stubgen never overwrites an existing file. Unimplemented members call Stub.hit(...).
 package legacybridge.v1122.net.minecraft.nbt;
 
-@SuppressWarnings({"all", "unchecked", "rawtypes"})
+import com.mojang.authlib.GameProfile;
+import java.util.UUID;
+import legacybridge.v1122.net.minecraft.util.math.BlockPos;
+
 public class NBTUtil {
     /** readGameProfileFromNBT: "Name" and "Id" (IC2's owned blocks). shortcut: a missing id becomes the nil UUID (today's profiles need one); profile properties aren't read. */
-    public static com.mojang.authlib.GameProfile func_152459_a(legacybridge.v1122.net.minecraft.nbt.NBTTagCompound tag) {
+    public static GameProfile func_152459_a(NBTTagCompound tag) {
         String name = tag.func_150297_b("Name", 8) ? tag.func_74779_i("Name") : null;
-        java.util.UUID id = null;
-        if (tag.func_150297_b("Id", 8)) { try { id = java.util.UUID.fromString(tag.func_74779_i("Id")); } catch (IllegalArgumentException ignored) { } }
+        UUID id = null;
+        if (tag.func_150297_b("Id", 8)) { try { id = UUID.fromString(tag.func_74779_i("Id")); } catch (IllegalArgumentException ignored) { } }
         if (name == null && id == null) return null;
-        return new com.mojang.authlib.GameProfile(id == null ? new java.util.UUID(0, 0) : id, name == null ? "" : name);
+        return new GameProfile(id == null ? new UUID(0, 0) : id, name == null ? "" : name);
     }
     /** writeGameProfile: "Name" and "Id" */
-    public static legacybridge.v1122.net.minecraft.nbt.NBTTagCompound func_180708_a(legacybridge.v1122.net.minecraft.nbt.NBTTagCompound tag, com.mojang.authlib.GameProfile profile) {
+    public static NBTTagCompound func_180708_a(NBTTagCompound tag, GameProfile profile) {
         if (profile.name() != null && !profile.name().isEmpty()) tag.func_74778_a("Name", profile.name());
         if (profile.id() != null) tag.func_74778_a("Id", profile.id().toString());
         return tag;
     }
     protected NBTUtil() {}
     /** createUUIDTag */
-    public static legacybridge.v1122.net.minecraft.nbt.NBTTagCompound func_186862_a(java.util.UUID p0) {
+    public static NBTTagCompound func_186862_a(UUID p0) {
         var tag = new NBTTagCompound();
         tag.func_74772_a("M", p0.getMostSignificantBits());
         tag.func_74772_a("L", p0.getLeastSignificantBits());
         return tag;
     }
     /** getUUIDFromTag */
-    public static java.util.UUID func_186860_b(legacybridge.v1122.net.minecraft.nbt.NBTTagCompound p0) { return new java.util.UUID(p0.func_74763_f("M"), p0.func_74763_f("L")); }
+    public static UUID func_186860_b(NBTTagCompound p0) { return new UUID(p0.func_74763_f("M"), p0.func_74763_f("L")); }
     /** getPosFromTag: X, Y, Z */
-    public static legacybridge.v1122.net.minecraft.util.math.BlockPos func_186861_c(legacybridge.v1122.net.minecraft.nbt.NBTTagCompound tag) {
-        return new legacybridge.v1122.net.minecraft.util.math.BlockPos(tag.func_74762_e("X"), tag.func_74762_e("Y"), tag.func_74762_e("Z"));
+    public static BlockPos func_186861_c(NBTTagCompound tag) {
+        return new BlockPos(tag.func_74762_e("X"), tag.func_74762_e("Y"), tag.func_74762_e("Z"));
     }
     /** createPosTag: X, Y, Z (BuildCraft's pump and mining well save their target with it) */
-    public static legacybridge.v1122.net.minecraft.nbt.NBTTagCompound func_186859_a(legacybridge.v1122.net.minecraft.util.math.BlockPos pos) {
+    public static NBTTagCompound func_186859_a(BlockPos pos) {
         var tag = new NBTTagCompound();
         tag.func_74768_a("X", pos.func_177958_n());
         tag.func_74768_a("Y", pos.func_177956_o());

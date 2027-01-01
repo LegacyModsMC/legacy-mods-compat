@@ -1,9 +1,6 @@
-// GENERATED STUB by tools/stubgen from the 1.12.2 API surface used by the target mods.
-// Edit freely: stubgen never overwrites an existing file. Unimplemented members call Stub.hit(...).
 package legacybridge.v1122.net.minecraft.block;
 
-@SuppressWarnings({"all", "unchecked", "rawtypes"})
-public class BlockPlanks extends legacybridge.v1122.net.minecraft.block.Block {
+public class BlockPlanks extends Block {
     public BlockPlanks() {}
 
     public enum EnumType implements legacybridge.v1122.net.minecraft.util.IStringSerializable {

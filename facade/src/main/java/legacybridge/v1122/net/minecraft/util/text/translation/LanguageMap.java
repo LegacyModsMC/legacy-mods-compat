@@ -1,6 +1,8 @@
 // Started as a GENERATED STUB (tools/stubgen); hand-implemented to 1.12.2 semantics.
 package legacybridge.v1122.net.minecraft.util.text.translation;
 
+import java.util.Map;
+
 /**
  * 1.12.2's server-side translation table (en_us). Legacy mods fill it with their own strings.
  *
@@ -11,14 +13,13 @@ package legacybridge.v1122.net.minecraft.util.text.translation;
  * <p>Vanilla keys the mods don't define come from the modern game's own strings (Backend.translate);
  * most 1.12.2 keys still exist (container.inventory). Others come back as the key itself.
  */
-@SuppressWarnings({"all", "unchecked", "rawtypes"})
 public class LanguageMap {
     private static final LanguageMap instance = new LanguageMap();
-    private final java.util.Map<String, String> languageList = new java.util.concurrent.ConcurrentHashMap<>();
+    private final Map<String, String> languageList = new java.util.concurrent.ConcurrentHashMap<>();
 
     /** Apart from the table above: IC2 takes the first Map field here. */
     private static final class Renamed {
-        static final java.util.Map<String, String> CREATURES = java.util.Map.of("villager_golem", "iron_golem", "snow_man", "snow_golem", "pig_zombie", "zombified_piglin",
+        static final Map<String, String> CREATURES = Map.of("villager_golem", "iron_golem", "snow_man", "snow_golem", "pig_zombie", "zombified_piglin",
                 "lava_slime", "magma_cube", "ozelot", "ocelot", "entity_horse", "horse", "mushroom_cow", "mooshroom", "wither_boss", "wither", "evocation_illager", "evoker", "vindication_illager", "vindicator");
     }
 
@@ -72,8 +73,4 @@ public class LanguageMap {
 
     /** isKeyTranslated */
     public synchronized boolean func_94520_b(String key) { return languageList.containsKey(key) || vanilla(key) != null; }
-    // ---- added by tools/stubgen --merge
-    public static void inject(java.io.InputStream p0) {
-        legacybridge.facade.Stub.hit("LanguageMap.inject(Ljava/io/InputStream;)V");
-    }
 }

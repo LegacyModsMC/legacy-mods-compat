@@ -11,6 +11,7 @@ import net.neoforged.neoforge.transfer.transaction.TransactionContext;
 
 import java.util.ArrayList;
 import java.util.List;
+import legacybridge.v1122.net.minecraft.item.ItemStack;
 
 /**
  * A 1.12.2 tile entity's item handler (Forge's IItemHandler capability, IC2 hands out an InvWrapper) as the modern item
@@ -43,9 +44,9 @@ final class LegacyItemHandler extends SnapshotJournal<Integer> implements Resour
         });
     }
 
-    private legacybridge.v1122.net.minecraft.item.ItemStack stack(int slot) {
+    private ItemStack stack(int slot) {
         var s = slot >= 0 && slot < legacy.getSlots() ? legacy.getStackInSlot(slot) : null;
-        return s == null ? legacybridge.v1122.net.minecraft.item.ItemStack.field_190927_a : s;
+        return s == null ? ItemStack.field_190927_a : s;
     }
 
     @Override public int size() { return legacy.getSlots(); }
@@ -64,7 +65,7 @@ final class LegacyItemHandler extends SnapshotJournal<Integer> implements Resour
         return l != null && slot >= 0 && slot < legacy.getSlots() && legacy.insertItem(slot, l, true).func_190916_E() < 1;
     }
 
-    private static legacybridge.v1122.net.minecraft.item.ItemStack legacyStack(ItemResource r, int count) {
+    private static ItemStack legacyStack(ItemResource r, int count) {
         if (r.isEmpty() || count <= 0) return null;
         var l = LegacyStacks.toLegacy(r.toStack(count));
         return l == null || l.func_190926_b() ? null : l;

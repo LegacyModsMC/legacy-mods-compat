@@ -6,7 +6,6 @@ import legacybridge.v1122.net.minecraft.util.EnumFacing;
 import legacybridge.v1122.net.minecraft.util.ResourceLocation;
 
 /** Forge 1.12.2's CapabilityDispatcher: the providers mods attached (AttachCapabilitiesEvent), asked in order; the serializable ones save under their key. */
-@SuppressWarnings({"all", "unchecked", "rawtypes"})
 public final class CapabilityDispatcher implements ICapabilityProvider {
     private final java.util.LinkedHashMap<ResourceLocation, ICapabilityProvider> caps;
 

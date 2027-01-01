@@ -13,11 +13,9 @@ public abstract class NBTBase {
     @Override public boolean equals(Object o) { return o instanceof NBTBase b && func_74732_a() == b.func_74732_a(); }
     @Override public int hashCode() { return func_74732_a(); }
     protected NBTBase() {}
-    // ---- added by tools/stubgen --merge
-    public java.lang.String toString() {
+    public String toString() {
         legacybridge.facade.Stub.hit("NBTBase.toString()Ljava/lang/String;");
         return null;
     }
-    // ---- added by tools/stubgen --merge
-    public static final java.lang.String[] field_82578_b = {"END", "BYTE", "SHORT", "INT", "LONG", "FLOAT", "DOUBLE", "BYTE[]", "STRING", "LIST", "COMPOUND", "INT[]", "LONG[]"}; // NBT_TYPES, vanilla 1.12.2
+    public static final String[] field_82578_b = {"END", "BYTE", "SHORT", "INT", "LONG", "FLOAT", "DOUBLE", "BYTE[]", "STRING", "LIST", "COMPOUND", "INT[]", "LONG[]"}; // NBT_TYPES, vanilla 1.12.2
 }

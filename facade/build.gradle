@@ -1,3 +1,10 @@
+import org.objectweb.asm.*
+import static org.objectweb.asm.Opcodes.*
+
+buildscript {
+    repositories { mavenCentral() }
+    dependencies { classpath 'org.ow2.asm:asm:9.8' }
+}
 plugins { id 'java-library' }
 
 // Tier 2: the legacy 1.12.2 API surface presented to old mod bytecode.
@@ -55,7 +62,44 @@ dependencies {
 repositories { maven { url = 'https://libraries.minecraft.net' } }
 
 tasks.withType(JavaCompile).configureEach {
-    options.compilerArgs += ['-Xmaxerrs', '100000']
+    options.compilerArgs += ['-Xmaxerrs', '100000', '-Xlint:none', '-XDsuppressNotes'] // 1.12.2's API is full of raw types
+}
+
+// The 1.12.2 methods that do nothing yet but report the call (Stub.hit) and return null, 0 or false: placeholders.txt lists them
+// (a class, then its methods: access, name, descriptor) and they are added to the compiled classes. To implement one, write it in
+// the source (that wins) and delete its line.
+tasks.named('compileJava', JavaCompile) {
+    def list = file('placeholders.txt')
+    inputs.file(list).withPathSensitivity(PathSensitivity.NONE)
+    doLast {
+        def methods = [:], of = null
+        list.eachLine { line -> if (line.startsWith(' ')) of << line.tokenize() else methods[line] = of = [] }
+        methods.each { name, wanted ->
+            def out = destinationDirectory.file(name + '.class').get().asFile
+            def reader = new ClassReader(out.bytes)
+            def writer = new ClassWriter(reader, ClassWriter.COMPUTE_MAXS)
+            def there = [] as Set
+            reader.accept(new ClassVisitor(ASM9, writer) {
+                MethodVisitor visitMethod(int access, String n, String desc, String signature, String[] thrown) {
+                    there << n + desc
+                    return super.visitMethod(access, n, desc, signature, thrown)
+                }
+            }, 0)
+            wanted.findAll { !(it[1] + it[2] in there) }.each { access, n, desc ->
+                def m = writer.visitMethod(access as int, n, desc, null, null)
+                m.visitCode()
+                m.visitLdcInsn(name.substring(name.lastIndexOf('/') + 1) + '.' + n + desc.replace('legacybridge/v1122/', ''))
+                m.visitMethodInsn(INVOKESTATIC, 'legacybridge/facade/Stub', 'hit', '(Ljava/lang/String;)V', false)
+                def type = Type.getReturnType(desc)
+                if (type.sort >= Type.ARRAY) m.visitInsn(ACONST_NULL)
+                else if (type.sort != Type.VOID) m.visitInsn([J: LCONST_0, F: FCONST_0, D: DCONST_0].getOrDefault(type.descriptor, ICONST_0))
+                m.visitInsn(type.getOpcode(IRETURN))
+                m.visitMaxs(0, 0)
+                m.visitEnd()
+            }
+            out.bytes = writer.toByteArray()
+        }
+    }
 }
 tasks.named('test', Test) {
     useJUnitPlatform()

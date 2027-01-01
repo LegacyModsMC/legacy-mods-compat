@@ -76,7 +76,8 @@ neoForge {
             systemProperty 'legacybridge.showcaseMob', project.findProperty('showcaseMob') ?: 'false'
             systemProperty 'legacybridge.showcaseTab', project.findProperty('showcaseTab') ?: 'ic2' // creative tab shot at tick 300 (legacybridge:<mod namespace>)
             systemProperty 'legacybridge.looks', project.findProperty('looks') ?: 'true' // D20: blocks drawn as their 1.12.2 actual state
-            programArguments.addAll '--quickPlaySingleplayer', 'showcase'
+            systemProperty 'legacybridge.showcaseNewWorld', project.findProperty('showcaseNewWorld') ?: 'false' // a brand-new world from the title screen, SHOTS=100 WAIT=200
+            if (!project.findProperty('showcaseNewWorld')) programArguments.addAll '--quickPlaySingleplayer', 'showcase'
         }
         // Multiplayer test (tools/scripts/multiplayer.sh): a dedicated server in run-mp and a real client that joins it (LegacyMultiplayerTest)
         mpServer {
@@ -173,7 +174,7 @@ def prepareSmokeMods = tasks.register('prepareSmokeMods') {
 tasks.matching { it.name in ['runSmokeServer', 'runClient', 'runClientShowcase', 'runMpServer', 'runClientMp'] }.configureEach { dependsOn prepareSmokeMods }
 
 // Build id shown in the game's mod list (tells which build a tester has): date + commit, "+dirty" for uncommitted changes.
-def gitOut = { String... cmd -> try { def p = (['git'] + cmd.toList()).execute([], rootDir); p.waitFor(); p.text.trim() } catch (e) { '' } }
+def gitOut = { String... cmd -> try { (['git'] + cmd.toList()).execute([], rootDir).text.trim() } catch (e) { '' } }
 def buildId = new Date().format('yyyy-MM-dd') + ' ' + (gitOut('rev-parse', '--short', 'HEAD') ?: 'nogit') + (gitOut('status', '--porcelain', '-uno') ? '+dirty' : '')
 var generateModMetadata = tasks.register("generateModMetadata", ProcessResources) {
     var props = [build_id: buildId, minecraft_version: minecraft_version, minecraft_version_range: minecraft_version_range,

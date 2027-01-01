@@ -6,6 +6,7 @@ import net.minecraft.world.level.block.Blocks;
 
 import java.util.LinkedHashMap;
 import java.util.Map;
+import legacybridge.v1122.net.minecraft.item.ItemStack;
 
 /**
  * Smoke test for IC2's nuclear reactor, run by IC2's own code (D20 note "nuclear reactor"). A reactor with uranium rods,
@@ -101,14 +102,14 @@ final class LegacySmokeReactor {
     static void put(Object r, int x, int y, String item) throws ReflectiveOperationException {
         var i = (legacybridge.v1122.net.minecraft.item.Item) legacybridge.v1122.net.minecraftforge.fml.common.registry.ForgeRegistries.ITEMS
                 .getValue(new legacybridge.v1122.net.minecraft.util.ResourceLocation("ic2", item));
-        LegacyMenus.method(r, "setItemAt", int.class, int.class, legacybridge.v1122.net.minecraft.item.ItemStack.class).invoke(r, x, y, new legacybridge.v1122.net.minecraft.item.ItemStack(i));
+        LegacyMenus.method(r, "setItemAt", int.class, int.class, ItemStack.class).invoke(r, x, y, new ItemStack(i));
     }
 
     /** A component's used-up amount: IC2's gradual damage (rods: seconds burnt, heat parts: heat held). */
     private static int damage(int x, int y) throws ReflectiveOperationException {
-        var s = (legacybridge.v1122.net.minecraft.item.ItemStack) LegacyMenus.method(reactor, "getItemAt", int.class, int.class).invoke(reactor, x, y);
+        var s = (ItemStack) LegacyMenus.method(reactor, "getItemAt", int.class, int.class).invoke(reactor, x, y);
         if (s == null || s.func_190926_b()) return -1;
-        return (Integer) LegacyMenus.method(s.func_77973_b(), "getCustomDamage", legacybridge.v1122.net.minecraft.item.ItemStack.class).invoke(s.func_77973_b(), s);
+        return (Integer) LegacyMenus.method(s.func_77973_b(), "getCustomDamage", ItemStack.class).invoke(s.func_77973_b(), s);
     }
 
     private static Object call(Object o, String name) throws ReflectiveOperationException { return LegacyMenus.method(o, name).invoke(o); }

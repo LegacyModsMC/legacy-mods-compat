@@ -6,6 +6,17 @@ import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.player.Inventory;
 import net.neoforged.neoforge.client.event.RegisterMenuScreensEvent;
+import com.mojang.blaze3d.platform.InputConstants;
+import java.io.IOException;
+import java.lang.ref.WeakReference;
+import legacybridge.v1122.net.minecraft.client.gui.inventory.GuiContainer;
+import legacybridge.v1122.net.minecraft.util.math.BlockPos;
+import legacybridge.v1122.org.lwjgl.input.Keyboard;
+import legacybridge.v1122.org.lwjgl.input.Mouse;
+import net.minecraft.client.input.CharacterEvent;
+import net.minecraft.client.input.KeyEvent;
+import net.minecraft.client.input.MouseButtonEvent;
+import net.minecraft.world.item.ItemStack;
 
 /**
  * Client only: the screen for a LegacyMenu (D17). It runs the mod's own 1.12.2 window (IC2's
@@ -14,19 +25,19 @@ import net.neoforged.neoforge.client.event.RegisterMenuScreensEvent;
  * the client's copy of the tile entity (multiplayer, 2026-11-13); mouse and keys reach it first.
  */
 final class LegacyScreen extends AbstractContainerScreen<LegacyMenu> {
-    legacybridge.v1122.net.minecraft.client.gui.inventory.GuiContainer gui;
+    GuiContainer gui;
     /** The legacy window's container, kept even if its drawing fails (JEI's "+" asks the mod's handler with it). */
     legacybridge.v1122.net.minecraft.inventory.Container legacyContainer;
     private final LegacyGuiDraw draw = new LegacyGuiDraw();
 
-    private LegacyScreen(LegacyMenu menu, Inventory inv, Component title, legacybridge.v1122.net.minecraft.client.gui.inventory.GuiContainer gui) {
+    private LegacyScreen(LegacyMenu menu, Inventory inv, Component title, GuiContainer gui) {
         super(menu, inv, title, gui != null ? gui.getXSize() : 176, gui != null ? gui.getYSize() : 166);
         this.gui = gui;
         this.legacyContainer = gui == null ? null : gui.field_147002_h;
-        last = new java.lang.ref.WeakReference<>(this);
+        last = new WeakReference<>(this);
     }
 
-    private static java.lang.ref.WeakReference<LegacyScreen> last = new java.lang.ref.WeakReference<>(null);
+    private static WeakReference<LegacyScreen> last = new WeakReference<>(null);
 
     /** The mod window the player has open, also while another screen (JEI's recipes) covers it; or null. */
     static LegacyScreen open(net.minecraft.world.entity.player.Player player) {
@@ -40,32 +51,32 @@ final class LegacyScreen extends AbstractContainerScreen<LegacyMenu> {
 
     /** The mod's own window button (1.12.2's enchant packet): LegacyMenu.clickMenuButton on the server. */
     static void clickButton(int button) {
-        var mc = net.minecraft.client.Minecraft.getInstance();
+        var mc = Minecraft.getInstance();
         if (mc.player != null && mc.player.containerMenu instanceof LegacyMenu m) mc.gameMode.handleInventoryButtonClick(m.containerId, button);
     }
     /** windowClick from the mod's own window code: the slot by its number in the mod's container. */
     static void clickSlot(int legacySlot, int button, String type) {
-        var mc = net.minecraft.client.Minecraft.getInstance();
+        var mc = Minecraft.getInstance();
         if (mc.player == null || !(mc.player.containerMenu instanceof LegacyMenu m)) return;
         mc.gameMode.handleContainerInput(m.containerId, m.modernSlot(legacySlot), button, net.minecraft.world.inventory.ContainerInput.valueOf(type), mc.player);
     }
     static void sendChat(String text) {
-        var c = net.minecraft.client.Minecraft.getInstance().getConnection();
+        var c = Minecraft.getInstance().getConnection();
         if (c == null || text == null || text.isBlank()) return;
         if (text.startsWith("/")) c.sendCommand(text.substring(1)); else c.sendChat(text);
     }
-    private static net.minecraft.client.gui.components.ChatComponent chat() { return net.minecraft.client.Minecraft.getInstance().gui.hud.getChat(); }
+    private static net.minecraft.client.gui.components.ChatComponent chat() { return Minecraft.getInstance().gui.hud.getChat(); }
     static void clearChat(boolean sentToo) { chat().clearMessages(sentToo); }
     static java.util.List<String> sentChat() { return new java.util.ArrayList<>(chat().getRecentChat()); }
     static void addSentChat(String line) { chat().addRecentChat(line); }
-    static void nowPlaying(String text) { net.minecraft.client.Minecraft.getInstance().gui.hud.setNowPlaying(net.minecraft.network.chat.Component.literal(text)); }
+    static void nowPlaying(String text) { Minecraft.getInstance().gui.hud.setNowPlaying(Component.literal(text)); }
 
     static LegacyScreen create(LegacyMenu menu, Inventory inv, Component title) {
         return new LegacyScreen(menu, inv, title, legacyGui(menu));
     }
 
     /** The mod's own window, made on this client from its own copy of the tile entity, as 1.12.2 did (the server sends the window's fields to it), or null. */
-    private static legacybridge.v1122.net.minecraft.client.gui.inventory.GuiContainer legacyGui(LegacyMenu menu) {
+    private static GuiContainer legacyGui(LegacyMenu menu) {
         Minecraft mc = Minecraft.getInstance();
         if (mc.level == null || mc.player == null) return null;
         try {
@@ -82,9 +93,9 @@ final class LegacyScreen extends AbstractContainerScreen<LegacyMenu> {
                 legacybridge.v1122.net.minecraftforge.common.MinecraftForge.EVENT_BUS.post(event);
                 made = event.getGui();
             }
-            if (!(made instanceof legacybridge.v1122.net.minecraft.client.gui.inventory.GuiContainer) && !menu.guiHandler.isEmpty())
+            if (!(made instanceof GuiContainer) && !menu.guiHandler.isEmpty())
                 LegacyBridgeMod.LOG.warn("legacy gui handler {} id {} gave {}; showing slots only", menu.guiHandler, menu.guiId, made);
-            return made instanceof legacybridge.v1122.net.minecraft.client.gui.inventory.GuiContainer g ? g : null;
+            return made instanceof GuiContainer g ? g : null;
         } catch (ReflectiveOperationException | RuntimeException | LinkageError e) {
             LegacyBridgeMod.LOG.error("legacy window for {} failed; showing slots only", menu.pos, e);
             return null;
@@ -106,7 +117,7 @@ final class LegacyScreen extends AbstractContainerScreen<LegacyMenu> {
         }
     }
 
-    private static void holding(net.minecraft.world.item.ItemStack carried) {
+    private static void holding(ItemStack carried) {
         var p = legacybridge.v1122.net.minecraft.client.Minecraft.func_71410_x().field_71439_g;
         if (p == null) return;
         var held = LegacyStacks.toLegacy(carried);
@@ -153,7 +164,7 @@ final class LegacyScreen extends AbstractContainerScreen<LegacyMenu> {
 
     /** The window cleared the depth buffer to draw over itself (Logistics Pipes' popups): slots and labels first, as 1.12.2 had them. */
     private void drawUnderneath(GuiGraphicsExtractor g, int mouseX, int mouseY) {
-        if (covered || !(gui instanceof legacybridge.v1122.net.minecraft.client.gui.inventory.GuiContainer c) || !c.legacyBridgeContainerDrawn) return;
+        if (covered || !(gui instanceof GuiContainer c) || !c.legacyBridgeContainerDrawn) return;
         g.pose().pushMatrix();
         g.pose().translate(c.legacyBridgeCornerX, c.legacyBridgeCornerY);
         leftPos = c.legacyBridgeCornerX;
@@ -189,10 +200,10 @@ final class LegacyScreen extends AbstractContainerScreen<LegacyMenu> {
      */
     @Override
     protected void slotClicked(net.minecraft.world.inventory.Slot slot, int slotId, int button, net.minecraft.world.inventory.ContainerInput input) {
-        if (slot != null && legacyContainer != null && menu.clientLegacySlots != null && slot.index < menu.machineSlots && !menu.getCarried().isEmpty()) {
+        if (slot != null && legacyContainer != null && slot.index < menu.machineSlots && !menu.getCarried().isEmpty()) {
             try {
                 var carried = LegacyStacks.toLegacy(menu.getCarried());
-                if (carried != null) legacyContainer.func_75139_a(menu.clientLegacySlots[slot.index]).func_75214_a(carried);
+                if (carried != null) legacyContainer.func_75139_a(menu.legacySlots[slot.index]).func_75214_a(carried);
             } catch (RuntimeException | LinkageError e) { LegacyBridgeMod.LOG.error("client isItemValid of {} failed", legacyContainer.getClass().getName(), e); }
         }
         super.slotClicked(slot, slotId, button, input);
@@ -200,31 +211,31 @@ final class LegacyScreen extends AbstractContainerScreen<LegacyMenu> {
 
     static void pointer(int x, int y, int width, int height) {
         var mc = legacybridge.v1122.net.minecraft.client.Minecraft.func_71410_x();
-        legacybridge.v1122.org.lwjgl.input.Mouse.legacyBridgePointer(x * mc.field_71443_c / width, mc.field_71440_d - 1 - y * mc.field_71440_d / height);
+        Mouse.legacyBridgePointer(x * mc.field_71443_c / width, mc.field_71440_d - 1 - y * mc.field_71440_d / height);
     }
 
     /** A mouse event to the window's handleMouseInput, as 1.12.2 gave it every one (Logistics Pipes' 3D side view is worked from there). */
     static void mouseInput(legacybridge.v1122.net.minecraft.client.gui.GuiScreen gui, double x, double y, int width, int height, int wheel, int button, boolean down) {
         var mc = legacybridge.v1122.net.minecraft.client.Minecraft.func_71410_x(); // 1.12.2 windows scale the event themselves from window pixels
-        legacybridge.v1122.org.lwjgl.input.Mouse.legacyBridgeEvent((int) (x * mc.field_71443_c / width), mc.field_71440_d - 1 - (int) (y * mc.field_71440_d / height), wheel, button, down);
+        Mouse.legacyBridgeEvent((int) (x * mc.field_71443_c / width), mc.field_71440_d - 1 - (int) (y * mc.field_71440_d / height), wheel, button, down);
         try { gui.legacyBridgeMouseInput(); }
-        catch (java.io.IOException ex) { throw new java.io.UncheckedIOException(ex); }
-        finally { legacybridge.v1122.org.lwjgl.input.Mouse.legacyBridgeEventDone(); }
+        catch (IOException ex) { throw new java.io.UncheckedIOException(ex); }
+        finally { Mouse.legacyBridgeEventDone(); }
     }
 
     @Override
-    public boolean mouseClicked(net.minecraft.client.input.MouseButtonEvent e, boolean doubleClick) {
+    public boolean mouseClicked(MouseButtonEvent e, boolean doubleClick) {
         clickedAt = System.currentTimeMillis();
         legacy("mouse click", () -> {
             try { gui.legacyBridgeMouseClicked((int) e.x(), (int) e.y(), LegacyKeys.legacyButton(e.button())); }
-            catch (java.io.IOException ex) { throw new java.io.UncheckedIOException(ex); }
+            catch (IOException ex) { throw new java.io.UncheckedIOException(ex); }
             mouseInput(gui, e.x(), e.y(), width, height, 0, LegacyKeys.legacyButton(e.button()), true);
         });
         return super.mouseClicked(e, doubleClick);
     }
 
     @Override
-    public boolean mouseReleased(net.minecraft.client.input.MouseButtonEvent e) {
+    public boolean mouseReleased(MouseButtonEvent e) {
         legacy("mouse release", () -> {
             gui.legacyBridgeMouseReleased((int) e.x(), (int) e.y(), LegacyKeys.legacyButton(e.button()));
             mouseInput(gui, e.x(), e.y(), width, height, 0, LegacyKeys.legacyButton(e.button()), false);
@@ -233,7 +244,7 @@ final class LegacyScreen extends AbstractContainerScreen<LegacyMenu> {
     }
 
     @Override
-    public boolean mouseDragged(net.minecraft.client.input.MouseButtonEvent e, double dx, double dy) {
+    public boolean mouseDragged(MouseButtonEvent e, double dx, double dy) {
         legacy("mouse drag", () -> {
             gui.legacyBridgeMouseDragged((int) e.x(), (int) e.y(), LegacyKeys.legacyButton(e.button()), System.currentTimeMillis() - clickedAt);
             mouseInput(gui, e.x(), e.y(), width, height, 0, -1, false);
@@ -248,24 +259,24 @@ final class LegacyScreen extends AbstractContainerScreen<LegacyMenu> {
     }
 
     // 1.12.2 gave a window one keyTyped(char, key code) per key; modern gives the key, then (for text) its character
-    private net.minecraft.client.input.KeyEvent pendingKey;
+    private KeyEvent pendingKey;
 
     @Override
-    public boolean keyPressed(net.minecraft.client.input.KeyEvent e) {
+    public boolean keyPressed(KeyEvent e) {
         if (gui == null) return super.keyPressed(e);
         legacy("key event", () -> { // Forge's KeyboardInputEvent: the Aether's accessories key closes its window
-            legacybridge.v1122.org.lwjgl.input.Keyboard.legacyBridgeEvent(legacybridge.v1122.org.lwjgl.input.Keyboard.legacyBridgeFromModern(e.key()), true);
+            Keyboard.legacyBridgeEvent(Keyboard.legacyBridgeFromModern(e.key()), true);
             legacybridge.v1122.net.minecraftforge.common.ForgeHooks.legacyBridgePost(new legacybridge.v1122.net.minecraftforge.client.event.GuiScreenEvent.KeyboardInputEvent(gui));
         });
         if (minecraft.gui.screen() != this) return true;
         int k = e.key(); // 26.3 key codes are USB HID numbers: 4..39 letters and digits, 44..56 space and punctuation, 84..99 keypad
-        boolean keypadText = k >= 84 && k <= 99 && k != 88 && (e.modifiers() & com.mojang.blaze3d.platform.InputConstants.MOD_NUM_LOCK) != 0;
+        boolean keypadText = k >= 84 && k <= 99 && k != 88 && (e.modifiers() & InputConstants.MOD_NUM_LOCK) != 0;
         // The inventory key is a letter, so it would wait for a character event; that event isn't sure to come on a screen with no
         // text box, which left E dead on windows (ProjectE's tablet). 1.12.2's GuiContainer.keyTyped closed on it, but a window with a focused text box
         // (ProjectE's search) takes the letter and doesn't close: the window gets the key with its letter first, the modern screen closes only if the window left it unused.
         if (minecraft.options.keyInventory.matches(e)) {
             pendingKey = null;
-            char c = k >= 4 && k <= 29 ? (char) ((e.modifiers() & com.mojang.blaze3d.platform.InputConstants.MOD_SHIFT) != 0 ? 'A' + k - 4 : 'a' + k - 4) : 0; // shortcut: letter keys only, as the default binding E
+            char c = k >= 4 && k <= 29 ? (char) ((e.modifiers() & InputConstants.MOD_SHIFT) != 0 ? 'A' + k - 4 : 'a' + k - 4) : 0; // shortcut: letter keys only, as the default binding E
             return legacyKey(c, e) || super.keyPressed(e);
         }
         boolean text = ((k >= 4 && k <= 39) || (k >= 44 && k <= 56) || keypadText) && !e.hasControlDown(); // a character follows
@@ -275,7 +286,7 @@ final class LegacyScreen extends AbstractContainerScreen<LegacyMenu> {
     }
 
     @Override
-    public boolean charTyped(net.minecraft.client.input.CharacterEvent e) {
+    public boolean charTyped(CharacterEvent e) {
         var key = pendingKey;
         pendingKey = null;
         if (gui == null || key == null) return super.charTyped(e);
@@ -283,11 +294,11 @@ final class LegacyScreen extends AbstractContainerScreen<LegacyMenu> {
     }
 
     /** True if the legacy window used the key. */
-    private boolean legacyKey(char c, net.minecraft.client.input.KeyEvent e) {
+    private boolean legacyKey(char c, KeyEvent e) {
         boolean[] used = {false};
         legacy("key", () -> {
-            try { used[0] = gui.legacyBridgeKeyTyped(c, legacybridge.v1122.org.lwjgl.input.Keyboard.legacyBridgeFromModern(e.key())); }
-            catch (java.io.IOException ex) { throw new java.io.UncheckedIOException(ex); }
+            try { used[0] = gui.legacyBridgeKeyTyped(c, Keyboard.legacyBridgeFromModern(e.key())); }
+            catch (IOException ex) { throw new java.io.UncheckedIOException(ex); }
         });
         return used[0];
     }
@@ -300,19 +311,19 @@ final class LegacyScreen extends AbstractContainerScreen<LegacyMenu> {
         try {
             var box = (legacybridge.v1122.net.minecraft.client.gui.GuiTextField) LegacySmokeMachines.slot(gui, field);
             double cx = box.field_146209_f + box.field_146218_h / 2.0, cy = box.field_146210_g + box.field_146219_i / 2.0;
-            mouseClicked(new net.minecraft.client.input.MouseButtonEvent(cx, cy, new net.minecraft.client.input.MouseButtonInfo(com.mojang.blaze3d.platform.InputConstants.MOUSE_BUTTON_LEFT, 0)), false);
+            mouseClicked(new MouseButtonEvent(cx, cy, new net.minecraft.client.input.MouseButtonInfo(InputConstants.MOUSE_BUTTON_LEFT, 0)), false);
             int eKey = inventoryKey();
             int xKey = eKey < 30 ? 27 : 88;
             boolean focused = box.func_146206_l();
-            keyPressed(new net.minecraft.client.input.KeyEvent(xKey, 0, 0)); charTyped(new net.minecraft.client.input.CharacterEvent('x'));
-            keyPressed(new net.minecraft.client.input.KeyEvent(eKey, 0, 0)); charTyped(new net.minecraft.client.input.CharacterEvent('e'));
+            keyPressed(new KeyEvent(xKey, 0, 0)); charTyped(new CharacterEvent('x'));
+            keyPressed(new KeyEvent(eKey, 0, 0)); charTyped(new CharacterEvent('e'));
             boolean open = minecraft.gui.screen() == this;
             return (focused && "xe".equals(box.func_146179_b()) && open ? "ok" : "FAIL") + " focused " + focused + ", text '" + box.func_146179_b() + "', window still open " + open;
         } catch (ReflectiveOperationException | RuntimeException ex) { return "FAIL " + ex; }
     }
 
     private int inventoryKey() {
-        for (int k = 1; k < 400; k++) if (minecraft.options.keyInventory.matches(new net.minecraft.client.input.KeyEvent(k, 0, 0))) return k;
+        for (int k = 1; k < 400; k++) if (minecraft.options.keyInventory.matches(new KeyEvent(k, 0, 0))) return k;
         return -1;
     }
 
@@ -320,7 +331,7 @@ final class LegacyScreen extends AbstractContainerScreen<LegacyMenu> {
     String closesOnE(String field) {
         try {
             ((legacybridge.v1122.net.minecraft.client.gui.GuiTextField) LegacySmokeMachines.slot(gui, field)).func_146195_b(false);
-            keyPressed(new net.minecraft.client.input.KeyEvent(inventoryKey(), 0, 0));
+            keyPressed(new KeyEvent(inventoryKey(), 0, 0));
             return minecraft.gui.screen() == this ? "FAIL still open" : "ok";
         } catch (ReflectiveOperationException | RuntimeException ex) { return "FAIL " + ex; }
     }
@@ -332,7 +343,7 @@ final class LegacyScreen extends AbstractContainerScreen<LegacyMenu> {
 
     /** Test aid: the mod's own window class drawn here, or null when only the slots show. */
     String legacyGuiName() { return gui == null ? null : gui.getClass().getName(); }
-    legacybridge.v1122.net.minecraft.client.gui.inventory.GuiContainer legacyGui() { return gui; }
+    GuiContainer legacyGui() { return gui; }
 
     void showcaseClickButtons() {
         for (int y = topPos + 4; y < topPos + 80; y += 6)
@@ -341,7 +352,7 @@ final class LegacyScreen extends AbstractContainerScreen<LegacyMenu> {
                 if (menu.slots.stream().anyMatch(s -> fx >= leftPos + s.x - 1 && fx < leftPos + s.x + 17 && fy >= topPos + s.y - 1 && fy < topPos + s.y + 17)) continue;
                 legacy("showcase click", () -> {
                     try { gui.legacyBridgeMouseClicked(fx, fy, 0); gui.legacyBridgeMouseReleased(fx, fy, 0); }
-                    catch (java.io.IOException ex) { throw new java.io.UncheckedIOException(ex); }
+                    catch (IOException ex) { throw new java.io.UncheckedIOException(ex); }
                 });
             }
     }
@@ -349,39 +360,22 @@ final class LegacyScreen extends AbstractContainerScreen<LegacyMenu> {
     @Override
     protected void containerTick() {
         super.containerTick();
-        fillLegacySlots();
         var late = legacybridge.v1122.net.minecraft.client.Minecraft.legacyBridgePending; // the mod's own packet (EnderStorage) can arrive after the server's menu
-        if (gui == null && legacyContainer == null && late instanceof legacybridge.v1122.net.minecraft.client.gui.inventory.GuiContainer g) {
+        if (gui == null && legacyContainer == null && late instanceof GuiContainer g) {
             legacybridge.v1122.net.minecraft.client.Minecraft.legacyBridgePending = null;
             gui = g;
             legacyContainer = g.field_147002_h;
             legacy("init", () -> { gui.func_146280_a(legacybridge.v1122.net.minecraft.client.Minecraft.func_71410_x(), width, height); LegacyClientEvents.initGui(gui); });
         }
+        menu.clientLegacy(legacyContainer);
+        menu.syncClient();
         legacy("tick", () -> gui.func_73876_c());
-    }
-
-    private net.minecraft.world.item.ItemStack[] filled;
-
-    /** 1.12.2 put each changed slot into the client's own container too: windows draw from it (the Aether's lore book reads its slot). */
-    private void fillLegacySlots() {
-        var map = menu.clientLegacySlots;
-        if (legacyContainer == null || map == null) return;
-        if (filled == null) java.util.Arrays.fill(filled = new net.minecraft.world.item.ItemStack[menu.machineSlots], net.minecraft.world.item.ItemStack.EMPTY);
-        for (int i = 0; i < filled.length && i < map.length; i++) {
-            var now = menu.slots.get(i).getItem();
-            if (net.minecraft.world.item.ItemStack.matches(now, filled[i]) || map[i] < 0 || map[i] >= legacyContainer.field_75151_b.size()) continue;
-            filled[i] = now.copy();
-            try {
-                var l = LegacyStacks.toLegacy(now);
-                legacyContainer.func_75139_a(map[i]).func_75215_d(l != null ? l : legacybridge.v1122.net.minecraft.item.ItemStack.field_190927_a);
-            } catch (RuntimeException | LinkageError e) { LegacyBridgeMod.LOG.error("client putStack of {} failed", legacyContainer.getClass().getName(), e); }
-        }
     }
 
     @Override
     public void removed() {
         legacy("close", () -> gui.func_146281_b());
-        holding(net.minecraft.world.item.ItemStack.EMPTY);
+        holding(ItemStack.EMPTY);
         var mc = legacybridge.v1122.net.minecraft.client.Minecraft.func_71410_x();
         if (mc.field_71462_r == gui) mc.field_71462_r = null;
         if (NeoForgeBackend.guiDraw == draw) NeoForgeBackend.guiDraw = null;
@@ -404,15 +398,15 @@ final class LegacyScreen extends AbstractContainerScreen<LegacyMenu> {
 
     /** What a colour handler may ask while a chunk's picture is built, on a worker thread: blocks and biome colours from the game's own safe view. shortcut: no tile entities (null), so a tint kept in one (Thaumcraft's filter tube) stays plain. */
     record TintView(net.minecraft.client.renderer.block.BlockAndTintGetter level) implements legacybridge.v1122.net.minecraft.world.IBlockAccess, legacybridge.facade.world.BiomeTints {
-        private static net.minecraft.core.BlockPos at(legacybridge.v1122.net.minecraft.util.math.BlockPos p) { return new net.minecraft.core.BlockPos(p.func_177958_n(), p.func_177956_o(), p.func_177952_p()); }
-        @Override public int grass(legacybridge.v1122.net.minecraft.util.math.BlockPos p) { return 0xFFFFFF & net.minecraft.client.renderer.BiomeColors.getAverageGrassColor(level, at(p)); }
-        @Override public int foliage(legacybridge.v1122.net.minecraft.util.math.BlockPos p) { return 0xFFFFFF & net.minecraft.client.renderer.BiomeColors.getAverageFoliageColor(level, at(p)); }
-        @Override public legacybridge.v1122.net.minecraft.block.state.IBlockState func_180495_p(legacybridge.v1122.net.minecraft.util.math.BlockPos p) {
+        private static net.minecraft.core.BlockPos at(BlockPos p) { return new net.minecraft.core.BlockPos(p.func_177958_n(), p.func_177956_o(), p.func_177952_p()); }
+        @Override public int grass(BlockPos p) { return 0xFFFFFF & net.minecraft.client.renderer.BiomeColors.getAverageGrassColor(level, at(p)); }
+        @Override public int foliage(BlockPos p) { return 0xFFFFFF & net.minecraft.client.renderer.BiomeColors.getAverageFoliageColor(level, at(p)); }
+        @Override public legacybridge.v1122.net.minecraft.block.state.IBlockState func_180495_p(BlockPos p) {
             var s = NeoForgeWorldAccess.legacyState(level.getBlockState(at(p)));
             return s != null ? s : legacybridge.v1122.net.minecraft.init.Blocks.field_150350_a.func_176223_P();
         }
-        @Override public boolean func_175623_d(legacybridge.v1122.net.minecraft.util.math.BlockPos p) { return level.getBlockState(at(p)).isAir(); }
-        @Override public legacybridge.v1122.net.minecraft.tileentity.TileEntity func_175625_s(legacybridge.v1122.net.minecraft.util.math.BlockPos p) { return null; }
+        @Override public boolean func_175623_d(BlockPos p) { return level.getBlockState(at(p)).isAir(); }
+        @Override public legacybridge.v1122.net.minecraft.tileentity.TileEntity func_175625_s(BlockPos p) { return null; }
     }
 
     record LegacyBlockTint(int index) implements net.minecraft.client.color.block.BlockTintSource {
@@ -423,7 +417,7 @@ final class LegacyScreen extends AbstractContainerScreen<LegacyMenu> {
                 var colors = legacybridge.v1122.net.minecraft.client.Minecraft.func_71410_x().func_184125_al();
                 if (!colors.legacyBridgeHas(b.legacy())) // a fluid block tints as its fluid (Forge's fluid renderer did)
                     return b.legacy() instanceof legacybridge.v1122.net.minecraftforge.fluids.IFluidBlock fb && fb.getFluid() != null ? 0xFF000000 | fb.getFluid().getColor() : -1;
-                var lpos = pos == null ? null : new legacybridge.v1122.net.minecraft.util.math.BlockPos(pos.getX(), pos.getY(), pos.getZ());
+                var lpos = pos == null ? null : new BlockPos(pos.getX(), pos.getY(), pos.getZ());
                 return argb(colors.func_186724_a(b.legacyState(state), level == null || pos == null ? null : new TintView(level), lpos, index));
             } catch (RuntimeException ex) {
                 return -1;
@@ -434,7 +428,7 @@ final class LegacyScreen extends AbstractContainerScreen<LegacyMenu> {
     /** Item tint "legacybridge:legacy": the item's 1.12.2 ItemColors handler (written into item models of items that have one). */
     record LegacyItemTint(int index) implements net.minecraft.client.color.item.ItemTintSource {
         static final com.mojang.serialization.MapCodec<LegacyItemTint> CODEC = com.mojang.serialization.Codec.INT.fieldOf("index").xmap(LegacyItemTint::new, LegacyItemTint::index);
-        @Override public int calculate(net.minecraft.world.item.ItemStack stack, net.minecraft.client.multiplayer.ClientLevel level, net.minecraft.world.entity.LivingEntity owner) {
+        @Override public int calculate(ItemStack stack, net.minecraft.client.multiplayer.ClientLevel level, net.minecraft.world.entity.LivingEntity owner) {
             legacybridge.v1122.net.minecraft.item.Item legacy = stack.getItem() instanceof LegacyBridgeItem i ? i.legacy() : stack.getItem() instanceof LegacyBridgeBlockItem bi ? bi.legacy() : null;
             var colors = legacybridge.v1122.net.minecraft.client.Minecraft.func_71410_x().getItemColors();
             if (legacy == null || !colors.legacyBridgeHas(legacy)) return -1; // checked before converting the stack: this runs every frame
@@ -454,7 +448,7 @@ final class LegacyScreen extends AbstractContainerScreen<LegacyMenu> {
     /** A legacy window closing itself: as the player pressing Esc (a container tells the server). */
     static final class Close {
         static void now() {
-            var mc = net.minecraft.client.Minecraft.getInstance();
+            var mc = Minecraft.getInstance();
             mc.execute(() -> { if (mc.player != null) mc.player.closeContainer(); else mc.gui.setScreen(null); });
         }
     }

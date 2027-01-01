@@ -14,6 +14,19 @@ import net.minecraft.world.level.storage.ValueOutput;
 
 import java.util.HashMap;
 import java.util.Map;
+import java.util.List;
+import legacybridge.v1122.net.minecraft.entity.EntityLiving;
+import legacybridge.v1122.net.minecraft.entity.EntityLivingBase;
+import legacybridge.v1122.net.minecraft.entity.player.EntityPlayer;
+import legacybridge.v1122.net.minecraft.item.ItemStack;
+import legacybridge.v1122.net.minecraft.nbt.NBTTagCompound;
+import legacybridge.v1122.net.minecraft.util.EnumHand;
+import net.minecraft.network.chat.Component;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.InteractionResult;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.phys.Vec3;
 
 /**
  * Modern entity holding one 1.12.2 mod entity (D20 note "mod entities"). One modern EntityType per legacy class registered
@@ -30,7 +43,7 @@ public final class LegacyBridgeEntity extends Entity implements net.neoforged.ne
 
     static synchronized void bind(EntityType<LegacyBridgeEntity> type, Class<?> legacy) { CLASSES.put(type, legacy); TYPES.put(legacy, type); }
     static synchronized EntityType<LegacyBridgeEntity> typeOf(Class<?> legacy) { return TYPES.get(legacy); }
-    static synchronized java.util.Collection<EntityType<LegacyBridgeEntity>> types() { return java.util.List.copyOf(TYPES.values()); }
+    static synchronized java.util.Collection<EntityType<LegacyBridgeEntity>> types() { return List.copyOf(TYPES.values()); }
 
     private legacybridge.v1122.net.minecraft.entity.Entity legacy;
 
@@ -43,7 +56,11 @@ public final class LegacyBridgeEntity extends Entity implements net.neoforged.ne
         attach(legacy);
         fromLegacy();
         setOldPosAndRot();
+        sendState();
     }
+
+    /** As 1.12.2's client: a creature glides to where the server says in three ticks (its legs swing by it, see attach), anything else is put there at once. */
+    @Override protected net.minecraft.world.entity.InterpolationHandler createInterpolationHandler() { return net.minecraft.world.entity.LinearInterpolationHandler.create(this, 0); }
 
     public legacybridge.v1122.net.minecraft.entity.Entity legacy() { return legacy; }
 
@@ -54,6 +71,7 @@ public final class LegacyBridgeEntity extends Entity implements net.neoforged.ne
 
     private void attach(legacybridge.v1122.net.minecraft.entity.Entity l) {
         legacy = l;
+        if (l instanceof EntityLivingBase && getInterpolation() instanceof net.minecraft.world.entity.LinearInterpolationHandler way) way.setInterpolationLength(3);
         l.field_70170_p = LegacyWorlds.get(level());
         l.legacyBridgeModern = this;
         l.legacyBridgeUuid = getUUID();
@@ -86,29 +104,29 @@ public final class LegacyBridgeEntity extends Entity implements net.neoforged.ne
     }
 
     /** Where the legacy entity last put this one. */
-    private net.minecraft.world.phys.Vec3 placed;
+    private Vec3 placed;
 
     /** Server: the game moved it since (/tp, a piston, a portal), so the legacy entity goes there too; if legacy code moved it as well, that counts. */
     private void followGame() {
-        if (placed == null || isPassenger() || position().equals(placed) || !placed.equals(new net.minecraft.world.phys.Vec3(legacy.field_70165_t, legacy.field_70163_u, legacy.field_70161_v))) return;
+        if (placed == null || isPassenger() || position().equals(placed) || !placed.equals(new Vec3(legacy.field_70165_t, legacy.field_70163_u, legacy.field_70161_v))) return;
         legacy.func_70107_b(getX(), getY(), getZ());
         legacy.field_70177_z = getYRot(); legacy.field_70125_A = getXRot();
     }
 
     /** The players close by, each legacy copy given the real motion to work on. */
-    private java.util.List<java.util.Map.Entry<net.minecraft.server.level.ServerPlayer, legacybridge.v1122.net.minecraft.entity.player.EntityPlayer>> playersNear() {
-        var near = new java.util.ArrayList<java.util.Map.Entry<net.minecraft.server.level.ServerPlayer, legacybridge.v1122.net.minecraft.entity.player.EntityPlayer>>();
-        for (var p : ((net.minecraft.server.level.ServerLevel) level()).players()) {
-            if (p.isSpectator() || p.distanceToSqr(this) > 100 || !(LegacyMenus.existing(p) instanceof legacybridge.v1122.net.minecraft.entity.player.EntityPlayer lp)) continue;
+    private List<Map.Entry<ServerPlayer, EntityPlayer>> playersNear() {
+        var near = new java.util.ArrayList<Map.Entry<ServerPlayer, EntityPlayer>>();
+        for (var p : ((ServerLevel) level()).players()) {
+            if (p.isSpectator() || p.distanceToSqr(this) > 100 || !(LegacyMenus.existing(p) instanceof EntityPlayer lp)) continue;
             var m = p.getDeltaMovement();
             lp.field_70159_w = m.x; lp.field_70181_x = m.y; lp.field_70179_y = m.z;
             lp.field_70143_R = (float) p.fallDistance;
-            near.add(java.util.Map.entry(p, lp));
+            near.add(Map.entry(p, lp));
         }
         return near;
     }
 
-    private void pushed(net.minecraft.server.level.ServerPlayer p, legacybridge.v1122.net.minecraft.entity.player.EntityPlayer lp) {
+    private void pushed(ServerPlayer p, EntityPlayer lp) {
         if (lp.field_70143_R != (float) p.fallDistance) p.fallDistance = lp.field_70143_R; // it stopped the fall (the Aether's parachute)
         if (this == p.getFirstPassenger()) return; // it moves its carrier on that player's own client (Client.carried): the server's older motion undid the aerbunny's puffs
         var m = p.getDeltaMovement();
@@ -127,10 +145,10 @@ public final class LegacyBridgeEntity extends Entity implements net.neoforged.ne
         double fall = fallDistance; // a mount its rider's client moves falls here, by its packets (causeFallDamage)
         if (driven) { l.field_70122_E = onGround(); l.field_70143_R = (float) fall; }
         if (level().isClientSide()) l.legacyBridgeSteered = isLocalInstanceAuthoritative() && getControllingPassenger() != null;
-        var carrier = getVehicle() instanceof net.minecraft.world.entity.player.Player p ? p : null; // riding a player (the Aether's aerbunny)
+        var carrier = getVehicle() instanceof Player p ? p : null; // riding a player (the Aether's aerbunny)
         var carrierLegacy = carrier == null ? null : riderOf(carrier);
         if (carrierLegacy != null) legacybridge.v1122.net.minecraft.entity.Entity.legacyBridgeLink(l, carrierLegacy);
-        else if (l.func_184187_bx() instanceof legacybridge.v1122.net.minecraft.entity.player.EntityPlayer) legacybridge.v1122.net.minecraft.entity.Entity.legacyBridgeUnlink(l);
+        else if (l.func_184187_bx() instanceof EntityPlayer) legacybridge.v1122.net.minecraft.entity.Entity.legacyBridgeUnlink(l);
         // the modern position leads: on a client (the server's latest, or this client's own steering), and on the server while a
         // client steers it (its vehicle move packets move the modern entity, as 1.12.2's CPacketVehicleMove moved the boat)
         if (level().isClientSide() || isClientAuthoritative()) {
@@ -143,19 +161,15 @@ public final class LegacyBridgeEntity extends Entity implements net.neoforged.ne
         }
         if (level().isClientSide()) followRiders(l);
         if (level().isClientSide() && l instanceof legacybridge.v1122.net.minecraft.entity.item.EntityBoat boat && isLocalInstanceAuthoritative()) Client.steer(boat);
-        if (level().isClientSide()) {
-            String d = entityData.get(LEGACY_DATA);
-            if (!d.equals(appliedData)) { appliedData = d; l.field_70180_af.legacyBridgeApply(d); }
-            if (l instanceof legacybridge.v1122.net.minecraft.entity.EntityLivingBase living) applyGear(living);
-        }
+        if (level().isClientSide() && l instanceof EntityLivingBase living) applyGear(living);
         // 1.12.2's client ran the entity too, so what it did to the player's motion (a Whirlwind's lift, a snowball's or a Slider's push)
         // happened there; here only the server's copy does it: hand the change over
-        var near = level().isClientSide() ? java.util.List.<java.util.Map.Entry<net.minecraft.server.level.ServerPlayer, legacybridge.v1122.net.minecraft.entity.player.EntityPlayer>>of() : playersNear();
-        boolean mob = !level().isClientSide() && l instanceof legacybridge.v1122.net.minecraft.entity.EntityLivingBase;
+        var near = level().isClientSide() ? List.<Map.Entry<ServerPlayer, EntityPlayer>>of() : playersNear();
+        boolean mob = !level().isClientSide() && l instanceof EntityLivingBase;
         if (mob) l.legacyBridgeInWall = !l.field_70145_X && isInWall();
         else if (level().isClientSide()) l.legacyBridgeFire = isOnFire() ? 1 : 0;
         try {
-            if (level().isClientSide() && carrier != null && carrier.isLocalPlayer() && carrierLegacy instanceof legacybridge.v1122.net.minecraft.entity.player.EntityPlayer ep) Client.carried(carrier, ep, l);
+            if (level().isClientSide() && carrier != null && carrier.isLocalPlayer() && carrierLegacy instanceof EntityPlayer ep) Client.carried(carrier, ep, l);
             else l.func_70071_h_();
         }
         catch (RuntimeException | LinkageError e) {
@@ -164,21 +178,20 @@ public final class LegacyBridgeEntity extends Entity implements net.neoforged.ne
         }
         if (driven) fallDistance = Math.min(fall, l.field_70143_R); // landed or slowed by its own code; what it fell in its own guess of the move doesn't count
         near.forEach(n -> pushed(n.getKey(), n.getValue()));
-        if (!level().isClientSide()) { String d = l.field_70180_af.legacyBridgeSnapshot(); if (!d.equals(entityData.get(LEGACY_DATA))) entityData.set(LEGACY_DATA, d); }
-        if (mob) { String g = gear((legacybridge.v1122.net.minecraft.entity.EntityLivingBase) l); if (!g.equals(entityData.get(LEGACY_GEAR))) entityData.set(LEGACY_GEAR, g); }
+        if (!level().isClientSide()) sendState();
         // a mount that lets its sneaking rider stay on (flying: sneak = sink) clears the legacy flag, as 1.12.2: the game mustn't dismount them then
         if (!level().isClientSide()) for (var p : getPassengers())
-            if (p instanceof net.minecraft.server.level.ServerPlayer sp && LegacyMenus.existing(sp) != null && !LegacyMenus.existing(sp).func_70093_af()) sp.setShiftKeyDown(false);
+            if (p instanceof ServerPlayer sp && LegacyMenus.existing(sp) != null && !LegacyMenus.existing(sp).func_70093_af()) sp.setShiftKeyDown(false);
         if (Math.abs(getBbWidth() - l.field_70130_N) > 0.011F || Math.abs(getBbHeight() - l.field_70131_O) > 0.011F) refreshDimensions(); // it grew (a slime's size, a chick)
         if (!driven) fromLegacy(); // client: moves ahead until the server's next position arrives, as 1.12.2
         if (level().isClientSide()) return; // the client's copy never removes itself: the server does
         if (leashData != null) leash((ServerLevel) level(), l);
         // today's blocks act on it: fire and lava burn, water puts out, cactus pricks, webs hold, plates click, the mods' own blocks are told
-        if (mob && !l.field_70128_L) applyEffectsFromBlocks(new net.minecraft.world.phys.Vec3(l.field_70169_q, l.field_70167_r, l.field_70166_s), position());
+        if (mob && !l.field_70128_L) applyEffectsFromBlocks(new Vec3(l.field_70169_q, l.field_70167_r, l.field_70166_s), position());
         super.setRemainingFireTicks(l.legacyBridgeFire);
         setSharedFlagOnFire(l.func_70027_ad()); // flames to see
         if (!l.func_95999_t().equals(getCustomName() == null ? "" : getCustomName().getString()))
-            setCustomName(l.func_95999_t().isEmpty() ? null : net.minecraft.network.chat.Component.literal(l.func_95999_t()));
+            setCustomName(l.func_95999_t().isEmpty() ? null : Component.literal(l.func_95999_t()));
         if (l.field_70128_L) discard();
         else checkBelowWorld();
     }
@@ -194,7 +207,10 @@ public final class LegacyBridgeEntity extends Entity implements net.neoforged.ne
 
     @Override public void onAddedToLevel() {
         super.onAddedToLevel();
-        if (legacy == null && !level().isClientSide()) spawnedByTheGame();
+        if (legacy == null && !level().isClientSide()) {
+            spawnedByTheGame();
+            if (legacy != null) sendState();
+        }
         if (legacy != null) LegacyWorlds.get(level()).field_72996_f.add(legacy); // loadedEntityList
     }
     /** /summon and other modern spawns come without a legacy object: make one here, initialised as 1.12.2's /summon did. */
@@ -203,7 +219,7 @@ public final class LegacyBridgeEntity extends Entity implements net.neoforged.ne
         if (l == null) return; // the first tick discards it
         l.func_70012_b(getX(), getY(), getZ(), getYRot(), getXRot());
         attach(l);
-        if (!(l instanceof legacybridge.v1122.net.minecraft.entity.EntityLiving living)) return;
+        if (!(l instanceof EntityLiving living)) return;
         try { living.func_180482_a(l.field_70170_p.func_175649_E(new legacybridge.v1122.net.minecraft.util.math.BlockPos(getBlockX(), getBlockY(), getBlockZ())), null); }
         catch (RuntimeException | LinkageError e) {
             if (FAILED.add(l.getClass().getName() + ":spawn")) LegacyBridgeMod.LOG.error("legacy entity {} failed its spawn setup (logged once)", l, e);
@@ -221,15 +237,15 @@ public final class LegacyBridgeEntity extends Entity implements net.neoforged.ne
     }
 
     /** The mod's own English name (death messages, nameplates), not the raw "entity.modid.name" key. */
-    @Override protected net.minecraft.network.chat.Component getTypeName() {
+    @Override protected Component getTypeName() {
         String name = legacy == null ? null : legacy.func_70005_c_();
-        return name == null || name.startsWith("entity.") ? super.getTypeName() : net.minecraft.network.chat.Component.literal(name);
+        return name == null || name.startsWith("entity.") ? super.getTypeName() : Component.literal(name);
     }
 
     /** A player starts or stops seeing it (1.12.2 add/removeTrackingPlayer): Thaumcraft's bosses show their health bar this way. */
-    @Override public void startSeenByPlayer(net.minecraft.server.level.ServerPlayer player) { super.startSeenByPlayer(player); tracked(player, true); }
-    @Override public void stopSeenByPlayer(net.minecraft.server.level.ServerPlayer player) { super.stopSeenByPlayer(player); tracked(player, false); }
-    private void tracked(net.minecraft.server.level.ServerPlayer player, boolean seen) {
+    @Override public void startSeenByPlayer(ServerPlayer player) { super.startSeenByPlayer(player); tracked(player, true); }
+    @Override public void stopSeenByPlayer(ServerPlayer player) { super.stopSeenByPlayer(player); tracked(player, false); }
+    private void tracked(ServerPlayer player, boolean seen) {
         if (legacy == null) return;
         try { if (seen) legacy.func_184178_b(LegacyMenus.player(player)); else legacy.func_184203_c(LegacyMenus.player(player)); }
         catch (RuntimeException | LinkageError e) {
@@ -270,7 +286,7 @@ public final class LegacyBridgeEntity extends Entity implements net.neoforged.ne
     }
 
     /** A frame on a wall is as flat as 1.12.2 made it. */
-    @Override protected net.minecraft.world.phys.AABB makeBoundingBox(net.minecraft.world.phys.Vec3 at) {
+    @Override protected net.minecraft.world.phys.AABB makeBoundingBox(Vec3 at) {
         if (!(legacy instanceof legacybridge.v1122.net.minecraft.entity.EntityHanging h) || h.field_174860_b == null) return super.makeBoundingBox(at);
         var b = h.func_174813_aQ();
         return new net.minecraft.world.phys.AABB(b.field_72340_a, b.field_72338_b, b.field_72339_c, b.field_72336_d, b.field_72337_e, b.field_72334_f);
@@ -281,7 +297,7 @@ public final class LegacyBridgeEntity extends Entity implements net.neoforged.ne
     private LeashData leashData;
     @Override public LeashData getLeashData() { return leashData; }
     @Override public void setLeashData(LeashData data) { leashData = data; }
-    @Override public boolean canBeLeashed() { return legacy instanceof legacybridge.v1122.net.minecraft.entity.EntityLiving; }
+    @Override public boolean canBeLeashed() { return legacy instanceof EntityLiving; }
 
     /** The legacy entity leads, so the pull goes to its motion. */
     private void leash(ServerLevel level, legacybridge.v1122.net.minecraft.entity.Entity l) {
@@ -304,14 +320,14 @@ public final class LegacyBridgeEntity extends Entity implements net.neoforged.ne
     /** The legacy entity standing for a modern one here: a bridged entity's own, a player's legacy player (server; on a client only its own player: {@link #riderOf}). */
     static legacybridge.v1122.net.minecraft.entity.Entity legacyOf(Entity e) {
         if (e instanceof LegacyBridgeEntity b) return b.legacy();
-        if (!(e instanceof net.minecraft.world.entity.player.Player p)) return null;
+        if (!(e instanceof Player p)) return null;
         if (!p.level().isClientSide()) return LegacyMenus.player(p);
         return p.isLocalPlayer() ? legacybridge.v1122.net.minecraft.client.Minecraft.func_71410_x().field_71439_g : null;
     }
 
     /** As legacyOf, for riders, mounts and lead holders: on a client another player too (LegacyPlayerLooks lists them in the legacy world, by the same id). */
     static legacybridge.v1122.net.minecraft.entity.Entity riderOf(Entity e) {
-        if (!(e instanceof net.minecraft.world.entity.player.Player player) || !e.level().isClientSide() || player.isLocalPlayer()) return legacyOf(e);
+        if (!(e instanceof Player player) || !e.level().isClientSide() || player.isLocalPlayer()) return legacyOf(e);
         for (Object o : LegacyWorlds.get(e.level()).field_73010_i) if (o instanceof legacybridge.v1122.net.minecraft.entity.Entity p && p.func_145782_y() == e.getId()) return p;
         return null;
     }
@@ -326,15 +342,15 @@ public final class LegacyBridgeEntity extends Entity implements net.neoforged.ne
             legacybridge.v1122.net.minecraft.entity.Entity.legacyBridgeLink(lp, l);
         }
         for (Object o : new java.util.ArrayList<Object>(l.func_184188_bt()))
-            if (o instanceof legacybridge.v1122.net.minecraft.entity.player.EntityPlayer p && !riders.contains(p)) legacybridge.v1122.net.minecraft.entity.Entity.legacyBridgeUnlink(p);
+            if (o instanceof EntityPlayer p && !riders.contains(p)) legacybridge.v1122.net.minecraft.entity.Entity.legacyBridgeUnlink(p);
     }
 
     /** On a player or another vehicle of the game's own it sits where 1.12.2 put it: the vehicle's mounted offset above its feet, plus its own (getYOffset). */
-    @Override public net.minecraft.world.phys.Vec3 getVehicleAttachmentPoint(Entity vehicle) {
+    @Override public Vec3 getVehicleAttachmentPoint(Entity vehicle) {
         if (legacy == null || vehicle instanceof LegacyBridgeEntity) return super.getVehicleAttachmentPoint(vehicle);
         // shortcut: 1.12.2's players, minecarts and boats; its few mobs with an offset of their own (spider, llama) take the common one
         double seat = vehicle instanceof net.minecraft.world.entity.vehicle.minecart.AbstractMinecart ? 0 : vehicle instanceof net.minecraft.world.entity.vehicle.boat.AbstractBoat ? -0.1
-                : (vehicle instanceof net.minecraft.world.entity.player.Player && vehicle.isCrouching() ? 1.65 : vehicle.getBbHeight()) * 0.75;
+                : (vehicle instanceof Player && vehicle.isCrouching() ? 1.65 : vehicle.getBbHeight()) * 0.75;
         // the game subtracts this from its own seat
         return vehicle.getPassengerRidingPosition(this).subtract(vehicle.getX(), vehicle.getY() + seat + legacy.func_70033_W(), vehicle.getZ());
     }
@@ -359,15 +375,22 @@ public final class LegacyBridgeEntity extends Entity implements net.neoforged.ne
         return false;
     }
 
+    /** onKillEntity, when it killed one of the game's own (a legacy victim says so itself). */
+    @Override public boolean killedEntity(ServerLevel level, net.minecraft.world.entity.LivingEntity dead, DamageSource source) {
+        try { if (legacy != null && LegacyDamage.legacy(dead) instanceof EntityLivingBase victim) legacy.func_70074_a(victim); }
+        catch (RuntimeException | LinkageError e) { LegacyBridgeMod.LOG.debug("legacy onKillEntity of {} failed", legacy, e); }
+        return super.killedEntity(level, dead, source);
+    }
+
     @Override public boolean dismountsUnderwater() { return legacy == null || getFirstPassenger() == null || riderOf(getFirstPassenger()) == null ? super.dismountsUnderwater() : legacy.shouldDismountInWater(riderOf(getFirstPassenger())); }
     @Override public boolean canRiderInteract() { return legacy != null && legacy.canRiderInteract(); }
 
     /** A player touches it: the legacy onCollideWithPlayer, for the classes that have one (arrows are picked up, a Sentry blows up), on both sides. */
-    @Override public void playerTouch(net.minecraft.world.entity.player.Player player) {
+    @Override public void playerTouch(Player player) {
         if (legacy == null || !touches()) return;
         try {
             if (level().isClientSide()) {
-                if (legacyOf(player) instanceof legacybridge.v1122.net.minecraft.entity.player.EntityPlayer own) legacy.func_70100_b_(own);
+                if (legacyOf(player) instanceof EntityPlayer own) legacy.func_70100_b_(own);
                 return;
             }
             var lp = LegacyMenus.player(player);
@@ -386,19 +409,19 @@ public final class LegacyBridgeEntity extends Entity implements net.neoforged.ne
     }
 
     /** A right-click: the legacy processInitialInteract (a boat lets the player in). */
-    @Override public net.minecraft.world.InteractionResult interact(net.minecraft.world.entity.player.Player player, net.minecraft.world.InteractionHand hand, net.minecraft.world.phys.Vec3 location) {
+    @Override public InteractionResult interact(Player player, InteractionHand hand, Vec3 location) {
         var lp = legacyOf(player);
-        if (legacy == null || !(lp instanceof legacybridge.v1122.net.minecraft.entity.player.EntityPlayer ep)) return super.interact(player, hand, location);
+        if (legacy == null || !(lp instanceof EntityPlayer ep)) return super.interact(player, hand, location);
         try {
             // the legacy player sees the held stack (feeding seeds) and what it did to it goes back to the real inventory
             boolean server = !player.level().isClientSide();
             var before = server ? LegacyMenus.syncInventory(player, ep) : null;
             boolean handled;
-            var held = ep.func_184586_b(hand == net.minecraft.world.InteractionHand.MAIN_HAND ? legacybridge.v1122.net.minecraft.util.EnumHand.MAIN_HAND : legacybridge.v1122.net.minecraft.util.EnumHand.OFF_HAND);
+            var held = ep.func_184586_b(hand == InteractionHand.MAIN_HAND ? EnumHand.MAIN_HAND : EnumHand.OFF_HAND);
             int count = held.func_190916_E();
             if (ep instanceof legacybridge.facade.world.BridgedPlayer bp) bp.legacyBridgeClicked = this;
             try {
-                handled = legacy.func_184230_a(ep, hand == net.minecraft.world.InteractionHand.MAIN_HAND ? legacybridge.v1122.net.minecraft.util.EnumHand.MAIN_HAND : legacybridge.v1122.net.minecraft.util.EnumHand.OFF_HAND);
+                handled = legacy.func_184230_a(ep, hand == InteractionHand.MAIN_HAND ? EnumHand.MAIN_HAND : EnumHand.OFF_HAND);
                 // creative: a stack used up a little is whole again, if it is still the one in the hand
                 if (handled && server && player.getAbilities().instabuild && (held == ep.func_184614_ca() || held == ep.func_184592_cb()) && !held.func_190926_b() && held.func_190916_E() < count) held.func_190920_e(count);
                 if (server) LegacyMenus.applyInventory(player, ep, before, -1);
@@ -406,22 +429,22 @@ public final class LegacyBridgeEntity extends Entity implements net.neoforged.ne
                 if (ep instanceof legacybridge.facade.world.BridgedPlayer bp) bp.legacyBridgeClicked = null;
                 if (server) LegacyMenus.close(ep, before);
             }
-            if (handled) return net.minecraft.world.InteractionResult.SUCCESS;
-            if (nameTag(player, hand)) return net.minecraft.world.InteractionResult.SUCCESS;
-            if (shear(player, hand)) return net.minecraft.world.InteractionResult.SUCCESS;
+            if (handled) return InteractionResult.SUCCESS;
+            if (nameTag(player, hand)) return InteractionResult.SUCCESS;
+            if (shear(player, hand)) return InteractionResult.SUCCESS;
             // 1.12.2 then asked the held item (Roost's chicken catcher); this entity isn't a LivingEntity, so the game won't
-            return player.getItemInHand(hand).getItem() instanceof LegacyBridgeItem item ? item.interactMob(player, this, hand) : net.minecraft.world.InteractionResult.PASS;
+            return player.getItemInHand(hand).getItem() instanceof LegacyBridgeItem item ? item.interactMob(player, this, hand) : InteractionResult.PASS;
         } catch (RuntimeException | LinkageError e) {
             if (FAILED.add(legacy.getClass().getName() + ":interact")) LegacyBridgeMod.LOG.error("legacy entity {} failed on a right-click (logged once)", legacy, e);
-            return net.minecraft.world.InteractionResult.PASS;
+            return InteractionResult.PASS;
         }
     }
 
     /** 1.12.2's ItemNameTag, asked like any item after the mob itself: the name, and the mob stays for good. The game won't do it: this isn't a LivingEntity. */
-    private boolean nameTag(net.minecraft.world.entity.player.Player player, net.minecraft.world.InteractionHand hand) {
+    private boolean nameTag(Player player, InteractionHand hand) {
         var tag = player.getItemInHand(hand);
         var name = tag.get(net.minecraft.core.component.DataComponents.CUSTOM_NAME);
-        if (tag.getItem() != net.minecraft.world.item.Items.NAME_TAG || name == null || !(legacy instanceof legacybridge.v1122.net.minecraft.entity.EntityLiving living)) return false;
+        if (tag.getItem() != net.minecraft.world.item.Items.NAME_TAG || name == null || !(legacy instanceof EntityLiving living)) return false;
         if (!player.level().isClientSide()) {
             living.func_96094_a(name.getString());
             living.func_110163_bv();
@@ -434,14 +457,14 @@ public final class LegacyBridgeEntity extends Entity implements net.neoforged.ne
      * 1.12.2's ItemShears on a mob that is IShearable (the Aether's sheepuff): its drops fall from it and the shears wear.
      * shortcut: vanilla shears only and no fortune; add a mod's own shears and the enchantment when a mod needs them.
      */
-    private boolean shear(net.minecraft.world.entity.player.Player player, net.minecraft.world.InteractionHand hand) {
+    private boolean shear(Player player, InteractionHand hand) {
         if (!(legacy instanceof legacybridge.v1122.net.minecraftforge.common.IShearable sheared) || !player.getItemInHand(hand).is(net.minecraft.world.item.Items.SHEARS)) return false;
         var tool = LegacyStacks.toLegacy(player.getItemInHand(hand));
         var pos = new legacybridge.v1122.net.minecraft.util.math.BlockPos(getX(), getY(), getZ());
         if (!sheared.isShearable(tool, legacy.field_70170_p, pos)) return false;
-        if (level() instanceof net.minecraft.server.level.ServerLevel sl) {
+        if (level() instanceof ServerLevel sl) {
             for (Object drop : sheared.onSheared(tool, legacy.field_70170_p, pos, 0)) {
-                var stack = LegacyStacks.toModern((legacybridge.v1122.net.minecraft.item.ItemStack) drop);
+                var stack = LegacyStacks.toModern((ItemStack) drop);
                 if (!stack.isEmpty()) spawnAtLocation(sl, stack, 1F);
             }
             player.getItemInHand(hand).hurtAndBreak(1, player, hand.asEquipmentSlot());
@@ -506,7 +529,7 @@ public final class LegacyBridgeEntity extends Entity implements net.neoforged.ne
     /** Client-only: the local player's movement keys go to the boat it steers, as 1.12.2's EntityPlayerSP.updateRidden. */
     static final class Client {
         /** The legacy entity riding the local player ticks with that player's motion shared, so it can slow the fall. */
-        static void carried(net.minecraft.world.entity.player.Player p, legacybridge.v1122.net.minecraft.entity.player.EntityPlayer lp, legacybridge.v1122.net.minecraft.entity.Entity rider) {
+        static void carried(Player p, EntityPlayer lp, legacybridge.v1122.net.minecraft.entity.Entity rider) {
             var m = p.getDeltaMovement();
             float fall = (float) p.fallDistance;
             LegacyPlayerTick.in(p, lp, m, fall);
@@ -528,37 +551,46 @@ public final class LegacyBridgeEntity extends Entity implements net.neoforged.ne
 
     /** The legacy entity's plain data parameters (chicken type, slime size...), server to client: 1.12.2's EntityDataManager sync. */
     private static final net.minecraft.network.syncher.EntityDataAccessor<String> LEGACY_DATA = SynchedEntityData.defineId(LegacyBridgeEntity.class, net.minecraft.network.syncher.EntityDataSerializers.STRING);
-    private String appliedData = "";
+    /** Server: also as soon as it is made, or a player sees its plain kind for a tick (a placed chicken flashed the default one's colour). */
+    private void sendState() {
+        String d = legacy.field_70180_af.legacyBridgeSnapshot();
+        if (!d.equals(entityData.get(LEGACY_DATA))) entityData.set(LEGACY_DATA, d);
+        if (legacy instanceof EntityLivingBase l) { String g = gear(l); if (!g.equals(entityData.get(LEGACY_GEAR))) entityData.set(LEGACY_GEAR, g); }
+    }
+    @Override public void onSyncedDataUpdated(net.minecraft.network.syncher.EntityDataAccessor<?> changed) {
+        super.onSyncedDataUpdated(changed);
+        if (LEGACY_DATA.equals(changed) && legacy != null && level().isClientSide()) legacy.field_70180_af.legacyBridgeApply(entityData.get(LEGACY_DATA));
+    }
     /** A mob's arm swings and what it holds and wears (hands, then feet to head), server to client: 1.12.2's animation and equipment packets. */
     private static final net.minecraft.network.syncher.EntityDataAccessor<String> LEGACY_GEAR = SynchedEntityData.defineId(LegacyBridgeEntity.class, net.minecraft.network.syncher.EntityDataSerializers.STRING);
     private String appliedGear = "0";
-    private final legacybridge.v1122.net.minecraft.item.ItemStack[] gearSent = new legacybridge.v1122.net.minecraft.item.ItemStack[6];
+    private final ItemStack[] gearSent = new ItemStack[6];
     private final String[] gearText = {"", "", "", "", "", ""};
 
-    private String gear(legacybridge.v1122.net.minecraft.entity.EntityLivingBase l) {
+    private String gear(EntityLivingBase l) {
         var out = new StringBuilder().append(l.legacyBridgeSwings);
         for (var slot : legacybridge.v1122.net.minecraft.inventory.EntityEquipmentSlot.values()) {
             int i = slot.ordinal();
             var now = l.func_184582_a(slot);
-            if (gearSent[i] == null || !legacybridge.v1122.net.minecraft.item.ItemStack.func_77989_b(gearSent[i], now)) { // text only when it changed
+            if (gearSent[i] == null || !ItemStack.func_77989_b(gearSent[i], now)) { // text only when it changed
                 gearSent[i] = now.func_77946_l();
-                gearText[i] = now.func_190926_b() ? "" : now.func_77955_b(new legacybridge.v1122.net.minecraft.nbt.NBTTagCompound()).toString();
+                gearText[i] = now.func_190926_b() ? "" : now.func_77955_b(new NBTTagCompound()).toString();
             }
             out.append('\u0001').append(gearText[i]);
         }
         return out.toString();
     }
 
-    private void applyGear(legacybridge.v1122.net.minecraft.entity.EntityLivingBase l) {
+    private void applyGear(EntityLivingBase l) {
         String d = entityData.get(LEGACY_GEAR);
         if (d.equals(appliedGear)) return;
         String[] now = d.split("\u0001", -1), before = appliedGear.split("\u0001", -1);
         appliedGear = d;
-        if (!now[0].equals(before[0]) && before.length > 1) l.func_184609_a(legacybridge.v1122.net.minecraft.util.EnumHand.MAIN_HAND); // not for the swings before it came into view
+        if (!now[0].equals(before[0]) && before.length > 1) l.func_184609_a(EnumHand.MAIN_HAND); // not for the swings before it came into view
         var slots = legacybridge.v1122.net.minecraft.inventory.EntityEquipmentSlot.values();
         for (int i = 0; i < slots.length && i + 1 < now.length; i++) {
             if (i + 1 < before.length && now[i + 1].equals(before[i + 1])) continue;
-            try { l.func_184201_a(slots[i], now[i + 1].isEmpty() ? legacybridge.v1122.net.minecraft.item.ItemStack.field_190927_a : new legacybridge.v1122.net.minecraft.item.ItemStack(legacybridge.v1122.net.minecraft.nbt.JsonToNBT.func_180713_a(now[i + 1]))); }
+            try { l.func_184201_a(slots[i], now[i + 1].isEmpty() ? ItemStack.field_190927_a : new ItemStack(legacybridge.v1122.net.minecraft.nbt.JsonToNBT.func_180713_a(now[i + 1]))); }
             catch (legacybridge.v1122.net.minecraft.nbt.NBTException e) { LegacyBridgeMod.LOG.warn("legacy entity {}: can't read what it wears: {}", l, now[i + 1]); }
         }
     }
@@ -586,7 +618,7 @@ public final class LegacyBridgeEntity extends Entity implements net.neoforged.ne
         super.push(x, y, z);
         if (legacy != null && !level().isClientSide()) legacy.func_70024_g(x, y, z);
     }
-    @Override public void makeStuckInBlock(net.minecraft.world.level.block.state.BlockState state, net.minecraft.world.phys.Vec3 left) {
+    @Override public void makeStuckInBlock(net.minecraft.world.level.block.state.BlockState state, Vec3 left) {
         if (legacy == null) return;
         legacy.field_70143_R = 0F;
         legacy.legacyBridgeStuck = new double[] {left.x, left.y, left.z};
@@ -596,7 +628,7 @@ public final class LegacyBridgeEntity extends Entity implements net.neoforged.ne
     @Override public boolean hurtServer(ServerLevel level, DamageSource source, float damage) {
         if (legacy == null || !legacy.func_70097_a(LegacyDamage.source(source), damage)) return false;
         // not a LivingEntity to the game, so it won't tell the weapon it hit
-        if (source.is(net.minecraft.world.damagesource.DamageTypes.PLAYER_ATTACK) && source.getDirectEntity() instanceof net.minecraft.world.entity.player.Player p && p.getMainHandItem().getItem() instanceof LegacyBridgeItem item)
+        if (source.is(net.minecraft.world.damagesource.DamageTypes.PLAYER_ATTACK) && source.getDirectEntity() instanceof Player p && p.getMainHandItem().getItem() instanceof LegacyBridgeItem item)
             item.hit(p.getMainHandItem(), this, p);
         return true;
     }
@@ -604,7 +636,7 @@ public final class LegacyBridgeEntity extends Entity implements net.neoforged.ne
     @Override protected void addAdditionalSaveData(ValueOutput out) {
         if (legacy == null) return;
         if (leashData != null && (leashData.leashHolder != null || leashData.delayedLeashInfo != null)) writeLeashData(out, leashData);
-        try { out.store("legacy", CompoundTag.CODEC, (CompoundTag) LegacyNbt.toModern(legacy.func_189511_e(new legacybridge.v1122.net.minecraft.nbt.NBTTagCompound()))); }
+        try { out.store("legacy", CompoundTag.CODEC, (CompoundTag) LegacyNbt.toModern(legacy.func_189511_e(new NBTTagCompound()))); }
         catch (RuntimeException e) { LegacyBridgeMod.LOG.error("couldn't save legacy entity {}", legacy, e); }
     }
 
@@ -614,9 +646,10 @@ public final class LegacyBridgeEntity extends Entity implements net.neoforged.ne
         if (tag == null || legacy != null) return;
         var l = create();
         if (l == null) return;
-        try { l.func_70020_e((legacybridge.v1122.net.minecraft.nbt.NBTTagCompound) LegacyNbt.toLegacy(tag)); }
+        try { l.func_70020_e((NBTTagCompound) LegacyNbt.toLegacy(tag)); }
         catch (RuntimeException e) { LegacyBridgeMod.LOG.error("couldn't load legacy entity {}", l, e); }
         attach(l);
         fromLegacy();
+        sendState();
     }
 }

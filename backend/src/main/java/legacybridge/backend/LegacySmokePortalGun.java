@@ -11,6 +11,7 @@ import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import net.minecraft.world.entity.item.ItemEntity;
 
 /**
  * Portal Gun 7.1.0 (iChunUtil worldportals), through its own code: a player fires the blue portal at one wall and the
@@ -127,8 +128,8 @@ final class LegacySmokePortalGun {
                 travellerStack = new ItemStack(net.minecraft.world.item.Items.DIAMOND, 5);
                 travellerStack.set(net.minecraft.core.component.DataComponents.CUSTOM_NAME, net.minecraft.network.chat.Component.literal("portal " + name));
                 // thrown: from 3 blocks out; resting: flush against the portal's surface (x 1), not moving
-                var item = i == 1 ? new net.minecraft.world.entity.item.ItemEntity(level, floor.getX() + 4, y + 0.8, z, travellerStack.copy(), -0.5, 0.1, 0)
-                        : new net.minecraft.world.entity.item.ItemEntity(level, floor.getX() + 1.125, y, z, travellerStack.copy(), 0, 0, 0);
+                var item = i == 1 ? new ItemEntity(level, floor.getX() + 4, y + 0.8, z, travellerStack.copy(), -0.5, 0.1, 0)
+                        : new ItemEntity(level, floor.getX() + 1.125, y, z, travellerStack.copy(), 0, 0, 0);
                 item.setPickUpDelay(32767);
                 traveller = item;
             }
@@ -146,7 +147,7 @@ final class LegacySmokePortalGun {
         if (n < EACH - 1) return;
         double dx = x - floor.getX();
         boolean same = !traveller.isRemoved() && level.getEntity(traveller.getId()) == traveller;
-        boolean intact = traveller instanceof net.minecraft.world.entity.item.ItemEntity item ? ItemStack.matches(item.getItem(), travellerStack)
+        boolean intact = traveller instanceof ItemEntity item ? ItemStack.matches(item.getItem(), travellerStack)
                 : traveller instanceof net.minecraft.world.entity.LivingEntity l && l.getHealth() == l.getMaxHealth();
         boolean movingOut = i == 2 || exitSpeed < -0.05; // the resting one had no speed to keep
         String got = String.format("jumps %d, x %.2f, y %.2f, speed out %.2f, same entity %s, intact %s", jumps, dx, traveller.getY() - floor.getY(), exitSpeed, same, intact);

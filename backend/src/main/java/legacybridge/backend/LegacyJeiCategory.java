@@ -14,6 +14,7 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.world.item.ItemStack;
 
 import java.util.Locale;
+import java.util.List;
 
 /**
  * A 1.12.2 JEI plugin's recipe category (JEI 4.x) as a modern JEI category: the legacy category lays out
@@ -70,7 +71,7 @@ final class LegacyJeiCategory implements mezz.jei.api.recipe.category.IRecipeCat
     private <T> void tooltip(mezz.jei.api.gui.builder.IRecipeSlotBuilder slot, int index, LegacyJei.Slot<T> s) {
         // shortcut: the callback gets the slot's first alternative, not the one on show; map it back if a mod's cycling slot needs it
         if (s.getDisplayedIngredient() != null) slot.addRichTooltipCallback((view, tooltip) -> {
-            var before = java.util.List.copyOf(tooltip.getLines());
+            var before = List.copyOf(tooltip.getLines());
             var lines = before.stream().map(l -> l.left().map(net.minecraft.network.chat.FormattedText::getString).orElse("")).toList();
             var after = changed(s, index, lines);
             if (after.equals(lines)) return;
@@ -82,7 +83,7 @@ final class LegacyJeiCategory implements mezz.jei.api.recipe.category.IRecipeCat
         });
     }
 
-    private <T> java.util.List<String> changed(LegacyJei.Slot<T> s, int index, java.util.List<String> lines) {
+    private <T> List<String> changed(LegacyJei.Slot<T> s, int index, List<String> lines) {
         try {
             return s.tooltip(index, s.getDisplayedIngredient(), lines);
         } catch (RuntimeException | LinkageError e) {
@@ -120,7 +121,7 @@ final class LegacyJeiCategory implements mezz.jei.api.recipe.category.IRecipeCat
             var s = e.getValue();
             var stack = s.getDisplayedIngredient();
             if (stack == null || LegacyFluids.modern(stack.getFluid()) != null || mouseX < s.x || mouseY < s.y || mouseX >= s.x + s.width || mouseY >= s.y + s.height) continue;
-            for (String l : changed(s, e.getKey(), java.util.List.of(stack.getLocalizedName(), "\u00a77" + stack.amount + " mB"))) tooltip.add(Component.literal(l));
+            for (String l : changed(s, e.getKey(), List.of(stack.getLocalizedName(), "\u00a77" + stack.amount + " mB"))) tooltip.add(Component.literal(l));
         }
     }
 

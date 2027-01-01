@@ -6,6 +6,8 @@ import legacybridge.v1122.net.minecraftforge.fml.common.registry.EntityRegistry;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.levelgen.Heightmap;
+import java.util.ArrayList;
+import legacybridge.v1122.net.minecraft.world.biome.Biome;
 
 /**
  * Natural spawning of 1.12.2 mod mobs (K26): the wishes mods recorded with {@code EntityRegistry.addSpawn}.
@@ -27,27 +29,27 @@ final class LegacySpawner {
     /** The biome's vanilla monsters: a mod's monster shares the night with them, as 1.12.2 (Thaumcraft's angry zombies: 10 in 525). */
     private static List<Object> vanillaMonsters(ServerLevel level, BlockPos pos) {
         var b = LegacyWorlds.get(level).func_180494_b(new legacybridge.v1122.net.minecraft.util.math.BlockPos(pos.getX(), pos.getY(), pos.getZ()));
-        var out = new java.util.ArrayList<Object>();
+        var out = new ArrayList<Object>();
         for (Object o : b.func_76747_a(EnumCreatureType.MONSTER)) {
-            var e = (legacybridge.v1122.net.minecraft.world.biome.Biome.SpawnListEntry) o;
+            var e = (Biome.SpawnListEntry) o;
             if (LegacyBridgeEntity.typeOf(e.field_76300_b) == null) out.add(e);
         }
         return out;
     }
 
     /** Smoke runs only: the mod mobs on each biome's lists before the world loads, for the checks. A spawner mod empties the lists to spawn by itself. */
-    private static final java.util.Map<legacybridge.v1122.net.minecraft.world.biome.Biome, List<EntityRegistry.Spawn>> MADE = new java.util.HashMap<>();
-    static void remember() { for (Object o : legacybridge.v1122.net.minecraft.world.biome.Biome.field_185377_q) { var b = (legacybridge.v1122.net.minecraft.world.biome.Biome) o; MADE.put(b, own(b, List.of())); } }
+    private static final java.util.Map<Biome, List<EntityRegistry.Spawn>> MADE = new java.util.HashMap<>();
+    static void remember() { for (Object o : Biome.field_185377_q) { var b = (Biome) o; MADE.put(b, own(b, List.of())); } }
     /** Has a spawner mod taken this biome's own mobs? */
-    static boolean emptied(legacybridge.v1122.net.minecraft.world.biome.Biome b) {
+    static boolean emptied(Biome b) {
         return !MADE.getOrDefault(b, List.of()).isEmpty() && java.util.Arrays.stream(EnumCreatureType.values()).allMatch(k -> b.func_76747_a(k).isEmpty());
     }
 
     /** The mod mobs on the biome's own lists: a mod biome's (Thaumcraft's Magical Forest: Pech, Wisp) or put on a vanilla biome's directly. */
-    private static List<EntityRegistry.Spawn> own(legacybridge.v1122.net.minecraft.world.biome.Biome b, List<EntityRegistry.Spawn> added) {
-        var out = new java.util.ArrayList<EntityRegistry.Spawn>();
+    private static List<EntityRegistry.Spawn> own(Biome b, List<EntityRegistry.Spawn> added) {
+        var out = new ArrayList<EntityRegistry.Spawn>();
         for (var kind : EnumCreatureType.values()) for (Object o : b.func_76747_a(kind)) {
-            var e = (legacybridge.v1122.net.minecraft.world.biome.Biome.SpawnListEntry) o;
+            var e = (Biome.SpawnListEntry) o;
             // an addSpawn for the same mob and biome replaces the list entry, as 1.12.2
             if (LegacyBridgeEntity.typeOf(e.field_76300_b) != null && added.stream().noneMatch(s -> s.type() == e.field_76300_b && s.kind() == kind && s.biomes().contains(b))) out.add(new EntityRegistry.Spawn(e.field_76300_b, e.field_76292_a, e.field_76301_c, e.field_76299_d, kind, List.of(b)));
         }
@@ -70,7 +72,7 @@ final class LegacySpawner {
         String biome = level.getBiome(pos).unwrapKey().map(k -> k.identifier().toString()).orElse("");
         int light = level.getMaxLocalRawBrightness(pos);
         var world = LegacyWorlds.get(level);
-        var fits = new java.util.ArrayList<EntityRegistry.Spawn>();
+        var fits = new ArrayList<EntityRegistry.Spawn>();
         int vanilla = 0;
         var here = java.util.stream.Stream.concat(spawns.stream().filter(s -> s.biomes().stream().anyMatch(b -> b != null && b.getRegistryName() != null && b.getRegistryName().toString().equals(biome))), (lists ? own(world.func_180494_b(new legacybridge.v1122.net.minecraft.util.math.BlockPos(pos.getX(), pos.getY(), pos.getZ())), spawns) : List.<EntityRegistry.Spawn>of()).stream())
                 .filter(s -> LegacyBridgeEntity.typeOf(s.type()) != null).toList();
@@ -78,13 +80,13 @@ final class LegacySpawner {
             if (wet != (kind == EnumCreatureType.WATER_CREATURE)) continue; // fish in water only, the others not on it
             // Forge's PotentialSpawns: a mod may change the list for this place (Tinkers: only its slimes on a slime island)
             var mine = new java.util.IdentityHashMap<Object, EntityRegistry.Spawn>();
-            var list = new java.util.ArrayList<Object>(kind == EnumCreatureType.MONSTER ? vanillaMonsters(level, pos) : List.of());
-            for (var s : here) if (s.kind() == kind) { var e = new legacybridge.v1122.net.minecraft.world.biome.Biome.SpawnListEntry(s.type(), s.weight(), s.min(), s.max()); mine.put(e, s); list.add(e); }
+            var list = new ArrayList<Object>(kind == EnumCreatureType.MONSTER ? vanillaMonsters(level, pos) : List.of());
+            for (var s : here) if (s.kind() == kind) { var e = new Biome.SpawnListEntry(s.type(), s.weight(), s.min(), s.max()); mine.put(e, s); list.add(e); }
             if (legacybridge.v1122.net.minecraftforge.common.ForgeHooks.legacyBridgePost(new legacybridge.v1122.net.minecraftforge.event.world.WorldEvent.PotentialSpawns(world, kind, new legacybridge.v1122.net.minecraft.util.math.BlockPos(pos.getX(), pos.getY(), pos.getZ()), list))) continue;
             if (kind == EnumCreatureType.MONSTER && level.getDifficulty() == net.minecraft.world.Difficulty.PEACEFUL) continue;
             boolean lit = kind == EnumCreatureType.MONSTER ? light <= 7 : kind != EnumCreatureType.CREATURE || light >= 9;
             for (Object o : list) {
-                var e = (legacybridge.v1122.net.minecraft.world.biome.Biome.SpawnListEntry) o;
+                var e = (Biome.SpawnListEntry) o;
                 if (LegacyBridgeEntity.typeOf(e.field_76300_b) == null) { if (kind == EnumCreatureType.MONSTER) vanilla += e.field_76292_a; }
                 else if (!mine.containsKey(e)) fits.add(new EntityRegistry.Spawn(e.field_76300_b, e.field_76292_a, e.field_76301_c, e.field_76299_d, kind, List.of())); // added by the handler: its getCanSpawnHere judges the light
                 else if (lit) fits.add(mine.get(e));

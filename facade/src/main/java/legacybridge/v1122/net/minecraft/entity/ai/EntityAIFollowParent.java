@@ -1,20 +1,21 @@
 // Hand-written to 1.12.2 semantics (D21: mob AI).
 package legacybridge.v1122.net.minecraft.entity.ai;
 
+import legacybridge.v1122.net.minecraft.entity.passive.EntityAnimal;
+
 /** A baby walks after the nearest adult of its class when it is 3 to 16 blocks away. */
-@SuppressWarnings({"all", "unchecked", "rawtypes"})
 public class EntityAIFollowParent extends EntityAIBase {
-    legacybridge.v1122.net.minecraft.entity.passive.EntityAnimal field_75348_a; // childAnimal
-    legacybridge.v1122.net.minecraft.entity.passive.EntityAnimal field_75346_b; // parentAnimal
+    EntityAnimal field_75348_a; // childAnimal
+    EntityAnimal field_75346_b; // parentAnimal
     double field_75347_c; // moveSpeed
     private int field_75345_d; // delayCounter
-    public EntityAIFollowParent(legacybridge.v1122.net.minecraft.entity.passive.EntityAnimal animal, double speed) { field_75348_a = animal; field_75347_c = speed; }
+    public EntityAIFollowParent(EntityAnimal animal, double speed) { field_75348_a = animal; field_75347_c = speed; }
     @Override public boolean func_75250_a() {
         if (field_75348_a.func_70874_b() >= 0) return false;
-        legacybridge.v1122.net.minecraft.entity.passive.EntityAnimal best = null;
+        EntityAnimal best = null;
         double bestSq = Double.MAX_VALUE;
         for (Object o : field_75348_a.field_70170_p.func_72872_a(field_75348_a.getClass(), field_75348_a.func_174813_aQ().func_72314_b(8.0D, 4.0D, 8.0D))) {
-            var a = (legacybridge.v1122.net.minecraft.entity.passive.EntityAnimal) o;
+            var a = (EntityAnimal) o;
             if (a.func_70874_b() < 0) continue;
             double d = field_75348_a.func_70068_e(a);
             if (d <= bestSq) { bestSq = d; best = a; }

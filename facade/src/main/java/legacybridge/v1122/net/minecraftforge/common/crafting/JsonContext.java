@@ -2,7 +2,6 @@
 package legacybridge.v1122.net.minecraftforge.common.crafting;
 
 /** Forge 1.12.2: the mod a recipe JSON belongs to, and its _constants.json ingredients ("#name"). */
-@SuppressWarnings({"all", "unchecked", "rawtypes"})
 public class JsonContext {
     private final String modId;
     private final java.util.Map<String, legacybridge.v1122.net.minecraft.item.crafting.Ingredient> constants = new java.util.HashMap<>();

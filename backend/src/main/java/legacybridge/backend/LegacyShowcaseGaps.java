@@ -11,6 +11,7 @@ import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.GameType;
 
 /**
  * Dev aid (-PshowcaseGaps=true, SHOTS=18 WAIT=200): the things only a real screen can show. Tinkers' hammer outline and cracks,
@@ -37,7 +38,7 @@ final class LegacyShowcaseGaps {
             }
             for (int x = -1; x <= 1; x++) for (int y = 0; y <= 2; y++) l.setBlock(at.offset(x, y, -7), meta("clear_glass", 0), 3);
             sp.getInventory().clearContent();
-            sp.setGameMode(net.minecraft.world.level.GameType.SPECTATOR);
+            sp.setGameMode(GameType.SPECTATOR);
             sp.connection.teleport(at.getX() + 0.5, at.getY() + 2.5, at.getZ() + 2.5, 180F, 30F);
         });
         if (t == 380) Screenshot.grab(mc, false);
@@ -72,7 +73,7 @@ final class LegacyShowcaseGaps {
             for (BlockPos p : BlockPos.betweenClosed(at.offset(-6, -1, -10), at.offset(6, 5, 4)))
                 l.setBlock(p, (p.getY() < at.getY() ? Blocks.STONE : Blocks.AIR).defaultBlockState(), 3);
             for (BlockPos p : BlockPos.betweenClosed(at.offset(-1, 0, -2), at.offset(1, 2, -2))) l.setBlock(p, (DRILL ? Blocks.QUARTZ_BLOCK : Blocks.STONE).defaultBlockState(), 3);
-            sp.setGameMode(net.minecraft.world.level.GameType.SURVIVAL);
+            sp.setGameMode(GameType.SURVIVAL);
             sp.getInventory().clearContent();
             sp.removeAllEffects();
             if (DRILL) sp.addEffect(new MobEffectInstance(MobEffects.MINING_FATIGUE, 20000, 2)); // it is through at once otherwise
@@ -144,12 +145,20 @@ final class LegacyShowcaseGaps {
         if (t == 800) Screenshot.grab(mc, false); // 7
         if (t == 810) Screenshot.grab(mc, false); // 8: spare
         on.accept(820, sp -> {
-            sp.setGameMode(net.minecraft.world.level.GameType.CREATIVE);
+            sp.setGameMode(GameType.CREATIVE);
             sp.getInventory().clearContent();
+            sp.level().setBlock(at.offset(2, -1, -3), Blocks.STONE.defaultBlockState(), 3); // crystals only grow from rock
             String[] row = {"lamp_arcane", "lamp_growth", "lamp_fertility", "bellows", "crystal_aer"};
             for (int i = 0; i < row.length; i++) sp.level().setBlock(at.offset(i - 2, 0, -3), BuiltInRegistries.BLOCK.getValue(Identifier.fromNamespaceAndPath("thaumcraft", row[i])).defaultBlockState(), 3);
             sp.connection.teleport(at.getX() + 0.5, at.getY(), at.getZ() + 0.5, 180F, 25F);
         });
+        if (t == 885 || t == 900) { // cracks on the crystal
+            var crystal = at.offset(2, 0, -3);
+            mc.level.destroyBlockProgress(-7, crystal, t == 885 ? 7 : -1);
+            var parts = new java.util.ArrayList<net.minecraft.client.renderer.block.dispatch.BlockStateModelPart>();
+            mc.getModelManager().getBlockStateModelSet().get(mc.level.getBlockState(crystal)).collectParts(net.minecraft.client.renderer.block.BlockAndTintGetter.EMPTY, BlockPos.ZERO, mc.level.getBlockState(crystal), net.minecraft.util.RandomSource.create(0), parts);
+            LegacyBridgeMod.LOG.info("showcase gaps: crystal cracks {} quads", parts.stream().mapToInt(x -> x.getQuads(null).size()).sum());
+        }
         if (t == 880 || t == 895) Screenshot.grab(mc, false); // the bellows at two moments
         if (t == 900) LegacyBridgeMod.LOG.info("showcase gaps: crystal {} broken {}", mc.level.getBlockState(at.offset(2, 0, -3)), mc.gameMode.destroyBlock(at.offset(2, 0, -3)));
         if (t == 903) Screenshot.grab(mc, false); // its bits

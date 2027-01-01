@@ -2,13 +2,13 @@
 package legacybridge.v1122.net.minecraft.item.crafting;
 
 import legacybridge.v1122.net.minecraft.item.ItemStack;
+import java.util.Map;
 
-@SuppressWarnings({"all", "unchecked", "rawtypes"})
 public class FurnaceRecipes {
     private static final FurnaceRecipes field_77606_a = new FurnaceRecipes(); // SMELTING_BASE
     static { legacybridge.facade.vanilla.VanillaContent.bootstrap(); }
-    private final java.util.Map<ItemStack, ItemStack> field_77604_b = new java.util.LinkedHashMap<>(); // smeltingList
-    private final java.util.Map<ItemStack, Float> field_77605_c = new java.util.LinkedHashMap<>();      // experienceList
+    private final Map<ItemStack, ItemStack> field_77604_b = new java.util.LinkedHashMap<>(); // smeltingList
+    private final Map<ItemStack, Float> field_77605_c = new java.util.LinkedHashMap<>();      // experienceList
 
     /** instance */
     public static FurnaceRecipes func_77602_a() { return field_77606_a; }
@@ -34,7 +34,7 @@ public class FurnaceRecipes {
         return recipe.func_77973_b() == stack.func_77973_b() && (recipe.func_77960_j() == 32767 || recipe.func_77960_j() == stack.func_77960_j());
     }
     /** getSmeltingList */
-    public java.util.Map func_77599_b() { return field_77604_b; }
+    public Map func_77599_b() { return field_77604_b; }
     // shortcut: no Forge Item.getSmeltingExperience hook (not in the facade); add it if a mod overrides it.
     /** getSmeltingExperience */
     public float func_151398_b(ItemStack stack) {
@@ -42,7 +42,6 @@ public class FurnaceRecipes {
         return 0F;
     }
     protected FurnaceRecipes() {}
-    // ---- added by tools/stubgen --merge
     /** addSmeltingRecipeForBlock */
     public void func_151393_a(legacybridge.v1122.net.minecraft.block.Block block, ItemStack output, float xp) { func_151396_a(legacybridge.v1122.net.minecraft.item.Item.func_150898_a(block), output, xp); }
 }

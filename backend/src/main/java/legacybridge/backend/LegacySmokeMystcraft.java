@@ -14,6 +14,11 @@ import java.util.Map;
 
 import static legacybridge.backend.LegacySmokeTools.call;
 import static legacybridge.backend.LegacySmokeTools.field;
+import java.lang.ref.WeakReference;
+import java.util.Collection;
+import legacybridge.facade.world.BridgedWorld;
+import legacybridge.v1122.net.minecraft.entity.Entity;
+import legacybridge.v1122.net.minecraft.init.Items;
 
 /**
  * Mystcraft through its own code: its blocks' tile entities are there, a linking book written in the overworld brings what
@@ -29,18 +34,32 @@ final class LegacySmokeMystcraft {
     /** The first Age, a gold block put where its reader arrived, and what each Age had in memory. */
     private static net.minecraft.resources.ResourceKey<net.minecraft.world.level.Level> first, recycled;
     private static BlockPos marker;
-    private static final Map<java.lang.ref.WeakReference<Object>, String> AGES = new LinkedHashMap<>();
+    private static int baselineBefore;
+    private static final Map<WeakReference<Object>, String> AGES = new LinkedHashMap<>();
 
     private static void remember(ServerLevel age) {
-        AGES.put(new java.lang.ref.WeakReference<>(age), age.dimension().identifier() + " level");
-        AGES.put(new java.lang.ref.WeakReference<>(LegacyWorlds.get(age)), age.dimension().identifier() + " world");
+        AGES.put(new WeakReference<>(age), age.dimension().identifier() + " level");
+        AGES.put(new WeakReference<>(LegacyWorlds.get(age)), age.dimension().identifier() + " world");
+    }
+
+    /** The chunks the mod has still to count, on its own thread. */
+    private static int queued() {
+        try { return (Integer) Class.forName("com.xcompwiz.mystcraft.world.profiling.ChunkProfilerManager", true, item("linkbook").getClass().getClassLoader()).getMethod("getSize").invoke(null); }
+        catch (ReflectiveOperationException e) { throw new IllegalStateException(e); }
     }
 
     static void finish(net.minecraft.server.MinecraftServer server) {
         if (!"ok".equals(RESULT.get("status")) || first == null) return;
+        try {
+            int now = baseline(server);
+            boolean done = (Boolean) call(Class.forName("com.xcompwiz.mystcraft.instability.InstabilityBlockManager", true, item("linkbook").getClass().getClassLoader()), "isBaselineConstructed");
+            RESULT.put("baseline", baselineBefore + " -> " + now + " chunks" + (done ? ", done" : ""));
+            if (!done && now <= baselineBefore) { RESULT.put("status", "the comparison world is not being measured"); return; }
+        } catch (ReflectiveOperationException e) { RESULT.put("status", e.toString()); return; }
         // the full run's server is behind: give the Ages the time a normal one has to let their chunks go
-        for (int i = 0; i < 500; i++) {
-            boolean chunks = false;
+        // (and the mod's counting thread its queue: each chunk in it holds its Age)
+        for (int i = 0; i < 3000; i++) {
+            boolean chunks = queued() > 0;
             for (var l : server.getAllLevels()) if (l.dimension().identifier().getPath().startsWith("mystcraft/") && l.getChunkSource().getLoadedChunksCount() > 0) {
                 chunks = true;
                 l.getChunkSource().tick(() -> true, false);
@@ -74,6 +93,7 @@ final class LegacySmokeMystcraft {
     static void run(ServerLevel level) {
         if (!legacybridge.v1122.net.minecraftforge.fml.common.Loader.isModLoaded("mystcraft")) { RESULT.put("status", "ok"); RESULT.put("note", "skipped: Mystcraft not loaded"); return; }
         try {
+            baselineBefore = baseline(level.getServer());
             steps(level);
         } catch (Throwable e) {
             LegacyBridgeMod.LOG.error("SMOKE mystcraft failed", e);
@@ -121,7 +141,7 @@ final class LegacySmokeMystcraft {
         var fake = net.neoforged.neoforge.common.util.FakePlayerFactory.get(level, new com.mojang.authlib.GameProfile(java.util.UUID.fromString("1e9ac4b0-0b0a-4b0a-9b0a-0b0a0b0a0f16"), "[LegacyBridgeMystcraft]"));
         fake.setPos(at.getX() + 0.5, at.getY(), at.getZ() + 0.5);
         var player = LegacyMenus.player(fake);
-        var paper = legacybridge.v1122.net.minecraft.init.Items.field_151121_aF;
+        var paper = Items.field_151121_aF;
 
         // ink mixer: with ink in its basin, paper comes out as a link panel
         var mixer = machines.get("inkmixer");
@@ -147,7 +167,7 @@ final class LegacySmokeMystcraft {
 
         // book binder: leather and the link panel become a descriptive book, which the mod titles and fills
         var binder = machines.get("bookbinder");
-        call(field(binder, "inventory"), "setStackInSlot", 0, new ItemStack(legacybridge.v1122.net.minecraft.init.Items.field_151116_aA));
+        call(field(binder, "inventory"), "setStackInSlot", 0, new ItemStack(Items.field_151116_aA));
         call(binder, "insertPage", (ItemStack) call(page, "createLinkPage"), 0);
         call(binder, "setBookTitle", "Smoke Age");
         var agebook = (ItemStack) call(binder, "getCraftedItem");
@@ -169,7 +189,7 @@ final class LegacySmokeMystcraft {
         for (var p : BlockPos.betweenClosed(pos.getX() - 24, age.getMinY(), pos.getZ() - 24, pos.getX() + 24, age.getMaxY(), pos.getZ() + 24)) {
             var state = age.getBlockState(p);
             if (!state.isAir()) solid++;
-            if (state.is(net.minecraft.world.level.block.Blocks.GRASS_BLOCK)) grass++;
+            if (state.is(Blocks.GRASS_BLOCK)) grass++;
         }
         RESULT.put("ageBlocks", solid + ", grass " + grass);
         if (solid == 0) { RESULT.put("status", "the Age is empty"); return; }
@@ -188,7 +208,7 @@ final class LegacySmokeMystcraft {
 
         // K41: a written symbol is what the new Age is built from. The mod registers the dimension first and writes the pages after,
         // so a level made at registration would be built from an empty Age.
-        call(field(binder, "inventory"), "setStackInSlot", 0, new ItemStack(legacybridge.v1122.net.minecraft.init.Items.field_151116_aA));
+        call(field(binder, "inventory"), "setStackInSlot", 0, new ItemStack(Items.field_151116_aA));
         call(binder, "insertPage", (ItemStack) call(page, "createLinkPage"), 0);
         call(binder, "insertPage", (ItemStack) call(page, "createSymbolPage", new legacybridge.v1122.net.minecraft.util.ResourceLocation("mystcraft", "terrainvoid")), 1);
         call(binder, "setBookTitle", "Void Age");
@@ -207,7 +227,7 @@ final class LegacySmokeMystcraft {
     }
 
     /** Symbols that put things in the ground: a flat Age with them against a plain flat one, and a library where the mod places one. */
-    private static void generation(Object binder, legacybridge.v1122.net.minecraft.entity.player.EntityPlayer player, legacybridge.facade.world.BridgedWorld over, BlockPos at, Class<?> page) throws Throwable {
+    private static void generation(Object binder, legacybridge.v1122.net.minecraft.entity.player.EntityPlayer player, BridgedWorld over, BlockPos at, Class<?> page) throws Throwable {
         var plain = age(binder, player, over, at, page, "bioconnative", "modmat_water_0", "modmat_stone_0", "terrainflat");
         // the mod fills in what isn't written: a sea biome would put the ground at 0 (nothing for ores to be in), and the crystals would be ice, glass, quartz...
         var full = age(binder, player, over, at, page, "bioconnative", "modmat_water_0", "modmat_stone_0", "terrainflat", "denseores", "modmat_blockcrystal_0", "cryform", "obelisks", "dungeons");
@@ -233,10 +253,106 @@ final class LegacySmokeMystcraft {
         else if (crystals == 0) RESULT.put("status", "no crystal formations");
         else if (inSpheres < 100) RESULT.put("status", "no spheres");
         else if (!library.startsWith("lecterns")) RESULT.put("status", library);
+        else if (counted(plain, "countedPlain")) instability(full); // the plain Age first: little of it is there yet, looking for the library has often made the other's 400
     }
 
-    private static ServerLevel age(Object binder, legacybridge.v1122.net.minecraft.entity.player.EntityPlayer player, legacybridge.facade.world.BridgedWorld over, BlockPos at, Class<?> page, String... symbols) throws Throwable {
-        call(field(binder, "inventory"), "setStackInSlot", 0, new ItemStack(legacybridge.v1122.net.minecraft.init.Items.field_151116_aA));
+    /** The mod counts more than 400 chunks of the Age, made and let go as the server's ticks would. */
+    private static boolean counted(ServerLevel age, String key) throws Throwable {
+        if (LegacyWorlds.get(age).func_175693_T() != LegacyWorlds.get(age.getServer().overworld()).func_175693_T()) { // ChickenChunks forgot loaders: saving an Age's own copy cleared the "changed" mark the two share
+            RESULT.put("status", "an Age has its own copy of the saved data all dimensions share");
+            return false;
+        }
+        var provider = LegacyWorlds.get(age).field_73011_w;
+        long start = System.nanoTime(), slowest = 0;
+        // from nothing: what the checks above explored has often made the 400 already, and then a count that stands still goes unseen
+        call(call(call(provider, "getAgeController"), "getChunkProfiler"), "clear");
+        int before = LegacyChunkEffects.counted(provider), steps = 0;
+        for (; LegacyChunkEffects.counted(provider) <= 400 && System.nanoTime() - start < 60_000_000_000L; steps++) {
+            if (steps % 500 == 0) LegacyBridgeMod.LOG.info("SMOKE mystcraft: {} {} after {} ms, {} chunks loaded", key, LegacyChunkEffects.counted(provider), (System.nanoTime() - start) / 1_000_000, age.getChunkSource().getLoadedChunksCount());
+            long t = System.nanoTime();
+            LegacyChunkEffects.countMore(age);
+            age.getChunkSource().tick(() -> true, false); // nobody is there: what the server's ticks would do
+            while (age.getChunkSource().pollTask()) {}
+            LegacyWorldGen.tick(age);
+            slowest = Math.max(slowest, System.nanoTime() - t);
+            Thread.sleep(10); // the mod counts on its own thread, once a second
+        }
+        int now = LegacyChunkEffects.counted(provider);
+        RESULT.put(key, before + " -> " + now + " chunks in " + steps + " steps, " + (System.nanoTime() - start) / 1_000_000 + " ms, slowest step " + slowest / 1_000_000 + " ms");
+        if (now <= 400) RESULT.put("status", "the Age's chunks are not counted (" + key + ")");
+        return now > 400;
+    }
+
+    /** K78: the Age's chunks are counted without a freeze, a high score then lets its effects loose (decay eats the ground), and every effect the mod has runs without failing. */
+    private static void instability(ServerLevel age) throws Throwable {
+        var world = LegacyWorlds.get(age);
+        var provider = world.field_73011_w;
+        var cl = item("linkbook").getClass().getClassLoader();
+        if (!counted(age, "counted")) return;
+        long start;
+
+        var controller = call(provider, "getAgeController");
+        var instability = call(controller, "getInstabilityController");
+        var debug = controller.getClass().getDeclaredField("debuginstability"); // the mod's own knob for testing
+        debug.setAccessible(true);
+        var chunks = new ArrayList<legacybridge.v1122.net.minecraft.world.chunk.Chunk>();
+        for (int x = 0; x < 3; x++) for (int z = 0; z < 3; z++) { age.getChunk(x, z); chunks.add(world.func_72964_e(x, z)); }
+        debug.setInt(controller, 200_000);
+        // its comparison world takes a few minutes of play, kept with the save: once this test world has it, an Age full of ore must score for it
+        var calculator = Class.forName("com.xcompwiz.mystcraft.world.profiling.InstabilityDataCalculator", true, cl);
+        var compared = call(calculator, "getChunkProfiler", LegacyWorlds.get(age.getServer().overworld()).func_175693_T());
+        boolean done = (Integer) call(calculator, "getChunksRemaining", compared) <= 0;
+        if (done) call(calculator, "updateInstabilityData", compared);
+        call(instability, "validate");
+
+        // each by itself, often enough for the rarest (a meteor: 1 in 50000)
+        var manager = Class.forName("com.xcompwiz.mystcraft.instability.InstabilityManager", true, cl);
+        @SuppressWarnings("unchecked") var effects = (Collection<Object>) field(instability, "effects");
+        var failed = new ArrayList<String>();
+        var names = new java.util.TreeSet<String>();
+        for (Object n : (Collection<?>) call(manager, "getAllProviders")) names.add((String) n);
+        for (String name : names) {
+            effects.clear();
+            try {
+                call(call(manager, "getProvider", name), "addEffects", instability, 1);
+                int times = name.startsWith("meteor") || name.startsWith("lightning") ? 300_000 : name.startsWith("explosion") ? 5_000 : 1_000;
+                for (Object effect : List.copyOf(effects)) {
+                    var tick = java.util.Arrays.stream(effect.getClass().getMethods()).filter(m -> m.getName().equals("tick") && m.getParameterCount() == 2).findFirst().orElseThrow();
+                    for (int i = 0; i < times; i++) tick.invoke(effect, world, chunks.get(i % chunks.size()));
+                }
+            } catch (Throwable e) {
+                LegacyBridgeMod.LOG.error("SMOKE mystcraft: effect {} failed", name, e);
+                failed.add(name + " " + (e.getCause() == null ? e : e.getCause()));
+            }
+        }
+
+        // then as the game does it, on ground the sweep hasn't touched
+        chunks.clear();
+        for (int x = -4; x < -1; x++) for (int z = -4; z < -1; z++) { age.getChunk(x, z); chunks.add(world.func_72964_e(x, z)); }
+        debug.setInt(controller, 0);
+        provider.canDoLightning(chunks.get(0));
+        var own = call(instability, "getInstabilityScore") + " (blocks " + field(controller, "blockinstability") + ")";
+        debug.setInt(controller, 200_000);
+        start = System.nanoTime();
+        for (int i = 0; i < 300; i++) for (var c : chunks) provider.canDoLightning(c);
+        int decay = count(age, -3, -3, 2).getOrDefault("mystcraft:blockdecay", 0);
+        RESULT.put("instability", "the Age's own score " + own + ", raised to " + call(instability, "getInstabilityScore") + ": " + ((Collection<?>) field(instability, "effects")).size()
+                + " effects, " + decay + " decay blocks, 300 ticks of 9 chunks in " + (System.nanoTime() - start) / 1_000_000 + " ms");
+        debug.setInt(controller, 0);
+        RESULT.put("effects", names.size() + " kinds " + names + ", failed " + failed);
+        if (done && (Integer) field(controller, "blockinstability") <= 0) RESULT.put("status", "an Age full of ore scores nothing for it");
+        else if (decay == 0) RESULT.put("status", "a very unstable Age has no decay");
+        else if (!failed.isEmpty()) RESULT.put("status", "effects failed: " + failed);
+    }
+
+    /** The mod's comparison world, measured while the game runs: without it no block of an Age counts as unstable. */
+    private static int baseline(net.minecraft.server.MinecraftServer server) throws ReflectiveOperationException {
+        var type = Class.forName("com.xcompwiz.mystcraft.world.profiling.InstabilityDataCalculator", true, item("linkbook").getClass().getClassLoader());
+        return (Integer) call(call(type, "getChunkProfiler", LegacyWorlds.get(server.overworld()).func_175693_T()), "getCount");
+    }
+
+    private static ServerLevel age(Object binder, legacybridge.v1122.net.minecraft.entity.player.EntityPlayer player, BridgedWorld over, BlockPos at, Class<?> page, String... symbols) throws Throwable {
+        call(field(binder, "inventory"), "setStackInSlot", 0, new ItemStack(Items.field_151116_aA));
         call(binder, "insertPage", (ItemStack) call(page, "createLinkPage"), 0);
         for (int i = 0; i < symbols.length; i++)
             call(binder, "insertPage", (ItemStack) call(page, "createSymbolPage", new legacybridge.v1122.net.minecraft.util.ResourceLocation("mystcraft", symbols[i])), i + 1);
@@ -285,8 +401,8 @@ final class LegacySmokeMystcraft {
     }
 
     /** The mod's dropped linking book, a living thing that can travel, standing in for a reader. */
-    private static legacybridge.v1122.net.minecraft.entity.Entity newReader(legacybridge.facade.world.BridgedWorld world, double x, double y, double z) throws ReflectiveOperationException {
-        var reader = (legacybridge.v1122.net.minecraft.entity.Entity) Class.forName("com.xcompwiz.mystcraft.entity.EntityLinkbook", true, item("linkbook").getClass().getClassLoader())
+    private static Entity newReader(BridgedWorld world, double x, double y, double z) throws ReflectiveOperationException {
+        var reader = (Entity) Class.forName("com.xcompwiz.mystcraft.entity.EntityLinkbook", true, item("linkbook").getClass().getClassLoader())
                 .getConstructor(legacybridge.v1122.net.minecraft.world.World.class).newInstance(world);
         reader.func_70012_b(x, y, z, 0F, 0F);
         world.func_72838_d(reader);
@@ -297,13 +413,13 @@ final class LegacySmokeMystcraft {
      * Reads the book (ItemLinking.activate); the bridge moves this legacy entity's dimension and position with it (or puts them back).
      * The modern copy on the other side may sit in a chunk that isn't ticking, so it can't be looked up.
      */
-    private static legacybridge.v1122.net.minecraft.entity.Entity travel(ItemStack book, legacybridge.v1122.net.minecraft.entity.Entity reader,
-            legacybridge.facade.world.BridgedWorld in) throws ReflectiveOperationException {
+    private static Entity travel(ItemStack book, Entity reader,
+            BridgedWorld in) throws ReflectiveOperationException {
         call(book.func_77973_b(), "activate", book, in, reader);
         return reader;
     }
 
-    private static String where(legacybridge.v1122.net.minecraft.entity.Entity e) {
+    private static String where(Entity e) {
         return e == null ? "gone" : "dimension " + e.field_71093_bK + " at " + (int) Math.floor(e.field_70165_t) + " " + (int) e.field_70163_u + " " + (int) Math.floor(e.field_70161_v);
     }
 }

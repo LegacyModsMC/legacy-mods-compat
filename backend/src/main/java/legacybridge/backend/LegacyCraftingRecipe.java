@@ -12,6 +12,8 @@ import net.minecraft.world.item.crafting.CraftingInput;
 import net.minecraft.world.item.crafting.CustomRecipe;
 import net.minecraft.world.item.crafting.RecipeSerializer;
 import net.minecraft.world.level.Level;
+import legacybridge.v1122.net.minecraft.inventory.InventoryCrafting;
+import legacybridge.v1122.net.minecraft.item.crafting.IRecipe;
 
 /**
  * A modern crafting recipe standing for one legacy (1.12.2) IRecipe, by its registry name (D19). The
@@ -25,24 +27,24 @@ final class LegacyCraftingRecipe extends CustomRecipe {
     static final RecipeSerializer<LegacyCraftingRecipe> SERIALIZER = new RecipeSerializer<>(CODEC, STREAM_CODEC);
 
     final String legacyId;
-    private legacybridge.v1122.net.minecraft.item.crafting.IRecipe legacy;
+    private IRecipe legacy;
 
     LegacyCraftingRecipe(String legacyId) { this.legacyId = legacyId; }
 
-    private legacybridge.v1122.net.minecraft.item.crafting.IRecipe legacy() {
-        if (legacy == null) legacy = (legacybridge.v1122.net.minecraft.item.crafting.IRecipe) legacybridge.v1122.net.minecraftforge.fml.common.registry.ForgeRegistries.RECIPES.getValue(new legacybridge.v1122.net.minecraft.util.ResourceLocation(legacyId));
+    private IRecipe legacy() {
+        if (legacy == null) legacy = (IRecipe) legacybridge.v1122.net.minecraftforge.fml.common.registry.ForgeRegistries.RECIPES.getValue(new legacybridge.v1122.net.minecraft.util.ResourceLocation(legacyId));
         return legacy;
     }
 
     /** The grid as a legacy InventoryCrafting, or null if something in it has no 1.12.2 form. Kept for the last grid seen (every recipe is asked about it). */
     private static final ThreadLocal<Object[]> LAST = new ThreadLocal<>();
 
-    static legacybridge.v1122.net.minecraft.inventory.InventoryCrafting grid(CraftingInput input) {
+    static InventoryCrafting grid(CraftingInput input) {
         Object[] last = LAST.get();
-        if (last != null && last[0] == input) return (legacybridge.v1122.net.minecraft.inventory.InventoryCrafting) last[1];
+        if (last != null && last[0] == input) return (InventoryCrafting) last[1];
         // a 3x3 grid as 1.12.2's crafting table had (the modern input is trimmed to what's filled: IC2's recipes don't match a 1x3 one)
         int w = Math.max(3, input.width()), h = Math.max(3, input.height());
-        var inv = new legacybridge.v1122.net.minecraft.inventory.InventoryCrafting(null, w, h);
+        var inv = new InventoryCrafting(null, w, h);
         boolean ok = true;
         for (int y = 0; y < input.height() && ok; y++) for (int x = 0; x < input.width() && ok; x++) {
             var m = input.getItem(x, y);

@@ -8,6 +8,9 @@ import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.block.state.BlockState;
+import java.nio.file.Files;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.level.block.Blocks;
 
 /**
  * Mod dimensions (D22), on The Aether (legacy id 4): its level exists, runs the mod's own world provider and biome provider,
@@ -33,8 +36,8 @@ final class LegacySmokeDimensions {
             RESULT.put("legacyId", w.field_73011_w.getDimension());
             var counter = net.neoforged.fml.loading.FMLPaths.GAMEDIR.get().resolve("legacybridge").resolve("smoke-dimension-run.txt");
             int run = 0;
-            try { run = Integer.parseInt(java.nio.file.Files.readString(counter).trim()) + 1; } catch (java.io.IOException | NumberFormatException ignored) {}
-            try { java.nio.file.Files.createDirectories(counter.getParent()); java.nio.file.Files.writeString(counter, Integer.toString(run)); } catch (java.io.IOException e) { LegacyBridgeMod.LOG.warn("smoke dimensions: couldn't save the run counter", e); }
+            try { run = Integer.parseInt(Files.readString(counter).trim()) + 1; } catch (java.io.IOException | NumberFormatException ignored) {}
+            try { Files.createDirectories(counter.getParent()); Files.writeString(counter, Integer.toString(run)); } catch (java.io.IOException e) { LegacyBridgeMod.LOG.warn("smoke dimensions: couldn't save the run counter", e); }
             // some areas are nothing but sky (no island: nothing to check, and no mob has ground to spawn on): go on to the next until there is grass
             for (int next = 0; next < 6; next++) {
                 ox = 64 + (run * 6 + next) * 2 * R;
@@ -94,7 +97,7 @@ final class LegacySmokeDimensions {
             LegacyDimensions.save(level);
             time.invoke(manager, was);
             var file = level.getServer().getWorldPath(net.minecraft.world.level.storage.LevelResource.ROOT).resolve("data").resolve("legacybridge").resolve("dimension_" + AETHER + ".dat");
-            try (var in = java.nio.file.Files.newInputStream(file)) {
+            try (var in = Files.newInputStream(file)) {
                 long saved = legacybridge.v1122.net.minecraft.nbt.CompressedStreamTools.func_74796_a(in).func_74775_l("EternalDay").func_74763_f("Time");
                 RESULT.put("savedSkyTime", saved);
                 return saved == now ? null : "the saved sky time is " + saved + ", not " + now;
@@ -124,7 +127,7 @@ final class LegacySmokeDimensions {
         }
         var at = new BlockPos((ox << 4) + 2, 250, 2);
         var keep = over.getBlockState(at);
-        over.setBlock(at, net.minecraft.world.level.block.Blocks.STONE_STAIRS.defaultBlockState(), 2);
+        over.setBlock(at, Blocks.STONE_STAIRS.defaultBlockState(), 2);
         try { bridged[1].blockState(at.getX(), 250, at.getZ()); }
         catch (RuntimeException e) { return "legacy code can't read vanilla stairs: " + e.getMessage(); }
         finally { over.setBlock(at, keep, 2); }
@@ -147,7 +150,7 @@ final class LegacySmokeDimensions {
             var up = far.atY(250);
             var was = levels[d].getBlockState(up);
             bridged[d].state(up.getX(), 250, up.getZ());
-            for (var s : new BlockState[] {net.minecraft.world.level.block.Blocks.STONE.defaultBlockState(), net.minecraft.world.level.block.Blocks.GLASS.defaultBlockState(), was}) {
+            for (var s : new BlockState[] {Blocks.STONE.defaultBlockState(), Blocks.GLASS.defaultBlockState(), was}) {
                 levels[d].setBlock(up, s, 2);
                 if (bridged[d].state(up.getX(), 250, up.getZ()) != s) return "a block change did not show: wanted " + s;
                 n++;
@@ -189,11 +192,11 @@ final class LegacySmokeDimensions {
         var origin = new BlockPos(((ox + R) << 4), 100, 0);
         var box = new net.minecraft.world.phys.AABB(origin).inflate(R * 16, 256, R * 16); // this run's area only
         // only what this spawns: mobs already there have walked, floated and fallen since (aerbunnies hop off islands, as 1.12.2)
-        var old = level.getEntities((net.minecraft.world.entity.Entity) null, box).stream().map(net.minecraft.world.entity.Entity::getUUID).collect(java.util.stream.Collectors.toSet());
+        var old = level.getEntities((Entity) null, box).stream().map(Entity::getUUID).collect(java.util.stream.Collectors.toSet());
         int made = 0, tries = 0; // each run has fresh land, some of it nearly all void: more tries there, until something spawns
         for (; tries < 300 || made == 0 && tries < 6000; tries++) made += LegacySpawner.attempt(level, origin, java.util.List.of(), 2, R * 16 - 2);
         Map<String, Integer> kinds = new TreeMap<>();
-        for (var e : level.getEntities((net.minecraft.world.entity.Entity) null, box, e -> !old.contains(e.getUUID()) && BuiltInRegistries.ENTITY_TYPE.getKey(e.getType()).getNamespace().equals("aether_legacy")))
+        for (var e : level.getEntities((Entity) null, box, e -> !old.contains(e.getUUID()) && BuiltInRegistries.ENTITY_TYPE.getKey(e.getType()).getNamespace().equals("aether_legacy")))
             kinds.merge(BuiltInRegistries.ENTITY_TYPE.getKey(e.getType()).getPath() + " on " + BuiltInRegistries.BLOCK.getKey(level.getBlockState(e.blockPosition().below()).getBlock()).getPath() + " y" + (e.blockPosition().getY() / 16 * 16), 1, Integer::sum);
         SPAWN.put("spawned", made);
         SPAWN.put("tries", tries);
@@ -225,11 +228,11 @@ final class LegacySmokeDimensions {
                 mobs.add(mob);
             }
             var box = new net.minecraft.world.phys.AABB(at).inflate(12);
-            int before = level.getEntities((net.minecraft.world.entity.Entity) null, box).size();
+            int before = level.getEntities((Entity) null, box).size();
             mobs.get(0).func_70624_b(mobs.get(1));
             type.getMethod("shootTarget").invoke(mobs.get(0));
-            int needles = level.getEntities((net.minecraft.world.entity.Entity) null, box).size() - before;
-            for (var e : level.getEntities((net.minecraft.world.entity.Entity) null, box)) e.discard();
+            int needles = level.getEntities((Entity) null, box).size() - before;
+            for (var e : level.getEntities((Entity) null, box)) e.discard();
             RESULT.put("cockatriceShot", needles + " needle(s) joined the world, difficulty " + w.func_175659_aa());
             return needles == 1 ? null : "the cockatrice shot no needle";
         } catch (ReflectiveOperationException | RuntimeException | LinkageError e) {

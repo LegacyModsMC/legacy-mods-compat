@@ -1,9 +1,8 @@
 package legacybridge.v1122.net.minecraft.client.renderer.entity;
 
 /** 1.12.2's renderer for biped mobs: the given biped model, Steve's skin unless the mod names its own. */
-@SuppressWarnings({"all", "unchecked", "rawtypes"})
-public class RenderBiped<T> extends legacybridge.v1122.net.minecraft.client.renderer.entity.RenderLiving<T> {
-    public RenderBiped(legacybridge.v1122.net.minecraft.client.renderer.entity.RenderManager manager, legacybridge.v1122.net.minecraft.client.model.ModelBiped model, float shadowSize) {
+public class RenderBiped<T> extends RenderLiving<T> {
+    public RenderBiped(RenderManager manager, legacybridge.v1122.net.minecraft.client.model.ModelBiped model, float shadowSize) {
         super(manager, model, shadowSize);
         func_177094_a(new legacybridge.v1122.net.minecraft.client.renderer.entity.layers.LayerHeldItem(this)); // shortcut: no heads or elytra worn (LayerCustomHead, LayerElytra)
     }

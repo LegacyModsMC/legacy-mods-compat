@@ -10,6 +10,7 @@ import net.minecraft.world.InteractionHand;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.client.Minecraft;
 
 /**
  * Mo' Creatures by a real client: a lion cub is tamed with a medallion, its naming window opens and the typed name reaches the server; grown, its
@@ -145,12 +146,12 @@ final class LegacyMpMoCreatures {
     static final class Client {
         private Client() {}
 
-        private static void use(net.minecraft.client.Minecraft mc, String key, Map<String, Object> out) {
+        private static void use(Minecraft mc, String key, Map<String, Object> out) {
             var near = lions(mc.level);
             out.put(key, near.isEmpty() ? "no lion here" : String.valueOf(mc.gameMode.interact(mc.player, near.get(0), new net.minecraft.world.phys.EntityHitResult(near.get(0)), InteractionHand.MAIN_HAND)));
         }
         private static void hold(net.minecraft.client.KeyMapping k, boolean down) { net.minecraft.client.KeyMapping.set(k.getKey(), down); }
-        private static String screen(net.minecraft.client.Minecraft mc) {
+        private static String screen(Minecraft mc) {
             var s = mc.gui.screen();
             return s == null ? "none" : s instanceof LegacyScreen ls ? ls.legacyGuiName() : s instanceof LegacyPlainScreen p && p.gui() != null ? p.gui().getClass().getSimpleName() : s.getClass().getSimpleName();
         }
@@ -159,7 +160,7 @@ final class LegacyMpMoCreatures {
             if (typed != 0) s.charTyped(new net.minecraft.client.input.CharacterEvent(typed));
         }
 
-        static void client(net.minecraft.client.Minecraft mc, int t, Map<String, Object> out) {
+        static void client(Minecraft mc, int t, Map<String, Object> out) {
             var options = mc.options;
             if (t == 40) use(mc, "mocTameClick", out);
             if (t == 70) {

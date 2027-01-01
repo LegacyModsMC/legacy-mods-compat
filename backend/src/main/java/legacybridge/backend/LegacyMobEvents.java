@@ -40,6 +40,7 @@ final class LegacyMobEvents {
             if (!loaded(level, m)) JOINED.add(m);
             else if (join(level, m)) e.setCanceled(true);
         });
+        bus.addListener(net.neoforged.neoforge.event.level.LevelEvent.Unload.class, e -> JOINED.removeIf(m -> m.level() == e.getLevel())); // an unloaded Age never ticks again: one waiting mob kept all of it in memory
         bus.addListener(EntityTickEvent.Pre.class, e -> {
             var m = e.getEntity();
             if (!(m instanceof Mob) && !(m instanceof LegacyBridgeEntity)) return;

@@ -4,6 +4,7 @@ import legacybridge.facade.world.BridgedPlayer;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.world.entity.player.Player;
 import net.neoforged.neoforge.attachment.AttachmentType;
+import legacybridge.v1122.net.minecraft.nbt.NBTTagCompound;
 
 /**
  * What legacy mods attach to a player (AttachCapabilitiesEvent: ProjectE's knowledge and alchemical bags) is saved with the
@@ -18,7 +19,7 @@ final class LegacyPlayerCaps {
     /** The stand-in's attached capabilities, restored from the player's saved data. */
     static void load(Player p, BridgedPlayer lp) {
         if (SAVED == null || !p.hasData(SAVED)) return;
-        lp.legacyBridgeLoadCaps((legacybridge.v1122.net.minecraft.nbt.NBTTagCompound) LegacyNbt.toLegacy(p.getData(SAVED)));
+        lp.legacyBridgeLoadCaps((NBTTagCompound) LegacyNbt.toLegacy(p.getData(SAVED)));
     }
 
     /** The stand-in's attached capabilities, onto the player's saved data (nothing if it never had any). */
@@ -35,12 +36,12 @@ final class LegacyPlayerCaps {
      * (ProjectE's offline knowledge, so ProjectEX's links of absent owners keep working). The modern game keeps its own players/ folder,
      * so the caps are also written there, in the old shape. shortcut: written, never read back by the bridge (the attachment is the source).
      */
-    static void writeSidecar(Player p, legacybridge.v1122.net.minecraft.nbt.NBTTagCompound caps) {
+    static void writeSidecar(Player p, NBTTagCompound caps) {
         var root = legacybridge.v1122.net.minecraftforge.common.DimensionManager.getCurrentSaveRootDirectory();
         if (root == null) return;
         var dir = new java.io.File(root, "playerdata");
         var file = new java.io.File(dir, p.getUUID() + ".dat");
-        var wrap = new legacybridge.v1122.net.minecraft.nbt.NBTTagCompound();
+        var wrap = new NBTTagCompound();
         wrap.func_74782_a("ForgeCaps", caps);
         try {
             dir.mkdirs();

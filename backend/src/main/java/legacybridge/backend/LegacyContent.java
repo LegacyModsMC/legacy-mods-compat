@@ -13,6 +13,7 @@ import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
 import java.util.*;
 import java.util.zip.ZipFile;
+import net.minecraft.ChatFormatting;
 
 /**
  * What the player sees of bridged legacy content (DECISIONS D15): each legacy item's variants
@@ -145,9 +146,9 @@ public final class LegacyContent {
     }
 
     /** The colour of the item's name with that metadata: 1.12.2's getRarity, which may be a mod's own kind (the Aether's loot). */
-    static net.minecraft.ChatFormatting colour(legacybridge.v1122.net.minecraft.item.Item legacy, int meta) {
-        try { return net.minecraft.ChatFormatting.valueOf(legacy.func_77613_e(new legacybridge.v1122.net.minecraft.item.ItemStack(legacy, 1, meta)).field_77937_e.name()); }
-        catch (RuntimeException | LinkageError e) { LegacyBridgeMod.LOG.debug("legacy getRarity of {} failed", legacy.getRegistryName(), e); return net.minecraft.ChatFormatting.WHITE; }
+    static ChatFormatting colour(legacybridge.v1122.net.minecraft.item.Item legacy, int meta) {
+        try { return ChatFormatting.valueOf(legacy.func_77613_e(new legacybridge.v1122.net.minecraft.item.ItemStack(legacy, 1, meta)).field_77937_e.name()); }
+        catch (RuntimeException | LinkageError e) { LegacyBridgeMod.LOG.debug("legacy getRarity of {} failed", legacy.getRegistryName(), e); return ChatFormatting.WHITE; }
     }
 
     /** Today's rarity of that colour as the item's default; a colour with none, and a variant with another one, comes along with the name. */
@@ -155,14 +156,14 @@ public final class LegacyContent {
         for (var b : LegacyRegistration.bridgedItems())
             event.modify(b.modern(), (components, context, item) -> {
                 var colour = colour(b.legacy(), 0);
-                for (var r : net.minecraft.world.item.Rarity.values()) if (r.color() == colour) components.set(net.minecraft.core.component.DataComponents.RARITY, r);
+                for (var r : net.minecraft.world.item.Rarity.values()) if (r.color() == colour) components.set(DataComponents.RARITY, r);
             });
     }
 
-    static net.minecraft.network.chat.Component coloured(String name, legacybridge.v1122.net.minecraft.item.Item legacy, net.minecraft.world.item.ItemStack stack) {
+    static net.minecraft.network.chat.Component coloured(String name, legacybridge.v1122.net.minecraft.item.Item legacy, ItemStack stack) {
         var text = net.minecraft.network.chat.Component.literal(name);
         var own = colour(legacy, legacy.func_77614_k() ? metaOf(stack) : 0);
-        return own == stack.getOrDefault(net.minecraft.core.component.DataComponents.RARITY, net.minecraft.world.item.Rarity.COMMON).color() ? text : text.withStyle(own);
+        return own == stack.getOrDefault(DataComponents.RARITY, net.minecraft.world.item.Rarity.COMMON).color() ? text : text.withStyle(own);
     }
 
     private static String unlocalized(legacybridge.v1122.net.minecraft.item.Item legacy, int meta) {

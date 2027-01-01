@@ -1,28 +1,30 @@
-// GENERATED STUB by tools/stubgen from the 1.12.2 API surface used by the target mods.
-// Edit freely: stubgen never overwrites an existing file. Unimplemented members call Stub.hit(...).
 package legacybridge.v1122.net.minecraftforge.fml.common;
 
-@SuppressWarnings({"all", "unchecked", "rawtypes"})
+import java.lang.annotation.ElementType;
+import java.lang.annotation.Retention;
+import java.lang.annotation.RetentionPolicy;
+import java.lang.annotation.Target;
+
 public class Optional {
     protected Optional() {}
 
-    @java.lang.annotation.Retention(java.lang.annotation.RetentionPolicy.RUNTIME)
-    @java.lang.annotation.Target({java.lang.annotation.ElementType.TYPE})
+    @Retention(RetentionPolicy.RUNTIME)
+    @Target({ElementType.TYPE})
     public @interface Interface {
-        java.lang.String iface();
-        java.lang.String modid();
+        String iface();
+        String modid();
         boolean striprefs() default false;
     }
 
-    @java.lang.annotation.Retention(java.lang.annotation.RetentionPolicy.RUNTIME)
-    @java.lang.annotation.Target({java.lang.annotation.ElementType.TYPE})
+    @Retention(RetentionPolicy.RUNTIME)
+    @Target({ElementType.TYPE})
     public @interface InterfaceList {
-        legacybridge.v1122.net.minecraftforge.fml.common.Optional.Interface[] value();
+        Optional.Interface[] value();
     }
 
-    @java.lang.annotation.Retention(java.lang.annotation.RetentionPolicy.RUNTIME)
-    @java.lang.annotation.Target({java.lang.annotation.ElementType.METHOD})
+    @Retention(RetentionPolicy.RUNTIME)
+    @Target({ElementType.METHOD})
     public @interface Method {
-        java.lang.String modid();
+        String modid();
     }
 }

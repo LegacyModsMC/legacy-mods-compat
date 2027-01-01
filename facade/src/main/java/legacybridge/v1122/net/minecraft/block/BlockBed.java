@@ -12,9 +12,9 @@ import legacybridge.v1122.net.minecraft.util.math.BlockPos;
 import legacybridge.v1122.net.minecraft.util.math.AxisAlignedBB;
 import legacybridge.v1122.net.minecraft.util.text.TextComponentTranslation;
 import legacybridge.v1122.net.minecraft.world.World;
+import legacybridge.v1122.net.minecraft.world.WorldProvider;
 
-@SuppressWarnings({"all", "unchecked", "rawtypes"})
-public class BlockBed extends legacybridge.v1122.net.minecraft.block.BlockHorizontal implements legacybridge.v1122.net.minecraft.block.ITileEntityProvider {
+public class BlockBed extends BlockHorizontal implements ITileEntityProvider {
     public static PropertyEnum field_176472_a = PropertyEnum.func_177709_a("part", BlockBed.EnumPartType.class);
     public static PropertyBool field_176471_b = PropertyBool.func_177716_a("occupied");
     private static final AxisAlignedBB SHAPE = new AxisAlignedBB(0, 0, 0, 1, 0.5625, 1);
@@ -48,15 +48,15 @@ public class BlockBed extends legacybridge.v1122.net.minecraft.block.BlockHorizo
             state = world.func_180495_p(pos);
             if (state.func_177230_c() != this) return true;
         }
-        legacybridge.v1122.net.minecraft.world.WorldProvider.WorldSleepResult where = world.field_73011_w.canSleepAt(player, pos);
-        if (where == legacybridge.v1122.net.minecraft.world.WorldProvider.WorldSleepResult.BED_EXPLODES) {
+        WorldProvider.WorldSleepResult where = world.field_73011_w.canSleepAt(player, pos);
+        if (where == WorldProvider.WorldSleepResult.BED_EXPLODES) {
             world.func_175698_g(pos);
             BlockPos foot = pos.func_177972_a(((EnumFacing) state.func_177229_b(field_185512_D)).func_176734_d());
             if (world.func_180495_p(foot).func_177230_c() == this) world.func_175698_g(foot);
             world.func_72885_a(null, pos.func_177958_n() + 0.5, pos.func_177956_o() + 0.5, pos.func_177952_p() + 0.5, 5.0F, true, true);
             return true;
         }
-        if (where == legacybridge.v1122.net.minecraft.world.WorldProvider.WorldSleepResult.DENY) return true;
+        if (where == WorldProvider.WorldSleepResult.DENY) return true;
         if ((Boolean) state.func_177229_b(field_176471_b)) {
             for (Object o : world.field_73010_i == null ? java.util.List.of() : world.field_73010_i) {
                 EntityPlayer other = (EntityPlayer) o;

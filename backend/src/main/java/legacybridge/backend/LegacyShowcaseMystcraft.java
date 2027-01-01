@@ -17,6 +17,7 @@ import net.minecraft.world.phys.Vec3;
 
 import static legacybridge.backend.LegacySmokeTools.call;
 import static legacybridge.backend.LegacySmokeTools.field;
+import net.minecraft.world.attribute.EnvironmentAttributes;
 
 /**
  * Showcase -PshowcaseMystcraft=true (SHOTS=18 WAIT=200): the blocks, inventory and windows, a linking book, then the player links
@@ -114,8 +115,8 @@ final class LegacyShowcaseMystcraft {
         });
         if (t == 1560) {
             var sky = mc.level.environmentAttributes();
-            LegacyBridgeMod.LOG.info("showcase: age sky {} fog {} clouds {}", sky.getValue(net.minecraft.world.attribute.EnvironmentAttributes.SKY_COLOR, mc.player.position(), null),
-                    sky.getValue(net.minecraft.world.attribute.EnvironmentAttributes.FOG_COLOR, mc.player.position(), null), sky.getValue(net.minecraft.world.attribute.EnvironmentAttributes.CLOUD_COLOR, mc.player.position(), null));
+            LegacyBridgeMod.LOG.info("showcase: age sky {} fog {} clouds {}", sky.getValue(EnvironmentAttributes.SKY_COLOR, mc.player.position(), null),
+                    sky.getValue(EnvironmentAttributes.FOG_COLOR, mc.player.position(), null), sky.getValue(EnvironmentAttributes.CLOUD_COLOR, mc.player.position(), null));
         }
         if (t == 1560) shot(mc, "age");
         on.accept(1570, sp -> sp.forceSetRotation(0F, false, -50F, false));

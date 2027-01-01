@@ -26,6 +26,7 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.zip.ZipEntry;
 import java.util.zip.ZipFile;
+import java.util.Set;
 
 /**
  * Tier 1: discovers what a legacy (Forge 1.12.2) mod jar declares, without loading any of its classes.
@@ -64,9 +65,9 @@ public final class LegacyModScanner {
     /** Result of scanning one jar. {@code classAnnotations}: annotation descriptor -> classes carrying it (FML's ASMDataTable, class level). */
     public record ScanResult(Path jar, List<ModDeclaration> mods, List<SidedProxyField> proxies,
                              List<EventBusSubscriber> subscribers, List<JsonObject> mcmodInfo,
-                             boolean signed, int classCount, java.util.Set<String> packages,
+                             boolean signed, int classCount, Set<String> packages,
                              Map<String, List<String>> classAnnotations, List<CapabilityInjectMember> capabilityInjects,
-                             Map<String, List<AnnotatedMember>> annotationTable, Optional<String> loadingPlugin, java.util.Set<String> containerStrings,
+                             Map<String, List<AnnotatedMember>> annotationTable, Optional<String> loadingPlugin, Set<String> containerStrings,
                              /* the jar's access transformer files */ List<String> accessTransformers,
                              /* the jars inside it that were read with it */ List<String> contained) {
         /** Is this mod made by the jar's loading plugin (its container class names the id in code), not by an {@code @Mod} class? */
@@ -111,11 +112,11 @@ public final class LegacyModScanner {
         List<JsonObject> info = new ArrayList<>();
         boolean signed = false;
         int classes = 0;
-        java.util.Set<String> packages = new java.util.TreeSet<>();
+        Set<String> packages = new java.util.TreeSet<>();
         Map<String, List<String>> annotated = new java.util.TreeMap<>();
         List<CapabilityInjectMember> caps = new ArrayList<>();
         Map<String, List<AnnotatedMember>> members = new java.util.TreeMap<>();
-        java.util.Set<String> containerStrings = new java.util.TreeSet<>();
+        Set<String> containerStrings = new java.util.TreeSet<>();
         String plugin = null;
         List<String> accessFiles = new ArrayList<>(), inside = new ArrayList<>();
         try (ZipFile z = new ZipFile(jar.toFile())) {
@@ -156,7 +157,7 @@ public final class LegacyModScanner {
         // A mod that is a Scala object is two classes with the same @Mod: X (static forwarders) and X$ (the mod itself).
         var names = mods.stream().map(ModDeclaration::className).collect(java.util.stream.Collectors.toSet());
         mods.removeIf(m -> names.contains(m.className() + "$"));
-        return new ScanResult(jar, List.copyOf(mods), List.copyOf(proxies), List.copyOf(subs), List.copyOf(info), signed, classes, java.util.Set.copyOf(packages), annotated, List.copyOf(caps), members, Optional.ofNullable(plugin), containerStrings, List.copyOf(accessFiles), List.copyOf(inside));
+        return new ScanResult(jar, List.copyOf(mods), List.copyOf(proxies), List.copyOf(subs), List.copyOf(info), signed, classes, Set.copyOf(packages), annotated, List.copyOf(caps), members, Optional.ofNullable(plugin), containerStrings, List.copyOf(accessFiles), List.copyOf(inside));
     }
 
     private static String packageOf(String file) {
@@ -181,7 +182,7 @@ public final class LegacyModScanner {
 
     private static void scanClass(byte[] bytes, List<ModDeclaration> mods, List<SidedProxyField> proxies, List<EventBusSubscriber> subs,
                                   Map<String, List<String>> annotated, List<CapabilityInjectMember> caps,
-                                  Map<String, List<AnnotatedMember>> members, java.util.Set<String> containerStrings) {
+                                  Map<String, List<AnnotatedMember>> members, Set<String> containerStrings) {
         ClassReader cr = new ClassReader(bytes);
         String cls = cr.getClassName();
         if (cr.getSuperName() != null && !cr.getSuperName().equals("java/lang/Object")) legacybridge.core.remap.LegacyRelocator.PARENTS.put(cls, cr.getSuperName());
@@ -241,7 +242,7 @@ public final class LegacyModScanner {
     }
 
     /** Every string constant of a class. */
-    private static void strings(ClassReader cr, java.util.Set<String> into) {
+    private static void strings(ClassReader cr, Set<String> into) {
         char[] buf = new char[cr.getMaxStringLength()];
         for (int i = 1; i < cr.getItemCount(); i++) {
             int at = cr.getItem(i);

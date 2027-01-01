@@ -1,9 +1,8 @@
 package legacybridge.v1122.net.minecraft.world.gen.layer;
 
 /** Doubles the resolution: each parent cell becomes 2x2 cells, picking from the parent corners at random. */
-@SuppressWarnings({"all", "unchecked", "rawtypes"})
-public class GenLayerZoom extends legacybridge.v1122.net.minecraft.world.gen.layer.GenLayer {
-    public GenLayerZoom(long salt, legacybridge.v1122.net.minecraft.world.gen.layer.GenLayer parent) { super(salt); field_75909_a = parent; }
+public class GenLayerZoom extends GenLayer {
+    public GenLayerZoom(long salt, GenLayer parent) { super(salt); field_75909_a = parent; }
     public int[] func_75904_a(int x, int z, int w, int h) {
         int px = x >> 1, pz = z >> 1, pw = ((x + w - 1) >> 1) - px + 2, ph = ((z + h - 1) >> 1) - pz + 2;
         int[] in = field_75909_a.func_75904_a(px, pz, pw, ph);
@@ -22,7 +21,7 @@ public class GenLayerZoom extends legacybridge.v1122.net.minecraft.world.gen.lay
         return out;
     }
     /** magnify: n stacked zooms */
-    public static legacybridge.v1122.net.minecraft.world.gen.layer.GenLayer func_75915_a(long salt, legacybridge.v1122.net.minecraft.world.gen.layer.GenLayer layer, int n) {
+    public static GenLayer func_75915_a(long salt, GenLayer layer, int n) {
         for (int i = 0; i < n; i++) layer = new GenLayerZoom(salt + i, layer);
         return layer;
     }

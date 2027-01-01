@@ -6,8 +6,8 @@ import legacybridge.v1122.net.minecraft.item.ItemStack;
 import legacybridge.v1122.net.minecraft.network.datasync.DataParameter;
 import legacybridge.v1122.net.minecraft.network.datasync.DataSerializers;
 import legacybridge.v1122.net.minecraft.network.datasync.EntityDataManager;
+import legacybridge.v1122.net.minecraft.nbt.NBTTagCompound;
 
-@SuppressWarnings({"all", "unchecked", "rawtypes"})
 public class EntityItemFrame extends legacybridge.v1122.net.minecraft.entity.EntityHanging {
     private static final DataParameter field_184525_c = EntityDataManager.func_187226_a(EntityItemFrame.class, DataSerializers.field_187196_f); // ITEM
     private static final DataParameter field_184526_d = EntityDataManager.func_187226_a(EntityItemFrame.class, DataSerializers.field_187192_b); // ROTATION
@@ -26,6 +26,7 @@ public class EntityItemFrame extends legacybridge.v1122.net.minecraft.entity.Ent
     @Override public int func_82330_g() { return 12; }
     /** attackEntityFrom: the first hit only takes the item out */
     @Override public boolean func_70097_a(legacybridge.v1122.net.minecraft.util.DamageSource source, float amount) {
+        if (legacyBridgeVanilla) return super.func_70097_a(source, amount);
         if (func_180431_b(source)) return false;
         if (source.func_94541_c() || func_82335_i().func_190926_b()) return super.func_70097_a(source, amount);
         if (!field_70170_p.field_72995_K) {
@@ -47,6 +48,8 @@ public class EntityItemFrame extends legacybridge.v1122.net.minecraft.entity.Ent
     }
     /** removeFrameFromMap */
     public void func_110131_b(ItemStack stack) { if (!stack.func_190926_b()) func_82334_a(ItemStack.field_190927_a); }
+    /** What the game's own frame holds, for its stand-in. */
+    public void legacyBridgeHolds(ItemStack stack, int turn) { func_184212_Q().func_187227_b(field_184525_c, stack); func_184212_Q().func_187227_b(field_184526_d, turn); }
     /** getDisplayedItem */
     public ItemStack func_82335_i() { return (ItemStack) func_184212_Q().func_187225_a(field_184525_c); }
     /** setDisplayedItem */
@@ -63,15 +66,15 @@ public class EntityItemFrame extends legacybridge.v1122.net.minecraft.entity.Ent
         func_184212_Q().func_187227_b(field_184526_d, turn % 8);
         if (field_174861_a != null) field_70170_p.func_175666_e(field_174861_a, legacybridge.v1122.net.minecraft.init.Blocks.field_150350_a);
     }
-    @Override public void func_70014_b(legacybridge.v1122.net.minecraft.nbt.NBTTagCompound tag) {
+    @Override public void func_70014_b(NBTTagCompound tag) {
         if (!func_82335_i().func_190926_b()) {
-            tag.func_74782_a("Item", func_82335_i().func_77955_b(new legacybridge.v1122.net.minecraft.nbt.NBTTagCompound()));
+            tag.func_74782_a("Item", func_82335_i().func_77955_b(new NBTTagCompound()));
             tag.func_74774_a("ItemRotation", (byte) func_82333_j());
             tag.func_74776_a("ItemDropChance", field_82337_e);
         }
         super.func_70014_b(tag);
     }
-    @Override public void func_70037_a(legacybridge.v1122.net.minecraft.nbt.NBTTagCompound tag) {
+    @Override public void func_70037_a(NBTTagCompound tag) {
         var item = tag.func_74775_l("Item");
         if (!item.func_82582_d()) {
             var stack = new ItemStack(item);

@@ -1,10 +1,9 @@
 package legacybridge.v1122.net.minecraft.item;
 
 /** 1.12.2's ItemBucket, as Forge gave it a fluid handler (FluidBucketWrapper): IC2's tanks and machines take and fill buckets through it. */
-@SuppressWarnings({"all", "unchecked", "rawtypes"})
-public class ItemBucket extends legacybridge.v1122.net.minecraft.item.Item {
+public class ItemBucket extends Item {
     public ItemBucket() {}
-    @Override public legacybridge.v1122.net.minecraftforge.common.capabilities.ICapabilityProvider initCapabilities(legacybridge.v1122.net.minecraft.item.ItemStack stack, legacybridge.v1122.net.minecraft.nbt.NBTTagCompound nbt) {
+    @Override public legacybridge.v1122.net.minecraftforge.common.capabilities.ICapabilityProvider initCapabilities(ItemStack stack, legacybridge.v1122.net.minecraft.nbt.NBTTagCompound nbt) {
         return new legacybridge.v1122.net.minecraftforge.fluids.capability.wrappers.FluidBucketWrapper(stack);
     }
 }

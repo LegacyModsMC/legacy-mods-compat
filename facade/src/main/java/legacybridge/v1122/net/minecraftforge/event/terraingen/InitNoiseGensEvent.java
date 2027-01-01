@@ -2,15 +2,15 @@ package legacybridge.v1122.net.minecraftforge.event.terraingen;
 
 import legacybridge.v1122.net.minecraft.world.gen.NoiseGeneratorOctaves;
 import legacybridge.v1122.net.minecraft.world.gen.NoiseGeneratorSimplex;
+import java.util.Random;
 
 /** A chunk generator's noise, before it is used: a handler may put its own in its place. */
-@SuppressWarnings({"all", "unchecked", "rawtypes"})
 public class InitNoiseGensEvent<T extends InitNoiseGensEvent.Context> extends legacybridge.v1122.net.minecraftforge.event.world.WorldEvent {
-    private java.util.Random rand;
+    private Random rand;
     private T original, newValues;
-    public InitNoiseGensEvent(legacybridge.v1122.net.minecraft.world.World world, java.util.Random rand, T original) { super(world); this.rand = rand; this.original = original; newValues = (T) original.clone(); }
+    public InitNoiseGensEvent(legacybridge.v1122.net.minecraft.world.World world, Random rand, T original) { super(world); this.rand = rand; this.original = original; newValues = (T) original.clone(); }
     protected InitNoiseGensEvent() {}
-    public java.util.Random getRandom() { return rand; }
+    public Random getRandom() { return rand; }
     public T getOriginal() { return original; }
     public T getNewValues() { return newValues; }
 

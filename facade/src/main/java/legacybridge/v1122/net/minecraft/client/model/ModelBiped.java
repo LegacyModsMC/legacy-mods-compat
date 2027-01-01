@@ -4,8 +4,8 @@ package legacybridge.v1122.net.minecraft.client.model;
 import legacybridge.v1122.net.minecraft.entity.Entity;
 import legacybridge.v1122.net.minecraft.entity.EntityLivingBase;
 import legacybridge.v1122.net.minecraft.util.EnumHandSide;
+import legacybridge.v1122.net.minecraft.client.renderer.GlStateManager;
 
-@SuppressWarnings({"all", "unchecked", "rawtypes"})
 public class ModelBiped extends ModelBase {
     public enum ArmPose { EMPTY, ITEM, BLOCK, BOW_AND_ARROW; }
 
@@ -43,17 +43,17 @@ public class ModelBiped extends ModelBase {
     /** render */
     @Override public void func_78088_a(Entity entity, float limbSwing, float limbSwingAmount, float age, float headYaw, float headPitch, float scale) {
         func_78087_a(limbSwing, limbSwingAmount, age, headYaw, headPitch, scale, entity);
-        legacybridge.v1122.net.minecraft.client.renderer.GlStateManager.func_179094_E();
+        GlStateManager.func_179094_E();
         if (field_78091_s) { // child: a bigger head on a half-size body
-            legacybridge.v1122.net.minecraft.client.renderer.GlStateManager.func_179152_a(0.75F, 0.75F, 0.75F);
-            legacybridge.v1122.net.minecraft.client.renderer.GlStateManager.func_179109_b(0F, 16F * scale, 0F);
+            GlStateManager.func_179152_a(0.75F, 0.75F, 0.75F);
+            GlStateManager.func_179109_b(0F, 16F * scale, 0F);
             field_78116_c.func_78785_a(scale);
-            legacybridge.v1122.net.minecraft.client.renderer.GlStateManager.func_179121_F();
-            legacybridge.v1122.net.minecraft.client.renderer.GlStateManager.func_179094_E();
-            legacybridge.v1122.net.minecraft.client.renderer.GlStateManager.func_179152_a(0.5F, 0.5F, 0.5F);
-            legacybridge.v1122.net.minecraft.client.renderer.GlStateManager.func_179109_b(0F, 24F * scale, 0F);
+            GlStateManager.func_179121_F();
+            GlStateManager.func_179094_E();
+            GlStateManager.func_179152_a(0.5F, 0.5F, 0.5F);
+            GlStateManager.func_179109_b(0F, 24F * scale, 0F);
         } else {
-            if (field_78117_n) legacybridge.v1122.net.minecraft.client.renderer.GlStateManager.func_179109_b(0F, 0.2F, 0F);
+            if (field_78117_n) GlStateManager.func_179109_b(0F, 0.2F, 0F);
             field_78116_c.func_78785_a(scale);
         }
         field_78115_e.func_78785_a(scale);
@@ -62,7 +62,7 @@ public class ModelBiped extends ModelBase {
         field_178721_j.func_78785_a(scale);
         field_178722_k.func_78785_a(scale);
         field_178720_f.func_78785_a(scale);
-        legacybridge.v1122.net.minecraft.client.renderer.GlStateManager.func_179121_F();
+        GlStateManager.func_179121_F();
     }
 
     /** setRotationAngles */

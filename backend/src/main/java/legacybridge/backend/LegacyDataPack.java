@@ -22,6 +22,10 @@ import java.nio.file.Path;
 import java.util.List;
 import java.util.Optional;
 import java.util.function.Consumer;
+import java.util.Map;
+import legacybridge.v1122.net.minecraft.block.material.Material;
+import legacybridge.v1122.net.minecraft.item.ItemStack;
+import legacybridge.v1122.net.minecraftforge.fml.common.registry.ForgeRegistries;
 
 /**
  * Server data for bridged legacy blocks (D15): a generated data pack with one loot table per bridged
@@ -41,8 +45,8 @@ final class LegacyDataPack {
 
     private static List<Object> recipeState() {
         var out = new java.util.ArrayList<Object>();
-        for (Object r : legacybridge.v1122.net.minecraftforge.fml.common.registry.ForgeRegistries.RECIPES.getValues()) out.add(r);
-        legacybridge.v1122.net.minecraft.item.crafting.FurnaceRecipes.func_77602_a().func_77599_b().forEach((in, made) -> { out.add(ingredient((legacybridge.v1122.net.minecraft.item.ItemStack) in)); out.add(result((legacybridge.v1122.net.minecraft.item.ItemStack) made)); });
+        for (Object r : ForgeRegistries.RECIPES.getValues()) out.add(r);
+        legacybridge.v1122.net.minecraft.item.crafting.FurnaceRecipes.func_77602_a().func_77599_b().forEach((in, made) -> { out.add(ingredient((ItemStack) in)); out.add(result((ItemStack) made)); });
         return out;
     }
 
@@ -121,6 +125,7 @@ final class LegacyDataPack {
         LegacyAdvancements.generate(dir);
         miningTags(dir);
         motionTags(dir);
+        beaconTag(dir);
         LegacyEnchantments.write(dir);
         LegacyBiomeData.write(dir);
     }
@@ -180,7 +185,7 @@ final class LegacyDataPack {
      */
     static void recipes(Path dir) throws IOException {
         int crafting = 0, smelting = 0, skipped = 0;
-        for (Object k : legacybridge.v1122.net.minecraftforge.fml.common.registry.ForgeRegistries.RECIPES.getKeys()) {
+        for (Object k : ForgeRegistries.RECIPES.getKeys()) {
             String id = k.toString();
             JsonObject r = new JsonObject();
             r.addProperty("type", "legacybridge:legacy_crafting");
@@ -189,7 +194,7 @@ final class LegacyDataPack {
             crafting++;
         }
         var furnace = legacybridge.v1122.net.minecraft.item.crafting.FurnaceRecipes.func_77602_a();
-        for (var e : ((java.util.Map<legacybridge.v1122.net.minecraft.item.ItemStack, legacybridge.v1122.net.minecraft.item.ItemStack>) furnace.func_77599_b()).entrySet()) {
+        for (var e : ((Map<ItemStack, ItemStack>) furnace.func_77599_b()).entrySet()) {
             JsonElement in = ingredient(e.getKey());
             JsonObject out = result(e.getValue());
             if (in == null || out == null) { skipped++; continue; }
@@ -208,23 +213,23 @@ final class LegacyDataPack {
 
     private static String safe(String id) { return id.toLowerCase(java.util.Locale.ROOT).replace(':', '/').replaceAll("[^a-z0-9/._-]", "_"); }
 
-    private static boolean isVanilla(legacybridge.v1122.net.minecraft.item.ItemStack s) {
-        Object key = legacybridge.v1122.net.minecraftforge.fml.common.registry.ForgeRegistries.ITEMS.getKey(s.func_77973_b());
+    private static boolean isVanilla(ItemStack s) {
+        Object key = ForgeRegistries.ITEMS.getKey(s.func_77973_b());
         return key != null && key.toString().startsWith("minecraft:");
     }
 
     /** The stack's modern item id, null if it has none. */
-    static String itemId(legacybridge.v1122.net.minecraft.item.ItemStack s) { Object[] m = modern(s, false); return m == null ? null : (String) m[0]; }
+    static String itemId(ItemStack s) { Object[] m = modern(s, false); return m == null ? null : (String) m[0]; }
 
     /** A stack's modern item id, its variant (-1: none) and whether it means any variant; null if it has no modern form. Ids only: item stacks can't be made this early. */
-    private static Object[] modern(legacybridge.v1122.net.minecraft.item.ItemStack s, boolean wildcardOk) {
+    private static Object[] modern(ItemStack s, boolean wildcardOk) {
         if (s == null || s.func_190926_b()) return null;
         int meta = s.func_77952_i();
         var bridgedItem = LegacyRegistration.modernItem(s.func_77973_b());
         String id;
         if (bridgedItem != null) id = BuiltInRegistries.ITEM.getKey(bridgedItem).toString();
         else {
-            Object key = legacybridge.v1122.net.minecraftforge.fml.common.registry.ForgeRegistries.ITEMS.getKey(s.func_77973_b());
+            Object key = ForgeRegistries.ITEMS.getKey(s.func_77973_b());
             if (key == null) return null;
             if (meta == 32767 && !wildcardOk) return null;
             id = LegacyFlattening.modernId(key.toString(), meta == 32767 ? 0 : meta);
@@ -233,7 +238,7 @@ final class LegacyDataPack {
         return new Object[]{id, bridgedItem != null && meta != 0 && meta != 32767 ? meta : -1, meta == 32767, bridgedItem != null};
     }
 
-    private static JsonElement ingredient(legacybridge.v1122.net.minecraft.item.ItemStack s) {
+    private static JsonElement ingredient(ItemStack s) {
         Object[] m = modern(s, true);
         if (m == null) return null;
         if ((Boolean) m[2] && !(Boolean) m[3]) return anyVariant(s);
@@ -242,7 +247,7 @@ final class LegacyDataPack {
             // variant 0 has no custom model data: the item minus its other variants. (A strict empty-components ingredient never
             // matches: NeoForge's exhaustive test also counts the item's default components.)
             var legacy = s.func_77973_b();
-            var key = legacybridge.v1122.net.minecraftforge.fml.common.registry.ForgeRegistries.ITEMS.getKey(legacy).toString().split(":", 2);
+            var key = ForgeRegistries.ITEMS.getKey(legacy).toString().split(":", 2);
             JsonElement result = new com.google.gson.JsonPrimitive((String) m[0]);
             for (LegacyContent.Variant v : LegacyContent.variants(legacy, key[0], key[1])) {
                 if (v.meta() == 0) continue;
@@ -269,8 +274,8 @@ final class LegacyDataPack {
     }
 
     /** A vanilla ingredient with any metadata: every item those metadata values became (1.12.2 planks: all six woods). */
-    static JsonElement anyVariant(legacybridge.v1122.net.minecraft.item.ItemStack s) {
-        String key = String.valueOf(legacybridge.v1122.net.minecraftforge.fml.common.registry.ForgeRegistries.ITEMS.getKey(s.func_77973_b()));
+    static JsonElement anyVariant(ItemStack s) {
+        String key = String.valueOf(ForgeRegistries.ITEMS.getKey(s.func_77973_b()));
         var ids = new java.util.LinkedHashSet<String>();
         for (int meta = 0; meta < (s.func_77973_b().func_77614_k() ? 16 : 1); meta++) { // getHasSubtypes: without it metadata is wear
             String id = LegacyFlattening.modernId(key, meta);
@@ -281,7 +286,7 @@ final class LegacyDataPack {
         return list.size() == 1 ? list.get(0) : list;
     }
 
-    static JsonObject result(legacybridge.v1122.net.minecraft.item.ItemStack s) {
+    static JsonObject result(ItemStack s) {
         Object[] m = modern(s, false);
         if (m == null) return null;
         JsonObject r = new JsonObject();
@@ -304,12 +309,12 @@ final class LegacyDataPack {
     }
 
     /** No harvest tool set: the tool vanilla 1.12.2 found effective for the material (pickaxe on stone and metal, ...). */
-    private static String toolForMaterial(legacybridge.v1122.net.minecraft.block.material.Material m) {
-        if (m == legacybridge.v1122.net.minecraft.block.material.Material.field_151576_e || m == legacybridge.v1122.net.minecraft.block.material.Material.field_151573_f
-                || m == legacybridge.v1122.net.minecraft.block.material.Material.field_151574_g) return "pickaxe";
-        if (m == legacybridge.v1122.net.minecraft.block.material.Material.field_151575_d) return "axe";
-        if (m == legacybridge.v1122.net.minecraft.block.material.Material.field_151578_c || m == legacybridge.v1122.net.minecraft.block.material.Material.field_151577_b
-                || m == legacybridge.v1122.net.minecraft.block.material.Material.field_151595_p) return "shovel";
+    private static String toolForMaterial(Material m) {
+        if (m == Material.field_151576_e || m == Material.field_151573_f
+                || m == Material.field_151574_g) return "pickaxe";
+        if (m == Material.field_151575_d) return "axe";
+        if (m == Material.field_151578_c || m == Material.field_151577_b
+                || m == Material.field_151595_p) return "shovel";
         return null;
     }
 
@@ -319,7 +324,7 @@ final class LegacyDataPack {
      * with requiresCorrectToolForDrops if harvest levels should matter.
      */
     static void miningTags(Path dir) throws IOException {
-        java.util.Map<String, JsonArray> tags = new java.util.TreeMap<>();
+        Map<String, JsonArray> tags = new java.util.TreeMap<>();
         for (var e : LegacyRegistration.blocks().entrySet()) {
             if (!(e.getValue() instanceof LegacyBridgeBlock b)) continue;
             java.util.Set<String> tools = new java.util.TreeSet<>();
@@ -345,6 +350,21 @@ final class LegacyDataPack {
         LegacyBridgeMod.LOG.info("legacy mining tags: {}", tags);
     }
 
+    /** Forge's isBeaconBase (Thaumcraft's and Tinkers' metal blocks): a block tag now. shortcut: any variant that says yes counts for the whole block. */
+    static void beaconTag(Path dir) throws IOException {
+        JsonArray base = new JsonArray();
+        for (var e : LegacyRegistration.blocks().entrySet()) {
+            if (!(e.getValue() instanceof LegacyBridgeBlock b) || !legacybridge.facade.Overrides.has(b.legacy().getClass(), null, "isBeaconBase")) continue;
+            try { if (b.legacy().isBeaconBase(null, null, null)) base.add(BuiltInRegistries.BLOCK.getKey(b).toString()); }
+            catch (RuntimeException | LinkageError x) { LegacyBridgeMod.LOG.info("beacon base {}: asks the world, left out", BuiltInRegistries.BLOCK.getKey(b)); }
+        }
+        JsonObject tag = new JsonObject();
+        tag.addProperty("replace", false);
+        tag.add("values", base);
+        LegacyClientAssets.write(dir.resolve("data/minecraft/tags/block/beacon_base_blocks.json"), tag);
+        LegacyBridgeMod.LOG.info("legacy beacon bases: {}", base);
+    }
+
     /**
      * 26.3's height maps (MOTION_BLOCKING*: natural spawning, rain, mob AI) ask a block tag, not the block: a 1.12 block whose material
      * blocks movement goes in blocks_motion_no_leaves, a leaves one in blocks_motion (so MOTION_BLOCKING_NO_LEAVES skips it, as vanilla).
@@ -356,10 +376,10 @@ final class LegacyDataPack {
             try {
                 var m = b.legacy().func_149688_o(b.legacy().func_176223_P());
                 if (!m.func_76230_c()) continue;
-                (m == legacybridge.v1122.net.minecraft.block.material.Material.field_151584_j ? leaves : solid).add(BuiltInRegistries.BLOCK.getKey(b).toString());
+                (m == Material.field_151584_j ? leaves : solid).add(BuiltInRegistries.BLOCK.getKey(b).toString());
             } catch (RuntimeException ignored) { } // no material: left out, as air
         }
-        for (var t : java.util.Map.of("blocks_motion_no_leaves", solid, "blocks_motion", leaves).entrySet()) {
+        for (var t : Map.of("blocks_motion_no_leaves", solid, "blocks_motion", leaves).entrySet()) {
             JsonObject tag = new JsonObject();
             tag.addProperty("replace", false);
             tag.add("values", t.getValue());

@@ -72,7 +72,7 @@ class ServerApiTest {
         assertEquals(List.of("xp 7", "xp 3", "xp 1", "xp 1"), calls);
     }
 
-    private static final class Ticker extends legacybridge.v1122.net.minecraft.tileentity.TileEntity implements legacybridge.v1122.net.minecraft.util.ITickable {
+    private static final class Ticker extends TileEntity implements legacybridge.v1122.net.minecraft.util.ITickable {
         int ticks;
         Runnable then = () -> {};
         @Override public void func_73660_a() { ticks++; then.run(); }

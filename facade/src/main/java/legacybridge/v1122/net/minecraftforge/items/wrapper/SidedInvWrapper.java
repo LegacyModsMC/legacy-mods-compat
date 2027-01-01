@@ -7,7 +7,6 @@ import legacybridge.v1122.net.minecraft.item.ItemStack;
 import legacybridge.v1122.net.minecraft.util.EnumFacing;
 import legacybridge.v1122.net.minecraftforge.items.ItemHandlerHelper;
 
-@SuppressWarnings({"all", "unchecked", "rawtypes"})
 public class SidedInvWrapper implements legacybridge.v1122.net.minecraftforge.items.IItemHandlerModifiable {
     protected final ISidedInventory inv;
     protected final EnumFacing side;

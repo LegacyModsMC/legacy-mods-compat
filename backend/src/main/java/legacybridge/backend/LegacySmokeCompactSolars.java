@@ -13,6 +13,10 @@ import java.util.LinkedHashMap;
 import java.util.Map;
 
 import static legacybridge.backend.LegacySmokeTools.charge;
+import com.mojang.authlib.GameProfile;
+import java.util.UUID;
+import net.minecraft.world.InteractionHand;
+import net.neoforged.neoforge.common.util.FakePlayerFactory;
 
 /**
  * CompactSolars 5.0.18 (docs/COMPACTSOLARS-COMPLETION.md), through its own code: each array tier makes its EU/t in
@@ -95,14 +99,14 @@ final class LegacySmokeCompactSolars {
         storages[3] = place(at(1, 4), "ic2", "te", ic2Variant(STORAGE[0]));
         place(at(0, 8), "compactsolars", "compact_solar_block", 0);
         storages[4] = place(at(2, 8), "ic2", "te", ic2Variant(STORAGE[0]));
-        var fake = net.neoforged.neoforge.common.util.FakePlayerFactory.getMinecraft(level);
+        var fake = FakePlayerFactory.getMinecraft(level);
         var cable = new ItemStack(BuiltInRegistries.ITEM.getValue(Identifier.fromNamespaceAndPath("ic2", "cable")), 8);
         BlockPos c = at(1, 8);
         fake.setPos(c.getX() + 0.5, c.getY() + 1, c.getZ() + 0.5);
-        fake.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, cable);
-        cable.useOn(new net.minecraft.world.item.context.UseOnContext(fake, net.minecraft.world.InteractionHand.MAIN_HAND,
+        fake.setItemInHand(InteractionHand.MAIN_HAND, cable);
+        cable.useOn(new net.minecraft.world.item.context.UseOnContext(fake, InteractionHand.MAIN_HAND,
                 new net.minecraft.world.phys.BlockHitResult(new net.minecraft.world.phys.Vec3(c.getX() + 0.5, c.getY(), c.getZ() + 0.5), Direction.UP, c.below(), false)));
-        fake.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, ItemStack.EMPTY);
+        fake.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
         RESULT.put("cablePlaced", String.valueOf(BuiltInRegistries.BLOCK.getKey(level.getBlockState(c).getBlock())));
     }
 
@@ -110,7 +114,7 @@ final class LegacySmokeCompactSolars {
     private static String window() throws ReflectiveOperationException {
         BlockPos pos = at(0, 12);
         charger = place(pos, "compactsolars", "compact_solar_block", 0);
-        var fake = net.neoforged.neoforge.common.util.FakePlayerFactory.get(level, new com.mojang.authlib.GameProfile(java.util.UUID.fromString("1e9ac4b0-0b0a-4b0a-9b0a-0b0a0b0a0c01"), "[LegacyBridgeSolar]"));
+        var fake = FakePlayerFactory.get(level, new GameProfile(UUID.fromString("1e9ac4b0-0b0a-4b0a-9b0a-0b0a0b0a0c01"), "[LegacyBridgeSolar]"));
         fake.getInventory().clearContent();
         fake.getInventory().setItem(0, new ItemStack(BuiltInRegistries.ITEM.getValue(Identifier.fromNamespaceAndPath("ic2", "re_battery"))));
         fake.setPos(pos.getX() + 0.5, pos.getY() + 1, pos.getZ() + 0.5);
@@ -132,13 +136,13 @@ final class LegacySmokeCompactSolars {
     /** A player stands in the open wearing an LV solar hat over an empty BatPack (tier 1: IC2 charges no item of a higher tier than the source); ticked each server tick (see tick). */
     private static void hat() {
         BlockPos pos = at(8, 12);
-        wearer = net.neoforged.neoforge.common.util.FakePlayerFactory.get(level, new com.mojang.authlib.GameProfile(java.util.UUID.fromString("1e9ac4b0-0b0a-4b0a-9b0a-0b0a0b0a0c02"), "[LegacyBridgeHat]"));
+        wearer = FakePlayerFactory.get(level, new GameProfile(UUID.fromString("1e9ac4b0-0b0a-4b0a-9b0a-0b0a0b0a0c02"), "[LegacyBridgeHat]"));
         wearer.setGameMode(net.minecraft.world.level.GameType.SURVIVAL);
         wearer.snapTo(pos.getX() + 0.5, pos.getY(), pos.getZ() + 0.5, 0, 0);
         wearer.setItemSlot(EquipmentSlot.HEAD, new ItemStack(BuiltInRegistries.ITEM.getValue(id("solar_hat_low_voltage"))));
         wearer.setItemSlot(EquipmentSlot.CHEST, LegacySmokeIc2.charged("batpack", 0));
         BlockPos pos2 = at(10, 12);
-        wearerHv = net.neoforged.neoforge.common.util.FakePlayerFactory.get(level, new com.mojang.authlib.GameProfile(java.util.UUID.fromString("1e9ac4b0-0b0a-4b0a-9b0a-0b0a0b0a0c03"), "[LegacyBridgeHatHv]"));
+        wearerHv = FakePlayerFactory.get(level, new GameProfile(UUID.fromString("1e9ac4b0-0b0a-4b0a-9b0a-0b0a0b0a0c03"), "[LegacyBridgeHatHv]"));
         wearerHv.setGameMode(net.minecraft.world.level.GameType.SURVIVAL);
         wearerHv.snapTo(pos2.getX() + 0.5, pos2.getY(), pos2.getZ() + 0.5, 0, 0);
         wearerHv.setItemSlot(EquipmentSlot.HEAD, new ItemStack(BuiltInRegistries.ITEM.getValue(id("solar_hat_high_voltage"))));

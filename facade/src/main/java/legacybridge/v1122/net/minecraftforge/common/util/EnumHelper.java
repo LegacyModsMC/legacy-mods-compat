@@ -6,25 +6,27 @@ import java.lang.invoke.MethodHandles;
 import java.lang.invoke.MethodType;
 import java.util.HashMap;
 import java.util.Map;
+import legacybridge.v1122.net.minecraft.item.EnumRarity;
+import legacybridge.v1122.net.minecraft.item.Item;
+import legacybridge.v1122.net.minecraft.item.ItemArmor;
 
 /**
  * Forge's runtime enum extension. 1.12.2 Forge rewrote the enum's internals with reflection, which
  * Java 25 forbids; here the enum's own constructor is called through a private method-handle lookup,
  * which the JVM allows (only javac and Constructor.newInstance refuse enums).
  */
-@SuppressWarnings({"all", "unchecked", "rawtypes"})
 public class EnumHelper {
     private static final Map<Class<?>, Integer> added = new HashMap<>();
 
-    public static legacybridge.v1122.net.minecraft.item.ItemArmor.ArmorMaterial addArmorMaterial(String name, String textureName, int durability,
+    public static ItemArmor.ArmorMaterial addArmorMaterial(String name, String textureName, int durability,
             int[] reductionAmounts, int enchantability, legacybridge.v1122.net.minecraft.util.SoundEvent soundOnEquip, float toughness) {
-        return (legacybridge.v1122.net.minecraft.item.ItemArmor.ArmorMaterial) addEnum(legacybridge.v1122.net.minecraft.item.ItemArmor.ArmorMaterial.class, name,
+        return (ItemArmor.ArmorMaterial) addEnum(ItemArmor.ArmorMaterial.class, name,
                 new Class[]{String.class, int.class, int[].class, int.class, legacybridge.v1122.net.minecraft.util.SoundEvent.class, float.class},
                 new Object[]{textureName, durability, reductionAmounts, enchantability, soundOnEquip, toughness});
     }
 
-    public static legacybridge.v1122.net.minecraft.item.Item.ToolMaterial addToolMaterial(String name, int harvestLevel, int maxUses, float efficiency, float damage, int enchantability) {
-        return (legacybridge.v1122.net.minecraft.item.Item.ToolMaterial) addEnum(legacybridge.v1122.net.minecraft.item.Item.ToolMaterial.class, name,
+    public static Item.ToolMaterial addToolMaterial(String name, int harvestLevel, int maxUses, float efficiency, float damage, int enchantability) {
+        return (Item.ToolMaterial) addEnum(Item.ToolMaterial.class, name,
                 new Class[]{int.class, int.class, float.class, float.class, int.class},
                 new Object[]{harvestLevel, maxUses, efficiency, damage, enchantability});
     }
@@ -70,12 +72,7 @@ public class EnumHelper {
     }
 
     protected EnumHelper() {}
-    // ---- added by tools/stubgen --merge
-    public static legacybridge.v1122.net.minecraft.item.EnumRarity addRarity(java.lang.String p0, legacybridge.v1122.net.minecraft.util.text.TextFormatting p1, java.lang.String p2) {
-        return (legacybridge.v1122.net.minecraft.item.EnumRarity) addEnum(legacybridge.v1122.net.minecraft.item.EnumRarity.class, p0, new Class[] {legacybridge.v1122.net.minecraft.util.text.TextFormatting.class}, new Object[] {p1}); // shortcut: the display name (p2) is not kept
-    }
-    // ---- added by tools/stubgen --merge
-    public static void setFailsafeFieldValue(java.lang.reflect.Field p0, java.lang.Object p1, java.lang.Object p2) {
-        legacybridge.facade.Stub.hit("EnumHelper.setFailsafeFieldValue(Ljava/lang/reflect/Field;Ljava/lang/Object;Ljava/lang/Object;)V");
+    public static EnumRarity addRarity(String p0, legacybridge.v1122.net.minecraft.util.text.TextFormatting p1, String p2) {
+        return (EnumRarity) addEnum(EnumRarity.class, p0, new Class[] {legacybridge.v1122.net.minecraft.util.text.TextFormatting.class}, new Object[] {p1}); // shortcut: the display name (p2) is not kept
     }
 }

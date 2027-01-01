@@ -2,7 +2,6 @@
 package legacybridge.v1122.net.minecraft.entity.ai;
 
 /** Runs to a random nearby spot while it has a revenge target (was hit) or is burning. shortcut: a burning mob doesn't look for water */
-@SuppressWarnings({"all", "unchecked", "rawtypes"})
 public class EntityAIPanic extends EntityAIBase {
     protected final legacybridge.v1122.net.minecraft.entity.EntityCreature field_75267_a; // creature
     protected double field_75265_b; // speed

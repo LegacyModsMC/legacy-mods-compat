@@ -5,6 +5,8 @@ import net.minecraft.world.phys.Vec3;
 
 import java.util.Map;
 import java.util.WeakHashMap;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.phys.AABB;
 
 /**
  * A vanilla mob or dropped item as a 1.12.2 portal sees it (only portals: Compat.portalEntities). iChunUtil moves this
@@ -23,23 +25,23 @@ final class LegacyPortalTravellerView extends legacybridge.v1122.net.minecraft.e
 
     /** Where portals looked for travellers lately: level -> box -> game time. */
     private static final int REMEMBER = 6000; // 5 minutes: a portal in view but beyond the ticking distance isn't looking right now
-    private static final Map<net.minecraft.world.level.Level, Map<net.minecraft.world.phys.AABB, Long>> PORTALS = new WeakHashMap<>();
+    private static final Map<Level, Map<AABB, Long>> PORTALS = new WeakHashMap<>();
 
-    static synchronized void seen(net.minecraft.world.level.Level level, net.minecraft.world.phys.AABB box) {
+    static synchronized void seen(Level level, AABB box) {
         var boxes = PORTALS.computeIfAbsent(level, l -> new java.util.HashMap<>());
         boxes.put(box, level.getGameTime());
         if (boxes.size() > 1024) boxes.values().removeIf(t -> t < level.getGameTime() - REMEMBER);
     }
 
     /** Whether a working portal is within range of that spot (a client says where its portal put the player: only believed next to one). */
-    static synchronized boolean portalNear(net.minecraft.world.level.Level level, Vec3 at, double range) {
+    static synchronized boolean portalNear(Level level, Vec3 at, double range) {
         for (var e : PORTALS.getOrDefault(level, Map.of()).entrySet())
             if (e.getValue() >= level.getGameTime() - REMEMBER && e.getKey().distanceToSqr(at) <= range * range) return true;
         return false;
     }
 
     /** As {@link LegacyItemEntityView#unloaded}. */
-    static synchronized void unloaded(net.minecraft.world.level.Level level) { VIEWS.keySet().removeIf(m -> m.level() == level); }
+    static synchronized void unloaded(Level level) { VIEWS.keySet().removeIf(m -> m.level() == level); }
 
     private LegacyPortalTravellerView(legacybridge.v1122.net.minecraft.world.World world, Entity modern) {
         super(world);
@@ -116,7 +118,7 @@ final class LegacyPortalTravellerView extends legacybridge.v1122.net.minecraft.e
     static final class Client {
         private static Vec3 lastMotion = Vec3.ZERO;
 
-        static legacybridge.v1122.net.minecraft.entity.Entity player(net.minecraft.world.level.Level level, net.minecraft.world.phys.AABB box, int nx, int ny, int nz, double plane) {
+        static legacybridge.v1122.net.minecraft.entity.Entity player(Level level, AABB box, int nx, int ny, int nz, double plane) {
             var p = net.minecraft.client.Minecraft.getInstance().player;
             var lp = legacybridge.v1122.net.minecraft.client.Minecraft.func_71410_x().field_71439_g;
             if (p == null || lp == null || p.level() != level || p.isPassenger() || p.isSpectator() || !p.getBoundingBox().intersects(box)) return null;

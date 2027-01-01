@@ -6,7 +6,6 @@ import legacybridge.v1122.net.minecraft.inventory.IInventory;
 import legacybridge.v1122.net.minecraft.item.ItemStack;
 import legacybridge.v1122.net.minecraftforge.items.ItemHandlerHelper;
 
-@SuppressWarnings({"all", "unchecked", "rawtypes"})
 public class InvWrapper implements legacybridge.v1122.net.minecraftforge.items.IItemHandlerModifiable {
     private final IInventory inv;
 

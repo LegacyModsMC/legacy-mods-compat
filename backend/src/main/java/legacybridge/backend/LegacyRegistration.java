@@ -17,6 +17,13 @@ import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.neoforged.neoforge.registries.RegisterEvent;
 
 import java.util.*;
+import legacybridge.v1122.net.minecraftforge.fml.common.registry.EntityRegistry;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.ai.attributes.AttributeModifier;
+import net.minecraft.world.level.block.SoundType;
+import net.neoforged.neoforge.attachment.AttachmentType;
+import net.neoforged.neoforge.registries.NeoForgeRegistries;
 
 /**
  * Tier 3 half of registration (DECISIONS D12): when NeoForge registers blocks and items, freeze the
@@ -31,6 +38,12 @@ public final class LegacyRegistration {
     private static final Map<Object, Item> ITEMS = new IdentityHashMap<>();
     /** modId -> number of entries bridged, for the smoke report. */
     private static final Map<String, Integer> BRIDGED = new TreeMap<>();
+
+    /** Forge 1.12.2's Item.canDisableShield. shortcut: asked once, for the plain item; ask per stack if a mod's answer depends on it. */
+    private static boolean disablesShields(legacybridge.v1122.net.minecraft.item.Item legacy) {
+        try { return legacy.canDisableShield(new legacybridge.v1122.net.minecraft.item.ItemStack(legacy), legacybridge.v1122.net.minecraft.item.ItemStack.field_190927_a, null, null); }
+        catch (RuntimeException | LinkageError e) { return legacy instanceof legacybridge.v1122.net.minecraft.item.ItemAxe; }
+    }
 
     public static Map<Object, Block> blocks() { return Collections.unmodifiableMap(BLOCKS); }
     public static Map<String, Integer> bridgedCounts() { return Collections.unmodifiableMap(BRIDGED); }
@@ -51,15 +64,15 @@ public final class LegacyRegistration {
         else if (event.getRegistryKey().equals(Registries.CREATIVE_MODE_TAB)) registerTabs(event);
         else if (event.getRegistryKey().equals(Registries.BLOCK_ENTITY_TYPE)) registerBlockEntityType(event);
         else if (event.getRegistryKey().equals(Registries.ENTITY_TYPE)) registerEntityTypes(event);
-        else if (event.getRegistryKey().equals(net.neoforged.neoforge.registries.NeoForgeRegistries.Keys.ATTACHMENT_TYPES)) {
-            event.register(net.neoforged.neoforge.registries.NeoForgeRegistries.Keys.ATTACHMENT_TYPES, Identifier.fromNamespaceAndPath("legacybridge", "legacy_worldgen_pending"),
-                    () -> LegacyWorldGen.PENDING = net.neoforged.neoforge.attachment.AttachmentType.builder(() -> false).serialize(com.mojang.serialization.Codec.BOOL.fieldOf("pending")).build());
-            event.register(net.neoforged.neoforge.registries.NeoForgeRegistries.Keys.ATTACHMENT_TYPES, Identifier.fromNamespaceAndPath("legacybridge", "mob_attributes"),
-                    () -> LegacyMobEvents.ATTRIBUTES = net.neoforged.neoforge.attachment.AttachmentType.builder(() -> new net.minecraft.nbt.CompoundTag())
-                            .serialize(net.minecraft.nbt.CompoundTag.CODEC.fieldOf("attributes")).sync(net.minecraft.network.codec.ByteBufCodecs.TRUSTED_COMPOUND_TAG).build());
-            event.register(net.neoforged.neoforge.registries.NeoForgeRegistries.Keys.ATTACHMENT_TYPES, Identifier.fromNamespaceAndPath("legacybridge", "player_caps"),
-                    () -> LegacyPlayerCaps.SAVED = net.neoforged.neoforge.attachment.AttachmentType.builder(() -> new net.minecraft.nbt.CompoundTag())
-                            .serialize(net.minecraft.nbt.CompoundTag.CODEC.fieldOf("caps")).copyOnDeath().build());
+        else if (event.getRegistryKey().equals(NeoForgeRegistries.Keys.ATTACHMENT_TYPES)) {
+            event.register(NeoForgeRegistries.Keys.ATTACHMENT_TYPES, Identifier.fromNamespaceAndPath("legacybridge", "legacy_worldgen_pending"),
+                    () -> LegacyWorldGen.PENDING = AttachmentType.builder(() -> false).serialize(com.mojang.serialization.Codec.BOOL.fieldOf("pending")).build());
+            event.register(NeoForgeRegistries.Keys.ATTACHMENT_TYPES, Identifier.fromNamespaceAndPath("legacybridge", "mob_attributes"),
+                    () -> LegacyMobEvents.ATTRIBUTES = AttachmentType.builder(() -> new CompoundTag())
+                            .serialize(CompoundTag.CODEC.fieldOf("attributes")).sync(net.minecraft.network.codec.ByteBufCodecs.TRUSTED_COMPOUND_TAG).build());
+            event.register(NeoForgeRegistries.Keys.ATTACHMENT_TYPES, Identifier.fromNamespaceAndPath("legacybridge", "player_caps"),
+                    () -> LegacyPlayerCaps.SAVED = AttachmentType.builder(() -> new CompoundTag())
+                            .serialize(CompoundTag.CODEC.fieldOf("caps")).copyOnDeath().build());
         }
         else if (event.getRegistryKey().equals(Registries.RECIPE_SERIALIZER))
             event.register(Registries.RECIPE_SERIALIZER, Identifier.fromNamespaceAndPath("legacybridge", "legacy_crafting"), () -> LegacyCraftingRecipe.SERIALIZER);
@@ -81,13 +94,13 @@ public final class LegacyRegistration {
      * 1.12.2's tracking range is in blocks, the modern one in chunks. shortcut: the type's own size is 0.5 (each entity's comes from its legacy width/height)
      */
     private static void registerEntityTypes(RegisterEvent event) {
-        for (var r : legacybridge.v1122.net.minecraftforge.fml.common.registry.EntityRegistry.legacyBridgeRegistered())
+        for (var r : EntityRegistry.legacyBridgeRegistered())
             event.register(Registries.ENTITY_TYPE, modernId(r.id()), () -> entityType(r));
     }
 
-    private static net.minecraft.world.entity.EntityType<LegacyBridgeEntity> entityType(legacybridge.v1122.net.minecraftforge.fml.common.registry.EntityRegistry.Registration r) {
+    private static EntityType<LegacyBridgeEntity> entityType(EntityRegistry.Registration r) {
         Identifier id = modernId(r.id());
-        var builder = net.minecraft.world.entity.EntityType.Builder.<LegacyBridgeEntity>of(LegacyBridgeEntity::new, net.minecraft.world.entity.MobCategory.MISC)
+        var builder = EntityType.Builder.<LegacyBridgeEntity>of(LegacyBridgeEntity::new, net.minecraft.world.entity.MobCategory.MISC)
                 .sized(0.5F, 0.5F).clientTrackingRange(Math.max(1, (r.trackingRange() + 15) / 16)).updateInterval(Math.max(1, r.updateFrequency()));
         // not setShouldReceiveVelocityUpdates(false): NeoForge 26.3 reads that as "never send its position", and the mob stood still on every screen
         if (!r.sendsVelocity()) builder.dontTrackDeltas();
@@ -102,10 +115,10 @@ public final class LegacyRegistration {
      * snapshot so a disconnect's revert keeps them. Client and server run the same init, so the synced names match.
      */
     static void registerLateEntityTypes() {
-        var late = legacybridge.v1122.net.minecraftforge.fml.common.registry.EntityRegistry.legacyBridgeRegistered().stream()
+        var late = EntityRegistry.legacyBridgeRegistered().stream()
                 .filter(r -> LegacyBridgeEntity.typeOf(r.type()) == null).toList();
         if (late.isEmpty()) return;
-        var reg = (net.minecraft.core.MappedRegistry<net.minecraft.world.entity.EntityType<?>>) net.minecraft.core.registries.BuiltInRegistries.ENTITY_TYPE;
+        var reg = (net.minecraft.core.MappedRegistry<EntityType<?>>) net.minecraft.core.registries.BuiltInRegistries.ENTITY_TYPE;
         reg.unfreeze(false);
         try {
             for (var r : late) {
@@ -224,25 +237,25 @@ public final class LegacyRegistration {
     }
 
     /** The modern sound for the legacy block's 1.12.2 SoundType (leaves sound like plants, not stone). */
-    private static net.minecraft.world.level.block.SoundType sound(legacybridge.v1122.net.minecraft.block.Block legacy) {
+    private static SoundType sound(legacybridge.v1122.net.minecraft.block.Block legacy) {
         Object st;
         try {
             var f = legacybridge.v1122.net.minecraft.block.Block.class.getDeclaredField("field_149762_H");
             f.setAccessible(true);
             st = f.get(legacy);
-        } catch (ReflectiveOperationException e) { return net.minecraft.world.level.block.SoundType.STONE; }
-        if (st == legacybridge.v1122.net.minecraft.block.SoundType.field_185848_a) return net.minecraft.world.level.block.SoundType.WOOD;
-        if (st == legacybridge.v1122.net.minecraft.block.SoundType.field_185849_b) return net.minecraft.world.level.block.SoundType.GRAVEL;
-        if (st == legacybridge.v1122.net.minecraft.block.SoundType.field_185850_c) return net.minecraft.world.level.block.SoundType.GRASS;
-        if (st == legacybridge.v1122.net.minecraft.block.SoundType.field_185852_e) return net.minecraft.world.level.block.SoundType.METAL;
-        if (st == legacybridge.v1122.net.minecraft.block.SoundType.field_185853_f) return net.minecraft.world.level.block.SoundType.GLASS;
-        if (st == legacybridge.v1122.net.minecraft.block.SoundType.field_185854_g) return net.minecraft.world.level.block.SoundType.WOOL;
-        if (st == legacybridge.v1122.net.minecraft.block.SoundType.field_185855_h) return net.minecraft.world.level.block.SoundType.SAND;
-        if (st == legacybridge.v1122.net.minecraft.block.SoundType.field_185856_i) return net.minecraft.world.level.block.SoundType.SNOW;
-        if (st == legacybridge.v1122.net.minecraft.block.SoundType.field_185857_j) return net.minecraft.world.level.block.SoundType.LADDER;
-        if (st == legacybridge.v1122.net.minecraft.block.SoundType.field_185858_k) return net.minecraft.world.level.block.SoundType.ANVIL;
-        if (st == legacybridge.v1122.net.minecraft.block.SoundType.field_185859_l) return net.minecraft.world.level.block.SoundType.SLIME_BLOCK;
-        return net.minecraft.world.level.block.SoundType.STONE;
+        } catch (ReflectiveOperationException e) { return SoundType.STONE; }
+        if (st == legacybridge.v1122.net.minecraft.block.SoundType.field_185848_a) return SoundType.WOOD;
+        if (st == legacybridge.v1122.net.minecraft.block.SoundType.field_185849_b) return SoundType.GRAVEL;
+        if (st == legacybridge.v1122.net.minecraft.block.SoundType.field_185850_c) return SoundType.GRASS;
+        if (st == legacybridge.v1122.net.minecraft.block.SoundType.field_185852_e) return SoundType.METAL;
+        if (st == legacybridge.v1122.net.minecraft.block.SoundType.field_185853_f) return SoundType.GLASS;
+        if (st == legacybridge.v1122.net.minecraft.block.SoundType.field_185854_g) return SoundType.WOOL;
+        if (st == legacybridge.v1122.net.minecraft.block.SoundType.field_185855_h) return SoundType.SAND;
+        if (st == legacybridge.v1122.net.minecraft.block.SoundType.field_185856_i) return SoundType.SNOW;
+        if (st == legacybridge.v1122.net.minecraft.block.SoundType.field_185857_j) return SoundType.LADDER;
+        if (st == legacybridge.v1122.net.minecraft.block.SoundType.field_185858_k) return SoundType.ANVIL;
+        if (st == legacybridge.v1122.net.minecraft.block.SoundType.field_185859_l) return SoundType.SLIME_BLOCK;
+        return SoundType.STONE;
     }
 
     private static void registerBlocks(RegisterEvent event) {
@@ -296,10 +309,12 @@ public final class LegacyRegistration {
                             var group = net.minecraft.world.entity.EquipmentSlotGroup.bySlot(slot);
                             var key = Identifier.fromNamespaceAndPath("legacybridge", "armor." + slot.getName());
                             var mods = net.minecraft.world.item.component.ItemAttributeModifiers.builder();
-                            if (armor.field_77879_b > 0) mods.add(net.minecraft.world.entity.ai.attributes.Attributes.ARMOR, new net.minecraft.world.entity.ai.attributes.AttributeModifier(key, armor.field_77879_b, net.minecraft.world.entity.ai.attributes.AttributeModifier.Operation.ADD_VALUE), group);
-                            if (armor.field_189415_e > 0) mods.add(net.minecraft.world.entity.ai.attributes.Attributes.ARMOR_TOUGHNESS, new net.minecraft.world.entity.ai.attributes.AttributeModifier(key, armor.field_189415_e, net.minecraft.world.entity.ai.attributes.AttributeModifier.Operation.ADD_VALUE), group);
+                            if (armor.field_77879_b > 0) mods.add(net.minecraft.world.entity.ai.attributes.Attributes.ARMOR, new AttributeModifier(key, armor.field_77879_b, AttributeModifier.Operation.ADD_VALUE), group);
+                            if (armor.field_189415_e > 0) mods.add(net.minecraft.world.entity.ai.attributes.Attributes.ARMOR_TOUGHNESS, new AttributeModifier(key, armor.field_189415_e, AttributeModifier.Operation.ADD_VALUE), group);
                             if (!(legacy instanceof legacybridge.v1122.net.minecraftforge.common.ISpecialArmor)) props.attributes(mods.build());
                         }
+                        // a mod's axe knocks a shield down as the game's own do; it wears by its own hitEntity, so no wear from here
+                        if (disablesShields(legacy)) props.component(net.minecraft.core.component.DataComponents.WEAPON, new net.minecraft.world.item.component.Weapon(0, net.minecraft.world.item.component.Weapon.AXE_DISABLES_BLOCKING_FOR_SECONDS));
                         item = new LegacyBridgeItem(props, legacy, id.getNamespace(), id.getPath());
                     }
                     ITEMS.put(legacy, item);

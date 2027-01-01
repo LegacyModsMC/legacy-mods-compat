@@ -122,20 +122,6 @@ final class Java25Fixes {
                     }
                 }
             }
-            // Thaumcraft's thaumometer (the only caller of getPointedEntity; the wand foci have their own trace) looks for its
-            // target with getEntitiesWithinAABBExcludingEntity, which shows no vanilla mob: only it asks the facade for those too.
-            case "thaumcraft/common/lib/utils/EntityUtils" -> {
-                for (MethodNode m : node.methods)
-                    if (m.name.equals("getPointedEntity") && m.desc.contains("DDFZ)"))
-                        for (var insn : m.instructions)
-                            if (insn instanceof MethodInsnNode call && call.name.equals("func_72839_b")) {
-                                call.setOpcode(Opcodes.INVOKESTATIC);
-                                call.desc = "(L" + call.owner + ";" + call.desc.substring(1);
-                                call.owner = "legacybridge/facade/Compat";
-                                call.name = "scanTargets";
-                                call.itf = false;
-                            }
-            }
             default -> {}
         }
     }

@@ -5,7 +5,6 @@ import legacybridge.v1122.net.minecraft.nbt.NBTTagCompound;
 import legacybridge.v1122.net.minecraft.util.NonNullList;
 
 /** Forge 1.12.2's ItemStackHandler: a list of stacks behind IItemHandler, saved as {Size, Items:[{Slot, ...stack}]}. */
-@SuppressWarnings({"all", "unchecked", "rawtypes"})
 public class ItemStackHandler implements IItemHandler, IItemHandlerModifiable, legacybridge.v1122.net.minecraftforge.common.util.INBTSerializable {
     protected NonNullList<ItemStack> stacks;
 

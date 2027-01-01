@@ -1,8 +1,7 @@
 // Started as a GENERATED STUB (tools/stubgen); hand-implemented: the game's own monster room.
 package legacybridge.v1122.net.minecraft.world.gen.feature;
 
-@SuppressWarnings({"all", "unchecked", "rawtypes"})
-public class WorldGenDungeons extends legacybridge.v1122.net.minecraft.world.gen.feature.WorldGenerator {
+public class WorldGenDungeons extends WorldGenerator {
     public WorldGenDungeons() {}
     /** shortcut: the game's room with today's mobs and loot, not 1.12.2's */
     public boolean func_180709_b(legacybridge.v1122.net.minecraft.world.World p0, java.util.Random p1, legacybridge.v1122.net.minecraft.util.math.BlockPos p2) {

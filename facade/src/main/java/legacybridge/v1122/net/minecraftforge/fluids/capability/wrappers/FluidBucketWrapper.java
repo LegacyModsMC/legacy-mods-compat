@@ -4,23 +4,24 @@ package legacybridge.v1122.net.minecraftforge.fluids.capability.wrappers;
 import legacybridge.v1122.net.minecraftforge.fluids.FluidRegistry;
 import legacybridge.v1122.net.minecraftforge.fluids.FluidStack;
 import legacybridge.v1122.net.minecraftforge.fluids.capability.CapabilityFluidHandler;
+import legacybridge.v1122.net.minecraft.item.ItemStack;
+import legacybridge.v1122.net.minecraftforge.fluids.UniversalBucket;
 
 /** Forge's bucket handler: holds exactly one bucket (1000 mB); filling or draining replaces the container stack. */
-@SuppressWarnings({"all", "unchecked", "rawtypes"})
 public class FluidBucketWrapper implements legacybridge.v1122.net.minecraftforge.fluids.capability.IFluidHandlerItem, legacybridge.v1122.net.minecraftforge.common.capabilities.ICapabilityProvider {
     private static final int BUCKET = 1000;
-    public legacybridge.v1122.net.minecraft.item.ItemStack container;
+    public ItemStack container;
 
-    public FluidBucketWrapper(legacybridge.v1122.net.minecraft.item.ItemStack container) { this.container = container; }
+    public FluidBucketWrapper(ItemStack container) { this.container = container; }
 
-    public legacybridge.v1122.net.minecraft.item.ItemStack getContainer() { return container; }
+    public ItemStack getContainer() { return container; }
 
     public boolean canFillFluidType(FluidStack fluid) {
         return fluid.getFluid() == FluidRegistry.WATER || fluid.getFluid() == FluidRegistry.LAVA || fluid.getFluid().getName().equals("milk")
-                || (legacybridge.v1122.net.minecraftforge.fluids.UniversalBucket.instance() != null && FluidRegistry.getBucketFluids().contains(fluid.getFluid())); // Forge's universal bucket
+                || (UniversalBucket.instance() != null && FluidRegistry.getBucketFluids().contains(fluid.getFluid())); // Forge's universal bucket
     }
     public FluidStack getFluid() {
-        if (container.func_77973_b() instanceof legacybridge.v1122.net.minecraftforge.fluids.UniversalBucket u) return u.getFluid(container);
+        if (container.func_77973_b() instanceof UniversalBucket u) return u.getFluid(container);
         String name = String.valueOf(container.func_77973_b().getRegistryName());
         legacybridge.v1122.net.minecraftforge.fluids.Fluid f = switch (name) {
             case "minecraft:water_bucket" -> FluidRegistry.WATER;
@@ -32,7 +33,7 @@ public class FluidBucketWrapper implements legacybridge.v1122.net.minecraftforge
     }
     /** As Forge: the container becomes the empty bucket, or the bucket of that fluid (FluidUtil.getFilledBucket) */
     protected void setFluid(FluidStack fluid) {
-        container = fluid == null ? legacybridge.v1122.net.minecraftforge.fluids.UniversalBucket.emptyBucketStack() : legacybridge.v1122.net.minecraftforge.fluids.FluidUtil.getFilledBucket(fluid);
+        container = fluid == null ? UniversalBucket.emptyBucketStack() : legacybridge.v1122.net.minecraftforge.fluids.FluidUtil.getFilledBucket(fluid);
     }
 
     public legacybridge.v1122.net.minecraftforge.fluids.capability.IFluidTankProperties[] getTankProperties() {
@@ -66,5 +67,4 @@ public class FluidBucketWrapper implements legacybridge.v1122.net.minecraftforge
     public Object getCapability(legacybridge.v1122.net.minecraftforge.common.capabilities.Capability cap, legacybridge.v1122.net.minecraft.util.EnumFacing facing) {
         return cap == CapabilityFluidHandler.FLUID_HANDLER_ITEM_CAPABILITY ? cap.cast(this) : null;
     }
-
 }

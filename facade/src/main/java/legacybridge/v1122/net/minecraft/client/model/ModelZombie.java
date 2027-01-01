@@ -3,7 +3,6 @@ package legacybridge.v1122.net.minecraft.client.model;
 import legacybridge.v1122.net.minecraft.entity.Entity;
 
 /** 1.12.2's zombie: the biped with its arms held out. */
-@SuppressWarnings({"all", "unchecked", "rawtypes"})
 public class ModelZombie extends ModelBiped {
     public ModelZombie() { this(0F, false); }
     /** {@code half}: a 64x32 skin (armour) */

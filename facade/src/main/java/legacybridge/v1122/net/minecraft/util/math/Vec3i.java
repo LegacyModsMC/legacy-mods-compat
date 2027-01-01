@@ -2,8 +2,7 @@
 package legacybridge.v1122.net.minecraft.util.math;
 
 /** 1.12.2 immutable integer vector. Methods go through the getters so MutableBlockPos works. */
-@SuppressWarnings({"all", "unchecked", "rawtypes"})
-public class Vec3i implements java.lang.Comparable<legacybridge.v1122.net.minecraft.util.math.Vec3i> {
+public class Vec3i implements Comparable<Vec3i> {
     /** 1.12.2 Vec3i.NULL_VECTOR. */
     public static final Vec3i field_177959_e = new Vec3i(0, 0, 0);
 
@@ -15,7 +14,7 @@ public class Vec3i implements java.lang.Comparable<legacybridge.v1122.net.minecr
 
     protected Vec3i() { this(0, 0, 0); }
 
-    public boolean equals(java.lang.Object p0) {
+    public boolean equals(Object p0) {
         if (this == p0) return true;
         if (!(p0 instanceof Vec3i v)) return false;
         return getX() == v.getX() && getY() == v.getY() && getZ() == v.getZ();
@@ -63,7 +62,7 @@ public class Vec3i implements java.lang.Comparable<legacybridge.v1122.net.minecr
     public double func_177951_i(Vec3i p0) { return func_177954_c(p0.getX(), p0.getY(), p0.getZ()); }
 
     /** e.g. "BlockPos{x=1, y=2, z=3}", as Guava's toStringHelper produced. */
-    public java.lang.String toString() {
+    public String toString() {
         return getClass().getSimpleName() + "{x=" + getX() + ", y=" + getY() + ", z=" + getZ() + "}";
     }
 }

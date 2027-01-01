@@ -10,6 +10,8 @@ import net.minecraft.world.entity.Entity;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
+import net.minecraft.world.effect.MobEffects;
+import net.minecraft.world.level.portal.TeleportTransition;
 
 /**
  * The Aether's three bosses as a player meets them, each pictured in its room, and the Valkyrie Queen and Sun Spirit beaten by the real
@@ -57,7 +59,7 @@ final class LegacyMpAetherLords {
     }
 
     private static void arrive(ServerPlayer sp, ServerLevel level, double x, double y, double z) {
-        sp.teleport(new net.minecraft.world.level.portal.TeleportTransition(level, new Vec3(x, y, z), Vec3.ZERO, 0F, 0F, net.minecraft.world.level.portal.TeleportTransition.DO_NOTHING));
+        sp.teleport(new TeleportTransition(level, new Vec3(x, y, z), Vec3.ZERO, 0F, 0F, TeleportTransition.DO_NOTHING));
     }
 
     private static int keys(ServerPlayer sp, ServerLevel level, int kind) {
@@ -91,7 +93,7 @@ final class LegacyMpAetherLords {
             phase = 0; since = 0; boss = null;
             level.getServer().setDifficulty(net.minecraft.world.Difficulty.NORMAL, true);
             sp.setGameMode(net.minecraft.world.level.GameType.SURVIVAL);
-            for (var effect : java.util.List.of(net.minecraft.world.effect.MobEffects.RESISTANCE, net.minecraft.world.effect.MobEffects.FIRE_RESISTANCE, net.minecraft.world.effect.MobEffects.NIGHT_VISION, net.minecraft.world.effect.MobEffects.REGENERATION))
+            for (var effect : java.util.List.of(MobEffects.RESISTANCE, MobEffects.FIRE_RESISTANCE, MobEffects.NIGHT_VISION, MobEffects.REGENERATION))
                 sp.addEffect(new net.minecraft.world.effect.MobEffectInstance(effect, LENGTH, 4)); // the fights are about the bosses
             sp.getInventory().clearContent();
             sp.getInventory().setSelectedSlot(0);
@@ -106,7 +108,7 @@ final class LegacyMpAetherLords {
             if (boss != null) look(sp, ROOM.getX() + 2.5, ROOM.getY() + 1, ROOM.getZ() + 2.5, boss.getBoundingBox().getCenter());
             next(t);
         }
-        if (phase == 1 && t - since >= 80) {
+        if (phase == 1 && t - since >= 200) { // the client may still be on its way into the Aether
             if (boss != null) boss.discard();
             temple = box(LegacySmokeAetherDungeons.place(level, "silverDungeonStructure", row));
             boss = find(level, temple, "valkyrie_queen");
@@ -191,14 +193,14 @@ final class LegacyMpAetherLords {
             sp.getInventory().clearContent();
             sp.removeAllEffects();
             LegacySmokeAetherDungeons.release(level);
-            sp.teleport(new net.minecraft.world.level.portal.TeleportTransition(level.getServer().overworld(), Vec3.atBottomCenterOf(LegacyMultiplayerTest.BASE.above()), Vec3.ZERO, 0F, 0F, net.minecraft.world.level.portal.TeleportTransition.DO_NOTHING));
+            sp.teleport(new TeleportTransition(level.getServer().overworld(), Vec3.atBottomCenterOf(LegacyMultiplayerTest.BASE.above()), Vec3.ZERO, 0F, 0F, TeleportTransition.DO_NOTHING));
         }
     }
 
     static final class Client {
         private Client() {}
         private static int clickedAt, barAt;
-        private static final java.util.Map<String, Integer> SEEN = new java.util.HashMap<>();
+        private static final Map<String, Integer> SEEN = new java.util.HashMap<>();
 
         static void client(net.minecraft.client.Minecraft mc, int t, Map<String, Object> out) throws Exception {
             if (t == 0) { clickedAt = -100; barAt = -1; SEEN.clear(); LegacyMpAetherBoss.Client.reset(); }

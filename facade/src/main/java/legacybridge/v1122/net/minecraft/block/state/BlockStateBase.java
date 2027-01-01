@@ -3,8 +3,7 @@ package legacybridge.v1122.net.minecraft.block.state;
 
 import legacybridge.v1122.net.minecraft.block.properties.IProperty;
 
-@SuppressWarnings({"all", "unchecked", "rawtypes"})
-public abstract class BlockStateBase implements legacybridge.v1122.net.minecraft.block.state.IBlockState {
+public abstract class BlockStateBase implements IBlockState {
     /** cycleProperty: the next allowed value, wrapping round. */
     public <T extends Comparable<T>> IBlockState func_177231_a(IProperty<T> property) {
         return func_177226_a(property, cyclePropertyValue(property.func_177700_c(), (T) func_177229_b(property)));
@@ -19,7 +18,7 @@ public abstract class BlockStateBase implements legacybridge.v1122.net.minecraft
     }
 
     /** e.g. "compactsolars:compact_solar_block[type=low_voltage]", as in 1.12.2. */
-    public java.lang.String toString() {
+    public String toString() {
         StringBuilder sb = new StringBuilder();
         var block = func_177230_c();
         sb.append(block == null ? null : block.getRegistryName());

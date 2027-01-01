@@ -10,7 +10,6 @@ import legacybridge.v1122.net.minecraft.entity.EntityLivingBase;
 import legacybridge.v1122.net.minecraft.item.ItemStack;
 import legacybridge.v1122.net.minecraft.util.EnumHandSide;
 
-@SuppressWarnings({"all", "unchecked", "rawtypes"})
 public class LayerHeldItem implements LayerRenderer {
     public RenderLivingBase field_177206_a; // livingEntityRenderer
     public LayerHeldItem(RenderLivingBase renderer) { field_177206_a = renderer; }

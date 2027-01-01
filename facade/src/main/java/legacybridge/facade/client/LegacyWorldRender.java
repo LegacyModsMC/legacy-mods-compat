@@ -1,5 +1,9 @@
 package legacybridge.facade.client;
 
+import java.util.ArrayDeque;
+import java.util.ArrayList;
+import java.util.List;
+
 /**
  * 1.12.2's fixed-function drawing, for legacy code drawing in the world (D20 TESRs): the matrix stack
  * (GlStateManager / GL11 push, translate, rotate, scale), the bound texture, the colour and the lightmap
@@ -16,29 +20,29 @@ public final class LegacyWorldRender {
     }
 
     private static boolean active;
-    private static final java.util.ArrayDeque<float[]> STACK = new java.util.ArrayDeque<>();
+    private static final ArrayDeque<float[]> STACK = new ArrayDeque<>();
     private static float[] m = identity();
     private static final int MODELVIEW = 0x1700, TEXTURE = 0x1702;
     private static int mode = MODELVIEW;
-    private static final java.util.ArrayDeque<float[]> TEX_STACK = new java.util.ArrayDeque<>();
+    private static final ArrayDeque<float[]> TEX_STACK = new ArrayDeque<>();
     private static float[] tex; // the texture matrix; null: identity
-    private static java.util.List<Quad> out = new java.util.ArrayList<>();
+    private static List<Quad> out = new ArrayList<>();
     private static int light = -1;
     /** The lightmap is switched off: what a vertex carries in it has no effect (Logistics Pipes' preview carries 0, which drew black). */
     private static boolean unlit;
     public static void lightmapOn(boolean on) { unlit = !on; }
     /** An item legacy code drew in the world (RenderItem.renderItem): its legacy stack, 1.12.2 transform name and the matrix then (row-major). */
     public record Item(Object stack, String transform, float[] matrix, int light) {}
-    private static java.util.List<Item> items = new java.util.ArrayList<>();
+    private static List<Item> items = new ArrayList<>();
 
     public static boolean active() { return active; }
 
     // block places legacy code asks the game to outline or crack this frame (Tinkers' hammer), the game draws them its own way
-    private static java.util.List<int[]> outlines = new java.util.ArrayList<>(), cracks = new java.util.ArrayList<>();
+    private static List<int[]> outlines = new ArrayList<>(), cracks = new ArrayList<>();
     public static void outline(int x, int y, int z) { if (active) outlines.add(new int[] {x, y, z}); }
     public static void crack(int x, int y, int z) { if (active) cracks.add(new int[] {x, y, z}); }
-    public static java.util.List<int[]> outlines() { return outlines; }
-    public static java.util.List<int[]> cracks() { return cracks; }
+    public static List<int[]> outlines() { return outlines; }
+    public static List<int[]> cracks() { return cracks; }
 
     /** Start capturing (render thread); the matrix starts at the block's corner. */
     public static void begin() {
@@ -52,14 +56,14 @@ public final class LegacyWorldRender {
         PROJ_STACK.clear();
         TEX_STACK.clear();
         tex = null;
-        out = new java.util.ArrayList<>();
-        items = new java.util.ArrayList<>();
-        outlines = new java.util.ArrayList<>();
-        cracks = new java.util.ArrayList<>();
+        out = new ArrayList<>();
+        items = new ArrayList<>();
+        outlines = new ArrayList<>();
+        cracks = new ArrayList<>();
         outside = null; // a renderer that threw while recording a list
-        blocks = new java.util.ArrayList<>();
-        mobs = new java.util.ArrayList<>();
-        texts = new java.util.ArrayList<>();
+        blocks = new ArrayList<>();
+        mobs = new ArrayList<>();
+        texts = new ArrayList<>();
         light = -1;
         unlit = false;
         LegacyRender.r = LegacyRender.g = LegacyRender.b = LegacyRender.a = 1;
@@ -69,20 +73,20 @@ public final class LegacyWorldRender {
 
     /** A string legacy code drew in the world: where, the matrix then (row-major), and whether it shows through walls. */
     public record Text(String s, float x, float y, int argb, boolean shadow, float[] matrix, boolean through) {}
-    private static java.util.List<Text> texts = new java.util.ArrayList<>();
+    private static List<Text> texts = new ArrayList<>();
     /** The strings drawn since begin (call after end). */
-    public static java.util.List<Text> texts() { var t = texts; texts = new java.util.ArrayList<>(); return t; }
+    public static List<Text> texts() { var t = texts; texts = new ArrayList<>(); return t; }
     public static void text(String s, float x, float y, int argb, boolean shadow) { if (active) texts.add(new Text(s, x, y, argb, shadow, m.clone(), LegacyRender.through)); }
 
     /** How many quads so far. */
     public static int count() { return out.size(); }
 
     /** Stop capturing; the quads drawn since begin. */
-    public static java.util.List<Quad> end() {
+    public static List<Quad> end() {
         active = false;
         STACK.clear();
         var q = out;
-        out = new java.util.ArrayList<>();
+        out = new ArrayList<>();
         return q;
     }
 
@@ -103,7 +107,7 @@ public final class LegacyWorldRender {
 
     private static final int PROJECTION = 0x1701;
     private static float[] proj = identity();
-    private static final java.util.ArrayDeque<float[]> PROJ_STACK = new java.util.ArrayDeque<>();
+    private static final ArrayDeque<float[]> PROJ_STACK = new ArrayDeque<>();
     private static int[] view; // the viewport in window pixels (bottom-left origin) while a window draws through its own
 
     /** glViewport while a window draws: a part of the screen starts a 3D view, anything else ends it and hands its quads to the game. */
@@ -141,8 +145,8 @@ public final class LegacyWorldRender {
      * Quads in eye space as normalised device coordinates (x, y, z in -1..1) through a projection; those drawn
      * without the depth test get a z in front of everything. shortcut: a quad with a corner behind the eye is dropped, not clipped.
      */
-    public static java.util.List<Quad> project(float[] p, java.util.List<Quad> quads) {
-        java.util.List<Quad> r = new java.util.ArrayList<>(quads.size());
+    public static List<Quad> project(float[] p, List<Quad> quads) {
+        List<Quad> r = new ArrayList<>(quads.size());
         next:
         for (var q : quads) {
             float[] n = new float[12];
@@ -226,15 +230,15 @@ public final class LegacyWorldRender {
     public static void lightmap(float u, float v) { light = ((int) v & 0xFFFF) << 16 | ((int) u & 0xFFFF); }
 
     /** The items drawn since begin (call after end). */
-    public static java.util.List<Item> items() { var i = items; items = new java.util.ArrayList<>(); return i; }
+    public static List<Item> items() { var i = items; items = new ArrayList<>(); return i; }
 
     /** RenderItem.renderItem in the world: the backend draws the item's modern model at the current matrix. */
     public static void item(Object legacyStack, String transform) { if (active) items.add(new Item(legacyStack, transform, m.clone(), light)); }
 
     /** A block legacy code drew in the world (BlockRendererDispatcher.renderBlockBrightness): its legacy state and the matrix of its unit cube (row-major). */
     public record Block(Object state, float[] matrix, int light) {}
-    private static java.util.List<Block> blocks = new java.util.ArrayList<>();
-    public static java.util.List<Block> blocks() { var b = blocks; blocks = new java.util.ArrayList<>(); return b; }
+    private static List<Block> blocks = new ArrayList<>();
+    public static List<Block> blocks() { var b = blocks; blocks = new ArrayList<>(); return b; }
 
     /** renderBlockBrightness in the world. Every call is kept: IC2's primed explosives draw the same block a second time as their white flash (the backend spots the repeat). */
     public static void block(Object legacyState, float brightness) {
@@ -247,8 +251,8 @@ public final class LegacyWorldRender {
 
     /** A mob of the game that legacy code drew in the world (RenderManager): the matrix at its feet (row-major). */
     public record Mob(Object entity, float yaw, float partialTicks, float[] matrix, int light) {}
-    private static java.util.List<Mob> mobs = new java.util.ArrayList<>();
-    public static java.util.List<Mob> mobs() { var b = mobs; mobs = new java.util.ArrayList<>(); return b; }
+    private static List<Mob> mobs = new ArrayList<>();
+    public static List<Mob> mobs() { var b = mobs; mobs = new ArrayList<>(); return b; }
     public static void mob(Object legacyEntity, double x, double y, double z, float yaw, float partialTicks) {
         if (!active) return;
         push();
@@ -304,7 +308,7 @@ public final class LegacyWorldRender {
 
     // ---- the Tessellator in world mode: BufferBuilder pos/tex/color/lightmap, setTranslation, draw
 
-    private static final java.util.List<float[]> bufVerts = new java.util.ArrayList<>(); // x y z u v argb hasColor light
+    private static final List<float[]> bufVerts = new ArrayList<>(); // x y z u v argb hasColor light
     private static float[] nextVert = newVert();
     private static int bufMode;
     private static final double[] translation = new double[3];
@@ -327,7 +331,7 @@ public final class LegacyWorldRender {
     /** BufferBuilder.getByteBuffer: a token for the vertices built so far (their mode and a copy), taken once by VertexBuffer.bufferData. */
     public static java.nio.ByteBuffer bufSnapshot() {
         int id = BUILT_IDS.incrementAndGet();
-        BUILT.put(id, new Object[] {bufMode, new java.util.ArrayList<>(bufVerts)});
+        BUILT.put(id, new Object[] {bufMode, new ArrayList<>(bufVerts)});
         return java.nio.ByteBuffer.allocate(4).putInt(0, id);
     }
 
@@ -338,10 +342,10 @@ public final class LegacyWorldRender {
     @SuppressWarnings("unchecked")
     public static void drawSnapshot(Object[] snapshot) {
         if (!active || snapshot == null) return;
-        var savedVerts = new java.util.ArrayList<>(bufVerts);
+        var savedVerts = new ArrayList<>(bufVerts);
         int savedMode = bufMode;
         bufVerts.clear();
-        bufVerts.addAll((java.util.List<float[]>) snapshot[1]);
+        bufVerts.addAll((List<float[]>) snapshot[1]);
         bufMode = (Integer) snapshot[0];
         bufDraw();
         bufVerts.addAll(savedVerts);
@@ -350,9 +354,9 @@ public final class LegacyWorldRender {
 
     // ---- display lists (glNewList .. glEndList, glCallList): the quads drawn meanwhile, drawn again in the matrix of the call
 
-    private static final java.util.Map<Integer, java.util.List<Quad>> LISTS = new java.util.concurrent.ConcurrentHashMap<>();
+    private static final java.util.Map<Integer, List<Quad>> LISTS = new java.util.concurrent.ConcurrentHashMap<>();
     private static int nextList = 1;
-    private record Outside(int list, boolean execute, boolean active, java.util.List<Quad> out, float[] m, float[] tex, int light, String texture, float r, float g, float b, float a) {}
+    private record Outside(int list, boolean execute, boolean active, List<Quad> out, float[] m, float[] tex, int light, String texture, float r, float g, float b, float a) {}
     private static Outside outside;
     /** What a list doesn't set itself is the caller's: no texture bound in it, no light. */
     private static final String CALLERS = "";
@@ -365,7 +369,7 @@ public final class LegacyWorldRender {
         if (outside != null) return; // GL refuses a list in a list
         outside = new Outside(id, glMode == 0x1301, active, out, m, tex, light, LegacyRender.texture, LegacyRender.r, LegacyRender.g, LegacyRender.b, LegacyRender.a);
         active = true;
-        out = new java.util.ArrayList<>();
+        out = new ArrayList<>();
         m = identity();
         tex = null;
         light = -1;
@@ -420,7 +424,7 @@ public final class LegacyWorldRender {
      * (a degenerate quad draws as the triangle), lines (1, loop 2, strip 3) thin strips. shortcut: points are dropped; add when a mod draws them in the world.
      */
     public static void bufDraw() {
-        java.util.List<int[]> corners = new java.util.ArrayList<>();
+        List<int[]> corners = new ArrayList<>();
         int n = bufVerts.size();
         switch (bufMode) {
             case 7 -> { for (int i = 0; i + 3 < n; i += 4) corners.add(new int[] {i, i + 1, i + 2, i + 3}); }

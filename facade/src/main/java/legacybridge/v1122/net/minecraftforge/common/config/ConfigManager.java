@@ -8,11 +8,12 @@ import java.lang.reflect.Modifier;
 import java.util.HashMap;
 import java.util.Locale;
 import java.util.Map;
+import java.io.File;
 
 public class ConfigManager {
     private static final org.apache.logging.log4j.Logger LOG = org.apache.logging.log4j.LogManager.getLogger("LegacyBridge");
     /** One per file: several classes may share a file (each has its own category) */
-    private static final Map<java.io.File, Configuration> FILES = new HashMap<>();
+    private static final Map<File, Configuration> FILES = new HashMap<>();
     private static final java.util.Set<Class<?>> LOADED = new java.util.HashSet<>();
 
     public static void load(String modid, Config.Type type) { sync(modid, type); }
@@ -23,7 +24,7 @@ public class ConfigManager {
             Config a = c.getAnnotation(Config.class);
             if (a == null || !a.modid().equals(modid) || a.type() != type) continue;
             try {
-                java.io.File file = new java.io.File(legacybridge.v1122.net.minecraftforge.fml.common.Loader.instance().getConfigDir(), (a.name().isEmpty() ? modid : a.name()) + ".cfg");
+                File file = new File(legacybridge.v1122.net.minecraftforge.fml.common.Loader.instance().getConfigDir(), (a.name().isEmpty() ? modid : a.name()) + ".cfg");
                 Configuration cfg = FILES.computeIfAbsent(file, Configuration::new);
                 legacyBridgeSync(cfg, c, LOADED.add(c));
                 if (cfg.hasChanged() || !file.exists()) cfg.save();

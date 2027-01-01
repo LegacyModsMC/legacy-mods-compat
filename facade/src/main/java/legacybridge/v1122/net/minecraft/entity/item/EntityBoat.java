@@ -8,6 +8,7 @@ import legacybridge.v1122.net.minecraft.entity.player.EntityPlayer;
 import legacybridge.v1122.net.minecraft.util.math.AxisAlignedBB;
 import legacybridge.v1122.net.minecraft.util.math.BlockPos;
 import legacybridge.v1122.net.minecraft.util.math.MathHelper;
+import legacybridge.v1122.net.minecraft.init.Items;
 
 /**
  * 1.12.2's boat, ported member for member under its SRG names: mods subclass it and reach its private fields and tickLerp
@@ -16,7 +17,6 @@ import legacybridge.v1122.net.minecraft.util.math.MathHelper;
  * shortcut: no EntityDataManager, so the hit wobble, damage and paddle state are plain fields, not synced between server
  * and clients (other players don't see a rider's paddles or the wobble); add a data manager when a mod reads one.
  */
-@SuppressWarnings({"all", "unchecked", "rawtypes"})
 public class EntityBoat extends Entity {
     // the data manager values (1.12.2: TIME_SINCE_HIT, FORWARD_DIRECTION, DAMAGE_TAKEN, BOAT_TYPE, the two paddle states)
     private int legacyBridgeTimeSinceHit, legacyBridgeForward = 1, legacyBridgeType;
@@ -59,6 +59,7 @@ public class EntityBoat extends Entity {
 
     /** attackEntityFrom: wobbles, and breaks into its item after enough damage (at once for a creative player, who gets nothing) */
     @Override public boolean func_70097_a(legacybridge.v1122.net.minecraft.util.DamageSource source, float amount) {
+        if (legacyBridgeVanilla) return super.func_70097_a(source, amount);
         if (func_180431_b(source)) return false;
         if (field_70170_p.field_72995_K || field_70128_L) return true;
         if (source instanceof legacybridge.v1122.net.minecraft.util.EntityDamageSourceIndirect && source.func_76346_g() != null && func_184196_w(source.func_76346_g())) return false;
@@ -82,12 +83,12 @@ public class EntityBoat extends Entity {
     /** getItemBoat */
     public legacybridge.v1122.net.minecraft.item.Item func_184455_j() {
         switch (func_184453_r()) {
-            case SPRUCE: return legacybridge.v1122.net.minecraft.init.Items.field_185150_aH;
-            case BIRCH: return legacybridge.v1122.net.minecraft.init.Items.field_185151_aI;
-            case JUNGLE: return legacybridge.v1122.net.minecraft.init.Items.field_185152_aJ;
-            case ACACIA: return legacybridge.v1122.net.minecraft.init.Items.field_185153_aK;
-            case DARK_OAK: return legacybridge.v1122.net.minecraft.init.Items.field_185154_aL;
-            default: return legacybridge.v1122.net.minecraft.init.Items.field_151124_az;
+            case SPRUCE: return Items.field_185150_aH;
+            case BIRCH: return Items.field_185151_aI;
+            case JUNGLE: return Items.field_185152_aJ;
+            case ACACIA: return Items.field_185153_aK;
+            case DARK_OAK: return Items.field_185154_aL;
+            default: return Items.field_151124_az;
         }
     }
 
@@ -377,7 +378,7 @@ public class EntityBoat extends Entity {
                     func_70106_y();
                     if (field_70170_p.func_82736_K().func_82766_b("doEntityDrops")) {
                         for (int i = 0; i < 3; i++) func_70099_a(new legacybridge.v1122.net.minecraft.item.ItemStack(legacybridge.v1122.net.minecraft.item.Item.func_150898_a(legacybridge.v1122.net.minecraft.init.Blocks.field_150344_f), 1, func_184453_r().func_184982_b()), 0.0F);
-                        for (int i = 0; i < 2; i++) func_145778_a(legacybridge.v1122.net.minecraft.init.Items.field_151055_y, 1, 0.0F);
+                        for (int i = 0; i < 2; i++) func_145778_a(Items.field_151055_y, 1, 0.0F);
                     }
                 }
             }

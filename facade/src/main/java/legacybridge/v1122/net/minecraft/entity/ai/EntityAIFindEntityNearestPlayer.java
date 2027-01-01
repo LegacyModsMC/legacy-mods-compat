@@ -1,8 +1,7 @@
 // Started as a GENERATED STUB (tools/stubgen); hand-implemented to 1.12.2 semantics (slime-like mobs: the Aether's Zephyr and Sentry).
 package legacybridge.v1122.net.minecraft.entity.ai;
 
-@SuppressWarnings({"all", "unchecked", "rawtypes"})
-public class EntityAIFindEntityNearestPlayer extends legacybridge.v1122.net.minecraft.entity.ai.EntityAIBase {
+public class EntityAIFindEntityNearestPlayer extends EntityAIBase {
     private legacybridge.v1122.net.minecraft.entity.EntityLiving mob;
     private legacybridge.v1122.net.minecraft.entity.player.EntityPlayer found;
     public EntityAIFindEntityNearestPlayer(legacybridge.v1122.net.minecraft.entity.EntityLiving p0) { mob = p0; }

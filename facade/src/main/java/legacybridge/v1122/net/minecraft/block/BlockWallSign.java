@@ -1,9 +1,6 @@
-// GENERATED STUB by tools/stubgen from the 1.12.2 API surface used by the target mods.
-// Edit freely: stubgen never overwrites an existing file. Unimplemented members call Stub.hit(...).
 package legacybridge.v1122.net.minecraft.block;
 
-@SuppressWarnings({"all", "unchecked", "rawtypes"})
-public class BlockWallSign extends legacybridge.v1122.net.minecraft.block.BlockSign {
-    public static legacybridge.v1122.net.minecraft.block.properties.PropertyDirection field_176412_a = legacybridge.v1122.net.minecraft.block.BlockHorizontal.field_185512_D; // vanilla 1.12.2
+public class BlockWallSign extends BlockSign {
+    public static legacybridge.v1122.net.minecraft.block.properties.PropertyDirection field_176412_a = BlockHorizontal.field_185512_D; // vanilla 1.12.2
     public BlockWallSign() {}
 }

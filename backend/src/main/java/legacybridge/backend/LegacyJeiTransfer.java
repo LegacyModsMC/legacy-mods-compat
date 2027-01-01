@@ -12,6 +12,7 @@ import net.minecraft.world.item.ItemStack;
 
 import java.util.List;
 import java.util.Optional;
+import legacybridge.v1122.mezz.jei.api.recipe.transfer.IRecipeTransferHandler;
 
 /**
  * A 1.12.2 JEI plugin's recipe transfer handlers (the "+" button) for a bridged window: the open legacy window's container
@@ -20,10 +21,10 @@ import java.util.Optional;
  */
 final class LegacyJeiTransfer<R> implements mezz.jei.api.recipe.transfer.IRecipeTransferHandler<LegacyMenu, R> {
     private final IRecipeType<R> type;
-    private final List<legacybridge.v1122.mezz.jei.api.recipe.transfer.IRecipeTransferHandler<?>> handlers;
+    private final List<IRecipeTransferHandler<?>> handlers;
     private final IRecipeTransferHandlerHelper helper;
 
-    LegacyJeiTransfer(IRecipeType<R> type, List<legacybridge.v1122.mezz.jei.api.recipe.transfer.IRecipeTransferHandler<?>> handlers, IRecipeTransferHandlerHelper helper) {
+    LegacyJeiTransfer(IRecipeType<R> type, List<IRecipeTransferHandler<?>> handlers, IRecipeTransferHandlerHelper helper) {
         this.type = type; this.handlers = handlers; this.helper = helper;
     }
 
@@ -43,12 +44,12 @@ final class LegacyJeiTransfer<R> implements mezz.jei.api.recipe.transfer.IRecipe
 
     /** The open legacy window's handler run on a JEI 4 layout: null if it can (or did) transfer, else its error type. */
     @SuppressWarnings({"unchecked", "rawtypes"})
-    static legacybridge.v1122.mezz.jei.api.recipe.transfer.IRecipeTransferError.Type run(List<legacybridge.v1122.mezz.jei.api.recipe.transfer.IRecipeTransferHandler<?>> handlers,
+    static legacybridge.v1122.mezz.jei.api.recipe.transfer.IRecipeTransferError.Type run(List<IRecipeTransferHandler<?>> handlers,
                                                                                           LegacyJei.Layout layout, Player player, boolean maxTransfer, boolean doTransfer) {
         var screen = LegacyScreen.open(player); // under JEI's recipe screen, whose "+" this is
         if (screen == null || screen.legacyContainer == null) return legacybridge.v1122.mezz.jei.api.recipe.transfer.IRecipeTransferError.Type.INTERNAL;
         var container = screen.legacyContainer;
-        legacybridge.v1122.mezz.jei.api.recipe.transfer.IRecipeTransferHandler handler = null;
+        IRecipeTransferHandler handler = null;
         for (var h : handlers) if (container != null && h.getContainerClass() != null && h.getContainerClass().isInstance(container)) { handler = h; break; }
         if (handler == null) return legacybridge.v1122.mezz.jei.api.recipe.transfer.IRecipeTransferError.Type.INTERNAL;
         try {
@@ -90,7 +91,7 @@ final class LegacyJeiTransfer<R> implements mezz.jei.api.recipe.transfer.IRecipe
         return layout;
     }
 
-    private static java.util.List<legacybridge.v1122.net.minecraft.item.ItemStack> legacy(java.util.List<ItemStack> stacks) {
+    private static List<legacybridge.v1122.net.minecraft.item.ItemStack> legacy(List<ItemStack> stacks) {
         var out = new java.util.ArrayList<legacybridge.v1122.net.minecraft.item.ItemStack>();
         for (var s : stacks) { var l = LegacyStacks.toLegacy(s); if (l != null && !l.func_190926_b()) out.add(l); }
         return out;

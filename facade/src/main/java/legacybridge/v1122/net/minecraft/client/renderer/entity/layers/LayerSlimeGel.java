@@ -7,7 +7,6 @@ import legacybridge.v1122.net.minecraft.client.renderer.GlStateManager;
 import legacybridge.v1122.net.minecraft.client.renderer.entity.RenderSlime;
 import legacybridge.v1122.net.minecraft.entity.EntityLivingBase;
 
-@SuppressWarnings({"all", "unchecked", "rawtypes"})
 public class LayerSlimeGel implements LayerRenderer {
     private final RenderSlime field_177161_a; // slimeRenderer
     private final ModelBase field_177160_b = new ModelSlime(0); // slimeModel

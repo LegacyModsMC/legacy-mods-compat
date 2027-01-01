@@ -4,6 +4,7 @@ import legacybridge.v1122.net.minecraft.block.properties.PropertyHelper;
 
 import java.util.Collection;
 import java.util.List;
+import com.google.common.base.Optional;
 
 /**
  * A vanilla block-state property whose facade constant doesn't exist (no target mod names it, e.g.
@@ -20,7 +21,7 @@ final class VanillaStringProperty extends PropertyHelper<String> {
 
     @Override public Collection<String> func_177700_c() { return values; }
     @Override public String func_177702_a(String value) { return value; }
-    @Override public com.google.common.base.Optional<String> func_185929_b(String value) {
-        return values.contains(value) ? com.google.common.base.Optional.of(value) : com.google.common.base.Optional.absent();
+    @Override public Optional<String> func_185929_b(String value) {
+        return values.contains(value) ? Optional.of(value) : Optional.absent();
     }
 }

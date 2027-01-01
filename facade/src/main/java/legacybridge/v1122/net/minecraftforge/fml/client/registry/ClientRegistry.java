@@ -1,11 +1,8 @@
-// GENERATED STUB by tools/stubgen from the 1.12.2 API surface used by the target mods.
-// Edit freely: stubgen never overwrites an existing file. Unimplemented members call Stub.hit(...).
 package legacybridge.v1122.net.minecraftforge.fml.client.registry;
 
-@SuppressWarnings({"all", "unchecked", "rawtypes"})
 public class ClientRegistry {
     /** bindTileEntitySpecialRenderer: the renderer that draws that tile entity class (D20 TESRs) */
-    public static void bindTileEntitySpecialRenderer(java.lang.Class c, legacybridge.v1122.net.minecraft.client.renderer.tileentity.TileEntitySpecialRenderer r) {
+    public static void bindTileEntitySpecialRenderer(Class c, legacybridge.v1122.net.minecraft.client.renderer.tileentity.TileEntitySpecialRenderer r) {
         var d = legacybridge.v1122.net.minecraft.client.renderer.tileentity.TileEntityRendererDispatcher.field_147556_a;
         d.field_147559_m.put(c, r);
         r.func_147497_a(d);

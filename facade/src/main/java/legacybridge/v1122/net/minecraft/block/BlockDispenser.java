@@ -1,8 +1,7 @@
 // Started as a GENERATED STUB (tools/stubgen); static data hand-implemented.
 package legacybridge.v1122.net.minecraft.block;
 
-@SuppressWarnings({"all", "unchecked", "rawtypes"})
-public class BlockDispenser extends legacybridge.v1122.net.minecraft.block.BlockContainer {
+public class BlockDispenser extends BlockContainer {
     /** FACING */
     public static final legacybridge.v1122.net.minecraft.block.properties.PropertyDirection field_176441_a =
             legacybridge.v1122.net.minecraft.block.properties.PropertyDirection.func_177714_a("facing");

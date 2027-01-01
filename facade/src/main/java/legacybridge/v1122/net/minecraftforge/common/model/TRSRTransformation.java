@@ -5,8 +5,8 @@ package legacybridge.v1122.net.minecraftforge.common.model;
 import javax.vecmath.Matrix4f;
 import javax.vecmath.Quat4f;
 import javax.vecmath.Vector3f;
+import java.util.Optional;
 
-@SuppressWarnings({"all", "unchecked", "rawtypes"})
 public class TRSRTransformation implements IModelState, ITransformation {
     private static final TRSRTransformation IDENTITY = new TRSRTransformation();
     private final Matrix4f matrix;
@@ -46,7 +46,7 @@ public class TRSRTransformation implements IModelState, ITransformation {
     }
 
     /** the whole model moves so; a single part has nothing of its own */
-    @Override public java.util.Optional apply(java.util.Optional part) { return part.isPresent() ? java.util.Optional.empty() : java.util.Optional.of(this); }
+    @Override public Optional apply(Optional part) { return part.isPresent() ? Optional.empty() : Optional.of(this); }
     /** A handlePerspective matrix, column by column (the backend has no javax.vecmath). */
     public static float[] legacyBridgeColumns(Object matrix) {
         return matrix instanceof Matrix4f m ? new float[] {m.m00, m.m10, m.m20, m.m30, m.m01, m.m11, m.m21, m.m31, m.m02, m.m12, m.m22, m.m32, m.m03, m.m13, m.m23, m.m33} : null;
@@ -70,13 +70,11 @@ public class TRSRTransformation implements IModelState, ITransformation {
 
     private static Matrix4f identityMatrix() { Matrix4f m = new Matrix4f(); m.setIdentity(); return m; }
     private static Vector3f vec(legacybridge.v1122.org.lwjgl.util.vector.Vector3f v) { return v == null ? null : new Vector3f(v.x, v.y, v.z); }
-    // ---- added by tools/stubgen --merge
     /** Whether every entry is a whole number (a pure quarter-turn rotation) */
-    public static boolean isInteger(javax.vecmath.Matrix4f p0) {
+    public static boolean isInteger(Matrix4f p0) {
         for (int r = 0; r < 4; r++) for (int c = 0; c < 4; c++) { float v = p0.getElement(r, c); if (Math.abs(v - Math.round(v)) > 1e-5F) return false; }
         return true;
     }
-    // ---- added by tools/stubgen --merge
     /** shortcut: identity, not the quarter-turn of the ModelRotation, until a mod's drawing depends on it (ModelRotation has no matrix in the facade) */
     public TRSRTransformation(legacybridge.v1122.net.minecraft.client.renderer.block.model.ModelRotation p0) { matrix = identityMatrix(); }
     public TRSRTransformation compose(TRSRTransformation o) {
@@ -92,7 +90,6 @@ public class TRSRTransformation implements IModelState, ITransformation {
         ret.mul(tmp);
         return new TRSRTransformation(ret);
     }
-    // ---- added by tools/stubgen --merge
-    public static javax.vecmath.Matrix4f toVecmath(legacybridge.v1122.org.lwjgl.util.vector.Matrix4f p0) { var r = new javax.vecmath.Matrix4f(); r.setColumn(0, p0.m00, p0.m01, p0.m02, p0.m03); r.setColumn(1, p0.m10, p0.m11, p0.m12, p0.m13); r.setColumn(2, p0.m20, p0.m21, p0.m22, p0.m23); r.setColumn(3, p0.m30, p0.m31, p0.m32, p0.m33); return r; }
-    public static legacybridge.v1122.org.lwjgl.util.vector.Matrix4f toLwjgl(javax.vecmath.Matrix4f p0) { var r = new legacybridge.v1122.org.lwjgl.util.vector.Matrix4f(); r.m00 = p0.m00; r.m01 = p0.m10; r.m02 = p0.m20; r.m03 = p0.m30; r.m10 = p0.m01; r.m11 = p0.m11; r.m12 = p0.m21; r.m13 = p0.m31; r.m20 = p0.m02; r.m21 = p0.m12; r.m22 = p0.m22; r.m23 = p0.m32; r.m30 = p0.m03; r.m31 = p0.m13; r.m32 = p0.m23; r.m33 = p0.m33; return r; }
+    public static Matrix4f toVecmath(legacybridge.v1122.org.lwjgl.util.vector.Matrix4f p0) { var r = new Matrix4f(); r.setColumn(0, p0.m00, p0.m01, p0.m02, p0.m03); r.setColumn(1, p0.m10, p0.m11, p0.m12, p0.m13); r.setColumn(2, p0.m20, p0.m21, p0.m22, p0.m23); r.setColumn(3, p0.m30, p0.m31, p0.m32, p0.m33); return r; }
+    public static legacybridge.v1122.org.lwjgl.util.vector.Matrix4f toLwjgl(Matrix4f p0) { var r = new legacybridge.v1122.org.lwjgl.util.vector.Matrix4f(); r.m00 = p0.m00; r.m01 = p0.m10; r.m02 = p0.m20; r.m03 = p0.m30; r.m10 = p0.m01; r.m11 = p0.m11; r.m12 = p0.m21; r.m13 = p0.m31; r.m20 = p0.m02; r.m21 = p0.m12; r.m22 = p0.m22; r.m23 = p0.m32; r.m30 = p0.m03; r.m31 = p0.m13; r.m32 = p0.m23; r.m33 = p0.m33; return r; }
 }

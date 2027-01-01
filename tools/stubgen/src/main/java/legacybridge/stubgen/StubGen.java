@@ -279,10 +279,7 @@ public final class StubGen {
             }
             StringBuilder sb = new StringBuilder();
             String pkg = top.contains("/") ? top.substring(0, top.lastIndexOf('/')).replace('/', '.') : "";
-            sb.append("// GENERATED STUB by tools/stubgen from the 1.12.2 API surface used by the target mods.\n")
-              .append("// Edit freely: stubgen never overwrites an existing file. Unimplemented members call Stub.hit(...).\n")
-              .append("package ").append(LEGACY_ROOT_PKG).append(pkg).append(";\n\n")
-              .append("@SuppressWarnings({\"all\", \"unchecked\", \"rawtypes\"})\n");
+            sb.append("package ").append(LEGACY_ROOT_PKG).append(pkg).append(";\n\n");
             emitClass(sb, top, e.getValue(), 0);
             Files.createDirectories(file.getParent());
             Files.writeString(file, sb.toString());
@@ -331,7 +328,7 @@ public final class StubGen {
         if (add.isEmpty()) return 0;
         String src = Files.readString(file);
         int close = src.lastIndexOf('}');
-        Files.writeString(file, src.substring(0, close) + "    // ---- added by tools/stubgen --merge\n" + add + src.substring(close));
+        Files.writeString(file, src.substring(0, close) + add + src.substring(close));
         report.add("MERGED into " + top);
         return 1;
     }

@@ -1,7 +1,6 @@
 // Started as a GENERATED STUB (tools/stubgen); hand-implemented to 1.12.2 semantics (D21: mob AI).
 package legacybridge.v1122.net.minecraft.entity.ai;
 
-@SuppressWarnings({"all", "unchecked", "rawtypes"})
 public abstract class EntityAIBase {
     private int mutexBits;
     public EntityAIBase() {}

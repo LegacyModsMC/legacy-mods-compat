@@ -5,7 +5,6 @@ import legacybridge.v1122.net.minecraft.command.ICommand;
 import legacybridge.v1122.net.minecraft.command.ICommandSender;
 
 /** Before a command runs; cancelled: it doesn't. */
-@SuppressWarnings({"all", "unchecked", "rawtypes"})
 @legacybridge.v1122.net.minecraftforge.fml.common.eventhandler.Cancelable
 public class CommandEvent extends legacybridge.v1122.net.minecraftforge.fml.common.eventhandler.Event {
     private ICommand command;

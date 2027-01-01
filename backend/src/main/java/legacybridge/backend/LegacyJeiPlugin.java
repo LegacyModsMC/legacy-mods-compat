@@ -5,6 +5,10 @@ import mezz.jei.api.JeiPlugin;
 import mezz.jei.api.constants.RecipeTypes;
 import mezz.jei.api.registration.IRecipeRegistration;
 import net.minecraft.resources.Identifier;
+import java.util.List;
+import java.util.Map;
+import legacybridge.facade.jei.LegacyJei;
+import net.minecraft.world.item.ItemStack;
 
 /** JEI shows the legacy recipes (D19). Only JEI loads this class, so the mod runs without JEI. */
 @JeiPlugin
@@ -13,7 +17,7 @@ public final class LegacyJeiPlugin implements IModPlugin {
 
     /** Variants (legacy metadata, kept as custom model data) are different items to JEI; not for tools, whose metadata is wear. */
     @Override public void registerItemSubtypes(mezz.jei.api.registration.ISubtypeRegistration registration) {
-        legacy = legacybridge.facade.jei.LegacyJei.load();
+        legacy = LegacyJei.load();
         int n = 0;
         for (var b : LegacyRegistration.bridgedItems()) {
             var interpreter = legacy.subtypes.get(b.legacy());
@@ -30,7 +34,7 @@ public final class LegacyJeiPlugin implements IModPlugin {
         LegacyBridgeMod.LOG.info("JEI: {} legacy items with variants", n);
     }
 
-    private static String subtype(legacybridge.v1122.mezz.jei.api.ISubtypeRegistry.ISubtypeInterpreter interpreter, net.minecraft.world.item.ItemStack stack) {
+    private static String subtype(legacybridge.v1122.mezz.jei.api.ISubtypeRegistry.ISubtypeInterpreter interpreter, ItemStack stack) {
         try {
             var l = LegacyStacks.toLegacy(stack);
             return l == null ? "" : interpreter.apply(l);
@@ -41,8 +45,8 @@ public final class LegacyJeiPlugin implements IModPlugin {
     }
 
     /** The legacy mods' own JEI 4.x plugins (@JEIPlugin), run once per JEI start; their categories by legacy uid. */
-    private static legacybridge.facade.jei.LegacyJei legacy;
-    private static final java.util.Map<String, LegacyJeiCategory> categories = new java.util.LinkedHashMap<>();
+    private static LegacyJei legacy;
+    private static final Map<String, LegacyJeiCategory> categories = new java.util.LinkedHashMap<>();
 
     @Override public void registerCategories(mezz.jei.api.registration.IRecipeCategoryRegistration registration) {
         categories.clear();
@@ -62,7 +66,7 @@ public final class LegacyJeiPlugin implements IModPlugin {
         registration.addRecipes(RecipeTypes.CRAFTING, recipes);
         LegacyBridgeMod.LOG.info("JEI: {} legacy crafting recipes", recipes.size());
         if (legacy == null) return;
-        var byCategory = new java.util.LinkedHashMap<LegacyJeiCategory, java.util.List<legacybridge.facade.jei.LegacyJei.Recipe>>();
+        var byCategory = new java.util.LinkedHashMap<LegacyJeiCategory, List<LegacyJei.Recipe>>();
         for (var r : legacy.recipes()) {
             var c = categories.get(r.category().getUid());
             if (c != null) byCategory.computeIfAbsent(c, k -> new java.util.ArrayList<>()).add(r);
@@ -73,9 +77,9 @@ public final class LegacyJeiPlugin implements IModPlugin {
     }
 
     /** Dev aid (showcase): the legacy "+" for a crafting recipe in the open legacy window; null when it transferred. */
-    static Object showcaseCraftingTransfer(java.util.List<java.util.List<net.minecraft.world.item.ItemStack>> inputs, net.minecraft.world.item.ItemStack output) {
+    static Object showcaseCraftingTransfer(List<List<ItemStack>> inputs, ItemStack output) {
         if (legacy == null || legacy.transferHandlers.get("minecraft.crafting") == null) return "no handlers";
-        return LegacyJeiTransfer.run(legacy.transferHandlers.get("minecraft.crafting"), LegacyJeiTransfer.craftingLayout(inputs, java.util.List.of(output)),
+        return LegacyJeiTransfer.run(legacy.transferHandlers.get("minecraft.crafting"), LegacyJeiTransfer.craftingLayout(inputs, List.of(output)),
                 net.minecraft.client.Minecraft.getInstance().player, false, true);
     }
 
@@ -114,7 +118,7 @@ public final class LegacyJeiPlugin implements IModPlugin {
         LegacyBridgeMod.LOG.info("JEI: legacy plugins hide {} items: {}", hidden.size(), hidden);
         // JEI 4's runtime as the legacy plugins use it: open categories by uid (IC2's "recipes" buttons in its machine windows).
         legacybridge.v1122.mezz.jei.api.IJeiRuntime legacyRuntime = () -> new legacybridge.v1122.mezz.jei.api.IRecipesGui() {
-            @Override public void showCategories(java.util.List<String> uids) { LegacyJeiPlugin.showCategories(uids); }
+            @Override public void showCategories(List<String> uids) { LegacyJeiPlugin.showCategories(uids); }
             @Override public <V> void show(legacybridge.v1122.mezz.jei.api.recipe.IFocus<V> focus) { // shortcut: items only
                 if (focus.getValue() instanceof legacybridge.v1122.net.minecraft.item.ItemStack s && !LegacyJeiCategory.modern(s).isEmpty())
                     showRecipes(focus.getMode() == legacybridge.v1122.mezz.jei.api.recipe.IFocus.Mode.INPUT ? mezz.jei.api.recipe.RecipeIngredientRole.INPUT : mezz.jei.api.recipe.RecipeIngredientRole.OUTPUT, LegacyJeiCategory.modern(s));
@@ -126,8 +130,8 @@ public final class LegacyJeiPlugin implements IModPlugin {
     /** Opens JEI on the given legacy categories; false if none is known. */
     static java.util.Set<String> uids() { return categories.keySet(); }
 
-    static boolean showCategories(java.util.List<String> legacyUids) {
-        java.util.List<mezz.jei.api.recipe.types.IRecipeType<?>> types = legacyUids.stream().map(categories::get)
+    static boolean showCategories(List<String> legacyUids) {
+        List<mezz.jei.api.recipe.types.IRecipeType<?>> types = legacyUids.stream().map(categories::get)
                 .filter(java.util.Objects::nonNull).<mezz.jei.api.recipe.types.IRecipeType<?>>map(c -> c.type).toList();
         if (runtime == null || types.isEmpty()) return false;
         runtime.getRecipesGui().showTypes(types);
@@ -135,7 +139,7 @@ public final class LegacyJeiPlugin implements IModPlugin {
     }
 
     /** Test aid (multiplayer test): how many recipes JEI lists per legacy category, and the legacy crafting displays; null before JEI's runtime. */
-    static java.util.Map<String, Long> recipeCounts() {
+    static Map<String, Long> recipeCounts() {
         if (runtime == null) return null;
         var counts = new java.util.TreeMap<String, Long>();
         categories.forEach((uid, c) -> counts.put(uid, runtime.getRecipeManager().createRecipeLookup(c.type).get().count()));
@@ -144,15 +148,15 @@ public final class LegacyJeiPlugin implements IModPlugin {
     }
 
     /** Test aid (multiplayer test): the items of an ore dictionary name JEI's list shows. */
-    static java.util.List<String> shown(String ore) {
+    static List<String> shown(String ore) {
         if (runtime == null) return null;
         var all = runtime.getIngredientManager().getAllItemStacks();
-        return ((java.util.List<?>) legacybridge.v1122.net.minecraftforge.oredict.OreDictionary.getOres(ore)).stream().map(LegacyJeiCategory::modern)
-                .filter(s -> all.stream().anyMatch(a -> net.minecraft.world.item.ItemStack.isSameItemSameComponents(a, s))).map(LegacySmokeRecipes::stackName).toList();
+        return ((List<?>) legacybridge.v1122.net.minecraftforge.oredict.OreDictionary.getOres(ore)).stream().map(LegacyJeiCategory::modern)
+                .filter(s -> all.stream().anyMatch(a -> ItemStack.isSameItemSameComponents(a, s))).map(LegacySmokeRecipes::stackName).toList();
     }
 
     /** Test aid (multiplayer test): how many entries JEI's list has for each item (a mod's variants are one each). */
-    static java.util.Map<String, Long> listed(String... items) {
+    static Map<String, Long> listed(String... items) {
         if (runtime == null) return null;
         var out = new java.util.TreeMap<String, Long>();
         var all = runtime.getIngredientManager().getAllItemStacks();
@@ -161,8 +165,8 @@ public final class LegacyJeiPlugin implements IModPlugin {
     }
 
     /** Dev aid (showcase): open JEI's recipes for an output. */
-    static boolean showRecipesFor(net.minecraft.world.item.ItemStack output) { return showRecipes(mezz.jei.api.recipe.RecipeIngredientRole.OUTPUT, output); }
-    private static boolean showRecipes(mezz.jei.api.recipe.RecipeIngredientRole role, net.minecraft.world.item.ItemStack stack) {
+    static boolean showRecipesFor(ItemStack output) { return showRecipes(mezz.jei.api.recipe.RecipeIngredientRole.OUTPUT, output); }
+    private static boolean showRecipes(mezz.jei.api.recipe.RecipeIngredientRole role, ItemStack stack) {
         if (runtime == null) return false;
         runtime.getRecipesGui().show(runtime.getJeiHelpers().getFocusFactory()
                 .createFocus(role, mezz.jei.api.constants.VanillaTypes.ITEM_STACK, stack));

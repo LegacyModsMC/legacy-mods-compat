@@ -6,7 +6,6 @@ import com.google.gson.JsonElement;
 import com.google.gson.JsonParseException;
 import java.util.function.Function;
 
-@SuppressWarnings({"all", "unchecked", "rawtypes"})
 public final class TimeValues {
     protected TimeValues() {}
 

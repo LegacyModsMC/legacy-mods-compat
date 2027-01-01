@@ -1,5 +1,3 @@
-// GENERATED STUB by tools/stubgen from the 1.12.2 API surface used by the target mods.
-// Edit freely: stubgen never overwrites an existing file. Unimplemented members call Stub.hit(...).
 package legacybridge.v1122.net.minecraft.block;
 
 import legacybridge.v1122.net.minecraft.block.properties.IProperty;
@@ -17,10 +15,9 @@ import legacybridge.v1122.net.minecraft.util.math.BlockPos;
 import legacybridge.v1122.net.minecraft.world.IBlockAccess;
 import legacybridge.v1122.net.minecraft.world.World;
 
-@SuppressWarnings({"all", "unchecked", "rawtypes"})
-public class BlockStairs extends legacybridge.v1122.net.minecraft.block.Block {
-    public static legacybridge.v1122.net.minecraft.block.properties.PropertyDirection field_176309_a = legacybridge.v1122.net.minecraft.block.BlockHorizontal.field_185512_D; // vanilla 1.12.2
-    public static legacybridge.v1122.net.minecraft.block.properties.PropertyEnum field_176308_b = legacybridge.v1122.net.minecraft.block.properties.PropertyEnum.func_177709_a("half", BlockStairs.EnumHalf.class); // vanilla 1.12.2
+public class BlockStairs extends Block {
+    public static legacybridge.v1122.net.minecraft.block.properties.PropertyDirection field_176309_a = BlockHorizontal.field_185512_D; // vanilla 1.12.2
+    public static PropertyEnum field_176308_b = PropertyEnum.func_177709_a("half", BlockStairs.EnumHalf.class); // vanilla 1.12.2
     public static final PropertyEnum field_176310_M = PropertyEnum.func_177709_a("shape", BlockStairs.EnumShape.class); // SHAPE: its real name, so today's stairs share it (VanillaContent)
     protected BlockStairs() {}
 
@@ -92,8 +89,7 @@ public class BlockStairs extends legacybridge.v1122.net.minecraft.block.Block {
         public String func_176610_l() { return name().toLowerCase(java.util.Locale.ROOT); }
         @Override public String toString() { return func_176610_l(); }
     }
-    // ---- added by tools/stubgen --merge
-    protected BlockStairs(legacybridge.v1122.net.minecraft.block.state.IBlockState p0) {
+    protected BlockStairs(IBlockState p0) {
         // 1.12.2: takes material, hardness, resistance and sound from the model block
         super(p0.func_177230_c().field_149764_J);
         Block model = p0.func_177230_c();

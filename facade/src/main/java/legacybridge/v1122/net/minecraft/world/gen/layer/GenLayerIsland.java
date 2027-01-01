@@ -1,10 +1,7 @@
-// GENERATED STUB by tools/stubgen from the 1.12.2 API surface used by the target mods.
-// Edit freely: stubgen never overwrites an existing file. Unimplemented members call Stub.hit(...).
 package legacybridge.v1122.net.minecraft.world.gen.layer;
 
 /** The first layer: land (1) in about one cell in ten and always at 0,0; the rest sea (0). */
-@SuppressWarnings({"all", "unchecked", "rawtypes"})
-public class GenLayerIsland extends legacybridge.v1122.net.minecraft.world.gen.layer.GenLayer {
+public class GenLayerIsland extends GenLayer {
     public GenLayerIsland(long salt) { super(salt); }
     public int[] func_75904_a(int x, int z, int w, int h) {
         int[] out = IntCache.func_76445_a(w * h);

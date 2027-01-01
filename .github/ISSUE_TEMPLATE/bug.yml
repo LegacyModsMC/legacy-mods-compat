@@ -38,6 +38,5 @@ body:
   - type: textarea
     id: log
     attributes:
-      label: Crash report or latest.log
-      description: Attach the file or paste the relevant part. Please remove anything private (usernames, paths) first.
-      render: text
+      label: Report zip
+      description: Type `/legacymods report` in the game's chat, then drag `legacy-mods-report.zip` from the game folder into this box. It holds the mod list, the log and the newest crash report, with names and addresses taken out; look through it first. If the game doesn't start, attach `logs/latest.log` and remove anything private (usernames, paths).

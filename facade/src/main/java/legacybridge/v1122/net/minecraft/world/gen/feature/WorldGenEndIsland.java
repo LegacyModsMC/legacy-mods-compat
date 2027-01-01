@@ -1,8 +1,7 @@
 package legacybridge.v1122.net.minecraft.world.gen.feature;
 
 /** A small floating lump of end stone, widest on top. */
-@SuppressWarnings({"all", "unchecked", "rawtypes"})
-public class WorldGenEndIsland extends legacybridge.v1122.net.minecraft.world.gen.feature.WorldGenerator {
+public class WorldGenEndIsland extends WorldGenerator {
     public WorldGenEndIsland() { super(false); }
     @Override public boolean func_180709_b(legacybridge.v1122.net.minecraft.world.World world, java.util.Random r, legacybridge.v1122.net.minecraft.util.math.BlockPos pos) {
         float radius = 4 + r.nextInt(3);

@@ -36,11 +36,14 @@ Run only one Gradle/smoke/multiplayer job at a time: they share the run director
 - `backend-loader/`: finds the 1.12.2 jars and starts their mods
 - `tools/analyser/`: static analyser of the mods' API use; `tools/stubgen/`: writes facade stubs from it (`--merge` extends existing files); `tools/forgepatch/`, `tools/vanilladump/`: reference data
 - `tools/scripts/`: `smoke.sh`, `multiplayer.sh`, `showcase.sh`; `jar_guard.py` (pre-commit: no mod jars), `tsv_guard.py`
+- `facade/placeholders.txt`: 1.12.2 methods that only report the call and return nothing; the build adds them to the compiled facade. To implement one, write it in the source and delete its line
 - `reports/phase0/`: generated analysis of the first mods' API use (SRG names only), the input of `stubgen`
 - `docs/release/`: the player docs; `docs/research/`: how NeoForge's loader finds mods
 - `.cache/`, `out/` (git-ignored): 1.12.2 reference jars and mappings; full analyser detail
 
 In the code the project is called the bridge (mod ID `legacybridge`), and a `shortcut:` comment marks a known limit.
+
+A fix should help every mod. `ModNamesTest` fails the build when shipped code names a single mod outside its list of allowed places; if it really has to, add the place there with the reason.
 
 ## Re-running the analysis (for a new mod)
 ```

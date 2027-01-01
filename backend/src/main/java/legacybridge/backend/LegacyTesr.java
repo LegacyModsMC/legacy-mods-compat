@@ -14,6 +14,7 @@ import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 
 import java.util.List;
+import legacybridge.v1122.net.minecraft.client.renderer.tileentity.TileEntityRendererDispatcher;
 
 /**
  * Client (D20 TESRs): a bridge block entity whose legacy tile entity has a 1.12.2 TileEntitySpecialRenderer
@@ -46,7 +47,7 @@ final class LegacyTesr implements BlockEntityRenderer<LegacyBridgeBlockEntity, L
         state.things = LegacyDrawn.NONE;
         var te = be.legacy();
         state.portalViews = LegacyPortalView.extract(te);
-        var dispatcher = legacybridge.v1122.net.minecraft.client.renderer.tileentity.TileEntityRendererDispatcher.field_147556_a;
+        var dispatcher = TileEntityRendererDispatcher.field_147556_a;
         var tesr = te == null ? null : dispatcher.func_147547_b(te);
         if (tesr == null || be.getLevel() == null) return;
         dispatcher.field_147550_f = LegacyWorlds.get(be.getLevel());
@@ -58,9 +59,9 @@ final class LegacyTesr implements BlockEntityRenderer<LegacyBridgeBlockEntity, L
         Vec3 ev = eye == null ? Vec3.atLowerCornerOf(be.getBlockPos()) : new Vec3(eye.field_70142_S + (eye.field_70165_t - eye.field_70142_S) * partialTicks, eye.field_70137_T + (eye.field_70163_u - eye.field_70137_T) * partialTicks, eye.field_70136_U + (eye.field_70161_v - eye.field_70136_U) * partialTicks); // 1.12's origin is the interpolated feet, not the eye
         double bx = be.getBlockPos().getX(), by = be.getBlockPos().getY(), bz = be.getBlockPos().getZ();
         dispatcher.field_147560_j = ev.x; dispatcher.field_147561_k = ev.y; dispatcher.field_147558_l = ev.z; // entityX/Y/Z: TESRs read the camera here
-        legacybridge.v1122.net.minecraft.client.renderer.tileentity.TileEntityRendererDispatcher.field_147554_b = ev.x; // staticPlayerX/Y/Z: the same point
-        legacybridge.v1122.net.minecraft.client.renderer.tileentity.TileEntityRendererDispatcher.field_147555_c = ev.y;
-        legacybridge.v1122.net.minecraft.client.renderer.tileentity.TileEntityRendererDispatcher.field_147552_d = ev.z;
+        TileEntityRendererDispatcher.field_147554_b = ev.x; // staticPlayerX/Y/Z: the same point
+        TileEntityRendererDispatcher.field_147555_c = ev.y;
+        TileEntityRendererDispatcher.field_147552_d = ev.z;
         LegacyWorldRender.translate(ev.x - bx, ev.y - by, ev.z - bz);
         var gui = NeoForgeBackend.guiDraw;
         NeoForgeBackend.guiDraw = LegacyWorldLast.FONT;
@@ -102,7 +103,7 @@ final class LegacyTesr implements BlockEntityRenderer<LegacyBridgeBlockEntity, L
     }
 
     static void submitQuads(List<LegacyWorldRender.Quad> all, PoseStack pose, SubmitNodeCollector collector, int blockLight) {
-        java.util.Map<String, java.util.List<LegacyWorldRender.Quad>> byTexture = new java.util.LinkedHashMap<>();
+        java.util.Map<String, List<LegacyWorldRender.Quad>> byTexture = new java.util.LinkedHashMap<>();
         for (var q : all) byTexture.computeIfAbsent((q.additive() ? "+" : seeThrough(q) ? "~" : "") + q.texture(), k -> new java.util.ArrayList<>()).add(q);
         byTexture.forEach((key, quads) -> {
             boolean additive = quads.get(0).additive();

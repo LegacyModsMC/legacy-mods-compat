@@ -2,15 +2,14 @@
 package legacybridge.v1122.net.minecraft.block.properties;
 
 /** Base property: a name and a value class. Equality is by name and value class, as in 1.12.2. */
-@SuppressWarnings({"all", "unchecked", "rawtypes"})
-public abstract class PropertyHelper<T extends java.lang.Comparable<T>> implements IProperty<T> {
+public abstract class PropertyHelper<T extends Comparable<T>> implements IProperty<T> {
     private final Class<T> valueClass;
     private final String name;
 
-    protected PropertyHelper(java.lang.String p0, java.lang.Class<T> p1) { this.valueClass = p1; this.name = p0; }
+    protected PropertyHelper(String p0, Class<T> p1) { this.valueClass = p1; this.name = p0; }
 
-    public java.lang.String func_177701_a() { return name; }
-    public java.lang.Class<T> func_177699_b() { return valueClass; }
+    public String func_177701_a() { return name; }
+    public Class<T> func_177699_b() { return valueClass; }
 
     public String toString() {
         return com.google.common.base.MoreObjects.toStringHelper(this).add("name", name).add("clazz", valueClass)

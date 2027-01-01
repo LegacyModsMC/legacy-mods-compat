@@ -3,7 +3,6 @@ package legacybridge.v1122.net.minecraft.init;
 
 import legacybridge.v1122.net.minecraft.enchantment.Enchantment;
 
-@SuppressWarnings({"all", "unchecked", "rawtypes"})
 public class Enchantments {
     public static final Enchantment field_185306_r = Enchantment.func_180305_b("silk_touch");
     public static final Enchantment field_185308_t = Enchantment.func_180305_b("fortune");

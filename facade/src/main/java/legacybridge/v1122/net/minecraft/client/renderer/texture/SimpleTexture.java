@@ -1,8 +1,7 @@
 // Started as a GENERATED STUB (tools/stubgen); a resource texture: binding its GL id draws with that resource (D17).
 package legacybridge.v1122.net.minecraft.client.renderer.texture;
 
-@SuppressWarnings({"all", "unchecked", "rawtypes"})
-public class SimpleTexture extends legacybridge.v1122.net.minecraft.client.renderer.texture.AbstractTexture {
+public class SimpleTexture extends AbstractTexture {
     protected legacybridge.v1122.net.minecraft.util.ResourceLocation field_110568_b; // textureLocation
     public SimpleTexture(legacybridge.v1122.net.minecraft.util.ResourceLocation p0) { field_110568_b = p0; }
     protected SimpleTexture() {}

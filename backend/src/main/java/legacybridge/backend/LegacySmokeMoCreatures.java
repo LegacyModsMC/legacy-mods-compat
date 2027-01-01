@@ -15,6 +15,10 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.levelgen.Heightmap;
+import legacybridge.v1122.net.minecraft.entity.Entity;
+import legacybridge.v1122.net.minecraft.inventory.IInventory;
+import legacybridge.v1122.net.minecraft.world.World;
+import net.minecraft.world.item.Items;
 
 /**
  * Mo' Creatures and its spawner (CustomMobSpawner), by reflection: the spawner knows the biomes and lets mobs out around a player, the
@@ -90,10 +94,10 @@ final class LegacySmokeMoCreatures {
     }
     private static Object field(Object on, String name) throws ReflectiveOperationException { return (on instanceof Class<?> k ? k : on.getClass()).getField(name).get(on instanceof Class<?> ? null : on); }
     private static Object environment(Object world) throws ReflectiveOperationException {
-        return ((Map<?, ?>) field(cls("drzhark.customspawner.CustomSpawner"), "environmentMap")).get(((legacybridge.v1122.net.minecraft.world.World) world).field_73011_w.getClass());
+        return ((Map<?, ?>) field(cls("drzhark.customspawner.CustomSpawner"), "environmentMap")).get(((World) world).field_73011_w.getClass());
     }
-    private static EntityLiving make(Class<?> type, legacybridge.v1122.net.minecraft.world.World world, BlockPos at) throws ReflectiveOperationException {
-        var e = (EntityLiving) type.getConstructor(legacybridge.v1122.net.minecraft.world.World.class).newInstance(world);
+    private static EntityLiving make(Class<?> type, World world, BlockPos at) throws ReflectiveOperationException {
+        var e = (EntityLiving) type.getConstructor(World.class).newInstance(world);
         e.func_70012_b(at.getX() + 0.5, at.getY(), at.getZ() + 0.5, 0F, 0F);
         return e;
     }
@@ -218,7 +222,7 @@ final class LegacySmokeMoCreatures {
         var modern = LegacyTeleport.modern(turkey);
         int fed = 0;
         for (; fed < 10 && !(Boolean) call(turkey, "getIsTamed"); fed++) {
-            player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(net.minecraft.world.item.Items.MELON_SEEDS));
+            player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.MELON_SEEDS));
             player.interactOn(modern, InteractionHand.MAIN_HAND, modern.position());
         }
         if (!(Boolean) call(turkey, "getIsTamed")) return "still wild after " + fed + " seeds";
@@ -297,7 +301,7 @@ final class LegacySmokeMoCreatures {
             if (type < 12) for (int x = -6; x <= 6; x++) for (int z = -6; z <= 6; z++) level.setBlock(at.offset(x, 0, z), (Math.abs(x) == 6 || Math.abs(z) == 6 ? Blocks.SMOOTH_STONE : Blocks.WATER).defaultBlockState(), 2);
             var laid = use(item(items("mocegg"), type));
             if (laid == null || !kind(laid).equals("MoCEntityEgg")) { wrong.append(type + ": used, got " + kind(laid) + "; "); continue; }
-            var egg = (legacybridge.v1122.net.minecraft.entity.Entity) laid.legacy();
+            var egg = (Entity) laid.legacy();
             int is = (Integer) call(egg, "getEggType");
             hidden(egg, "tCounter").setInt(egg, 29);
             NeoForgeWorldAccess.LAST_SPAWNED = null;
@@ -346,9 +350,9 @@ final class LegacySmokeMoCreatures {
 
     /** Written to NBT, through the modern form, read into a fresh one of the same class. */
     private static Object reloaded(Object entity) throws ReflectiveOperationException {
-        var old = (legacybridge.v1122.net.minecraft.entity.Entity) entity;
+        var old = (Entity) entity;
         var saved = old.func_189511_e(new legacybridge.v1122.net.minecraft.nbt.NBTTagCompound());
-        var other = (legacybridge.v1122.net.minecraft.entity.Entity) old.getClass().getConstructor(legacybridge.v1122.net.minecraft.world.World.class).newInstance(old.field_70170_p);
+        var other = (Entity) old.getClass().getConstructor(World.class).newInstance(old.field_70170_p);
         other.func_70020_e((legacybridge.v1122.net.minecraft.nbt.NBTTagCompound) LegacyNbt.toLegacy(LegacyNbt.toModern(saved)));
         return other;
     }
@@ -365,7 +369,7 @@ final class LegacySmokeMoCreatures {
         if (!world.func_72838_d(elephant)) return "no elephant";
         var modern = LegacyTeleport.modern(elephant);
         for (String give : new String[] {"elephantharness", "elephantchest", "elephantchest", "", ""}) {
-            player.setItemInHand(InteractionHand.MAIN_HAND, give.isEmpty() ? new ItemStack(net.minecraft.world.item.Items.CHEST) : item(give));
+            player.setItemInHand(InteractionHand.MAIN_HAND, give.isEmpty() ? new ItemStack(Items.CHEST) : item(give));
             player.interactOn(modern, InteractionHand.MAIN_HAND, modern.position());
         }
         int harness = (Integer) call(elephant, "getArmorType"), storage = (Integer) call(elephant, "getStorage");
@@ -374,16 +378,16 @@ final class LegacySmokeMoCreatures {
         player.setShiftKeyDown(true); // sneak and click opens the chest
         player.interactOn(modern, InteractionHand.MAIN_HAND, modern.position());
         player.setShiftKeyDown(false);
-        var chest = (legacybridge.v1122.net.minecraft.inventory.IInventory) field(elephant, "localelephantchest");
+        var chest = (IInventory) field(elephant, "localelephantchest");
         if (chest == null) return "sneak-click made no chest";
         var window = LegacyMenus.player(player).field_71070_bA; // openContainer
         int slots = window.field_75151_b.size() - 36;
         if (slots != 54) return "the four chests' window has " + slots + " slots";
-        ((legacybridge.v1122.net.minecraft.inventory.Slot) window.field_75151_b.get(53)).func_75215_d(LegacyStacks.toLegacy(new ItemStack(net.minecraft.world.item.Items.EMERALD, 7))); // putStack: the last chest's last place
-        chest.func_70299_a(3, LegacyStacks.toLegacy(new ItemStack(net.minecraft.world.item.Items.DIAMOND, 5)));
+        ((legacybridge.v1122.net.minecraft.inventory.Slot) window.field_75151_b.get(53)).func_75215_d(LegacyStacks.toLegacy(new ItemStack(Items.EMERALD, 7))); // putStack: the last chest's last place
+        chest.func_70299_a(3, LegacyStacks.toLegacy(new ItemStack(Items.DIAMOND, 5)));
         var other = reloaded(elephant);
-        var back = (legacybridge.v1122.net.minecraft.inventory.IInventory) field(other, "localelephantchest");
-        var last = (legacybridge.v1122.net.minecraft.inventory.IInventory) field(other, "localelephantchest4");
+        var back = (IInventory) field(other, "localelephantchest");
+        var last = (IInventory) field(other, "localelephantchest4");
         String got = back == null || last == null ? "no chest" : LegacyStacks.toModern(back.func_70301_a(3)) + ", " + LegacyStacks.toModern(last.func_70301_a(8));
         RESULT.put("elephantChest", "harness " + harness + ", chests " + storage + ", " + chest.func_70302_i_() + " slots; slot 3 after a save " + got + ", chests " + call(other, "getStorage"));
         modern.discard();
@@ -505,7 +509,7 @@ final class LegacySmokeMoCreatures {
                     int fed = player.getFoodData().getFoodLevel() - 2;
                     seen.put(name, fed);
                     if (fed <= 0) wrong.put(name, "eating gave no food");
-                    if (name.equals("turtlesoup") && !left.is(net.minecraft.world.item.Items.BOWL)) wrong.put(name, "left " + left);
+                    if (name.equals("turtlesoup") && !left.is(Items.BOWL)) wrong.put(name, "left " + left);
                 }
                 default -> {
                     var box = at.offset(-2, 0, 0);

@@ -7,6 +7,7 @@ import java.lang.reflect.Method;
 import java.util.ArrayList;
 import java.util.List;
 import java.nio.file.Path;
+import java.util.Map;
 
 /**
  * Reflective calls from the loader (FML plug-in layer) into game-layer code (backend/facade),
@@ -35,8 +36,8 @@ final class GameLayer {
         Method proxy = lc.getMethod("addProxy", String.class, String.class, String.class, String.class, String.class);
         Method subscriber = lc.getMethod("addSubscriber", String.class, String.class, String.class);
         Method annotated = lc.getMethod("addAnnotatedClass", String.class, String.class, String.class);
-        Method annotation = lc.getMethod("addAnnotation", String.class, String.class, String.class, String.class, java.util.Map.class);
-        java.util.Map<String, String> plugins = new java.util.TreeMap<>();
+        Method annotation = lc.getMethod("addAnnotation", String.class, String.class, String.class, String.class, Map.class);
+        Map<String, String> plugins = new java.util.TreeMap<>();
         Method capInject = lc.getMethod("addCapabilityInject", String.class, String.class, String.class, boolean.class);
         for (var e : LegacyJars.BY_MOD_ID.entrySet()) {
             String modId = e.getKey();
@@ -81,7 +82,7 @@ final class GameLayer {
             @SuppressWarnings("unchecked")
             var patcher = (java.util.function.BiFunction<String, byte[], byte[]>) coremods.getMethod("transformer").invoke(null);
             LegacyClassProcessor.patcher = patcher;
-            coremods.getMethod("start", java.util.Map.class).invoke(null, plugins);
+            coremods.getMethod("start", Map.class).invoke(null, plugins);
         }
         initialized = true;
     }

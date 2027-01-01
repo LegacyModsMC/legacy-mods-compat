@@ -4,7 +4,6 @@ package legacybridge.v1122.net.minecraftforge.client.event;
 import legacybridge.v1122.net.minecraft.entity.player.EntityPlayer;
 
 /** Client: the player's zoom factor before it is used; a mod sets its own (ProjectE's gem boots, Tinkers' drawn bows). */
-@SuppressWarnings({"all", "unchecked", "rawtypes"})
 public class FOVUpdateEvent extends legacybridge.v1122.net.minecraftforge.fml.common.eventhandler.Event {
     private final EntityPlayer entity;
     private final float fov;

@@ -4,7 +4,6 @@ package legacybridge.v1122.net.minecraftforge.common.crafting;
 import legacybridge.v1122.net.minecraft.item.ItemStack;
 
 /** Forge 1.12.2: one exact stack, NBT included (count ignored). */
-@SuppressWarnings({"all", "unchecked", "rawtypes"})
 public class IngredientNBT extends legacybridge.v1122.net.minecraft.item.crafting.Ingredient {
     private final ItemStack stack;
 

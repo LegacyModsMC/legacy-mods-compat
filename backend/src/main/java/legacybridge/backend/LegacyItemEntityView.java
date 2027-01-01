@@ -4,6 +4,7 @@ import net.minecraft.world.entity.item.ItemEntity;
 
 import java.util.Map;
 import java.util.WeakHashMap;
+import legacybridge.v1122.net.minecraft.item.ItemStack;
 
 /**
  * A modern dropped item as legacy entity queries see it: a 1.12.2 EntityItem over the modern entity (D20). Reading
@@ -17,7 +18,7 @@ final class LegacyItemEntityView extends legacybridge.v1122.net.minecraft.entity
     private static final java.util.Set<LegacyItemEntityView> OPEN = new java.util.LinkedHashSet<>();
     private final java.lang.ref.WeakReference<ItemEntity> modern; // weak: the map's value mustn't hold its key
     /** The stack handed out (1.12.2's getItem is the live stack: Tinkers' smeltery just shrinks it), a copy of it as it was, and the modern stack it came from. */
-    private legacybridge.v1122.net.minecraft.item.ItemStack given, givenWas;
+    private ItemStack given, givenWas;
     private net.minecraft.world.item.ItemStack givenFrom;
     private net.minecraft.world.phys.Vec3 motion; // as last read
 
@@ -50,12 +51,12 @@ final class LegacyItemEntityView extends legacybridge.v1122.net.minecraft.entity
     }
 
     /** getItem: the same stack until {@link #commit}; what legacy code changes in it reaches the real item then. */
-    @Override public legacybridge.v1122.net.minecraft.item.ItemStack func_92059_d() {
+    @Override public ItemStack func_92059_d() {
         var m = live();
-        if (m == null) return given == null ? legacybridge.v1122.net.minecraft.item.ItemStack.field_190927_a : given;
+        if (m == null) return given == null ? ItemStack.field_190927_a : given;
         if (given != null && net.minecraft.world.item.ItemStack.matches(givenFrom, m.getItem())) return given;
         var l = LegacyStacks.toLegacy(m.getItem());
-        if (l == null) return legacybridge.v1122.net.minecraft.item.ItemStack.field_190927_a;
+        if (l == null) return ItemStack.field_190927_a;
         given = l;
         givenWas = l.func_77946_l();
         givenFrom = m.getItem().copy();
@@ -63,9 +64,10 @@ final class LegacyItemEntityView extends legacybridge.v1122.net.minecraft.entity
         return l;
     }
 
-    /** What legacy code added to its motion goes to the real item (OpenBlocks' vacuum hopper pulls it in). */
+    /** What legacy code added to its motion goes to the real item (OpenBlocks' vacuum hopper pulls it in), and so does its being made invulnerable (the Aether's dungeon keys). */
     void pushed() {
         var m = live();
+        if (m != null && func_190530_aW()) m.setPermanentlyInvulnerable(true);
         if (m == null || motion == null || field_70159_w == motion.x && field_70181_x == motion.y && field_70179_y == motion.z) return;
         var now = new net.minecraft.world.phys.Vec3(field_70159_w, field_70181_x, field_70179_y);
         m.setDeltaMovement(m.getDeltaMovement().add(now.subtract(motion)));
@@ -78,7 +80,7 @@ final class LegacyItemEntityView extends legacybridge.v1122.net.minecraft.entity
         pushed();
         var l = given;
         var m = live();
-        if (l != null && m != null && !legacybridge.v1122.net.minecraft.item.ItemStack.func_77989_b(l, givenWas) && net.minecraft.world.item.ItemStack.matches(givenFrom, m.getItem())) func_92058_a(l);
+        if (l != null && m != null && !ItemStack.func_77989_b(l, givenWas) && net.minecraft.world.item.ItemStack.matches(givenFrom, m.getItem())) func_92058_a(l);
         given = null;
     }
 
@@ -97,7 +99,7 @@ final class LegacyItemEntityView extends legacybridge.v1122.net.minecraft.entity
     }
 
     /** setItem */
-    @Override public void func_92058_a(legacybridge.v1122.net.minecraft.item.ItemStack s) {
+    @Override public void func_92058_a(ItemStack s) {
         if (modern == null) { super.func_92058_a(s); return; }
         given = null;
         if (s == null || s.func_190926_b()) { func_70106_y(); return; }

@@ -1,11 +1,7 @@
-// GENERATED STUB by tools/stubgen from the 1.12.2 API surface used by the target mods.
-// Edit freely: stubgen never overwrites an existing file. Unimplemented members call Stub.hit(...).
 package legacybridge.v1122.net.minecraft.tileentity;
 
-@SuppressWarnings({"all", "unchecked", "rawtypes"})
-public abstract class TileEntityLockable extends legacybridge.v1122.net.minecraft.tileentity.TileEntity implements legacybridge.v1122.net.minecraft.world.ILockableContainer {
+public abstract class TileEntityLockable extends TileEntity implements legacybridge.v1122.net.minecraft.world.ILockableContainer {
     public TileEntityLockable() {}
-    // ---- added by tools/stubgen --merge
     /** isLocked. shortcut: no lock codes */
     public boolean func_174893_q_() { return false; }
     /** getDisplayName: the name an anvil gave it, or its own */

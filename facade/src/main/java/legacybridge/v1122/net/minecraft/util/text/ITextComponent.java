@@ -1,58 +1,56 @@
-// GENERATED STUB by tools/stubgen from the 1.12.2 API surface used by the target mods.
-// Edit freely: stubgen never overwrites an existing file. Unimplemented members call Stub.hit(...).
 package legacybridge.v1122.net.minecraft.util.text;
 
-@SuppressWarnings({"all", "unchecked", "rawtypes"})
-public interface ITextComponent extends java.lang.Iterable<legacybridge.v1122.net.minecraft.util.text.ITextComponent> {
+import com.google.gson.JsonArray;
+import com.google.gson.JsonElement;
+import legacybridge.facade.Stub;
+
+public interface ITextComponent extends Iterable<ITextComponent> {
     /** setStyle */
-    legacybridge.v1122.net.minecraft.util.text.ITextComponent func_150255_a(legacybridge.v1122.net.minecraft.util.text.Style style);
+    ITextComponent func_150255_a(Style style);
     /** getUnformattedText: the plain text */
-    java.lang.String func_150260_c();
+    String func_150260_c();
     /** getFormattedText: with 1.12.2 formatting codes */
-    java.lang.String func_150254_d();
-    // ---- added by tools/stubgen --merge
-    default legacybridge.v1122.net.minecraft.util.text.ITextComponent func_150257_a(legacybridge.v1122.net.minecraft.util.text.ITextComponent p0) {
-        legacybridge.facade.Stub.hit("ITextComponent.func_150257_a(Lnet/minecraft/util/text/ITextComponent;)Lnet/minecraft/util/text/ITextComponent;");
+    String func_150254_d();
+    default ITextComponent func_150257_a(ITextComponent p0) {
+        Stub.hit("ITextComponent.func_150257_a(Lnet/minecraft/util/text/ITextComponent;)Lnet/minecraft/util/text/ITextComponent;");
         return this;
     }
-    // ---- added by tools/stubgen --merge
-    default legacybridge.v1122.net.minecraft.util.text.Style func_150256_b() {
-        legacybridge.facade.Stub.hit("ITextComponent.func_150256_b()Lnet/minecraft/util/text/Style;");
+    default Style func_150256_b() {
+        Stub.hit("ITextComponent.func_150256_b()Lnet/minecraft/util/text/Style;");
         return null;
     }
-    // ---- added by tools/stubgen --merge
-    default legacybridge.v1122.net.minecraft.util.text.ITextComponent func_150259_f() {
-        legacybridge.facade.Stub.hit("ITextComponent.func_150259_f()Lnet/minecraft/util/text/ITextComponent;");
+    default ITextComponent func_150259_f() {
+        Stub.hit("ITextComponent.func_150259_f()Lnet/minecraft/util/text/ITextComponent;");
         return this;
     }
-    public static class Serializer implements com.google.gson.JsonDeserializer<legacybridge.v1122.net.minecraft.util.text.ITextComponent>, com.google.gson.JsonSerializer<legacybridge.v1122.net.minecraft.util.text.ITextComponent> {
-        public legacybridge.v1122.net.minecraft.util.text.ITextComponent deserialize(com.google.gson.JsonElement p0, java.lang.reflect.Type p1, com.google.gson.JsonDeserializationContext p2) { return legacyBridgeRead(p0); }
-        public com.google.gson.JsonElement serialize(legacybridge.v1122.net.minecraft.util.text.ITextComponent p0, java.lang.reflect.Type p1, com.google.gson.JsonSerializationContext p2) { return legacyBridgeWrite(p0); }
+    public static class Serializer implements com.google.gson.JsonDeserializer<ITextComponent>, com.google.gson.JsonSerializer<ITextComponent> {
+        public ITextComponent deserialize(JsonElement p0, java.lang.reflect.Type p1, com.google.gson.JsonDeserializationContext p2) { return legacyBridgeRead(p0); }
+        public JsonElement serialize(ITextComponent p0, java.lang.reflect.Type p1, com.google.gson.JsonSerializationContext p2) { return legacyBridgeWrite(p0); }
         /** componentToJson */
-        public static java.lang.String func_150696_a(legacybridge.v1122.net.minecraft.util.text.ITextComponent p0) { return legacyBridgeWrite(p0).toString(); }
+        public static String func_150696_a(ITextComponent p0) { return legacyBridgeWrite(p0).toString(); }
         /** jsonToComponent */
-        public static legacybridge.v1122.net.minecraft.util.text.ITextComponent func_150699_a(java.lang.String p0) { return p0 == null ? null : legacyBridgeRead(com.google.gson.JsonParser.parseString(p0)); }
+        public static ITextComponent func_150699_a(String p0) { return p0 == null ? null : legacyBridgeRead(com.google.gson.JsonParser.parseString(p0)); }
         public Serializer() {}
         // shortcut: text, translations, colour and bold (all Style keeps); scores, selectors, clicks and hovers are left out
-        private static com.google.gson.JsonElement legacyBridgeWrite(ITextComponent c) {
+        private static JsonElement legacyBridgeWrite(ITextComponent c) {
             var out = new com.google.gson.JsonObject();
             if (c instanceof TextComponentTranslation t) {
                 out.addProperty("translate", t.key);
-                var with = new com.google.gson.JsonArray();
+                var with = new JsonArray();
                 for (Object a : t.args) with.add(a instanceof ITextComponent x ? legacyBridgeWrite(x) : new com.google.gson.JsonPrimitive(String.valueOf(a)));
                 if (!with.isEmpty()) out.add("with", with);
             } else out.addProperty("text", c.func_150260_c());
             var style = c.func_150256_b();
             if (style.color != null) out.addProperty("color", style.color.func_96297_d());
             if (style.bold != null) out.addProperty("bold", style.bold);
-            var extra = new com.google.gson.JsonArray();
+            var extra = new JsonArray();
             if (c instanceof TextComponentBase b) for (var s : b.legacyBridgeSiblings()) extra.add(legacyBridgeWrite(s));
             if (!extra.isEmpty()) out.add("extra", extra);
             return out;
         }
-        private static ITextComponent legacyBridgeRead(com.google.gson.JsonElement in) {
+        private static ITextComponent legacyBridgeRead(JsonElement in) {
             if (in.isJsonPrimitive()) return new TextComponentString(in.getAsString());
-            if (in instanceof com.google.gson.JsonArray list && !list.isEmpty()) {
+            if (in instanceof JsonArray list && !list.isEmpty()) {
                 var first = legacyBridgeRead(list.get(0));
                 for (int i = 1; i < list.size(); i++) first.func_150257_a(legacyBridgeRead(list.get(i)));
                 return first;

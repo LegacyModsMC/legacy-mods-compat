@@ -2,16 +2,16 @@ package legacybridge.v1122.net.minecraftforge.common.crafting;
 
 import legacybridge.v1122.net.minecraft.item.ItemStack;
 import legacybridge.v1122.net.minecraft.item.crafting.Ingredient;
+import java.util.Collection;
 
 /** Forge 1.12.2: any of several ingredients (a JSON ingredient array with non-vanilla parts). */
-@SuppressWarnings({"all", "unchecked", "rawtypes"})
 public class CompoundIngredient extends Ingredient {
-    private final java.util.Collection<Ingredient> children;
+    private final Collection<Ingredient> children;
     private ItemStack[] stacks;
     private it.unimi.dsi.fastutil.ints.IntList itemIds;
     private final boolean isSimple;
 
-    protected CompoundIngredient(java.util.Collection<Ingredient> children) {
+    protected CompoundIngredient(Collection<Ingredient> children) {
         super(0);
         this.children = children;
         boolean simple = true;
@@ -49,5 +49,5 @@ public class CompoundIngredient extends Ingredient {
 
     @Override protected void invalidate() { itemIds = null; stacks = null; }
     @Override public boolean isSimple() { return isSimple; }
-    public java.util.Collection<Ingredient> getChildren() { return children; }
+    public Collection<Ingredient> getChildren() { return children; }
 }

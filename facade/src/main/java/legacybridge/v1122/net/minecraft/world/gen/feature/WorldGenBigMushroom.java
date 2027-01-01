@@ -1,9 +1,8 @@
-// GENERATED STUB by tools/stubgen from the 1.12.2 API surface used by the target mods.
-// Edit freely: stubgen never overwrites an existing file. Unimplemented members call Stub.hit(...).
 package legacybridge.v1122.net.minecraft.world.gen.feature;
 
-@SuppressWarnings({"all", "unchecked", "rawtypes"})
-public class WorldGenBigMushroom extends legacybridge.v1122.net.minecraft.world.gen.feature.WorldGenerator {
+import legacybridge.v1122.net.minecraft.init.Blocks;
+
+public class WorldGenBigMushroom extends WorldGenerator {
     public WorldGenBigMushroom() {
     }
     /**
@@ -12,12 +11,12 @@ public class WorldGenBigMushroom extends legacybridge.v1122.net.minecraft.world.
      */
     @Override public boolean func_180709_b(legacybridge.v1122.net.minecraft.world.World world, java.util.Random rand, legacybridge.v1122.net.minecraft.util.math.BlockPos pos) {
         boolean brown = rand.nextBoolean();
-        var cap = (brown ? legacybridge.v1122.net.minecraft.init.Blocks.field_150420_aW : legacybridge.v1122.net.minecraft.init.Blocks.field_150419_aX).func_176223_P();
+        var cap = (brown ? Blocks.field_150420_aW : Blocks.field_150419_aX).func_176223_P();
         var stem = cap.func_177230_c().func_176203_a(10);
         int height = rand.nextInt(3) + 4;
         if (rand.nextInt(12) == 0) height *= 2;
         var soil = world.func_180495_p(pos.func_177977_b()).func_177230_c();
-        if (soil != legacybridge.v1122.net.minecraft.init.Blocks.field_150349_c && soil != legacybridge.v1122.net.minecraft.init.Blocks.field_150346_d && soil != legacybridge.v1122.net.minecraft.init.Blocks.field_150391_bh) return false;
+        if (soil != Blocks.field_150349_c && soil != Blocks.field_150346_d && soil != Blocks.field_150391_bh) return false;
         for (int dy = 0; dy <= height + 1; dy++) {
             int r = dy <= 3 ? 0 : 3;
             for (int dx = -r; dx <= r; dx++) for (int dz = -r; dz <= r; dz++) if (!free(world, pos.func_177982_a(dx, dy, dz))) return false;

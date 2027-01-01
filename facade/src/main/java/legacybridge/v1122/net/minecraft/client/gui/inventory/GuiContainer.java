@@ -1,8 +1,7 @@
-// GENERATED STUB by tools/stubgen from the 1.12.2 API surface used by the target mods.
-// Edit freely: stubgen never overwrites an existing file. Unimplemented members call Stub.hit(...).
 package legacybridge.v1122.net.minecraft.client.gui.inventory;
 
-@SuppressWarnings({"all", "unchecked", "rawtypes"})
+import legacybridge.v1122.net.minecraft.inventory.Slot;
+
 public abstract class GuiContainer extends legacybridge.v1122.net.minecraft.client.gui.GuiScreen {
     public int field_146999_f;
     public int field_147000_g;
@@ -18,7 +17,7 @@ public abstract class GuiContainer extends legacybridge.v1122.net.minecraft.clie
         legacyBridgeCornerX = field_147003_i; legacyBridgeCornerY = field_147009_r; legacyBridgeW = field_146999_f; legacyBridgeH = field_147000_g; // multi-module windows (Tinkers) widen guiLeft/xSize around their modules; the main panel's own corner is what the slots are placed from
         field_147006_u = null;
         if (field_147002_h != null) for (Object o : field_147002_h.field_75151_b) {
-            var s = (legacybridge.v1122.net.minecraft.inventory.Slot) o;
+            var s = (Slot) o;
             if (func_146978_c(s.field_75223_e, s.field_75221_f, 16, 16, mouseX, mouseY)) field_147006_u = s;
         }
         legacyBridgeContainerDrawn = false;
@@ -45,16 +44,15 @@ public abstract class GuiContainer extends legacybridge.v1122.net.minecraft.clie
         if (p != null && field_147002_h != null) { field_147002_h.func_75134_a(p); if (p.field_71070_bA == field_147002_h) p.field_71070_bA = p.field_71069_bz; }
     }
     public void func_73876_c() {}
-    public legacybridge.v1122.net.minecraft.inventory.Slot getSlotUnderMouse() { return field_147006_u; }
-    public legacybridge.v1122.net.minecraft.inventory.Slot field_147006_u; // hoveredSlot
+    public Slot getSlotUnderMouse() { return field_147006_u; }
+    public Slot field_147006_u; // hoveredSlot
     public int getGuiLeft() { return field_147003_i; }
     public int getGuiTop() { return field_147009_r; }
     protected GuiContainer() {}
-    // ---- added by tools/stubgen --merge
     protected boolean func_193983_c(int p0, int p1, int p2, int p3) { return false; }
     /** isPointInRegion */
     protected boolean func_146978_c(int left, int top, int w, int h, int px, int py) { px -= field_147003_i; py -= field_147009_r; return px >= left - 1 && px < left + w + 1 && py >= top - 1 && py < top + h + 1; }
-    protected void func_184098_a(legacybridge.v1122.net.minecraft.inventory.Slot p0, int p1, int p2, legacybridge.v1122.net.minecraft.inventory.ClickType p3) {}
+    protected void func_184098_a(Slot p0, int p1, int p2, legacybridge.v1122.net.minecraft.inventory.ClickType p3) {}
     public int getXSize() { return field_146999_f; }
     public int getYSize() { return field_147000_g; }
 
@@ -77,19 +75,5 @@ public abstract class GuiContainer extends legacybridge.v1122.net.minecraft.clie
     private boolean legacyBridgeKeyUnhandled;
     /** True if the window didn't use the key (it reached 1.12.2's own keyTyped). */
     public boolean legacyBridgeKeyTyped(char c, int key) throws java.io.IOException { legacyBridgeKeyUnhandled = false; legacyBridgeKey(c, key); return !legacyBridgeKeyUnhandled; }
-    // ---- added by tools/stubgen --merge
-    public void func_146977_a(legacybridge.v1122.net.minecraft.inventory.Slot p0) {
-        legacybridge.facade.Stub.hit("GuiContainer.func_146977_a(Lnet/minecraft/inventory/Slot;)V");
-    }
-    public boolean func_146981_a(legacybridge.v1122.net.minecraft.inventory.Slot p0, int p1, int p2) {
-        legacybridge.facade.Stub.hit("GuiContainer.func_146981_a(Lnet/minecraft/inventory/Slot;II)Z");
-        return false;
-    }
-    // ---- added by tools/stubgen --merge
     public boolean field_147007_t;
-    // ---- added by tools/stubgen --merge
-    protected boolean func_146983_a(int p0) {
-        legacybridge.facade.Stub.hit("GuiContainer.func_146983_a(I)Z");
-        return false;
-    }
 }

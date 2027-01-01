@@ -5,7 +5,6 @@ import legacybridge.v1122.net.minecraft.item.ItemStack;
 import legacybridge.v1122.net.minecraft.util.NonNullList;
 
 /** Vanilla 1.12.2's shaped recipe (Forge: an IShapedRecipe): a pattern anywhere in the grid, mirrored or not. */
-@SuppressWarnings({"all", "unchecked", "rawtypes"})
 public class ShapedRecipes extends legacybridge.v1122.net.minecraftforge.registries.IForgeRegistryEntry.Impl implements legacybridge.v1122.net.minecraftforge.common.crafting.IShapedRecipe {
     public final int field_77576_b;                      // recipeWidth
     public final int field_77577_c;                      // recipeHeight

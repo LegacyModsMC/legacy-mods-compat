@@ -8,6 +8,8 @@ import net.minecraft.world.item.context.BlockPlaceContext;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
 import org.jspecify.annotations.Nullable;
+import legacybridge.facade.Overrides;
+import net.minecraft.world.InteractionResult;
 
 /** Item form of a bridged legacy block: places the variant (legacy metadata) the stack carries. */
 public class LegacyBridgeBlockItem extends BlockItem {
@@ -25,7 +27,7 @@ public class LegacyBridgeBlockItem extends BlockItem {
 
     /** How many of it go in one slot: the legacy item's own limit (tools and batteries: 1). */
     @Override
-    public int getMaxStackSize(net.minecraft.world.item.ItemStack stack) { return LegacyStacks.limit(stack, legacy); }
+    public int getMaxStackSize(ItemStack stack) { return LegacyStacks.limit(stack, legacy); }
 
     @Override
     protected @Nullable BlockState getPlacementState(BlockPlaceContext context) {
@@ -54,13 +56,13 @@ public class LegacyBridgeBlockItem extends BlockItem {
     }
 
     private static boolean ownState(legacybridge.v1122.net.minecraft.block.Block b) {
-        return legacybridge.facade.Overrides.has(b.getClass(), legacybridge.v1122.net.minecraft.block.Block.class, "func_180642_a");
+        return Overrides.has(b.getClass(), legacybridge.v1122.net.minecraft.block.Block.class, "func_180642_a");
     }
 
     /** A slab's own item (ItemSlab, the Aether's) joins two halves in onItemUse, which the game's placing knows nothing of. */
     @Override
-    public net.minecraft.world.InteractionResult useOn(net.minecraft.world.item.context.UseOnContext ctx) {
-        if (getBlock() instanceof LegacyBridgeBlock b && b.legacy() instanceof legacybridge.v1122.net.minecraft.block.BlockSlab && legacybridge.facade.Overrides.has(legacy.getClass(), null, "func_180614_a"))
+    public InteractionResult useOn(net.minecraft.world.item.context.UseOnContext ctx) {
+        if (getBlock() instanceof LegacyBridgeBlock b && b.legacy() instanceof legacybridge.v1122.net.minecraft.block.BlockSlab && Overrides.has(legacy.getClass(), null, "func_180614_a"))
             return LegacyMachines.useOn(ctx, legacy);
         return super.useOn(ctx);
     }
@@ -82,7 +84,7 @@ public class LegacyBridgeBlockItem extends BlockItem {
 
     /** Does the legacy block (or a mod superclass) override canPlaceBlockOnSide / canPlaceBlockAt? Only then is it asked; the facade default is the replaceable check the game already did. */
     static boolean overridesPlacement(legacybridge.v1122.net.minecraft.block.Block b) {
-        return legacybridge.facade.Overrides.has(b.getClass(), legacybridge.v1122.net.minecraft.block.Block.class, "func_176198_a", "func_176196_c");
+        return Overrides.has(b.getClass(), legacybridge.v1122.net.minecraft.block.Block.class, "func_176198_a", "func_176196_c");
     }
 
     private Boolean ownRule;
@@ -93,7 +95,7 @@ public class LegacyBridgeBlockItem extends BlockItem {
 
     /** After the modern placement, a tile-entity block's legacy item places it its own way (IC2 creates the machine there). */
     @Override
-    public net.minecraft.world.InteractionResult place(BlockPlaceContext context) {
+    public InteractionResult place(BlockPlaceContext context) {
         ItemStack held = context.getItemInHand().copyWithCount(1); // now: in Survival placing uses the stack up (the last one becomes empty)
         var result = super.place(context);
         if (result.consumesAction() && context.getLevel() instanceof net.minecraft.server.level.ServerLevel level
@@ -103,7 +105,7 @@ public class LegacyBridgeBlockItem extends BlockItem {
                 level.removeBlock(context.getClickedPos(), false); // the mod refused (e.g. a reactor chamber away from a reactor): no empty shell
                 var p = context.getPlayer();
                 if (p != null && !p.isCreative()) p.getInventory().placeItemBackInInventory(held, net.minecraft.util.Prediction.SERVER_ONLY);
-                return net.minecraft.world.InteractionResult.FAIL;
+                return InteractionResult.FAIL;
             }
         }
         return result;

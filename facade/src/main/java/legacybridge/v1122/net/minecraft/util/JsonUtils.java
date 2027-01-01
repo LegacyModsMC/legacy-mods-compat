@@ -4,9 +4,9 @@ package legacybridge.v1122.net.minecraft.util;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonSyntaxException;
+import com.google.gson.JsonArray;
 
 /** Vanilla 1.12.2's typed JSON getters: a missing or wrongly typed member is a JsonSyntaxException. */
-@SuppressWarnings({"all", "unchecked", "rawtypes"})
 public class JsonUtils {
     /** getString(element) */
     public static String func_151206_a(JsonElement json, String name) {
@@ -59,7 +59,7 @@ public class JsonUtils {
         throw new JsonSyntaxException("Missing " + name + ", expected to find a JsonObject");
     }
     /** getJsonArray */
-    public static com.google.gson.JsonArray func_151214_t(JsonObject json, String name) {
+    public static JsonArray func_151214_t(JsonObject json, String name) {
         if (!json.has(name)) throw new JsonSyntaxException("Missing " + name + ", expected to find a JsonArray");
         JsonElement e = json.get(name);
         if (e.isJsonArray()) return e.getAsJsonArray();
@@ -75,9 +75,7 @@ public class JsonUtils {
             throw new com.google.gson.JsonParseException(e);
         }
     }
-    // ---- added by tools/stubgen --merge
-    public static float func_151220_d(com.google.gson.JsonElement p0, java.lang.String p1) { if (p0.isJsonPrimitive() && p0.getAsJsonPrimitive().isNumber()) return p0.getAsFloat(); throw new com.google.gson.JsonSyntaxException("Expected " + p1 + " to be a Float, was " + p0); }
-    // ---- added by tools/stubgen --merge
+    public static float func_151220_d(JsonElement p0, String p1) { if (p0.isJsonPrimitive() && p0.getAsJsonPrimitive().isNumber()) return p0.getAsFloat(); throw new JsonSyntaxException("Expected " + p1 + " to be a Float, was " + p0); }
     /** hasField */
     public static boolean func_151204_g(JsonObject p0, String p1) { return p0 != null && p0.get(p1) != null; }
     /** isJsonPrimitive */
@@ -94,22 +92,20 @@ public class JsonUtils {
     /** getFloat, getJsonObject, getJsonArray with fallback */
     public static float func_151221_a(JsonObject p0, String p1, float p2) { return p0.has(p1) ? func_151220_d(p0.get(p1), p1) : p2; }
     public static JsonObject func_151218_a(JsonObject p0, String p1, JsonObject p2) { return p0.has(p1) ? func_151210_l(p0.get(p1), p1) : p2; }
-    public static com.google.gson.JsonArray func_151213_a(JsonObject p0, String p1, com.google.gson.JsonArray p2) { return p0.has(p1) ? func_151207_m(p0.get(p1), p1) : p2; }
-    public static boolean func_151212_i(com.google.gson.JsonObject p0, java.lang.String p1) {
+    public static JsonArray func_151213_a(JsonObject p0, String p1, JsonArray p2) { return p0.has(p1) ? func_151207_m(p0.get(p1), p1) : p2; }
+    public static boolean func_151212_i(JsonObject p0, String p1) {
         return p0.get(p1).getAsBoolean(); // getBoolean
     }
-    // ---- added by tools/stubgen --merge
-    public static boolean func_151216_b(com.google.gson.JsonElement p0, java.lang.String p1) {
+    public static boolean func_151216_b(JsonElement p0, String p1) {
         if (p0.isJsonPrimitive()) return p0.getAsBoolean(); // getBoolean(element)
         throw new JsonSyntaxException("Expected " + p1 + " to be a Boolean, was " + p0);
     }
-    // ---- added by tools/stubgen --merge
     /** getFloat */
-    public static float func_151217_k(com.google.gson.JsonObject p0, java.lang.String p1) { if (!p0.has(p1)) throw new JsonSyntaxException("Missing " + p1 + ", expected to find a Float"); JsonElement e = p0.get(p1); if (e.isJsonPrimitive() && e.getAsJsonPrimitive().isNumber()) return e.getAsFloat(); throw new JsonSyntaxException("Expected " + p1 + " to be a Float, was " + e); }
+    public static float func_151217_k(JsonObject p0, String p1) { if (!p0.has(p1)) throw new JsonSyntaxException("Missing " + p1 + ", expected to find a Float"); JsonElement e = p0.get(p1); if (e.isJsonPrimitive() && e.getAsJsonPrimitive().isNumber()) return e.getAsFloat(); throw new JsonSyntaxException("Expected " + p1 + " to be a Float, was " + e); }
     /** getInt(element) */
-    public static int func_151215_f(com.google.gson.JsonElement p0, java.lang.String p1) { if (p0.isJsonPrimitive() && p0.getAsJsonPrimitive().isNumber()) return p0.getAsInt(); throw new JsonSyntaxException("Expected " + p1 + " to be a Int, was " + p0); }
+    public static int func_151215_f(JsonElement p0, String p1) { if (p0.isJsonPrimitive() && p0.getAsJsonPrimitive().isNumber()) return p0.getAsInt(); throw new JsonSyntaxException("Expected " + p1 + " to be a Int, was " + p0); }
     /** getJsonArray(element) */
-    public static com.google.gson.JsonArray func_151207_m(com.google.gson.JsonElement p0, java.lang.String p1) { if (p0.isJsonArray()) return p0.getAsJsonArray(); throw new JsonSyntaxException("Expected " + p1 + " to be a JsonArray, was " + p0); }
+    public static JsonArray func_151207_m(JsonElement p0, String p1) { if (p0.isJsonArray()) return p0.getAsJsonArray(); throw new JsonSyntaxException("Expected " + p1 + " to be a JsonArray, was " + p0); }
     /** toString */
-    public static java.lang.String func_151222_d(com.google.gson.JsonElement p0) { return String.valueOf(p0); }
+    public static String func_151222_d(JsonElement p0) { return String.valueOf(p0); }
 }

@@ -10,6 +10,15 @@ import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.TreeMap;
+import legacybridge.facade.jei.LegacyJei;
+import legacybridge.v1122.net.minecraft.item.crafting.IRecipe;
+import legacybridge.v1122.net.minecraftforge.fml.common.registry.ForgeRegistries;
+import legacybridge.v1122.net.minecraftforge.oredict.OreDictionary;
+import net.minecraft.resources.Identifier;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.level.block.Blocks;
+import net.neoforged.fml.ModList;
 
 /**
  * Smoke test of legacy recipes (D19), through the modern recipe manager as a crafting table would use it:
@@ -27,7 +36,7 @@ final class LegacySmokeRecipes {
             long ours = server.getRecipeManager().getRecipes().stream().filter(h -> h.value() instanceof LegacyCraftingRecipe).count();
             RESULT.put("legacyCraftingRecipes", String.valueOf(ours));
             boolean generator = false, tool = false, jei = false, treetap = false;
-            for (Object r : legacybridge.v1122.net.minecraftforge.fml.common.registry.ForgeRegistries.RECIPES.getValues()) {
+            for (Object r : ForgeRegistries.RECIPES.getValues()) {
                 String cls = r.getClass().getName();
                 var out = (legacybridge.v1122.net.minecraft.item.ItemStack) field(r, "output");
                 if (out == null || out.func_190926_b()) continue;
@@ -42,11 +51,11 @@ final class LegacySmokeRecipes {
                             var crafted = level.getServer().getRecipeManager().getRecipeFor(RecipeType.CRAFTING, gridIn, level).get().value().assemble(gridIn);
                             var fake = net.neoforged.neoforge.common.util.FakePlayerFactory.getMinecraft(level);
                             var at = new net.minecraft.core.BlockPos(40, level.getMaxY() - 30, 40);
-                            level.setBlock(at.below(), net.minecraft.world.level.block.Blocks.STONE.defaultBlockState(), 3);
-                            level.setBlock(at, net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(), 3);
+                            level.setBlock(at.below(), Blocks.STONE.defaultBlockState(), 3);
+                            level.setBlock(at, Blocks.AIR.defaultBlockState(), 3);
                             fake.snapTo(at.getX() + 0.5, at.getY() + 1, at.getZ() + 3.5, 180F, 30F);
-                            fake.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, crafted.copy());
-                            var res = crafted.copy().useOn(new net.minecraft.world.item.context.UseOnContext(fake, net.minecraft.world.InteractionHand.MAIN_HAND,
+                            fake.setItemInHand(InteractionHand.MAIN_HAND, crafted.copy());
+                            var res = crafted.copy().useOn(new net.minecraft.world.item.context.UseOnContext(fake, InteractionHand.MAIN_HAND,
                                     new net.minecraft.world.phys.BlockHitResult(net.minecraft.world.phys.Vec3.atCenterOf(at.below()).add(0, 0.5, 0), net.minecraft.core.Direction.UP, at.below(), false)));
                             var te = level.getBlockEntity(at) instanceof LegacyBridgeBlockEntity be ? be.legacy() : null;
                             RESULT.put("placedGenerator", "item " + crafted.get(net.minecraft.core.component.DataComponents.CUSTOM_MODEL_DATA) + " " + crafted.getHoverName().getString()
@@ -59,10 +68,10 @@ final class LegacySmokeRecipes {
                             tag.putDouble("energy", 1234);
                             box.set(net.minecraft.core.component.DataComponents.CUSTOM_DATA, net.minecraft.world.item.component.CustomData.of(tag));
                             var boxAt = at.east(2);
-                            level.setBlock(boxAt.below(), net.minecraft.world.level.block.Blocks.STONE.defaultBlockState(), 3);
-                            level.setBlock(boxAt, net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(), 3);
-                            fake.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, box.copy());
-                            box.copy().useOn(new net.minecraft.world.item.context.UseOnContext(fake, net.minecraft.world.InteractionHand.MAIN_HAND,
+                            level.setBlock(boxAt.below(), Blocks.STONE.defaultBlockState(), 3);
+                            level.setBlock(boxAt, Blocks.AIR.defaultBlockState(), 3);
+                            fake.setItemInHand(InteractionHand.MAIN_HAND, box.copy());
+                            box.copy().useOn(new net.minecraft.world.item.context.UseOnContext(fake, InteractionHand.MAIN_HAND,
                                     new net.minecraft.world.phys.BlockHitResult(net.minecraft.world.phys.Vec3.atCenterOf(boxAt.below()).add(0, 0.5, 0), net.minecraft.core.Direction.UP, boxAt.below(), false)));
                             var boxTe = level.getBlockEntity(boxAt) instanceof LegacyBridgeBlockEntity be ? be.legacy() : null;
                             RESULT.put("placedBatBoxEnergy", boxTe == null ? "no tile" : String.valueOf(LegacyMenus.method(boxTe, "getStored").invoke(boxTe)));
@@ -97,13 +106,13 @@ final class LegacySmokeRecipes {
                     StringBuilder left = new StringBuilder();
                     String got = craft(level, CraftingInput.of(3, 3, items), left);
                     var inv = LegacyCraftingRecipe.grid(CraftingInput.of(3, 3, items));
-                    RESULT.put("toolRecipe", name(out) + " <- " + got + "; left in grid: " + left + "; legacy says " + (inv == null ? "no grid" : ((legacybridge.v1122.net.minecraft.item.crafting.IRecipe) r).func_179532_b(inv)));
+                    RESULT.put("toolRecipe", name(out) + " <- " + got + "; left in grid: " + left + "; legacy says " + (inv == null ? "no grid" : ((IRecipe) r).func_179532_b(inv)));
                     tool = got.startsWith(name(out));
                 }
                 if (generator && tool && treetap) break;
             }
             // bars, by the mod's own methods: IC2's manager keeps the charge as damage, so an empty drill shows an empty bar, a half full one half, a full one none (1.12.2); the used cutter its wear
-            var drillItem = BuiltInRegistries.ITEM.getValue(net.minecraft.resources.Identifier.fromNamespaceAndPath("ic2", "drill"));
+            var drillItem = BuiltInRegistries.ITEM.getValue(Identifier.fromNamespaceAndPath("ic2", "drill"));
             var drill = new ItemStack(drillItem);
             var ld = LegacyStacks.toLegacy(drill);
             Class<?> ei = Class.forName("ic2.api.item.ElectricItem", true, ((LegacyBridgeItem) drillItem).legacy().getClass().getClassLoader());
@@ -115,25 +124,25 @@ final class LegacySmokeRecipes {
             var half = LegacyStacks.toModern(ld);
             charge.invoke(manager, ld, 1.0E9, Integer.MAX_VALUE, true, false);
             var charged = LegacyStacks.toModern(ld);
-            var cutter = LegacyContent.stack(BuiltInRegistries.ITEM.getValue(net.minecraft.resources.Identifier.fromNamespaceAndPath("ic2", "cutter")), 1);
+            var cutter = LegacyContent.stack(BuiltInRegistries.ITEM.getValue(Identifier.fromNamespaceAndPath("ic2", "cutter")), 1);
             RESULT.put("bars", "empty drill " + bar(drill) + ", half " + bar(half) + ", charged drill " + bar(charged) + ", used cutter " + bar(cutter));
             boolean bars = drill.isBarVisible() && drill.getBarWidth() == 0 && half.getBarWidth() > 4 && half.getBarWidth() < 9 && !charged.isBarVisible() && cutter.isBarVisible();
             // NBT variants: cable kinds are told apart (names), tin plate + cutter -> tin cable, cable + rubber -> insulated
-            var cableItem = BuiltInRegistries.ITEM.getValue(net.minecraft.resources.Identifier.fromNamespaceAndPath("ic2", "cable"));
+            var cableItem = BuiltInRegistries.ITEM.getValue(Identifier.fromNamespaceAndPath("ic2", "cable"));
             var subs = LegacyContent.subItems(((LegacyBridgeItem) cableItem).legacy()).stream().map(LegacyStacks::toModern).toList();
             RESULT.put("cableKinds", subs.stream().map(c -> c.getHoverName().getString()).distinct().toList().toString());
             ItemStack copper0 = subs.stream().filter(c -> "ic2.cable.copper_cable_0".equals(LegacyContent.keyOf(c))).findFirst().orElse(ItemStack.EMPTY);
-            ItemStack rubber = LegacyContent.stack(BuiltInRegistries.ITEM.getValue(net.minecraft.resources.Identifier.fromNamespaceAndPath("ic2", "crafting")), 0);
+            ItemStack rubber = LegacyContent.stack(BuiltInRegistries.ITEM.getValue(Identifier.fromNamespaceAndPath("ic2", "crafting")), 0);
             String insulated = craft(level, CraftingInput.of(2, 1, List.of(copper0, rubber)), null);
             var insulatedStack = server.getRecipeManager().getRecipeFor(RecipeType.CRAFTING, CraftingInput.of(2, 1, List.of(copper0, rubber)), level).map(h -> h.value().assemble(CraftingInput.of(2, 1, List.of(copper0, rubber)))).orElse(ItemStack.EMPTY);
             RESULT.put("insulate", insulated + " = " + insulatedStack.getHoverName().getString());
-            ItemStack tinPlate = LegacyContent.stack(BuiltInRegistries.ITEM.getValue(net.minecraft.resources.Identifier.fromNamespaceAndPath("ic2", "plate")), 8);
-            ItemStack newCutter = LegacyContent.stack(BuiltInRegistries.ITEM.getValue(net.minecraft.resources.Identifier.fromNamespaceAndPath("ic2", "cutter")), 0);
+            ItemStack tinPlate = LegacyContent.stack(BuiltInRegistries.ITEM.getValue(Identifier.fromNamespaceAndPath("ic2", "plate")), 8);
+            ItemStack newCutter = LegacyContent.stack(BuiltInRegistries.ITEM.getValue(Identifier.fromNamespaceAndPath("ic2", "cutter")), 0);
             var tinIn = CraftingInput.of(2, 1, List.of(tinPlate, newCutter));
             var tinStack = server.getRecipeManager().getRecipeFor(RecipeType.CRAFTING, tinIn, level).map(h -> h.value().assemble(tinIn)).orElse(ItemStack.EMPTY);
             RESULT.put("tinCable", tinStack.getCount() + "x " + tinStack.getHoverName().getString());
             // JEI's rubber slot: only rubber, not any ic2:crafting
-            var circuit = LegacyContent.stack(BuiltInRegistries.ITEM.getValue(net.minecraft.resources.Identifier.fromNamespaceAndPath("ic2", "crafting")), 1);
+            var circuit = LegacyContent.stack(BuiltInRegistries.ITEM.getValue(Identifier.fromNamespaceAndPath("ic2", "crafting")), 1);
             long rubberSlots = 0, looseSlots = 0;
             for (var h : LegacyJeiRecipes.crafting()) for (var ing : h.value().placementInfo().ingredients()) {
                 if (!ing.test(rubber)) continue;
@@ -147,44 +156,44 @@ final class LegacySmokeRecipes {
             boolean nbt = insulatedStack.getHoverName().getString().toLowerCase().contains("insulated") && tinStack.getHoverName().getString().toLowerCase().contains("tin")
                     && looseSlots == 0 && rubberSlots > 0 && vanillaCopper != null;
             // smelting IC2 copper ore (ic2:resource variant 1)
-            var ore = LegacyContent.stack(BuiltInRegistries.ITEM.getValue(net.minecraft.resources.Identifier.fromNamespaceAndPath("ic2", "resource")), 1);
+            var ore = LegacyContent.stack(BuiltInRegistries.ITEM.getValue(Identifier.fromNamespaceAndPath("ic2", "resource")), 1);
             var smelt = server.getRecipeManager().getRecipeFor(RecipeType.SMELTING, new net.minecraft.world.item.crafting.SingleRecipeInput(ore), level);
             String ingot = smelt.map(h -> stackName(h.value().assemble(new net.minecraft.world.item.crafting.SingleRecipeInput(ore)))).orElse("none");
             RESULT.put("copperOreSmelts", ingot);
             // the mods' own JEI 4.x plugins (@JEIPlugin), recorded through the facade's JEI bridge: IC2's macerator category lays out a recipe.
             // (Modern JEI shows them only in the client; the showcase with -PshowcaseJei=true opens it.)
-            var jeiLegacy = legacybridge.facade.jei.LegacyJei.load();
+            var jeiLegacy = LegacyJei.load();
             var macerator = jeiLegacy.recipes().stream().filter(r -> "macerator".equals(r.category().getUid())).toList();
-            String maceratorLayout = macerator.isEmpty() ? "none" : legacybridge.facade.jei.LegacyJei.layout(macerator.get(0)).items.values().stream()
+            String maceratorLayout = macerator.isEmpty() ? "none" : LegacyJei.layout(macerator.get(0)).items.values().stream()
                     .map(sl -> (sl.input ? "in " : "out ") + sl.x + "," + sl.y + " " + sl.all.stream().map(st -> stackName(LegacyStacks.toModern(st))).distinct().limit(2).toList()).toList().toString();
             RESULT.put("jeiLegacyPlugins", jeiLegacy.plugins.size() + " plugins, categories " + jeiLegacy.categories.keySet() + "; " + macerator.size() + " macerator recipes, first: " + maceratorLayout);
             // every plugin's recipes placed where it put them: Tinkers' four categories, and a "+" for the slot-range windows
-            var perCategory = new java.util.TreeMap<String, Integer>();
+            var perCategory = new TreeMap<String, Integer>();
             jeiLegacy.recipes().forEach(r -> perCategory.merge(r.category().getUid(), 1, Integer::sum));
             // every page lays out (JEI drops one that throws). BuildCraft's water and lava have no output fluid: its own category fails on them in 1.12.2 too
-            var broken = new java.util.TreeMap<String, String>();
+            var broken = new TreeMap<String, String>();
             for (var r : jeiLegacy.recipes()) {
                 String uid = r.category().getUid();
                 try {
-                    var layout = legacybridge.facade.jei.LegacyJei.layout(r);
-                    layout.fluids.forEach((i, sl) -> { if (sl.getDisplayedIngredient() != null) sl.tooltip(i, sl.getDisplayedIngredient(), java.util.List.of("name", "mod")); });
+                    var layout = LegacyJei.layout(r);
+                    layout.fluids.forEach((i, sl) -> { if (sl.getDisplayedIngredient() != null) sl.tooltip(i, sl.getDisplayedIngredient(), List.of("name", "mod")); });
                 } catch (RuntimeException | LinkageError e) {
                     if (!(e instanceof IndexOutOfBoundsException && uid.matches("buildcraft:category_(cool|heat)able"))) broken.merge(uid, "1x " + e, (o, n) -> (Integer.parseInt(o.substring(0, o.indexOf('x'))) + 1) + o.substring(o.indexOf('x')));
                 }
             }
             RESULT.put("jeiPages", perCategory + (broken.isEmpty() ? "" : ", BROKEN " + broken));
             RESULT.put("jeiVariantRules", jeiLegacy.subtypes.size() + " items");
-            boolean roostPages = !net.neoforged.fml.ModList.get().isLoaded("roost") || perCategory.keySet().stream().filter(u -> u.startsWith("roost")).count() == 3;
+            boolean roostPages = !ModList.get().isLoaded("roost") || perCategory.keySet().stream().filter(u -> u.startsWith("roost")).count() == 3;
             var emptyTinkers = jeiLegacy.categories.keySet().stream().filter(u -> u.startsWith("tconstruct.") && !perCategory.containsKey(u)).toList();
-            var plus = new java.util.TreeMap<String, java.util.List<String>>();
+            var plus = new TreeMap<String, List<String>>();
             jeiLegacy.transferHandlers.forEach((uid, hs) -> plus.put(uid, hs.stream().map(h -> String.valueOf(h.getContainerClass() == null ? null : h.getContainerClass().getSimpleName())).toList()));
             RESULT.put("jeiPlusHandlers", plus.toString());
             RESULT.put("jeiTinkers", jeiLegacy.categories.keySet().stream().filter(u -> u.startsWith("tconstruct.")).map(u -> u + "=" + perCategory.get(u)).toList().toString());
             var planks = LegacyDataPack.anyVariant(new legacybridge.v1122.net.minecraft.item.ItemStack(legacybridge.v1122.net.minecraft.init.Blocks.field_150344_f, 1, 32767)).toString();
             RESULT.put("anyPlanksSmeltingIngredient", planks);
             boolean jeiAll = emptyTinkers.isEmpty() && broken.isEmpty() && roostPages && planks.contains("minecraft:spruce_planks") && planks.contains("minecraft:dark_oak_planks")
-                    && (!net.neoforged.fml.ModList.get().isLoaded("projecte") || plus.getOrDefault("minecraft.crafting", java.util.List.of()).contains("PhilosStoneContainer"))
-                    && (!net.neoforged.fml.ModList.get().isLoaded("tconstruct") || plus.getOrDefault("minecraft.crafting", java.util.List.of()).contains("ContainerCraftingStation"));
+                    && (!ModList.get().isLoaded("projecte") || plus.getOrDefault("minecraft.crafting", List.of()).contains("PhilosStoneContainer"))
+                    && (!ModList.get().isLoaded("tconstruct") || plus.getOrDefault("minecraft.crafting", List.of()).contains("ContainerCraftingStation"));
             boolean jeiPlugin = jeiAll && macerator.size() > 0 && maceratorLayout.contains("in ") && maceratorLayout.contains("out ") && !maceratorLayout.contains("[]");
             boolean placed = RESULT.getOrDefault("placedGenerator", "").contains("TileEntityGenerator") && "1234".equals(RESULT.get("placedBatBoxEnergy"));
             boolean survival = survivalChain(level);
@@ -202,14 +211,14 @@ final class LegacySmokeRecipes {
             "buildcrafttransport:waterproof", "buildcraftfactory:water_gel_spawn"}; // the last two take a universal bucket of oil residue
 
     private static boolean survivalChain(net.minecraft.server.level.ServerLevel level) {
-        if (!BuiltInRegistries.ITEM.containsKey(net.minecraft.resources.Identifier.parse("buildcraftbuilders:quarry"))
-                || !BuiltInRegistries.ITEM.containsKey(net.minecraft.resources.Identifier.parse("energyconverters:energy_bridge"))) { RESULT.put("survivalChain", "skipped"); return true; }
+        if (!BuiltInRegistries.ITEM.containsKey(Identifier.parse("buildcraftbuilders:quarry"))
+                || !BuiltInRegistries.ITEM.containsKey(Identifier.parse("energyconverters:energy_bridge"))) { RESULT.put("survivalChain", "skipped"); return true; }
         Map<String, String> out = new LinkedHashMap<>();
         boolean all = true;
         for (String want : SURVIVAL) {
             String got = "no recipe";
-            for (Object o : legacybridge.v1122.net.minecraftforge.fml.common.registry.ForgeRegistries.RECIPES.getValues()) {
-                if (!(o instanceof legacybridge.v1122.net.minecraft.item.crafting.IRecipe r)) continue;
+            for (Object o : ForgeRegistries.RECIPES.getValues()) {
+                if (!(o instanceof IRecipe r)) continue;
                 var res = r.func_77571_b();
                 if (res == null || res.func_190926_b() || !(want.contains("@") ? name(res).startsWith(want + "x") : name(res).startsWith(want + "@"))) continue;
                 try { got = craft(level, grid(r), null); } catch (RuntimeException | ReflectiveOperationException e) { got = "error " + e; }
@@ -231,8 +240,8 @@ final class LegacySmokeRecipes {
             String shown = got == null ? null : LegacyStacks.toModern(got).getHoverName().getString();
             // crafting with it leaves the empty bucket in the grid (its container item), as 1.12.2
             StringBuilder left = new StringBuilder();
-            for (Object o : legacybridge.v1122.net.minecraftforge.fml.common.registry.ForgeRegistries.RECIPES.getValues())
-                if (o instanceof legacybridge.v1122.net.minecraft.item.crafting.IRecipe r && name(r.func_77571_b()).startsWith("buildcrafttransport:waterproof@")) { craft(level, grid(r), left); break; }
+            for (Object o : ForgeRegistries.RECIPES.getValues())
+                if (o instanceof IRecipe r && name(r.func_77571_b()).startsWith("buildcrafttransport:waterproof@")) { craft(level, grid(r), left); break; }
             bucket = filled == 1000 && got != null && name(got).startsWith("forge:bucketfilled@") && shown != null && shown.endsWith("Bucket") && !shown.startsWith("item.")
                     && left.toString().contains("minecraft:bucket@") ? "ok: " + name(got) + " " + got.func_77978_p() + ", named " + shown + ", leaves " + left.toString().trim()
                     : "fill gave " + filled + " -> " + (got == null ? null : name(got)) + ", named " + shown + ", leaves " + left;
@@ -242,7 +251,7 @@ final class LegacySmokeRecipes {
     }
 
     /** A 1.12.2 recipe's crafting grid: each ingredient's first matching stack, in its shape (shapeless: in order). */
-    static CraftingInput grid(legacybridge.v1122.net.minecraft.item.crafting.IRecipe r) throws ReflectiveOperationException {
+    static CraftingInput grid(IRecipe r) throws ReflectiveOperationException {
         var ingredients = r.func_192400_c();
         int w = r instanceof legacybridge.v1122.net.minecraftforge.common.crafting.IShapedRecipe sr ? sr.getRecipeWidth() : 3;
         if (w <= 0 || ingredients.size() > w * 3) w = 3; // a recipe listing its whole 3x3 grid
@@ -251,9 +260,9 @@ final class LegacySmokeRecipes {
             var stacks = ((legacybridge.v1122.net.minecraft.item.crafting.Ingredient) ingredients.get(i)).func_193365_a();
             if (stacks.length == 0) continue;
             var l = stacks[0].func_77946_l();
-            if (l.func_77952_i() == legacybridge.v1122.net.minecraftforge.oredict.OreDictionary.WILDCARD_VALUE) l.func_77964_b(0);
+            if (l.func_77952_i() == OreDictionary.WILDCARD_VALUE) l.func_77964_b(0);
             // "any damage" that the item doesn't take as damage (IC2's electric items): one as a player has it (its first creative-tab form)
-            if (LegacyContent.metaOf(LegacyStacks.toModern(l)) == legacybridge.v1122.net.minecraftforge.oredict.OreDictionary.WILDCARD_VALUE) {
+            if (LegacyContent.metaOf(LegacyStacks.toModern(l)) == OreDictionary.WILDCARD_VALUE) {
                 var subs = LegacyContent.subItems(l.func_77973_b());
                 l = subs.isEmpty() ? new legacybridge.v1122.net.minecraft.item.ItemStack(l.func_77973_b()) : subs.get(0).func_77946_l();
             }
@@ -290,7 +299,7 @@ final class LegacySmokeRecipes {
         var list = (List<?>) recipeInput.getClass().getMethod("getInputs").invoke(recipeInput);
         if (list.isEmpty()) return ItemStack.EMPTY;
         var l = ((legacybridge.v1122.net.minecraft.item.ItemStack) list.get(0)).func_77946_l();
-        if (l.func_77952_i() == legacybridge.v1122.net.minecraftforge.oredict.OreDictionary.WILDCARD_VALUE) l.func_77964_b(0); // "any damage" in recipe data: a fresh one
+        if (l.func_77952_i() == OreDictionary.WILDCARD_VALUE) l.func_77964_b(0); // "any damage" in recipe data: a fresh one
         return LegacyStacks.toModern(l);
     }
 

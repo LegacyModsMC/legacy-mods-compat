@@ -6,6 +6,10 @@ import net.minecraft.world.level.block.Blocks;
 
 import java.util.LinkedHashMap;
 import java.util.Map;
+import java.util.TreeMap;
+import legacybridge.v1122.net.minecraft.item.Item;
+import legacybridge.v1122.net.minecraft.item.ItemStack;
+import net.minecraft.core.registries.BuiltInRegistries;
 
 /**
  * IC2 Classic energy network and more machines (docs/GRAVISUITECLASSIC-COMPLETION.md P2): copper and tin cables, a
@@ -19,7 +23,7 @@ final class LegacySmokeIc2ClassicEnergy {
     private static final Map<String, Double> MAX = new LinkedHashMap<>(); // highest stored EU seen per storage tile
     private static BlockPos base, overBlock;
 
-    private static legacybridge.v1122.net.minecraft.item.ItemStack stack(Object item, int n) { return new legacybridge.v1122.net.minecraft.item.ItemStack((legacybridge.v1122.net.minecraft.item.Item) item, n); }
+    private static ItemStack stack(Object item, int n) { return new ItemStack((Item) item, n); }
 
     /** Row i: stone floor and air above, 10 wide. */
     private static BlockPos row(ServerLevel level, int i) {
@@ -49,7 +53,7 @@ final class LegacySmokeIc2ClassicEnergy {
         for (int i = 0; i < 600 && !treeBiomes(level, genX); i++) genX += 12; // all four sample points must be tree biomes: a few trees are chance, 100 chunks of forest make them near certain
         for (int dx = 0; dx < 11; dx++) for (int dz = 0; dz < 11; dz++) { level.setChunkForced(genX + dx, -3000 + dz, true); level.getChunk(genX + dx, -3000 + dz); }
         LegacySmokeMachines.command(level.getServer(), "time set 6000");
-        legacybridge.v1122.net.minecraft.item.Item iron = legacybridge.v1122.net.minecraft.item.Item.func_150898_a(legacybridge.v1122.net.minecraft.init.Blocks.field_150366_p);
+        Item iron = Item.func_150898_a(legacybridge.v1122.net.minecraft.init.Blocks.field_150366_p);
         // 0 copper cable: generator, 2 copper cables, macerator (iron ore)
         BlockPos o = row(level, 0);
         put(level, "gen0", o, "blockgenerator", 0);
@@ -105,9 +109,9 @@ final class LegacySmokeIc2ClassicEnergy {
         put(level, "compressor", c.north(), "blockmachinelv", 5);
         put(level, "recycler", c.south(), "blockmachinelv", 7);
         LegacySmokeIc2Classic.put(TE.get("efurn"), 0, stack(iron, 4));
-        LegacySmokeIc2Classic.put(TE.get("extractor"), 0, stack(legacybridge.v1122.net.minecraft.item.Item.func_150898_a(legacybridge.v1122.net.minecraft.init.Blocks.field_150351_n), 4));
-        LegacySmokeIc2Classic.put(TE.get("compressor"), 0, stack(legacybridge.v1122.net.minecraft.item.Item.func_150898_a(legacybridge.v1122.net.minecraft.init.Blocks.field_150354_m), 4));
-        LegacySmokeIc2Classic.put(TE.get("recycler"), 0, stack(legacybridge.v1122.net.minecraft.item.Item.func_150898_a(legacybridge.v1122.net.minecraft.init.Blocks.field_150347_e), 16));
+        LegacySmokeIc2Classic.put(TE.get("extractor"), 0, stack(Item.func_150898_a(legacybridge.v1122.net.minecraft.init.Blocks.field_150351_n), 4));
+        LegacySmokeIc2Classic.put(TE.get("compressor"), 0, stack(Item.func_150898_a(legacybridge.v1122.net.minecraft.init.Blocks.field_150354_m), 4));
+        LegacySmokeIc2Classic.put(TE.get("recycler"), 0, stack(Item.func_150898_a(legacybridge.v1122.net.minecraft.init.Blocks.field_150347_e), 16));
         // plain setBlock (a command, another mod) of a tile entity block: the legacy tile entity is there and ticks
         BlockPos plain = plainPos = o.east(7).south(2);
         var genBlock = (LegacyBridgeBlock) LegacySmokeIc2Classic.blockOf("blockgenerator");
@@ -119,9 +123,9 @@ final class LegacySmokeIc2ClassicEnergy {
         put(level, "mfeR", o.east(), "blockelectric", 1);
         facing(TE.get("mfeR"), "UP");
         var slotTypes = new Class<?>[] {int.class, LegacySmokeIc2Classic.STACK};
-        LegacySmokeIc2Classic.call(TE.get("reactor"), "setStackInSlot", slotTypes, 0, new legacybridge.v1122.net.minecraft.item.ItemStack(itemOfClass("ItemReactorUraniumRod"), 1, 0));
-        LegacySmokeIc2Classic.call(TE.get("reactor"), "setStackInSlot", slotTypes, 1, new legacybridge.v1122.net.minecraft.item.ItemStack(itemOfClass("ItemReactorHeatVent"), 1, 0));
-        LegacySmokeIc2Classic.call(TE.get("reactor"), "setStackInSlot", slotTypes, 27, new legacybridge.v1122.net.minecraft.item.ItemStack(itemOfClass("ItemReactorUraniumRod"), 1, 0));
+        LegacySmokeIc2Classic.call(TE.get("reactor"), "setStackInSlot", slotTypes, 0, new ItemStack(itemOfClass("ItemReactorUraniumRod"), 1, 0));
+        LegacySmokeIc2Classic.call(TE.get("reactor"), "setStackInSlot", slotTypes, 1, new ItemStack(itemOfClass("ItemReactorHeatVent"), 1, 0));
+        LegacySmokeIc2Classic.call(TE.get("reactor"), "setStackInSlot", slotTypes, 27, new ItemStack(itemOfClass("ItemReactorUraniumRod"), 1, 0));
         level.setBlock(o.above(), Blocks.REDSTONE_BLOCK.defaultBlockState(), 3);
         // 6 solar panel and geothermal generator, each with a BatBox on its far side
         o = row(level, 6);
@@ -131,25 +135,26 @@ final class LegacySmokeIc2ClassicEnergy {
         put(level, "geo", o.south(2), "blockgenerator", 1);
         put(level, "bbGeo", o.south(2).east(), "blockelectric", 0);
         facing(TE.get("bbGeo"), "UP");
-        LegacySmokeIc2Classic.put(TE.get("geo"), 1, new legacybridge.v1122.net.minecraft.item.ItemStack((legacybridge.v1122.net.minecraft.item.Item) ((LegacyBridgeItem) cell()).legacy(), 2, 2)); // lava cells
+        LegacySmokeIc2Classic.put(TE.get("geo"), 1, new ItemStack((Item) ((LegacyBridgeItem) cell()).legacy(), 2, 2)); // lava cells
     }
 
     /** A registered legacy item by its class's simple name (the registry names come from the mod's translation keys). */
-    private static legacybridge.v1122.net.minecraft.item.Item itemOfClass(String simple) {
-        for (var item : net.minecraft.core.registries.BuiltInRegistries.ITEM)
+    private static Item itemOfClass(String simple) {
+        for (var item : BuiltInRegistries.ITEM)
             if (item instanceof LegacyBridgeItem b && b.legacy().getClass().getSimpleName().equals(simple)) return b.legacy();
         throw new IllegalStateException("no item of class " + simple);
     }
 
     private static Object cell() {
-        for (var id : net.minecraft.core.registries.BuiltInRegistries.ITEM.keySet())
-            if (id.getNamespace().equals("ic2") && id.getPath().toLowerCase().contains("cell") && !id.getPath().contains("fuel")) { LegacySmokeIc2Classic.RESULT.put("e.cellItem", id.toString()); return net.minecraft.core.registries.BuiltInRegistries.ITEM.getValue(id); }
+        for (var id : BuiltInRegistries.ITEM.keySet())
+            if (id.getNamespace().equals("ic2") && id.getPath().toLowerCase().contains("cell") && !id.getPath().contains("fuel")) { LegacySmokeIc2Classic.RESULT.put("e.cellItem", id.toString()); return BuiltInRegistries.ITEM.getValue(id); }
         throw new IllegalStateException("no ic2 cell item");
     }
 
     private static boolean treeBiomes(ServerLevel level, int cx) {
         for (int dx : new int[] {1, 9}) for (int dz : new int[] {1, 9}) {
             var b = level.getBiome(new BlockPos((cx + dx) * 16 + 8, 70, (-3000 + dz) * 16 + 8));
+            if (b.value().getBaseTemperature() < 0.15F) return false; // snow lies there, and Classic's tree only grows where the ground has air above it
             if (!(b.is(net.minecraft.tags.BiomeTags.IS_FOREST) || b.is(net.minecraft.tags.BiomeTags.IS_TAIGA) || b.is(net.minecraft.world.level.biome.Biomes.SWAMP))) return false;
         }
         return true;
@@ -191,14 +196,21 @@ final class LegacySmokeIc2ClassicEnergy {
         for (String m : new String[] {"mac0", "furnace1", "mac2", "efurn", "extractor", "compressor", "recycler"}) out.put("e." + m, contents(m));
         out.put("e.max", MAX + " solarStorageMax " + solarMax);
         out.put("e.dbg.sun", sun);
-        Map<String, Integer> gen = new java.util.TreeMap<>();
+        var stale = new TreeMap<String, String>(); // a machine that is no longer the one standing there explains every zero above
+        for (var e : TE.entrySet()) {
+            var te = (legacybridge.v1122.net.minecraft.tileentity.TileEntity) e.getValue();
+            var there = LegacyWorlds.get(level).func_175625_s(te.func_174877_v());
+            if (there != te || te.func_145837_r()) stale.put(e.getKey(), "invalid " + te.func_145837_r() + ", there now " + there);
+        }
+        out.put("e.stale", stale.toString());
+        Map<String, Integer> gen = new TreeMap<>();
         for (BlockPos p : BlockPos.betweenClosed(new BlockPos(genX * 16, level.getMinY(), -3000 * 16), new BlockPos(genX * 16 + 175, level.getMaxY() - 40, -3000 * 16 + 175))) {
             var st = level.getBlockState(p);
-            if (st.getBlock() instanceof LegacyBridgeBlock b) gen.merge(net.minecraft.core.registries.BuiltInRegistries.BLOCK.getKey(b) + "@" + st.getValue(b.meta()), 1, Integer::sum);
+            if (st.getBlock() instanceof LegacyBridgeBlock b) gen.merge(BuiltInRegistries.BLOCK.getKey(b) + "@" + st.getValue(b.meta()), 1, Integer::sum);
         }
         for (int dx = 0; dx < 11; dx++) for (int dz = 0; dz < 11; dz++) level.setChunkForced(genX + dx, -3000 + dz, false);
         out.put("e.worldgen", gen.toString());
-        Map<String, Integer> biomes = new java.util.TreeMap<>();
+        Map<String, Integer> biomes = new TreeMap<>();
         var lw = LegacyWorlds.get(level);
         for (int dx = 0; dx < 11; dx++) for (int dz = 0; dz < 11; dz++) {
             var b = lw.func_180494_b(new legacybridge.v1122.net.minecraft.util.math.BlockPos((genX + dx) * 16 + 16, 128, (-3000 + dz) * 16 + 16));

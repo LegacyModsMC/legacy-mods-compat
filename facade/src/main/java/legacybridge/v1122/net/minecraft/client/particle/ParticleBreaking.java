@@ -5,7 +5,6 @@ import legacybridge.v1122.net.minecraft.client.renderer.BufferBuilder;
 import legacybridge.v1122.net.minecraft.item.Item;
 import legacybridge.v1122.net.minecraft.world.World;
 
-@SuppressWarnings({"all", "unchecked", "rawtypes"})
 public class ParticleBreaking extends Particle {
     protected ParticleBreaking() {}
     protected ParticleBreaking(World world, double x, double y, double z, double dx, double dy, double dz, Item item, int meta) {

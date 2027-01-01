@@ -23,6 +23,12 @@ import java.util.function.BooleanSupplier;
 
 import static legacybridge.backend.LegacySmokeTools.call;
 import static legacybridge.backend.LegacySmokeTools.field;
+import com.mojang.blaze3d.platform.InputConstants;
+import net.minecraft.client.KeyMapping;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.input.MouseButtonEvent;
+import net.minecraft.client.input.MouseButtonInfo;
+import net.minecraft.world.item.Item;
 
 /**
  * Multiplayer, Logistics Pipes as a player uses it: by clicks and keys only they put down chests, pipes, a crafting table and a
@@ -62,15 +68,15 @@ final class LegacyMpLogistics {
     }
 
     private static BlockPos at(int x, int z) { return FLOOR.offset(x, 1, z); }
-    private static net.minecraft.world.item.Item item(String id) { return BuiltInRegistries.ITEM.getValue(Identifier.parse(id)); }
+    private static Item item(String id) { return BuiltInRegistries.ITEM.getValue(Identifier.parse(id)); }
     private static void check(Map<String, Object> out, String name, boolean ok, String why) { out.put("lp:" + name, ok ? "ok" : why); }
 
-    private static int in(Container c, net.minecraft.world.item.Item i) {
+    private static int in(Container c, Item i) {
         int n = 0;
         for (int k = 0; k < c.getContainerSize(); k++) if (c.getItem(k).is(i)) n += c.getItem(k).getCount();
         return n;
     }
-    private static int chest(Level l, BlockPos at, net.minecraft.world.item.Item i) { return l.getBlockEntity(at) instanceof Container c ? in(c, i) : -1; }
+    private static int chest(Level l, BlockPos at, Item i) { return l.getBlockEntity(at) instanceof Container c ? in(c, i) : -1; }
     /** What the block would save. */
     private static String saved(Level l, BlockPos at) {
         var te = l.getBlockEntity(at);
@@ -192,7 +198,7 @@ final class LegacyMpLogistics {
         private static final List<String> skipped = new ArrayList<>();
         private static int step, next, waiting;
 
-        static void client(net.minecraft.client.Minecraft mc, int t, Map<String, Object> out) {
+        static void client(Minecraft mc, int t, Map<String, Object> out) {
             if (t == 0) { STEPS.clear(); skipped.clear(); build(mc, out); step = 0; next = 40; waiting = -1; }
             if (mc.player == null || mc.level == null) return;
             if (step < STEPS.size() && t >= next) {
@@ -214,7 +220,7 @@ final class LegacyMpLogistics {
             }
         }
 
-        private static String state(net.minecraft.client.Minecraft mc) {
+        private static String state(Minecraft mc) {
             var m = mc.player.containerMenu;
             var b = new StringBuilder("screen " + window(mc) + " carried " + m.getCarried() + " hand " + mc.player.getMainHandItem());
             if (mc.gui.screen() != null) for (var sl : m.slots) if (!sl.getItem().isEmpty()) b.append(" [").append(sl.index).append(' ').append(sl.getItem()).append(']');
@@ -225,7 +231,7 @@ final class LegacyMpLogistics {
         private static void then(String name, Runnable act) { add(name, () -> true, act); }
         private static void pause(int steps) { for (int i = 0; i < steps; i++) then("wait", () -> {}); }
 
-        private static void build(net.minecraft.client.Minecraft mc, Map<String, Object> out) {
+        private static void build(Minecraft mc, Map<String, Object> out) {
             BooleanSupplier closed = () -> mc.gui.screen() == null;
             add("arrived", () -> mc.player.getInventory().countItem(item("logisticspipes:pipe_basic")) == 2 && mc.player.onGround()
                     && mc.player.position().distanceTo(Vec3.atLowerCornerOf(FLOOR).add(STAND_X, 1, STAND_Z)) < 0.5, () -> sneak(mc, true)); // sneaking: chests stay single
@@ -283,24 +289,24 @@ final class LegacyMpLogistics {
                 var screen = mc.gui.screen();
                 Float before = yaw(mc);
                 double x = screen.width / 2.0, y = screen.height / 2.0;
-                var down = new net.minecraft.client.input.MouseButtonInfo(com.mojang.blaze3d.platform.InputConstants.MOUSE_BUTTON_LEFT, 0);
-                screen.mouseClicked(new net.minecraft.client.input.MouseButtonEvent(x, y, down), false);
-                for (int i = 1; i <= 5; i++) screen.mouseDragged(new net.minecraft.client.input.MouseButtonEvent(x + i * 12, y, down), 12, 0);
+                var down = new MouseButtonInfo(InputConstants.MOUSE_BUTTON_LEFT, 0);
+                screen.mouseClicked(new MouseButtonEvent(x, y, down), false);
+                for (int i = 1; i <= 5; i++) screen.mouseDragged(new MouseButtonEvent(x + i * 12, y, down), 12, 0);
                 Float after = yaw(mc);
-                screen.mouseReleased(new net.minecraft.client.input.MouseButtonEvent(x + 60, y, down));
+                screen.mouseReleased(new MouseButtonEvent(x + 60, y, down));
                 check(out, "turned", before != null && after != null && !before.equals(after), "yaw " + before + " -> " + after);
             });
             pause(1);
             then("3D shot", () -> shot(mc, "side-view"));
             pause(3); // the view takes a choice only half a second after opening
-            then("pick a side", () -> { var at = chestTop(mc); if (at != null) mc.gui.screen().mouseClicked(new net.minecraft.client.input.MouseButtonEvent(at[0], at[1], RIGHT), false); });
+            then("pick a side", () -> { var at = chestTop(mc); if (at != null) mc.gui.screen().mouseClicked(new MouseButtonEvent(at[0], at[1], RIGHT), false); });
             then("picked shot", () -> {
                 String face = null;
                 try { var sel = field(field(field(gui(mc), "subGui"), "configDisplay"), "selection"); if (sel != null) face = String.valueOf(field(sel, "face")); }
                 catch (ReflectiveOperationException | RuntimeException e) { face = null; }
                 check(out, "sidePicked", "up".equals(face), "picked " + face + " " + state(mc));
                 shot(mc, "side-picked"); });
-            then("let go", () -> { var at = chestTop(mc); if (at != null) mc.gui.screen().mouseReleased(new net.minecraft.client.input.MouseButtonEvent(at[0], at[1], RIGHT)); });
+            then("let go", () -> { var at = chestTop(mc); if (at != null) mc.gui.screen().mouseReleased(new MouseButtonEvent(at[0], at[1], RIGHT)); });
             then("close", () -> mc.player.closeContainer());
             // gold for the extractor
             open(mc, SOURCE, null, "");
@@ -367,7 +373,7 @@ final class LegacyMpLogistics {
             then("broken", () -> { check(out, "brokeGot", mc.level.getBlockState(CHASSIS).isAir() && mc.player.getInventory().countItem(item("logisticspipes:module_extractor")) == 1, state(mc)); shot(mc, "after-breaking"); });
         }
 
-        private static void place(net.minecraft.client.Minecraft mc, BlockPos at, String what) {
+        private static void place(Minecraft mc, BlockPos at, String what) {
             hold(mc, what);
             add("place " + what, () -> mc.gui.screen() == null, () -> {
                 var on = Vec3.atCenterOf(at.below()).add(0, 0.5, 0);
@@ -377,7 +383,7 @@ final class LegacyMpLogistics {
         }
 
         /** The item into the hand: from the hotbar, or swapped into its last slot. */
-        private static void hold(net.minecraft.client.Minecraft mc, String what) {
+        private static void hold(Minecraft mc, String what) {
             add("hold " + what, () -> mc.gui.screen() == null, () -> {
                 var inv = mc.player.getInventory();
                 for (int i = 0; i < 36; i++) if (inv.getItem(i).is(item(what))) {
@@ -389,20 +395,20 @@ final class LegacyMpLogistics {
             });
         }
 
-        private static void emptyHand(net.minecraft.client.Minecraft mc) {
+        private static void emptyHand(Minecraft mc) {
             var inv = mc.player.getInventory();
             for (int i = 0; i < 9; i++) if (inv.getItem(i).isEmpty()) { inv.setSelectedSlot(i); return; }
             LegacyBridgeMod.LOG.error("MP logistics: no empty hotbar slot");
         }
 
         /** Right-click the block with that in hand (null: an empty hand) and wait for its window. */
-        private static void open(net.minecraft.client.Minecraft mc, BlockPos at, String with, String window) {
+        private static void open(Minecraft mc, BlockPos at, String with, String window) {
             if (with == null) add("empty hand", () -> mc.gui.screen() == null, () -> emptyHand(mc)); else hold(mc, with);
             add("open " + at.subtract(FLOOR).toShortString(), () -> mc.gui.screen() == null, () -> click(mc, at));
             add("window " + window, () -> mc.gui.screen() != null && window(mc).contains(window), () -> {});
         }
 
-        private static void order(net.minecraft.client.Minecraft mc, String name, net.minecraft.world.item.Item what, int count) {
+        private static void order(Minecraft mc, String name, Item what, int count) {
             open(mc, REQUEST, null, "Orderer");
             add("pick " + what, () -> cell(mc, what) != null, () -> pick(mc, what));
             for (int i = 1; i < count; i++) then("more", () -> button(mc, "+"));
@@ -412,17 +418,17 @@ final class LegacyMpLogistics {
             then("close", () -> mc.player.closeContainer());
         }
 
-        private static legacybridge.v1122.net.minecraft.client.gui.GuiScreen gui(net.minecraft.client.Minecraft mc) {
+        private static legacybridge.v1122.net.minecraft.client.gui.GuiScreen gui(Minecraft mc) {
             return mc.gui.screen() instanceof LegacyPlainScreen s ? s.gui() : mc.gui.screen() instanceof LegacyScreen l ? l.gui : null;
         }
-        private static final net.minecraft.client.input.MouseButtonInfo RIGHT = new net.minecraft.client.input.MouseButtonInfo(com.mojang.blaze3d.platform.InputConstants.MOUSE_BUTTON_RIGHT, 0);
+        private static final MouseButtonInfo RIGHT = new MouseButtonInfo(InputConstants.MOUSE_BUTTON_RIGHT, 0);
         /** The top of the chest being configured (the view's middle is a corner between blocks, and the neighbours are never picked). */
-        private static double[] chestTop(net.minecraft.client.Minecraft mc) {
+        private static double[] chestTop(Minecraft mc) {
             var at = viewMiddle(mc);
             return at == null ? null : new double[] {at[0] - 13, at[1] - 30};
         }
         /** The middle of the side view, in screen coordinates, or null when there is none. */
-        private static double[] viewMiddle(net.minecraft.client.Minecraft mc) {
+        private static double[] viewMiddle(Minecraft mc) {
             try {
                 var b = (java.awt.Rectangle) field(field(gui(mc), "subGui"), "bounds");
                 // the mod gives glViewport a y counted from the top, so the view sits that far above the bottom
@@ -431,18 +437,18 @@ final class LegacyMpLogistics {
         }
 
         /** The turn of the open window's 3D side view, or null when there is none. */
-        private static Float yaw(net.minecraft.client.Minecraft mc) {
+        private static Float yaw(Minecraft mc) {
             try { return (Float) field(field(field(gui(mc), "subGui"), "configDisplay"), "yaw"); }
             catch (ReflectiveOperationException | RuntimeException e) { return null; }
         }
 
-        private static String window(net.minecraft.client.Minecraft mc) {
+        private static String window(Minecraft mc) {
             var g = gui(mc);
             return g != null ? g.getClass().getSimpleName() : String.valueOf(mc.gui.screen());
         }
 
         /** Where the request window draws that item (screen coordinates of its cell's middle), or null. */
-        private static int[] cell(net.minecraft.client.Minecraft mc, net.minecraft.world.item.Item what) {
+        private static int[] cell(Minecraft mc, Item what) {
             try {
                 var shown = field(gui(mc), "itemDisplay");
                 for (var e : ((Map<?, ?>) field(shown, "map")).entrySet()) {
@@ -453,19 +459,19 @@ final class LegacyMpLogistics {
                 return null;
             } catch (ReflectiveOperationException | RuntimeException e) { return null; }
         }
-        private static void pick(net.minecraft.client.Minecraft mc, net.minecraft.world.item.Item what) {
+        private static void pick(Minecraft mc, Item what) {
             var at = cell(mc, what);
             if (at != null) mouse(mc.gui.screen(), at[0], at[1]);
         }
 
         private static void mouse(net.minecraft.client.gui.screens.Screen screen, double x, double y) {
-            var e = new net.minecraft.client.input.MouseButtonEvent(x, y, new net.minecraft.client.input.MouseButtonInfo(com.mojang.blaze3d.platform.InputConstants.MOUSE_BUTTON_LEFT, 0));
+            var e = new MouseButtonEvent(x, y, new MouseButtonInfo(InputConstants.MOUSE_BUTTON_LEFT, 0));
             screen.mouseClicked(e, false);
             screen.mouseReleased(e);
         }
 
         /** A 1.12.2 button of the open window, by what it says. */
-        private static void button(net.minecraft.client.Minecraft mc, String label) {
+        private static void button(Minecraft mc, String label) {
             var g = gui(mc);
             if (g == null) return;
             var said = new ArrayList<String>();
@@ -477,26 +483,26 @@ final class LegacyMpLogistics {
             LegacyBridgeMod.LOG.error("MP logistics: no button {} among {}", label, said);
         }
 
-        private static void slot(net.minecraft.client.Minecraft mc, int slot, int button, ContainerInput how) {
+        private static void slot(Minecraft mc, int slot, int button, ContainerInput how) {
             mc.gameMode.handleContainerInput(mc.player.containerMenu.containerId, slot, button, how, mc.player);
         }
-        private static boolean own(net.minecraft.client.Minecraft mc, net.minecraft.world.inventory.Slot s) { return s.container == mc.player.getInventory(); }
+        private static boolean own(Minecraft mc, net.minecraft.world.inventory.Slot s) { return s.container == mc.player.getInventory(); }
         /** Shift-click every stack of that item in the player's part of the window. */
-        private static void quickMove(net.minecraft.client.Minecraft mc, String what) {
+        private static void quickMove(Minecraft mc, String what) {
             var menu = mc.player.containerMenu;
             for (int i = 0; i < menu.slots.size(); i++) if (own(mc, menu.getSlot(i)) && menu.getSlot(i).getItem().is(item(what))) slot(mc, i, 0, ContainerInput.QUICK_MOVE);
         }
-        private static void quickMoveOut(net.minecraft.client.Minecraft mc, net.minecraft.world.item.Item what) {
+        private static void quickMoveOut(Minecraft mc, Item what) {
             var menu = mc.player.containerMenu;
             for (int i = 0; i < menu.slots.size(); i++) if (!own(mc, menu.getSlot(i)) && menu.getSlot(i).getItem().is(what)) slot(mc, i, 0, ContainerInput.QUICK_MOVE);
         }
-        private static int inMenu(net.minecraft.client.Minecraft mc, net.minecraft.world.item.Item what) {
+        private static int inMenu(Minecraft mc, Item what) {
             int n = 0;
             for (var s : mc.player.containerMenu.slots) if (!own(mc, s) && s.getItem().is(what)) n += s.getItem().getCount();
             return n;
         }
         /** Take exactly that many from the window's stack of it into an empty slot of the player's. */
-        private static void takeOne(net.minecraft.client.Minecraft mc, net.minecraft.world.item.Item what, int n) {
+        private static void takeOne(Minecraft mc, Item what, int n) {
             var menu = mc.player.containerMenu;
             for (int i = 0; i < menu.slots.size(); i++) {
                 if (own(mc, menu.getSlot(i)) || !menu.getSlot(i).getItem().is(what)) continue;
@@ -510,36 +516,36 @@ final class LegacyMpLogistics {
             }
         }
         /** The window's nth slot that isn't the player's gets a click with that item on the cursor; the rest goes back. */
-        private static void move(net.minecraft.client.Minecraft mc, String what, int nth) {
+        private static void move(Minecraft mc, String what, int nth) {
             var menu = mc.player.containerMenu;
             for (int i = 0, n = 0; i < menu.slots.size(); i++) if (!own(mc, menu.getSlot(i)) && n++ == nth) { LegacyMpOpenBlocks.Client.move(mc, what, i); return; }
             LegacyBridgeMod.LOG.error("MP logistics: the window has no slot {}", nth);
         }
-        private static boolean shows(net.minecraft.client.Minecraft mc, net.minecraft.world.item.Item what) { return inMenu(mc, what) > 0; }
+        private static boolean shows(Minecraft mc, Item what) { return inMenu(mc, what) > 0; }
 
-        private static void sneak(net.minecraft.client.Minecraft mc, boolean down) { net.minecraft.client.KeyMapping.set(mc.options.keyShift.getKey(), down); }
+        private static void sneak(Minecraft mc, boolean down) { KeyMapping.set(mc.options.keyShift.getKey(), down); }
 
         /** Look at that point and tell the server so at once: the mods trace the ray themselves. */
-        private static void aim(net.minecraft.client.Minecraft mc, Vec3 on) {
+        private static void aim(Minecraft mc, Vec3 on) {
             var p = mc.player;
             p.lookAt(net.minecraft.commands.arguments.EntityAnchorArgument.Anchor.EYES, on);
             mc.getConnection().send(new net.minecraft.network.protocol.game.ServerboundMovePlayerPacket.Rot(p.getYRot(), p.getXRot(), p.onGround(), p.horizontalCollision));
         }
         /** Right-click the middle of that block, from above. */
-        private static void click(net.minecraft.client.Minecraft mc, BlockPos at) {
+        private static void click(Minecraft mc, BlockPos at) {
             var on = new Vec3(at.getX() + 0.5, at.getY() + 0.7, at.getZ() + 0.5);
             aim(mc, on);
             mc.gameMode.useItemOn(mc.player, InteractionHand.MAIN_HAND, new BlockHitResult(on, Direction.UP, at, false));
         }
-        private static void dig(net.minecraft.client.Minecraft mc, BlockPos at) {
+        private static void dig(Minecraft mc, BlockPos at) {
             if (mc.level.getBlockState(at).isAir()) { release(mc); return; }
             mc.mouseHandler.grabMouse();
             aim(mc, Vec3.atCenterOf(at));
-            net.minecraft.client.KeyMapping.set(mc.options.keyAttack.getKey(), true);
+            KeyMapping.set(mc.options.keyAttack.getKey(), true);
         }
-        private static void release(net.minecraft.client.Minecraft mc) { net.minecraft.client.KeyMapping.set(mc.options.keyAttack.getKey(), false); }
+        private static void release(Minecraft mc) { KeyMapping.set(mc.options.keyAttack.getKey(), false); }
 
-        private static void shot(net.minecraft.client.Minecraft mc, String name) {
+        private static void shot(Minecraft mc, String name) {
             mc.gui.hud.getChat().clearMessages(false);
             mc.gui.toastManager().clear();
             net.minecraft.client.Screenshot.grab(mc.gameDirectory, "logistics-" + name + ".png", mc.gameRenderer.mainRenderTarget(), 1, m -> {});
